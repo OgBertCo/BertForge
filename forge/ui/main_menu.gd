@@ -24,7 +24,7 @@ func _ready() -> void:
 	_build_preview()
 	var left := UiKit.vbox(10)
 	left.position = Vector2(60, 50)
-	left.custom_minimum_size = Vector2(520, 0)
+	left.custom_minimum_size = Vector2(640, 0)
 	add_child(left)
 	var c: Dictionary = Registry.manifest.get_script_constant_map() if Registry.manifest else {}
 	left.add_child(UiKit.label(c.get("TITLE", Registry.title), 44, UiKit.ACCENT))
@@ -34,9 +34,11 @@ func _ready() -> void:
 	for p in [["Story", "story"], ["Missions", "missions"], ["Arena", "arena"], ["Create", "create"], ["Settings", "settings"]]:
 		var pid: String = p[1]
 		nav.add_child(UiKit.button(p[0], func() -> void: _show(pid)))
-	var page_holder := UiKit.panel(Vector2(520, 520))
+	var page_holder := UiKit.panel(Vector2(640, 540))   # fits the widest page (procedural row)
 	left.add_child(page_holder)
-	var stack := Control.new()
+	# A container (not a bare Control) so the panel grows to wrap whichever page is showing:
+	# hidden pages don't count toward its size.
+	var stack := MarginContainer.new()
 	stack.custom_minimum_size = Vector2(496, 500)
 	page_holder.add_child(stack)
 	_pages.story = _story_page()
@@ -49,7 +51,7 @@ func _ready() -> void:
 	_status = UiKit.label("", 14, UiKit.DIM)
 	left.add_child(_status)
 	left.add_child(UiKit.button("Quit", func() -> void: get_tree().quit(), 120))
-	_show("story")
+	_show(str(Game.args.get("tab", "story")))   # --tab=missions etc. for screenshots
 	_select_char(Game.runner)
 	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
 	_cli_net()
@@ -190,9 +192,7 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ pages
 
 func _page() -> VBoxContainer:
-	var v := UiKit.vbox(8)
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	return v
+	return UiKit.vbox(8)
 
 
 func _story_page() -> Control:

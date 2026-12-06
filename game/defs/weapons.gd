@@ -90,9 +90,9 @@ const WEAPONS := {
 		"synthetic": 1.2, "heavy": true, "hit_sound": "slam", "cleave": 3,
 		"mark": {"mult": 1.5, "time": 12.0},
 		"combo": [
-			{"anim": "slash_r", "damage": 34.0, "reach": 2.5, "windup": 0.12, "active": 0.12, "recover": 0.3, "launch": 7.0, "lift": 2.0},
-			{"anim": "backhand", "damage": 34.0, "reach": 2.5, "windup": 0.12, "active": 0.12, "recover": 0.3, "launch": 7.0, "lift": 2.0},
-			{"anim": "overhead", "damage": 70.0, "reach": 2.6, "windup": 0.2, "active": 0.12, "recover": 0.45, "launch": 10.0, "lift": 6.0, "stun": 0.8},
+			{"anim": "slash_r", "damage": 44.0, "reach": 2.9, "windup": 0.08, "active": 0.12, "recover": 0.22, "launch": 7.0, "lift": 2.0},
+			{"anim": "backhand", "damage": 44.0, "reach": 2.9, "windup": 0.08, "active": 0.12, "recover": 0.22, "launch": 7.0, "lift": 2.0},
+			{"anim": "overhead", "damage": 95.0, "reach": 3.0, "windup": 0.14, "active": 0.12, "recover": 0.34, "launch": 10.0, "lift": 6.0, "stun": 0.8},
 		],
 		"charge": {"time": 0.9, "mult": 2.5}},
 	"arc_staff": {"name": "Arc Staff", "slot": 5, "type": "projectile", "ammo": "cells", "mag": 18,

@@ -1,8 +1,14 @@
 extends AbilityBase
-## Pip (passive): melee kills stack health regen (2 hp/s per stack, up to 5, for 6 s).
+## Pip (passive): every melee hit heals 4 hp; melee kills stack health regen
+## (4 hp/s per stack, up to 5, for 6 s).
 
 var stacks := 0
 var _t := 0.0
+
+
+func on_hit(_e: Node, result: Dictionary) -> void:
+	if player.weapons and player.weapons.is_melee() and float(result.get("dealt", 0.0)) > 0.0:
+		player.heal(4.0)
 
 
 func on_kill(_e: Node) -> void:
@@ -15,7 +21,7 @@ func tick(real: float) -> void:
 	if stacks <= 0:
 		return
 	_t -= real
-	player.heal(stacks * 2.0 * real)
+	player.heal(stacks * 4.0 * real)
 	if _t <= 0.0:
 		stacks = 0
 

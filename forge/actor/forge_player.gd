@@ -71,6 +71,7 @@ var can_hurdle := true
 # --- vitals
 var max_hp := 100.0
 var hp := 100.0
+var damage_scale := 1.0          # scales all damage this body deals to others (bot difficulty)
 var armor := 0.0
 var keys := {}
 var gauge := 100.0

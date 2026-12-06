@@ -84,6 +84,9 @@ func give_start_kit(profile: Dictionary) -> void:
 	for ammo in Registry.max_reserve:
 		reserve[ammo] = int(Registry.max_reserve[ammo] * float(profile.get("start_ammo", 0.4)))
 	right = profile.get("start_weapon", signature if signature != "" else "fists")
+	if Game.args.has("weapon") and Registry.weapon(str(Game.args["weapon"])).size() > 0:
+		right = str(Game.args["weapon"])          # test harness: --weapon=<key> starts holding it
+		_add_owned(right)
 	if not owned.has(right):
 		right = "fists"
 	left = ""

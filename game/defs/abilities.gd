@@ -26,7 +26,9 @@ const ABILITIES := {
 	"blade_ward": {"name": "Blade Ward", "glyph": "BW", "color": "#e0e0ff", "passive": true,
 		"script": "res://game/abilities/blade_ward.gd"},
 	# Pip (Striker)
-	"ground_slam": {"name": "Ground Slam", "glyph": "GS", "color": "#ff9a3d", "cooldown": 8.0,
+	"bull_rush": {"name": "Bull Rush", "glyph": "BU", "color": "#ffb060", "cooldown": 5.0, "active": 0.35, "damage": 45.0,
+		"script": "res://game/abilities/bull_rush.gd"},
+	"ground_slam": {"name": "Ground Slam", "glyph": "GS", "color": "#ff9a3d", "cooldown": 6.0,
 		"script": "res://game/abilities/ground_slam.gd"},
 	"bloodrush": {"name": "Bloodrush", "glyph": "BR", "color": "#ff4a5a", "passive": true,
 		"script": "res://game/abilities/bloodrush.gd"},

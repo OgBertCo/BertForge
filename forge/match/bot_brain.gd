@@ -5,10 +5,14 @@ extends ActorBrain
 ## between spawns), strafes and jumps in fights, aims with reaction time and error by skill,
 ## reloads, swaps between melee and guns by range, and fires abilities now and then.
 
+## reaction: s before the first shot at a newly seen target. aim_error: rad of wobble.
+## lag: s the aim trails a moving target (strafing beats it). turn: rad/s. taps: trigger pulls
+## per second (semi-auto and melee). burst / pause: chance to fire an auto burst / s between
+## bursts. ability: use rate. damage: scales everything the bot deals (ForgePlayer.damage_scale).
 const SKILL := [
-	{"reaction": 0.55, "aim_error": 0.11, "turn": 3.5, "burst": 0.5, "ability": 0.04},
-	{"reaction": 0.32, "aim_error": 0.06, "turn": 6.0, "burst": 0.7, "ability": 0.08},
-	{"reaction": 0.16, "aim_error": 0.025, "turn": 10.0, "burst": 0.9, "ability": 0.14},
+	{"reaction": 0.85, "aim_error": 0.14, "lag": 0.35, "turn": 2.4, "taps": 1.8, "burst": 0.4, "pause": 0.9, "ability": 0.02, "damage": 0.45},
+	{"reaction": 0.5, "aim_error": 0.08, "lag": 0.15, "turn": 4.2, "taps": 3.0, "burst": 0.65, "pause": 0.45, "ability": 0.05, "damage": 0.75},
+	{"reaction": 0.3, "aim_error": 0.055, "lag": 0.11, "turn": 6.0, "taps": 4.5, "burst": 0.75, "pause": 0.35, "ability": 0.1, "damage": 0.65},
 ]
 
 var difficulty := 1
@@ -29,10 +33,16 @@ var _err := Vector2.ZERO
 var _err_t := 0.0
 var _scan := 0.0
 var _fire_hold := 0.0
+var _pause := 0.0
+var _aim := Vector3.INF          # where the bot thinks the target is (trails the real one)
+
+
+func skill() -> Dictionary:
+	return SKILL[clampi(difficulty, 0, 2)]
 
 
 func _skill() -> Dictionary:
-	return SKILL[clampi(difficulty, 0, 2)]
+	return skill()
 
 
 func think(input: ActorInput, real: float) -> void:
@@ -71,7 +81,10 @@ func think(input: ActorInput, real: float) -> void:
 	if fighting:
 		_react -= real
 		var tp: Vector3 = target.aim_point() if target.has_method("aim_point") else target.global_position + Vector3.UP
-		var to := tp - p.head.global_position
+		if _aim == Vector3.INF or _aim.distance_to(tp) > 6.0:
+			_aim = tp
+		_aim = _aim.lerp(tp, 1.0 - exp(-real / maxf(float(sk.lag), 0.01)))
+		var to := _aim - p.head.global_position
 		_err_t -= real
 		if _err_t <= 0.0:
 			_err_t = randf_range(0.3, 0.8)
@@ -98,14 +111,22 @@ func think(input: ActorInput, real: float) -> void:
 			var d := p.weapons.wr()
 			if melee:
 				if dist < 2.6:
-					input.set_held("fire", randf() < 0.5)
+					input.set_held("fire", randf() < float(sk.taps) * 1.5 * real)
 			elif bool(d.get("auto", false)):
-				_fire_hold -= real
-				if _fire_hold <= 0.0:
-					_fire_hold = randf_range(0.2, 0.8) if randf() < float(sk.burst) else -0.3
+				# burst, then pause, then maybe another burst
+				if _fire_hold > 0.0:
+					_fire_hold -= real
+					if _fire_hold <= 0.0:
+						_pause = float(sk.pause) * randf_range(0.7, 1.3)
+				elif _pause > 0.0:
+					_pause -= real
+				elif randf() < float(sk.burst):
+					_fire_hold = randf_range(0.15, 0.5)
+				else:
+					_pause = float(sk.pause) * 0.5
 				input.set_held("fire", _fire_hold > 0.0)
 			else:
-				input.set_held("fire", randf() < 0.35)
+				input.set_held("fire", randf() < float(sk.taps) * real)
 		if randf() < float(sk.ability) * real * 5.0:
 			var slot := randi() % 3
 			input.set_held("ability_%d" % (slot + 1), true)
@@ -115,6 +136,7 @@ func think(input: ActorInput, real: float) -> void:
 			input.set_held("jump", true)
 	else:
 		_react = float(sk.reaction)
+		_aim = Vector3.INF
 		if move_dir.length() > 0.1:
 			want_yaw = atan2(-move_dir.x, -move_dir.z)
 		input.set_held("sprint", true)
@@ -167,6 +189,7 @@ func _pick_target(p: ForgePlayer) -> void:
 	if best:
 		if best != target:
 			_react = float(_skill().reaction)
+			_aim = Vector3.INF
 		target = best
 		_seen_t = 1.5
 

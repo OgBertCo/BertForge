@@ -10,6 +10,7 @@ const VM_SHADER := preload("res://forge/shaders/voxel_viewmodel.gdshader")
 const VM_FOV := 68.0
 const GUN_VOXEL := 0.012
 const ARM_SCALE := 0.8
+const ARM_THICK := 0.18          # forearm depth (m) the first-person arms are normalised to
 
 var handler: WeaponHandler
 var player: ForgePlayer
@@ -24,6 +25,7 @@ var anchors := {}               # "r" / "l" -> Node3D (the grip point)
 var muzzles := {}
 var guns := {}
 var _arms := {}                 # {"r": Mesh, "l": Mesh, "hand_r": Vector3, "hand_l": Vector3}
+var _arm_scale := Vector3.ONE * ARM_SCALE
 var _kick := {"r": 0.0, "l": 0.0}
 var _sway := Vector2.ZERO
 var _anim := {"name": "", "t": 1.0, "len": 0.3, "step": 0}
@@ -89,6 +91,13 @@ func _load_arms() -> void:
 	vc.free()
 	_arms["r"] = pm.get("forearm_r")
 	_arms["l"] = pm.get("forearm_l")
+	# Chunky forearms (big chibi gloves) would dwarf the guns: thin them toward ARM_THICK and
+	# shorten them a little. A profile can scale the result further with "fp_arm_scale".
+	var fa: Mesh = _arms["r"]
+	if fa:
+		var a := fa.get_aabb()
+		var k := clampf(ARM_THICK / maxf(maxf(a.size.x, a.size.z), 0.01), 0.45, 1.0)
+		_arm_scale = Vector3(k, lerpf(1.0, k, 0.5), k) * ARM_SCALE * float(player.profile.get("fp_arm_scale", 1.0))
 	var vs := float(rig.voxel_size)
 	for side in ["r", "l"]:
 		var part: String = "forearm_" + side
@@ -166,7 +175,7 @@ func _build_arm(h: String) -> void:
 	var hand: Vector3 = _arms.get("hand_" + h, Vector3(0, -0.3, 0))
 	var side := 1.0 if h == "r" else -1.0
 	var want := Vector3(-0.28 * side, 0.62, -0.72).normalized()
-	var rot := Basis(Quaternion(hand.normalized(), want)).scaled(Vector3.ONE * ARM_SCALE)
+	var rot := Basis(Quaternion(hand.normalized(), want)) * Basis.from_scale(_arm_scale)
 	arm.transform = Transform3D(rot, -(rot * hand))
 	arm.name = "Arm"
 	_make_vm(arm)

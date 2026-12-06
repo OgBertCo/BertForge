@@ -104,7 +104,8 @@ godot --path . res://game/scenes/mission.tscn -- --procgen=rescue --seed=42
 ```
 
 Flags: `--level=`, `--runner=`, `--mode=`, `--bots=`, `--time-scale=`, `--autoplay` (a bot drives
-the player), `--autoshot=<png> --wait=<s> [--view=tp]`.
+the player), `--weapon=<key>` (start holding a weapon), `--tab=<page>` (open a main menu page),
+`--autoshot=<png> --wait=<s> [--view=tp]`.
 
 ## Known gaps
 

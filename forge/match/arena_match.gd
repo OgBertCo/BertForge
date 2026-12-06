@@ -103,6 +103,8 @@ func _spawn_body(id: int, pos := Vector3.INF, yaw := 0.0) -> ForgePlayer:
 		brain = bb
 	var p := ForgePlayer.new()
 	p.setup(e.char, brain, local)
+	if brain is BotBrain:
+		p.damage_scale = float((brain as BotBrain).skill().get("damage", 1.0))
 	p.name = "P_%d" % id
 	p.puppet = not owned
 	p.team = int(e.team)

@@ -25,11 +25,11 @@ const PROFILES := {
 	"pip": {
 		"name": "Pip Thistle", "role": "Striker", "style": "chibi", "color": "#ff9a3d",
 		"body": "pip", "rig": "chibi.rig.json",
-		"desc": "Momentum brawler. A pile-driver hammer that marks what it hits, a charged jump (hold Space), a boot that sends people flying, and a ground slam.",
-		"gauge": 100.0, "hp": 110.0, "armor": 1.0, "speed": 1.18, "melee": 1.4, "kick": 48.0,
-		"kick_push": 1.4, "melee_armor": 0.7, "charge_jump": true,
+		"desc": "Momentum brawler. Tough, with a pile-driver hammer that marks what it hits, a shoulder-charge Bull Rush, a charged jump (hold Space), a boot that sends people flying, and a ground slam.",
+		"gauge": 100.0, "hp": 140.0, "armor": 0.9, "speed": 1.18, "melee": 1.4, "kick": 48.0,
+		"kick_push": 1.4, "melee_armor": 0.6, "charge_jump": true,
 		"signature": "hammer", "start_weapons": ["fists", "hammer", "shotgun"], "start_weapon": "hammer",
-		"abilities": ["ground_slam", "", "bloodrush", "instinct", ""],
+		"abilities": ["ground_slam", "bull_rush", "bloodrush", "instinct", ""],
 	},
 	"juniper": {
 		"name": "Juniper Vale", "role": "Engineer", "style": "chibi", "color": "#8cf05a",

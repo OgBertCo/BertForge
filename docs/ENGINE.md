@@ -498,7 +498,8 @@ godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
-`--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--view=tp`, `--host`, `--join=<ip>`.
+`--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--view=tp`, `--weapon=<key>` (start holding it),
+`--tab=<page>` (main menu page), `--host`, `--join=<ip>`.
 After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
 the class is registered.
 

@@ -149,3 +149,47 @@ func _run() -> void:
 	ra.take_damage({"amount": 10.0})
 	await get_tree().physics_frame
 	check("shooting a rocket mid-air chains its neighbour, one blast each (%d)" % chain[0], chain[0] == 2)
+	# 10. doors swing away from the opener and never trap anyone
+	var door := Door.new()
+	level.entities.add_child(door)
+	door.global_position = LevelData.cell_center(10, 5, 0)
+	var opener := _enemy(door.global_position + Vector3(0, 0.1, 1.6))
+	await get_tree().physics_frame
+	door.open_for(opener)
+	await get_tree().create_timer(1.0).timeout
+	check("a swing door opens away from whoever opens it", door.to_local(door._panel.global_position).z < -0.5 and door.solid)
+	opener.global_position = door.global_position + Vector3(0.0, 0.1, 0.1)   # step into the doorway
+	door.close()
+	var trapped := 0
+	for i in 120:                       # 1 s: the panel is never solid while it overlaps them
+		await get_tree().physics_frame
+		if door.solid and door._actor_in_panel():
+			trapped += 1
+	check("a closing door never goes solid on someone in the doorway (%d bad frames)" % trapped, trapped == 0)
+	opener.queue_free()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	door.close()
+	await get_tree().create_timer(1.5).timeout
+	check("the door is solid again once it's shut and clear", door.solid and not door.is_open)
+	# 11. Pip's Bull Rush charges forward and hurls what it hits
+	var pip := ForgePlayer.new()
+	pip.setup("pip", null, false)
+	pip.position = LevelData.cell_center(3, 3, 0) + Vector3.UP * 0.1
+	level.entities.add_child(pip)
+	pip.rotation.y = -PI / 2.0                 # face +x
+	var bull := _enemy(LevelData.cell_center(5, 3, 0) + Vector3.UP * 0.1)
+	bull.hp = 1000.0
+	var bull_hp := bull.hp
+	await get_tree().physics_frame
+	var rush: AbilityBase = null
+	for a: AbilityBase in pip.kit.each():
+		if a.row.get("name", "") == "Bull Rush":
+			rush = a
+	var start_x := pip.global_position.x
+	if rush:
+		rush.use()
+	await get_tree().create_timer(0.6).timeout
+	check("Bull Rush charges forward and hits (moved %.1f m, enemy hp %d -> %d)" % [pip.global_position.x - start_x, int(bull_hp), int(bull.hp)],
+		rush != null and pip.global_position.x - start_x > 3.0 and bull.hp < bull_hp)
+	pip.queue_free()

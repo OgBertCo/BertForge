@@ -23,6 +23,9 @@ var _target := 0.0
 var _amount := 0.0
 var _close_t := 0.0
 var _kick_speed := 0.0
+var _panel: CollisionShape3D
+var _probe: BoxShape3D           # the panel inflated a little, to find actors touching it
+var solid := true                # false while moving or while an actor overlaps the panel
 
 
 func _ready() -> void:
@@ -43,6 +46,9 @@ func _ready() -> void:
 	cs.shape = bs
 	cs.position = Vector3(WIDTH * 0.5, HEIGHT * 0.5, 0)
 	_body.add_child(cs)
+	_panel = cs
+	_probe = BoxShape3D.new()
+	_probe.size = bs.size + Vector3(0.1, -0.1, 0.25)
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = bs.size
@@ -96,6 +102,22 @@ func _physics_process(delta: float) -> void:
 		_hinge.rotation.y = 0.0
 	else:
 		_hinge.rotation.y = _amount * deg_to_rad(100.0)
+	# Never trap anyone: the panel is solid only when it has stopped and no actor touches it.
+	# A moving door passes through people, and stays open-to-walk-through until they step clear.
+	var want := is_equal_approx(_amount, _target) and not _actor_in_panel()
+	if want != solid:
+		solid = want
+		_body.collision_layer = Layers.WORLD if solid else 0
+
+
+func _actor_in_panel() -> bool:
+	if not is_inside_tree():
+		return false
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _probe
+	q.transform = _panel.global_transform
+	q.collision_mask = Layers.PLAYER | Layers.ACTOR
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func _actors() -> Array:
@@ -133,10 +155,11 @@ func _nearest_actor() -> Node3D:
 func open_for(who: Node3D, kicked := false) -> void:
 	if not unlocked:
 		return
+	# A positive swing turns the panel toward local -z, so an opener on the +z side gets +1.
 	var side := 1.0
 	if who:
 		var local := to_local(who.global_position)
-		side = -1.0 if local.z > 0.0 else 1.0
+		side = 1.0 if local.z > 0.0 else -1.0
 	if style == "slide":
 		side = 1.0
 	if not is_open:
