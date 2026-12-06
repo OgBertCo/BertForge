@@ -108,6 +108,10 @@ func _ready() -> void:
 		d.set_ch(2, 2, 0, "S")
 		load_data(d, "")
 	select_brush(EditorCatalog.by_id("core:#"))
+	if Game.args.has("procgen"):
+		load_data(ProcGen.generate(str(Game.args.procgen), int(Game.args.get("seed", 1)), str(Game.args.get("size", "medium")), {"storeys": int(Game.args.get("storeys", 1))}), "")
+		set_storey(int(Game.args.get("storey", 0)))
+		show_upper = Game.flag("upper")
 	if Game.flag("editor-test"):
 		_self_test.call_deferred()
 

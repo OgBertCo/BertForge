@@ -311,6 +311,7 @@ static func generate(ed: LevelEditor) -> void:
 	var tpl := _option(tpls, tpls[0])
 	var size := _option(["small", "medium", "large"], "medium")
 	var seed := _line(str(randi() % 100000))
+	var storeys := _option(["1", "2", "3", "4"], "1")
 	var diff := _option(["0", "1", "2"], "1")
 	var haz := HSlider.new()
 	haz.min_value = 0.0
@@ -320,6 +321,7 @@ static func generate(ed: LevelEditor) -> void:
 	_row(g, "Template", tpl)
 	_row(g, "Size", size)
 	_row(g, "Seed", seed)
+	_row(g, "Storeys", storeys)
 	_row(g, "Difficulty", diff)
 	_row(g, "Hazards", haz)
 	var t := UiKit.label("Builds a complete, validated mission you can then edit like any other level. The same seed always gives the same layout.", 13, UiKit.DIM)
@@ -330,7 +332,7 @@ static func generate(ed: LevelEditor) -> void:
 	m.body.add_child(row)
 	row.add_child(UiKit.button("Generate", func() -> void:
 		var d := ProcGen.generate(tpls[tpl.selected], int(seed.text), ["small", "medium", "large"][size.selected],
-			{"difficulty": diff.selected, "hazards": haz.value})
+			{"difficulty": diff.selected, "hazards": haz.value, "storeys": storeys.selected + 1})
 		ed.load_data(d, "")
 		ed.mark_dirty(true)
 		m.close()))

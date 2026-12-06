@@ -1,0 +1,525 @@
+# BERT-FORGE engine reference
+
+The engine in `forge/` and how a game in `game/` plugs into it. Code comments that say
+`BERT-FORGE §N` point at the numbered sections of this document. Values quoted here are the
+engine defaults; games change them in data, not code.
+
+For turning this foundation into your own game, see [`FORK_WITH_CLAUDE.md`](../FORK_WITH_CLAUDE.md).
+
+---
+
+## 1. What it is
+
+A Godot 4.7 / GDScript foundation for voxel action games played in first person, third person
+or both:
+
+1. **Speed is a skill.** Boomer-shooter movement (fast run, instant acceleration, no stamina)
+   with an optional parkour layer: latched sprint, slides, slide-jump momentum, wall kicks,
+   kicks off enemies and doors, window hurdles, mantling. Every move can be switched off in data.
+2. **Bullet time is earned by moving** (§5). Aim while sprinting, sliding or flying and the
+   world slows while you don't. Optional.
+3. **Every gun is one hand's worth.** One gun two-handed, or any two paired with their own
+   magazines.
+4. **Hits land hard.** Hitstop, ragdolls, blood or sparks by material, decals, burning props.
+5. **Chunky voxels, crisp pixels.** MagicaVoxel models, level surfaces painted by a pixel shader.
+6. **Levels are text.** An ASCII grid plus a JSON sidecar; the in-game editor writes the same files.
+7. **Everything is data.** Weapons, characters, abilities, enemies, themes, props, items, NPCs,
+   dialogue, quests, jobs: rows in tables. Behaviour that rows can't express lives in small hook
+   scripts (abilities, objectives), never in branches through the player script.
+
+---
+
+## 2. Project layout and settings
+
+```
+res://
+  forge/            the engine: never put game content here
+    core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), music_synth.gd,
+                    fx.gd, combat.gd, layers.gd
+    actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
+                    ability_base.gd, character_kit.gd, brains, forge_npc.gd, turret, shield wall
+    camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
+    enemies/        enemy.gd
+    level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
+                    pickups, props, terminals, triggers, hazards, fire, elevators, procgen, music
+    missions/       mission_scene.gd, mission_director.gd, objectives
+    story/          story.gd (autoload Story), dialogue_runner.gd
+    life/           life_sim.gd (autoload Life), hub_scene.gd
+    match/          arena_match.gd, bot_brain.gd
+    net/            net.gd (autoload Net)
+    editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, validator, dialogs
+    ui/             hud.gd, menus, dialogue box, shop, job board, inventory, lobby
+    vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
+    shaders/        voxel, voxel_viewmodel, pixel_surface
+    tools/          check_scripts, contact_sheet, model_viewer, hazard_test, procgen_test
+  game/             one game built on the engine
+    game_manifest.gd   where the engine finds this game's tables, models and scenes
+    defs/           weapons, characters, abilities, enemies, themes, props, level_chars, items,
+                    npcs, dialogue, quests
+    abilities/      AbilityBase scripts
+    assets/vox/     characters/ (+ rigs), weapons/, props/
+    assets/sfx/     optional recorded sounds (<key>.ogg) that replace synthesized ones
+    levels/         *.txt + *.json
+    scenes/         main_menu, mission, hub, arena, level_editor, model_viewer
+    tools/          gen_assets.gd (models), gen_levels.gd (sample levels)
+```
+
+`project.godot` essentials: autoloads `Registry`, `Game`, `Sfx`, `Story`, `Life`, `Net` (in that
+order); `bert_forge/game_manifest` names the manifest; `bert_forge/ai_elevators` (§7.6);
+physics at **120 Hz**; nearest texture filtering; physics layers `world`, `player`, `actor`,
+`interact`, `barrier`, `corpse`, `snag` (see `forge/core/layers.gd`); render layer 2 is the
+first-person viewmodel.
+
+---
+
+## 3. Architecture
+
+### 3.1 Registries
+
+`Registry` loads every table named in the manifest's `DEFS` once at startup. Engine code calls
+`Registry.weapon("shotgun")`, `Registry.enemy(id)`, `Registry.theme(id)`, `Registry.prop(id)`,
+`Registry.character(id)`, `Registry.ability(id)`, `Registry.item(id)`, `Registry.npc(id)`,
+`Registry.quest(id)`, `Registry.job(id)`. Each returns a copy with its own `key` added, so callers
+can modify it. `Registry.vox(kind, model)` resolves model paths, `Registry.rig_for()` rigs,
+`Registry.path(name)` scenes and levels, `Registry.movement` the manifest's `MOVEMENT` table.
+
+### 3.2 Scene tree of a mission
+
+```
+Mission (MissionScene)
+├── Level (GridLevel): Geometry (merged meshes + one concave collider), Entities, environment,
+│                      Music (MusicDirector)
+├── HUD (CanvasLayer)
+├── Player (ForgePlayer): Head > Camera, Body (VoxelCharacter), Weapons (+ Viewmodel), TPCamera
+└── MissionDirector
+```
+
+### 3.3 Real time vs world time
+
+Bullet time slows `Engine.time_scale`; the player must not slow with it. Player timers use real
+seconds: `real = delta / Game.world_time_scale()`. Physics integration uses `delta`. `Game.speed`
+is a separate debug multiplier (F7 / F8). `Game.hitstop(sec)` freezes the world at 0.06 for that
+many real seconds.
+
+### 3.4 Signals
+
+`ForgePlayer`: `fired(pos)`, `died(who, killer)`, `hit_confirmed(headshot, killed)`,
+`damaged(amount, from_pos)`, `interact_pressed`, `respawned`, `view_changed(mode)`.
+`Story`: `event_fired(name, data)`, `quest_changed`, `quest_completed`, `notice(text, color)`.
+`GridLevel`: `noise(pos, radius, source)`. `TriggerZone.get_bus().fired(id, body, zone)`.
+
+### 3.5 Brains
+
+Bodies never read `Input`. A brain fills an `ActorInput` each tick: `LocalBrain` (keyboard, mouse,
+pad), `BotBrain` (arena AI and the `--autoplay` test), or nothing for network puppets. Bots and
+remote players therefore run the same movement and combat code as the local player.
+
+---
+
+## 4. Movement (`forge/actor/forge_player.gd`)
+
+### 4.1 Tuning
+
+| Key (manifest `MOVEMENT` / profile) | Default | Notes |
+|---|---|---|
+| `walk` | 8.0 m/s | the default run |
+| `sprint` | 10.5 m/s | latched |
+| `ads_speed` | 4.8 m/s | while aiming a gun |
+| `jump` | 6.2 m/s | |
+| `gravity` | 20 m/s² | heavier than real: snappy arcs |
+| `slide`, `wall_kick`, `mantle`, `kick`, `hurdle`, `reflex` | true | switch parkour moves off |
+
+Fixed: ground acceleration 70 m/s², air 22, crouch ×0.5, hip / ADS FOV from settings / weapon,
+capsule 0.35 m radius, 1.8 m tall (1.2 crouched), head at 1.62 m (1.02 crouched). Profiles also
+scale speed with `speed` (×1.18 etc.).
+
+### 4.2 Latched sprint
+Tap Sprint and you keep running until you stop (no input for 0.25 s) or back up.
+
+### 4.3 Slide
+Tap Crouch while sprinting above 4 m/s: up to 1.7 s, starting at `max(speed, sprint) × 1.25`,
+losing 4.2 m/s per second, steerable. Ends on a wall, below 3 m/s, or off a ledge (keeping
+momentum). Jumping out of it keeps the speed.
+
+### 4.4 Momentum
+After a slide-jump, wall kick or charged jump, air input only bends the path; landing clears it.
+
+### 4.5 Wall kick
+Jump into a wall you're moving at (≥ 4 m/s, ≥ 0.2 dot into it): bounce off at
+`max(v × 1.05, 9.5)`, up to 3 times before landing. **Wall memory:** the wall normal and the
+speed you hit it at are remembered for 0.25 s, so a jump pressed just after contact still kicks.
+
+### 4.6 Kicks off enemies and doors
+Jump at a hostile within 1.8 m in front: they take the profile's `kick` damage and are launched;
+you bounce like a wall kick. Abilities can replace it (`on_enemy_kick`). A closed swing door
+within 2 m bursts open.
+
+### 4.7 Mantle
+From the second wall kick of a chain on, a reachable ledge (≤ 2.7 m) with headroom is climbed in
+0.5 s. Window sills between 0.45 and 1.7 m are hurdled the same way.
+
+### 4.8 Contextual jump order
+Ability (`on_jump_pressed`) → charged jump (profile flag) → enemy kick → door kick → window →
+wall kick → normal jump (coyote time 0.12 s, jump buffer 0.12 s).
+
+### 4.9 Physics step order
+brain → look → (mantle / hurdle) → status → aim → sprint → bullet time → slide / crouch / roll →
+move → abilities → contextual jump → gravity → window crash → `move_and_slide` → wall memory →
+mantle → landing → camera → footsteps → weapons (faster in bullet time) → interaction → body pose.
+
+### 4.10 Status effects
+`stun(sec)` (×0.35 speed), `slow(sec, k)`, `flashbang(sec)`, `iframe_t`. Profile flags:
+`charge_jump` (hold Jump, launch the way you look), `dodge_roll` (double-tap a direction).
+
+---
+
+## 5. Bullet time ("Reflex Time")
+
+Rename it per game (it's only text). On while aiming and sprinting / sliding / flying with
+momentum, or while an ability wants it, and the gauge is above 1. World speed 0.3, ramping at 4
+per real second; gauge drains 16/s and refills 4/s; the player moves at ~55 % of full speed in
+world terms; guns cycle a little faster; audio pitches down; the screen desaturates. Off in
+online matches, per level (`"reflex": false`), per game (`MOVEMENT.reflex`) or in settings.
+
+---
+
+## 6. Combat
+
+### 6.1 Weapon rows (`game/defs/weapons.gd`)
+
+```gdscript
+"shotgun": {"name": "Breaker", "slot": 3, "type": "hitscan",   # hitscan | projectile | melee
+	"ammo": "shells", "mag": 6, "damage": 11.0, "pellets": 9, "rate": 0.85, "auto": false,
+	"spread": 6.5, "ads_spread": 4.0, "reload": 0.45, "reload_style": "shells",   # or "mag"
+	"range": 40.0, "kick": 0.11, "push": 3.0, "sound": "shotgun", "model": "shotgun",
+	"model_origin": Vector3(3, 6, 10),         # grip point in voxels (0.012 m)
+	"hip_r": Vector3(0.2, -0.22, -0.42),       # grip position in camera space, hip
+	"ads_r": Vector3(0.0, -0.105, -0.34),      # aimed: sights on the crosshair
+	"long": true}                               # one-handed spread penalty
+```
+Optional: `pierce`, `beam`, `spiral`, `no_pair`, `pair_name`, `ads_fov`, `bloom`, `tracer`,
+`flash`, `noise`, `silent`, `stun`, `kind` ("energy"). Projectile weapons add
+`"projectile": {speed, gravity, radius, blast, bounces, fuse, homing, drag, pierce, color, size,
+life, kind, shootable}`. Melee weapons add `combo` (steps with `damage, reach, windup, active,
+recover, launch, lift, stun, anim`), `charge {time, mult}`, `block`, `block_mult`, `organic`,
+`synthetic`, `cleave`, `heavy`, `mark`. `MAX_RESERVE` caps ammo; `ORDER` is the wheel order;
+`ENEMY_WEAPONS` holds enemy-only guns.
+
+### 6.2 Sample arsenal
+Fists, sidearm, SMG, shotgun, rifle (spiral recoil), rail lance (piercing beam), plasma caster,
+bolt thrower, grenade launcher, rocket launcher, arc staff (homing), monoblade, pile driver.
+
+### 6.3 Hitscan from the camera
+Rounds come from the camera so the crosshair is the truth; tracers are drawn from the muzzle.
+Spread fills a cone evenly (`sqrt` of a random); spread = hip/ADS blend + bloom (decays 7°/s) +
+movement + airborne + one-handed long gun. In third person the camera finds the aim point and the
+shot is fired from the muzzle toward it, so cover between the character and target counts.
+
+### 6.4 Spiral recoil
+`"spiral": true`: six calm rounds, then the aim walks a widening spiral (0.48 rad per round,
++0.2° per round, max 7°, halved when aiming), 35 % of it applied to the view.
+
+### 6.5 Dual wielding
+Pairable guns (not melee, not `no_pair`) go in either hand. Q cycles the left hand; Q + 1-5 picks
+by slot. Each hand has its own magazine, cooldown and auto / semi trigger; semi pairs alternate.
+A second pickup of the same gun pairs it.
+
+### 6.6 Reloads
+`mag`: timed, sound cues at fractions, the magazine drops into the world. `shells`: one at a
+time, interruptible by firing, then a pump.
+
+### 6.7 Melee
+Combos with per-step timing; holding Fire on step 2+ charges a finisher (where `charge` is
+set); Aim blocks from the front. F is a quick fist strike with any gun out.
+
+### 6.8 Damage pipeline
+Every damageable implements `take_damage(info: Dictionary) -> Dictionary` (returns
+`headshot`, `killed`, `dealt`). `info`: `amount, point, dir, source, kind (bullet | pellet |
+melee | blast | kick | fire | energy | heavy | gas | fall), launch, weapon, stun, mark, bleed,
+headshot_ok`. `Combat.apply()` enforces teams. Enemies: shield from the front → headshot ×2 →
+marks → armour → machine plating (×0.25 bullets, ×2.4 blasts) → react → ragdoll. Players:
+profile armour × ability multipliers → block → `on_damaged` → armour points → `on_lethal` saves.
+
+### 6.9 Feedback (`Fx`)
+`tracer`, `beam`, `muzzle_flash`, `burst` (voxel particles), `sparks`, `blood`, `coolant`,
+`explosion`, `ring`, `damage_number`, persistent `splat` decals (budget 2400).
+
+### 6.10 Ragdolls
+Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns become pickups.
+
+### 6.11 Hazards and fire
+- **Fire** (`FireSystem`, `Burning`): non-metal props with health burn 14 s at 4 hp/s and spread to
+  flammable things within 1.8 m after 1.6 s, never more than 6 m from where the fire started;
+  metal is a firebreak (`"flammable"` overrides). Burning people panic 6 s at 10 dps; bosses and
+  machines burn at 2 % max hp/s without panicking. Sliding or rolling helps a burning player.
+- **Liquid**: soaks targets for 15 s; puddles last 45 s (level ones forever). Bullets, blasts or
+  fire into a soaked target or puddle ignite it; fire spreads puddle to puddle and person to person.
+- **Clouds**: gas (6 dps, blinds enemies, blocks their sight lines), steam (blinds once, puts
+  fires out).
+- **Fixtures** (shoot to trigger): gas pipe, steam valve, electrical box (arcs within 5 m:
+  25 damage, knockback, 1.5 s stun, re-arms).
+- **Traps**: spike plate (28 + slow, re-arms), caltrops (slow + cuts), tripwire mine (4 m blast).
+- **Explosive barrels** chain; **breakable walls** fall to blasts; **windows** shatter.
+- Level cell `:` with `opts.hazard` = `oil | gas_pipe | steam_valve | shock_box | spike_trap |
+  caltrops | tripwire`.
+
+---
+
+## 7. Enemies, missions and NPCs
+
+### 7.1 Enemy rows (`game/defs/enemies.gd`)
+`name, group (editor folder), model, rig, tint, scale, height, radius, hp, speed, weapon, damage,
+cooldown, burst, accuracy, range, material (organic | synthetic | machine)`. Flags: `melee`,
+`marksman` (+ `telegraph`), `turret` (+ `traverse`), `boss`, `armored`, `dazable`, `patrol`,
+`shield_hp`, `armor`, `drop_chance`, `loot [{item, chance, quest}]`.
+
+### 7.2 Roles
+Build factions from: grunt, skirmisher, marksman, heavy, melee rusher, turret, boss.
+
+### 7.3 Behaviour
+idle / patrol → alert (sight cone + line of sight, or hearing) → chase along the level's path
+graph → strafe and shoot in bursts → search the last known position → return to post. Hearing
+travels by **room** (doors, ramps and holes split rooms): the same room or the next one hears a
+shot, not the whole building. Enemies who see a body drop come looking. Impairments: `stun`,
+`blind`, `emp`, `slow`, `panic`, bleed, marks.
+
+### 7.4 Objectives and the mission director
+Sidecar `objectives` run in **stages** (same stage = together; next stage when the required ones
+are done). Types: `exterminate` (all, a `tag`, or a `count`), `boss`, `escort`, `defend` / `hack`
+(terminal + `time`, `waves`, `wave_every`, `presence`), `hold` (zone + `time`), `unlock`
+(`color`), `destroy` (`tag`), `collect`, `reach` (exit or `trigger`), `survive` (`time`), `talk`
+(`npc`), `interact` (`spot`), `event` (any Story event, `match`, `count`). `optional`, `watch`
+(run from the start, count at its stage), `script` (your own ObjectiveBase). Also `waves`,
+`response_eta`, and `radio`: lines, dialogues, waves or flags fired on `start`,
+`objective:<id>`, `stage:<n>`, `trigger:<id>`, `time:<s>`, `enemies_left:<n>`, `hack_start`,
+`complete`, `fail`.
+
+### 7.5 NPCs and escorts
+`N` cells talk (dialogue trees), sit or wander; `H` cells are escorts that follow once freed,
+cower under fire and must reach the exit. Rows in `game/defs/npcs.gd`.
+
+### 7.6 Elevators and AI (optional hook)
+`E` columns are elevators players ride and call (§10.2). **Enemies don't use them** unless the
+level sidecar sets `"ai_elevators": true` or the project setting `bert_forge/ai_elevators` is on;
+then the shafts join the path graph and enemies wait at the shaft, call the car and ride it.
+
+---
+
+## 8. Characters and abilities
+
+### 8.1 Profiles (`game/defs/characters.gd`)
+`name, role, style, color, body (model), rig, desc, gauge, hp, armor (× damage taken), speed,
+melee, kick, signature, start_weapons, start_weapon, start_pair, abilities [5 ids]`, movement
+overrides (§4.1), flags `charge_jump, dodge_roll, kick_push, melee_armor, synth_bonus, camera`.
+Each character keeps its own state (`Game.state_for(id)`).
+
+### 8.2 Ability rows (`game/defs/abilities.gd`)
+`name, glyph, color, cooldown, active, toggle, passive, cost, charges, script`.
+
+### 8.3 Hooks (`AbilityBase`)
+`use()`, `release()`, `tick(real)`, `info()`; overrides `move_mult`, `damage_mult_vs`,
+`damage_taken_mult`, `on_kill`, `on_hit`, `on_damaged`, `on_lethal`, `on_enemy_kick`,
+`on_jump_pressed`, `gauge_drain`, `wants_reflex`, `hides_player`, `pose_fp`, `pose_tp`;
+helpers `ready_to_use`, `pay`, `start_cooldown`, `start_active`.
+
+### 8.4 Sample roster
+Vanguard (twin sidearms, frag, dash, adrenaline, incendiary flask, overwatch), Phantom (blade,
+knives, cloak, deflection, dodge roll), Striker (hammer, charged jump, ground slam, bloodrush,
+instinct), Engineer (arc staff, EMP, sentry, barrier, haymaker, anti-machine bonus).
+
+---
+
+## 9. Voxel art
+
+### 9.1 Authoring
+MagicaVoxel `.vox` files (first model; MATL emission / roughness / metal carry over). Paint them by
+hand, or from code with `VoxWriter` (`game/tools/gen_characters.gd`, `gen_items.gd`).
+
+### 9.2 Scale
+Characters 0.03 m (realistic rig) or 0.031 m (chibi rig) per voxel; weapons 0.012; props 0.05.
+
+### 9.3 Loader
+Face-culled meshes with baked per-vertex AO; one shared material; cached per path / size / origin.
+
+### 9.4 Shader
+`voxel.gdshader`: vertex colour × AO, emission / roughness / metal from UVs, per-instance
+`hit_flash`, `tint`, `fade` (dithered see-through for the third-person camera).
+
+### 9.5 Rigs
+A rig JSON splits one `.vox` into 10 parts by region boxes (`head, torso, arm_l/r, forearm_l/r,
+leg_l/r, shin_l/r`) with pivots and parents, plus sockets (`hand_r`, `hand_l`). First matching
+region wins. Any model drawn inside a rig's regions animates (procedural idle, walk, run, aim,
+crouch, sit, talk, slash, cast, flinch, death) and ragdolls for free. First-person arms are cut
+from the same model automatically. Two rigs ship: `realistic.rig.json` (36×66×20) and
+`chibi.rig.json` (34×64×22). Add your own by copying one.
+
+### 9.6 Level surfaces
+`pixel_surface.gdshader` paints walls / floors / ceilings at 16 texels per metre with procedural
+patterns: 0 concrete, 1 tiles, 2 planks, 3 brick, 4 lab panels, 5 tread plate, 6 grate, 7 carpet,
+8 hazard stripes, 9 padding, 10 checker, 11 corrugated, 12 ceiling panels, 13 grass, 14 dirt.
+Add a pattern as a new `if pattern == N` branch.
+
+### 9.7 Tools
+Model viewer (F5 reloads files), contact sheets, `gen_assets.gd`.
+
+---
+
+## 10. Level format
+
+### 10.1 Grid
+`.txt`, one character per 3 m × 3 m cell, north up; storeys 4.5 m tall, separated by lines
+starting with `---`; all rows and storeys the same size. Cell centre:
+`((x + 0.5) × 3, f × 4.5, (y + 0.5) × 3)`.
+
+### 10.2 Core characters (engine-owned)
+
+| Char | Meaning | Char | Meaning |
+|---|---|---|---|
+| `#` | wall | `.` | floor with ceiling |
+| `,` | open-air floor | `~` | open air (no floor) |
+| `=` | low wall (cover) | `&` | breakable wall |
+| `_` | stairwell hole | `> < V ^` | ramp up toward +x / −x / +z / −z (two cells; holes above; landing after) |
+| `E` | elevator shaft (same cell on several storeys) | `J` | jump pad |
+| `D` | door (`opts.door` swing / slide) | `1 2 3` | locked doors red / blue / gold |
+| `! @ $` | keycards | `( [ {` | windows: full / ¾ / half sill |
+| `S` | player start / FFA spawn | `R B` | team spawns |
+| `W` | wave spawn | `P` | response / boss spawn |
+| `X` | exit | `;` | trigger volume (`trigger`, `once`, `w`, `d`, `music`) |
+| `?` | interact spot (`prompt`, `dialogue`, `action`) | `N` | NPC (`npc`, `dialogue`) |
+| `H` | escort | `%` | terminal (`tag`, `unlocks`, `dialogue`) |
+| `K` | destroy target (`hp`, `tag`) | `Z` | hold zone (`zone`, `w`, `d`) |
+| `L` | collectible | `T` | training dummy |
+| `O` | power-up spawn | `l` | hanging light (`color`, `energy`, `range`, `beat`) |
+| `x` | explosive barrel | `:` | hazard (`hazard`, §6.11) |
+| `h +` | health / armour | `a s * c` | bullets / shells / rockets / cells |
+
+### 10.3 Game characters
+`game/defs/level_chars.gd`: `ENEMY_FOR`, `PICKUP_FOR`, `PROP_FOR`. The engine refuses any that
+collide with a core character. Prefer one character per role and the variant in `opts`.
+
+### 10.4 Sidecar (`<level>.json`)
+`name, id, mode (mission | arena | hub), themes [per storey], runner, camera, reward, reflex,
+auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
+response_eta, ai_elevators, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
+collide, destructible} | {light, pos, energy, range}]`.
+
+### 10.5 Themes (`game/defs/themes.gd`)
+Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, glow, grime, rough,
+metal, band_h, stripes`; `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
+storey can have its own theme.
+
+### 10.6 Building (`GridLevel`)
+Parse → mesh with one SurfaceTool per material (walls cull hidden faces) → environment → entities
+→ props → lights → elevators → path graph (A*, ramps link storeys) → room graph → music director.
+
+### 10.7 Procedural levels (`ProcGen`)
+`ProcGen.generate(template, seed, size, {storeys, difficulty, hazards})`. Templates:
+`warehouse` (sweep + exit), `rescue` (escort hostages back out), `hack_and_hold` (terminal +
+waves), `sabotage` (destroy targets). Sizes small / medium / large; 1–4 storeys. Rooms per
+storey, spanning-tree corridors, doors at wall breaks; storeys linked by ramps (entry cell, two
+ramp cells and the landing cell in one room with a free lane beside; holes and landing carved
+above; the corridor leaves the landing sideways) and elevator columns (extended across storeys
+when possible); never sinking a hole or shaft into a corridor. Every level passes the validator
+and a reachability check (exit, hostages, terminals, targets, keycards, wave spawns) or another
+seed is tried. Same seed, same level. Add a template as a new `match` branch in `_build`.
+
+---
+
+## 11. Level editor (`forge/editor/`)
+
+### 11.1 Controls
+LMB paint, Shift-drag fill, RMB erase, Alt-LMB eyedropper, MMB orbit (Shift pan), wheel zoom, WASD
+pan, Tab top-down, Z / X turn, [ ] prop height, G snap / move, B R E I Q tools, PgUp / PgDn
+storeys, C hide roofs, U upper storeys, L labels, Ctrl+Z / Y, Ctrl+S, Ctrl+O, Ctrl+F search,
+F5 playtest, F walk (enemies frozen), F1 help.
+
+### 11.2 Palette and panels
+Categories → folders → entries, each with a rendered 3D thumbnail, built from the core characters
+and every registry, so new content appears automatically; search; favourites (right-click);
+recent. Right panel: turning 3D brush preview and details; inspector for cell options and props.
+Dialogs: settings, objectives / waves / radio, validation, resize, new, generate.
+
+### 11.3 Round trip
+F5 plays the level in its real rules (mission, arena or hub) and F5 there returns with the same
+data. Ramps place both halves, holes and landing; `E` places a whole shaft column.
+
+---
+
+## 12. Third person
+
+### 12.1 Enabling
+Settings / profile / level `camera`: `fp`, `tp` or `toggle` (V). Movement, combat and abilities
+are identical in both.
+
+### 12.2 Camera
+Shoulder camera 3.7 m back, 0.75 m right (B swaps), sphere probe pushes in instantly and eases out
+after 0.45 s; the body dithers see-through up close.
+
+### 12.3 Aiming
+Shots resolve from the camera's aim point, fired from the muzzle. ADS pulls the boom to 1.6 m.
+
+### 12.4 What's drawn
+First person: viewmodel in its own SubViewport (never clips walls), body casts shadows only.
+Third person: the body with weapons in its hand sockets.
+
+### 12.5 Exploration controller
+Hubs: 2.8 m/s walk, 6.2 run, 0.36 m step-up, E to interact, `await walk_to(pos)` for cutscenes,
+sit.
+
+---
+
+## 13. HUD, audio, music
+
+### 13.1 HUD
+Portrait, health / armour / gauge / meter, ammo per hand and loadout, ability slots, spread-aware
+crosshair with hit markers, damage arcs, interact prompt, objectives and timer, boss bars, toasts,
+subtitles, story lead line, hub clock / money / needs, minimap, end screen. Colours in `UiKit`.
+
+### 13.2 Audio and music
+`Sfx.play(key)`, `Sfx.play_at(key, pos)`: every key has a synthesized recipe; a file at
+`game/assets/sfx/<key>.ogg|wav` replaces it. Buses World / Voice / Music / UI; `Sfx.muffle()`.
+Music: `Sfx.play_music(path | "synth:ambient" | "synth:chill" | "synth:tension" |
+"synth:combat")` crossfades; `Sfx.beat_phase()` drives beat-synced lights. Per level, the
+`MusicDirector` plays `music`, switches inside `music_zones` and on `;` cells with `music`, and
+plays `combat_music` while enemies hunt the player.
+
+### 13.3 Developer keys
+F3 fps, F7 / F8 debug speed, F12 screenshot, Esc pause, F5 editor ↔ playtest.
+
+---
+
+## 14. Tests and tools
+
+```
+godot --headless --path . res://forge/tools/check_scripts.tscn     # compile every script
+godot --headless --path . res://forge/tools/procgen_test.tscn      # generate + validate levels
+godot --path . res://forge/tools/hazard_test.tscn                  # fire, gas, shock, traps, elevator, music
+godot --path . res://game/scenes/level_editor.tscn -- --editor-test
+godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
+```
+Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
+`--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--view=tp`, `--host`, `--join=<ip>`.
+After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
+the class is registered.
+
+---
+
+## 15. Story, quests, dialogue, life-sim
+
+- **Story** (`Story`): flags; quests with steps that complete on events
+  (`{"event": "mission_complete", "job": "x"}`, optional `count`); rewards (money, items, flags,
+  affection, follow-up quests); `Story.emit_event(name, data)` from anywhere; save / load.
+- **Dialogue** (`DialogueRunner`): node trees with `speaker, text, choices, next, if, do`;
+  conditions (`flag, quest, step, money, affection, item, time, tier`); actions (`flag,
+  quest_start, money, item, affection, shop, jobs, job, sleep, heal, event, goto, end`).
+  `DialogueRunner.radio()` for non-blocking mission chatter.
+- **Life** (`Life`): money, clock (sleep, rest), needs (hunger / energy / mood), inventory,
+  items with effects and next-mission buffs, shops, relationships, job board launching missions
+  (fixed levels or procedural contracts).
+
+## 16. Multiplayer
+
+ENet listen server (`Net`): host / join by IP, lobby roster, start on every peer. `ArenaMatch`:
+free-for-all, team deathmatch, duel; bots; respawns at the safest spawn; score and time limits;
+scoreboard. Each machine owns its own player's health (hits on a remote body are routed to its
+owner); the host owns bots, scores and respawns. Pickups aren't synchronised; no lag compensation.

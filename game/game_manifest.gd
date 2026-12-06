@@ -39,5 +39,17 @@ const PATHS := {
 	"arena_level": "res://game/levels/arena_foundry.txt",
 }
 
+## Camera for the whole game: "fp", "tp" or "toggle" (V switches). "" lets the player choose in
+## Settings. Character profiles and level sidecars can override it with "camera".
+const CAMERA := ""
+
+## Default movement for every character (each profile can override any key). Remove a key to
+## keep the engine default. Speeds in m/s, gravity in m/s². Toggles switch parkour moves off
+## for slower games: slide, wall_kick, mantle, kick (enemy and door kicks), hurdle, reflex.
+const MOVEMENT := {
+	"walk": 8.0, "sprint": 10.5, "ads_speed": 4.8, "jump": 6.2, "gravity": 20.0,
+	"slide": true, "wall_kick": true, "mantle": true, "kick": true, "hurdle": true, "reflex": true,
+}
+
 ## The first main-story quest started by "New game".
 const START_QUEST := "main_01"

@@ -551,6 +551,14 @@ func _set_path_throttled(to: Vector3) -> void:
 
 
 func _follow_path(speed: float, delta: float) -> void:
+	if level and level.ai_elevators and _path_i + 1 < _path.size():
+		var a := _path[_path_i]
+		var b := _path[_path_i + 1]
+		if absf(a.y - b.y) > 2.0 and Vector2(a.x - b.x, a.z - b.z).length() < 0.3:
+			var el := level.elevator_at(a)
+			if el:
+				_ride_elevator(el, a, b, speed, delta)
+				return
 	while _path_i < _path.size() and Vector2(_path[_path_i].x - global_position.x, _path[_path_i].z - global_position.z).length() < 0.7:
 		_path_i += 1
 	if _path_i >= _path.size():
@@ -795,3 +803,32 @@ func _panic(delta: float) -> void:
 		body_model.flinch()
 	if _panic_t <= 0.0:
 		state = "chase" if target else "search"
+
+
+## AI elevator hook (GridLevel.ai_elevators): wait at the shaft, call the car, step on, ride.
+func _ride_elevator(el: Elevator, a: Vector3, b: Vector3, speed: float, delta: float) -> void:
+	var from_i := el.stops.find(LevelData.world_to_cell(a).z)
+	var to_i := el.stops.find(LevelData.world_to_cell(b).z)
+	var here := LevelData.world_to_cell(global_position + Vector3.UP * 0.3).z
+	var halt := func() -> void:
+		velocity.x = move_toward(velocity.x, 0, 25.0 * delta)
+		velocity.z = move_toward(velocity.z, 0, 25.0 * delta)
+	if el.moving:
+		halt.call()
+		return
+	if here == el.stops[to_i] and el.at == to_i:
+		_path_i += 1                       # arrived: carry on from the upper stop
+		return
+	if el.at != from_i:
+		el.go_to(from_i)                   # call it, and don't step into an empty shaft
+		halt.call()
+		_face(a, delta, 8.0)
+		return
+	var to := Vector2(a.x - global_position.x, a.z - global_position.z)
+	if to.length() > 0.5:
+		var dir := Vector3(to.x, 0, to.y).normalized()
+		velocity.x = move_toward(velocity.x, dir.x * speed * 0.6, 25.0 * delta)
+		velocity.z = move_toward(velocity.z, dir.z * speed * 0.6, 25.0 * delta)
+		return
+	halt.call()
+	el.go_to(to_i)

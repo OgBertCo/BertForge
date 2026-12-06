@@ -2,7 +2,7 @@ class_name ForgeNPC
 extends CharacterBody3D
 ## A non-combat character ("N" and "H" cells): talks (dialogue tree), idles / sits / wanders, and
 ## as an escort ("H") follows the player once freed, cowers under fire, and must reach the exit
-## (BERT-FORGE §5.4). NPC rows (Registry.npcs): name, model, rig, dialogue, color, pose, wander,
+## (BERT-FORGE §7.5). NPC rows (Registry.npcs): name, model, rig, dialogue, color, pose, wander,
 ## hp, voice, shop.
 
 signal freed(npc: ForgeNPC)

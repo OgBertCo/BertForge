@@ -23,6 +23,10 @@ var entities: Node3D
 var env: WorldEnvironment
 var sun: DirectionalLight3D
 var _broken := {}
+## Optional hook: enemies path through and ride elevators. Off unless the level sidecar sets
+## "ai_elevators": true or the project setting bert_forge/ai_elevators is true.
+var ai_elevators := false
+var elevators := {}            # Vector2i cell -> Elevator
 
 
 static func create(d: LevelData, preview_mode := false) -> GridLevel:
@@ -358,6 +362,7 @@ func _point_pos(x: int, y: int, f: int) -> Vector3:
 
 func build_graph() -> void:
 	astar.clear()
+	ai_elevators = bool(data.meta.get("ai_elevators", ProjectSettings.get_setting("bert_forge/ai_elevators", false)))
 	for f in data.floors():
 		for y in data.height:
 			for x in data.width:
@@ -399,6 +404,8 @@ func build_graph() -> void:
 		var d: Door = doors[k]
 		if d.lock_color != "" and not d.unlocked:
 			set_cell_blocked(d.cell, true)
+	if ai_elevators:
+		_link_elevators()
 	_build_rooms()
 
 
@@ -601,3 +608,27 @@ func _spawn_elevators() -> void:
 				el.stops = stops
 				el.position = LevelData.cell_center(x, y, f)
 				entities.add_child(el)
+				elevators[Vector2i(x, y)] = el
+
+
+func elevator_at(pos: Vector3) -> Elevator:
+	var c := LevelData.world_to_cell(pos)
+	return elevators.get(Vector2i(c.x, c.y), null)
+
+
+## AI elevator hook: each upper stop of a column becomes a graph point linked to the stop below
+## and to the walkable cells beside it, so find_path() can route enemies through the shaft.
+func _link_elevators() -> void:
+	for cell in elevators:
+		var el: Elevator = elevators[cell]
+		var prev := -1
+		for f in el.stops:
+			var id := pid(cell.x, cell.y, f)
+			if not astar.has_point(id):
+				astar.add_point(id, LevelData.cell_center(cell.x, cell.y, f))
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if walkable(cell.x + d.x, cell.y + d.y, f):
+					astar.connect_points(id, pid(cell.x + d.x, cell.y + d.y, f))
+			if prev >= 0:
+				astar.connect_points(prev, id)
+			prev = id

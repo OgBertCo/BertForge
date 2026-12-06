@@ -27,6 +27,10 @@ func _ready() -> void:
 	d.set_opts(3, 7, 0, {"hazard": "spike_trap"})
 	d.set_ch(12, 2, 0, "E")
 	d.set_ch(12, 2, 1, "E")
+	for y in range(1, 4):
+		for x in range(9, 12):
+			d.set_ch(x, y, 1, ".")
+	d.meta["ai_elevators"] = true
 	d.meta.props = [{"prop": "crate", "pos": [19.5, 0, 13.0]}, {"prop": "crate", "pos": [20.8, 0, 13.0]}, {"prop": "locker", "pos": [22.3, 0, 13.0]}]
 	level = GridLevel.create(d)
 	add_child(level)
@@ -106,7 +110,19 @@ func _run() -> void:
 	el.go_to(1)
 	await get_tree().create_timer(2.0).timeout
 	check("the elevator reaches the next storey", not el.moving and el.at == 1 and is_equal_approx(el._platform.position.y, LevelData.STOREY))
-	# 7. music: synth track renders and loops, beat phase runs
+	# 7. optional AI elevator hook: an enemy downstairs sent upstairs calls the car and rides it
+	check("ai_elevators links the shaft into the path graph", level.ai_elevators and level.find_path(LevelData.cell_center(10, 2, 0), LevelData.cell_center(10, 2, 1)).size() > 2)
+	for other in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("hazard_cloud") + get_tree().get_nodes_in_group("burning"):
+		other.queue_free()                 # nothing else may distract the rider
+	await get_tree().physics_frame
+	var rider := _enemy(LevelData.cell_center(10, 2, 0) + Vector3.UP * 0.1)
+	rider.frozen = false
+	rider.post = LevelData.cell_center(10, 2, 1)
+	rider.state = "return"
+	rider._set_path(rider.post)
+	await get_tree().create_timer(9.0).timeout
+	check("an enemy rides the elevator upstairs (storey %d)" % LevelData.world_to_cell(rider.global_position + Vector3.UP * 0.3).z, LevelData.world_to_cell(rider.global_position + Vector3.UP * 0.3).z == 1)
+	# 8. music: synth track renders and loops, beat phase runs
 	Sfx.play_music("synth:combat", 0.1)
 	await get_tree().create_timer(4.0).timeout
 	check("synth music renders and plays with a beat", Sfx.beat_phase() >= 0.0)

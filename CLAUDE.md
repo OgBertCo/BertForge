@@ -1,0 +1,29 @@
+# BERT-FORGE: notes for Claude
+
+A Godot 4.7 / GDScript foundation for first- and third-person voxel action games. The engine is
+`forge/`; the sample game is `game/`. Engine reference: `docs/ENGINE.md` (code comments cite it as
+`BERT-FORGE §N`).
+
+**If the user wants to make their own game from this foundation** (fork it, reskin it, "turn this
+into my game"), read `FORK_WITH_CLAUDE.md` and follow it: interview first, record decisions in
+`GAME_DESIGN.md`, then build in small playable steps.
+
+## Conventions
+- Game content lives in data tables under `game/defs/`; behaviour that data can't express goes in
+  small hook scripts (`game/abilities/`, objective scripts). Keep `forge/` setting-free and never
+  hard-code game paths in it; add a registry table or manifest key instead.
+- Level files are `game/levels/*.txt` + `*.json` (format in `docs/ENGINE.md` §10).
+- GDScript is statically typed where it can be. `:=` on a Variant (dictionary lookups, `get()`)
+  fails to compile: write `var x: float = d["k"]`. Don't wrap a possibly-missing property in
+  `bool()`; compare with `== true`.
+- After adding a script with a new `class_name`: `godot --headless --path . --import`.
+
+## Checks (run before committing)
+```
+godot --headless --path . res://forge/tools/check_scripts.tscn
+godot --headless --path . res://forge/tools/procgen_test.tscn
+godot --path . res://forge/tools/hazard_test.tscn
+godot --path . res://game/scenes/level_editor.tscn -- --editor-test
+```
+Launch any scene with `-- --autoshot=res://screenshots/x.png --wait=5` to capture it, and
+`--autoplay` to let a bot play a mission.

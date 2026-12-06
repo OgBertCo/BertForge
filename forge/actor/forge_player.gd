@@ -56,6 +56,18 @@ var camera_mode := "fp"            # current view
 var allowed_views := "toggle"      # fp | tp | toggle
 var look_mult := 1.0
 
+# --- tuning that games set from data (manifest MOVEMENT, overridden per character profile)
+var walk := WALK
+var sprint := SPRINT
+var ads_speed := ADS_SPEED
+var jump_velocity := JUMP
+var gravity := GRAVITY
+var can_slide := true
+var can_wall_kick := true
+var can_mantle := true
+var can_kick := true            # jump-kicks off enemies and kicking doors open
+var can_hurdle := true
+
 # --- vitals
 var max_hp := 100.0
 var hp := 100.0
@@ -169,6 +181,7 @@ func _ready() -> void:
 	head.name = "Head"
 	head.position.y = HEAD_STAND
 	add_child(head)
+	_apply_tuning()
 	gauge_max = float(profile.get("gauge", 100.0))
 	gauge = gauge_max
 	max_hp = float(profile.get("hp", 100.0))
@@ -221,7 +234,7 @@ func _setup_cameras() -> void:
 	cam.far = 400.0
 	cam.cull_mask = 0xFFFFF & ~Layers.R_VIEWMODEL
 	head.add_child(cam)
-	allowed_views = profile.get("camera", Game.settings.camera_mode)
+	allowed_views = profile.get("camera", Registry.camera_mode if Registry.camera_mode != "" else Game.settings.camera_mode)
 	if level and level.data.meta.has("camera"):
 		allowed_views = level.data.meta.camera
 	camera_mode = "tp" if allowed_views == "tp" else "fp"
@@ -328,7 +341,7 @@ func _physics_process(delta: float) -> void:
 	_ability_input()
 	_contextual_jump(real)
 	if not on_floor:
-		velocity.y -= GRAVITY * delta
+		velocity.y -= gravity * delta
 		_air_t += real
 	else:
 		_air_t = 0.0
@@ -336,7 +349,7 @@ func _physics_process(delta: float) -> void:
 	var pre_vel := velocity
 	move_and_slide()
 	_remember_wall(pre_vel, real)
-	if not is_on_floor() and kicks >= 2:
+	if can_mantle and not is_on_floor() and kicks >= 2:
 		_try_mantle(pre_vel)
 	_landing(pre_vel)
 	_update_camera(real)
@@ -368,9 +381,9 @@ func hspeed() -> float:
 
 
 func _base_speed() -> float:
-	var s := SPRINT if sprint_on() else WALK
+	var s := sprint if sprint_on() else walk
 	if aiming and not weapons.is_melee():
-		s = ADS_SPEED
+		s = ads_speed
 	return s * float(profile.get("speed", 1.0))
 
 
@@ -405,13 +418,13 @@ func _update_sprint(real: float) -> void:
 # ------------------------------------------------------------------ crouch & slide (§4.3)
 
 func _maybe_start_slide() -> void:
-	if sliding or not input.just_pressed("crouch"):
+	if sliding or not can_slide or not input.just_pressed("crouch"):
 		return
 	if (sprint_on() or rolling) and is_on_floor() and hspeed() > 4.0:
 		sliding = true
 		rolling = false
 		slide_t = SLIDE_TIME
-		slide_speed = maxf(hspeed(), SPRINT * float(profile.get("speed", 1.0))) * SLIDE_BOOST
+		slide_speed = maxf(hspeed(), sprint * float(profile.get("speed", 1.0))) * SLIDE_BOOST
 		slide_dir = Vector3(velocity.x, 0, velocity.z).normalized()
 		slide_air = 0.0
 		if iframe_t > 0.0:
@@ -549,7 +562,7 @@ func _contextual_jump(real: float) -> void:
 		charge_t = 0.0
 		jump_buffer = 0.0
 		return
-	if pressed and (_try_enemy_kick() or _try_door_kick() or _try_window() or _try_wall_kick()):
+	if pressed and ((can_kick and _try_enemy_kick()) or (can_kick and _try_door_kick()) or (can_hurdle and _try_window()) or (can_wall_kick and _try_wall_kick())):
 		jump_buffer = 0.0
 		return
 	if coyote_t > 0.0 and (crouch_amt < 0.5 or sliding):
@@ -558,7 +571,7 @@ func _contextual_jump(real: float) -> void:
 
 
 func _jump() -> void:
-	velocity.y = JUMP
+	velocity.y = jump_velocity
 	coyote_t = 0.0
 	if sliding:
 		sliding = false
@@ -574,9 +587,9 @@ func _release_charge() -> void:
 		return
 	var k := clampf(charge_t / 1.5, 0.0, 1.0)
 	var dir := -head.global_basis.z
-	var power := lerpf(JUMP * 1.2, 17.0, k)
+	var power := lerpf(jump_velocity * 1.2, 17.0, k)
 	velocity = dir * power
-	velocity.y = maxf(velocity.y, JUMP * (0.6 + k * 0.6))
+	velocity.y = maxf(velocity.y, jump_velocity * (0.6 + k * 0.6))
 	momentum = true
 	kick_bonus = 3
 	Sfx.play_at("kick", global_position, -2.0)
@@ -614,7 +627,7 @@ func _try_enemy_kick() -> bool:
 		var push := float(profile.get("kick_push", 1.0))
 		var launch := -n * 16.0 + Vector3.UP * 4.0
 		if push > 1.0:
-			launch = -head.global_basis.z * 16.0 * push * clampf(hspeed() / WALK, 0.8, 1.6) + Vector3.UP * 4.0
+			launch = -head.global_basis.z * 16.0 * push * clampf(hspeed() / walk, 0.8, 1.6) + Vector3.UP * 4.0
 		if e.get("armored") != true:
 			var r := Combat.apply(e, {"amount": float(profile.get("kick", 16.0)), "point": n3.global_position + Vector3.UP,
 				"dir": -n, "source": self, "kind": "kick", "launch": launch})
@@ -622,7 +635,7 @@ func _try_enemy_kick() -> bool:
 		var spd := maxf(hspeed() * 1.05, KICK_MIN)
 		var out := (hv.bounce(n).normalized() + n * 0.6).normalized() if hv.length() > 0.5 else n
 		velocity = out * spd * 0.6
-		velocity.y = JUMP * 1.05
+		velocity.y = jump_velocity * 1.05
 		momentum = true
 		kicks += 1
 		Game.hitstop(0.06)
@@ -647,7 +660,7 @@ func _try_door_kick() -> bool:
 	if d and d.kick(self):
 		velocity.x *= 0.4
 		velocity.z *= 0.4
-		velocity.y = JUMP * 0.5
+		velocity.y = jump_velocity * 0.5
 		return true
 	return false
 
@@ -699,7 +712,7 @@ func _try_wall_kick() -> bool:
 	var spd := maxf(vin.length() * 1.05, KICK_MIN)
 	var out := (vin.bounce(n).normalized() + n * 0.25).normalized()
 	velocity = out * spd
-	velocity.y = JUMP * 0.95
+	velocity.y = jump_velocity * 0.95
 	var side := signf(global_basis.x.dot(n))
 	_roll_kick = 0.12 * side
 	Game.shake(0.15)
@@ -798,7 +811,7 @@ func _update_scripted_move(real: float) -> void:
 		mantling = false
 		hurdling = false
 		if was_hurdle:
-			velocity = _facing() * SPRINT
+			velocity = _facing() * sprint
 			momentum = true
 		kicks = 0
 
@@ -1090,7 +1103,7 @@ func _dead_update(delta: float, real: float) -> void:
 	_dead_t += real
 	velocity.x = move_toward(velocity.x, 0, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, 0, 20.0 * delta)
-	velocity.y -= GRAVITY * delta
+	velocity.y -= gravity * delta
 	move_and_slide()
 	head.position.y = lerpf(head.position.y, 0.3, minf(real * 3.0, 1.0))
 	if cam:
@@ -1188,3 +1201,25 @@ func _puppet_update(delta: float) -> void:
 
 func net_flags() -> int:
 	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2)
+
+
+## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character
+## profile. Keys: walk, sprint, ads_speed, jump, gravity (numbers); slide, wall_kick, mantle,
+## kick, hurdle, reflex (true / false). Anything missing keeps the engine default.
+func _apply_tuning() -> void:
+	var t: Dictionary = Registry.movement.duplicate()
+	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex"]:
+		if profile.has(k):
+			t[k] = profile[k]
+	walk = float(t.get("walk", WALK))
+	sprint = float(t.get("sprint", SPRINT))
+	ads_speed = float(t.get("ads_speed", ADS_SPEED))
+	jump_velocity = float(t.get("jump", JUMP))
+	gravity = float(t.get("gravity", GRAVITY))
+	can_slide = bool(t.get("slide", true))
+	can_wall_kick = bool(t.get("wall_kick", true))
+	can_mantle = bool(t.get("mantle", true))
+	can_kick = bool(t.get("kick", true))
+	can_hurdle = bool(t.get("hurdle", true))
+	if not bool(t.get("reflex", true)):
+		reflex_enabled = false

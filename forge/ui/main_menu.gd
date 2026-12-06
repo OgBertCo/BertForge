@@ -243,6 +243,10 @@ func _missions_page() -> Control:
 		sz.add_item(s.capitalize())
 	sz.selected = 1
 	row.add_child(sz)
+	var floors := OptionButton.new()
+	for n in [1, 2, 3, 4]:
+		floors.add_item("%d storey%s" % [n, "" if n == 1 else "s"])
+	row.add_child(floors)
 	var seed_edit := LineEdit.new()
 	seed_edit.placeholder_text = "seed (blank = random)"
 	seed_edit.custom_minimum_size.x = 150
@@ -250,7 +254,7 @@ func _missions_page() -> Control:
 	row.add_child(UiKit.button("Play", func() -> void:
 		var sd := int(seed_edit.text) if seed_edit.text.is_valid_int() else randi() % 100000
 		Game.goto(Registry.path("mission_scene", "res://game/scenes/mission.tscn"), {"runner": Game.runner,
-			"procgen": {"template": tpls[tpl.selected], "seed": sd, "size": ["small", "medium", "large"][sz.selected], "hazards": 0.3}})))
+			"procgen": {"template": tpls[tpl.selected], "seed": sd, "size": ["small", "medium", "large"][sz.selected], "storeys": floors.selected + 1, "hazards": 0.3}})))
 	return v
 
 

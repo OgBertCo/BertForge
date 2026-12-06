@@ -33,6 +33,8 @@ var quests := {}
 var jobs := {}
 var missions := {}
 var vox_dirs := {}
+var movement := {}            # manifest MOVEMENT: default movement tuning / toggles
+var camera_mode := ""         # manifest CAMERA: fp | tp | toggle ("" = the player's setting)
 var paths := {}              # named scenes / levels the engine can jump to
 
 
@@ -49,6 +51,8 @@ func load_all() -> void:
 	var c := manifest.get_script_constant_map()
 	title = c.get("TITLE", title)
 	vox_dirs = c.get("VOX", {})
+	movement = c.get("MOVEMENT", {})
+	camera_mode = c.get("CAMERA", "")
 	paths = c.get("PATHS", {})
 	var defs: Dictionary = c.get("DEFS", {})
 	var w := _consts(defs, "weapons")

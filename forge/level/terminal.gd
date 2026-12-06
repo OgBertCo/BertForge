@@ -1,6 +1,6 @@
 class_name Terminal
 extends StaticBody3D
-## A terminal ("%" cells): hack it, then defend it while the upload runs (BERT-FORGE §5.5), or use
+## A terminal ("%" cells): hack it, then defend it while the upload runs (BERT-FORGE §7.4), or use
 ## it to unlock doors. Mission objectives connect to its signals. Enemies can shoot it.
 
 signal activated(by: Node)

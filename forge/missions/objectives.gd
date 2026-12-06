@@ -1,8 +1,8 @@
 class_name Objectives
 extends RefCounted
-## The built-in objective types (BERT-FORGE §7.4), including
-## boss objectives. Games add their own by registering a script in MissionDirector.TYPES or by
-## giving an objective row a "script" path to a class extending ObjectiveBase.
+## The built-in objective types (BERT-FORGE §7.4): extermination, bosses, escort, hack-and-defend,
+## hold, unlock, destroy, collect, reach, survive, talk, interact and custom events.
+## Games add their own by registering a script in Objectives.TYPES or by giving an objective row a "script" path to a class extending ObjectiveBase.
 
 const TYPES := {
 	"exterminate": Exterminate, "kill": Exterminate, "boss": KillBoss, "escort": Escort,

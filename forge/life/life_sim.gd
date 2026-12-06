@@ -277,6 +277,8 @@ func take_job(id: String) -> void:
 	if j.has("procgen"):
 		var pg: Dictionary = (j.procgen as Dictionary).duplicate()
 		pg["seed"] = randi() % 100000
+		if not pg.has("storeys"):
+			pg["storeys"] = 1 + randi() % mini(1 + day / 2, 3)
 		pg["difficulty"] = int(pg.get("difficulty", mini(day / 3, 2)))
 		p["procgen"] = pg
 	Game.goto(Registry.path("mission_scene", "res://game/scenes/mission.tscn"), p)

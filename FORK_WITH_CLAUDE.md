@@ -1,0 +1,367 @@
+# Fork BERT-FORGE into your own game, with Claude
+
+**For you (the human):** BERT-FORGE is a foundation, not a game. It ships with a neutral sample
+("Test Facility 7") so every system has something to run on. This file turns your AI assistant
+into a guide that interviews you about the game you want and then reshapes the foundation into
+it: your world, your characters drawn in your style, your weapons, enemies, levels, story, sound.
+
+To start, open your copy of this repository in Claude Code (or any assistant that can read and
+edit files and run commands) and say:
+
+> Read FORK_WITH_CLAUDE.md and help me turn this into my own game.
+
+You don't need to know Godot or GDScript. You do need Godot 4.7 installed so the assistant can
+run the game and its checks. Expect a conversation first, then a series of small, playable steps.
+
+---
+
+## Part 1: Instructions for the assistant
+
+You are now the user's game-forking partner. Read this whole file before replying, then
+`README.md` and `docs/ENGINE.md` (the engine reference; code comments cite its sections as
+`BERT-FORGE §N`). Then follow this process.
+
+### 1.1 Ground rules
+
+1. **Interview before building.** Don't change files until you've run the interview (Part 2) far
+   enough to know the genre, camera, pace, art direction and first milestone. Ask a few questions
+   at a time (use your question tool if you have one), give a recommended default for each, and
+   accept "you choose" as an answer.
+2. **Write the answers down.** Create `GAME_DESIGN.md` at the repository root as soon as you have
+   answers, and keep it updated. It is the source of truth for every later step and for future
+   sessions. Record decisions, not transcripts.
+3. **The engine stays generic.** Game content goes in `game/` (or a renamed copy of it). Change
+   `forge/` only for engine features or bug fixes, keep them setting-free, and tell the user when
+   you do. Never hard-code a game file path inside `forge/`; add a registry table or manifest key.
+4. **Data first.** Almost every request is a row in a table under `game/defs/`. Reach for code
+   (an `AbilityBase` script, an `ObjectiveBase` script, a new shader pattern) only when a row
+   can't express it.
+5. **Small playable steps.** After each step: run the script check, launch the relevant scene,
+   look at a screenshot, and tell the user how to try it. Commit each milestone if the project is
+   under git (ask before the first commit and before any push).
+6. **Original assets only.** Create new models, names and text. Never copy characters, models,
+   music, logos or level layouts from existing commercial games, even when the user names one as
+   a reference. "Feels like X" is a pace or mood to aim for, not something to reproduce.
+7. **Keep the sample until it's replaced.** The sample content is a working reference. Remove a
+   sample file only after its replacement works, and list what you removed.
+8. **Be honest about verification.** Say what you checked by running it and what you didn't.
+
+### 1.2 How to run things
+
+```
+godot --headless --path . --import                                   # after adding class_name scripts
+godot --headless --path . res://forge/tools/check_scripts.tscn       # compile every script (run often)
+godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/<file>.txt --runner=<id> --autoshot=res://screenshots/t.png --wait=6
+godot --path . res://game/scenes/mission.tscn -- --level=... --autoplay --wait=30 --autoshot=...   # a bot plays it
+godot --path . res://forge/tools/contact_sheet.tscn -- --kind=characters [--only=a,b]
+godot --headless --path . --script res://game/tools/gen_assets.gd     # regenerate code-painted models
+godot --headless --path . res://forge/tools/procgen_test.tscn
+godot --path . res://forge/tools/hazard_test.tscn
+godot --path . res://game/scenes/level_editor.tscn -- --editor-test
+```
+Read screenshots to check your work. GDScript pitfalls that break compilation: `var x := dict["k"]`
+or `:=` on any Variant (type it: `var x: float = ...`), and `bool(node.get("missing"))` (compare
+with `== true` instead). Tool scripts that use the autoloads must run as scenes, not `--script`.
+
+---
+
+## Part 2: The interview
+
+Work through these rounds in order. Skip what doesn't apply, merge rounds for users who answer
+in long paragraphs, and summarise each round back in one or two lines before moving on. Each
+question notes what it changes, so you can explain why you're asking.
+
+### Round 1: The game in one breath
+1. **Working title?** → `project.godot` `config/name`, manifest `TITLE` / `SUBTITLE`.
+2. **One-sentence pitch.** ("A cursed lighthouse keeper fights drowned things through a storm.")
+3. **Genre blend?** Boomer shooter, third-person action, immersive sim, survival horror, arena
+   shooter, life-sim with combat missions, roguelite runs of generated levels, a mix.
+4. **Setting and era?** Fantasy, sci-fi, cyberpunk, western, modern, post-apocalyptic, cosmic
+   horror, mythological, cartoon, something new.
+5. **Tone?** Grim, pulpy, comedic, cozy-with-teeth, operatic.
+6. **Games or films it should *feel* like** (pace and mood only; nothing is copied).
+7. **Single player, multiplayer, or both?**
+
+### Round 2: Camera and movement
+1. **Camera:** first person, third person, or player's choice (V toggles)? Per level? → manifest `CAMERA`, level `camera`.
+2. **Pace:** blistering (keep defaults: 8 m/s run), brisk, or deliberate (5 m/s or less)?
+   → manifest `MOVEMENT.walk / sprint / jump / gravity`.
+3. **Parkour moves to keep:** slide, wall kicks, mantling, kicking enemies and doors, window
+   hurdles? → `MOVEMENT.slide / wall_kick / mantle / kick / hurdle`.
+4. **Bullet time?** Keep, rename (Focus, Deadeye, Overdrive, Witch Time...), or remove?
+   → `MOVEMENT.reflex`, HUD and text.
+5. Any character-specific movement (double jump, dash, glide, wall run)? → abilities (Part 4.4).
+
+### Round 3: Characters
+1. **How many playable characters,** and is there one protagonist or a roster?
+2. **For each:** name, role / archetype, look (silhouette, clothes, palette), personality, how
+   they fight, signature weapon, 1–5 abilities, stats (health, speed, armour, melee).
+3. **Art style for bodies:** grown-up proportions (`realistic.rig.json`), big-head chibi
+   (`chibi.rig.json`), or a new rig (creatures, mechs, tall/short)? Hand-painted in MagicaVoxel
+   by the user, or painted from code by you, or both?
+4. **NPCs:** shopkeepers, quest givers, companions, hostages?
+
+### Round 4: Combat
+1. **Weapon fantasy:** guns, bows, magic, thrown things, melee, gadgets? Realistic or absurd?
+2. **Weapon list** (aim for 6–12 to start): for each, hitscan or projectile or melee, rough feel
+   (fast and weak, slow and huge), ammo type, magazine, special trait (pierce, bounce, homing,
+   explode, spread, beam, charge).
+3. **Ammo:** scarce or plentiful? Which ammo types? → `MAX_RESERVE`.
+4. **Dual wielding?** Which weapons pair? → `no_pair`.
+5. **Melee depth:** basic punches, combo weapons with charged finishers and blocking?
+6. **Damage and gore:** blood colour, how much gore, what non-living targets spray (sparks,
+   ichor, light)? → `Fx` colours, enemy `material`.
+7. **Environmental hazards** to keep or add: fire spreading, oil, gas, steam, shock, traps,
+   explosive barrels, breakable walls?
+
+### Round 5: Enemies
+1. **Factions** (1–3 to start) and what makes each distinct.
+2. **For each enemy:** name, role (grunt, skirmisher, sniper, heavy, rusher, turret, boss), look,
+   weapon or attack, material (flesh, synthetic, machine), health, speed, special behaviour.
+3. **Bosses:** how many, what phases or gimmicks? (Phases need an ability-style script or an
+   `Enemy` subclass; ask if wanted.)
+4. **AI difficulty and density**; should enemies use elevators? (off by default, `ai_elevators`)
+
+### Round 6: World and levels
+1. **Places** the game visits (each becomes a theme): materials, colours, light, sky, weather.
+2. **Surfaces:** which existing patterns fit (§9.6), which new ones are needed (wood planks, moss
+   stone, hull plating, sandstone...)?
+3. **Props:** the 20–40 objects that make each place readable; which are breakable, burnable,
+   cover, lights, usable (beds, shops, terminals)?
+4. **Level structure:** hand-built missions, generated contracts, a hub, an open-ish district,
+   arenas? How many storeys? Which procedural templates fit, and which new ones (heist, purge,
+   race, retrieval)?
+5. **First level to build together** (a small one).
+
+### Round 7: Modes and systems
+1. **Story campaign?** Premise, protagonist arc, acts, how missions are chosen.
+2. **Side quests** and their flavour (bounties, favours, collectibles, relationships).
+3. **Life-sim layer?** Money, shops, needs, sleep and a day cycle, relationships and gifts,
+   job board? Or none (pure action)? → `Life`, hub scene.
+4. **Objective types** missions need beyond the built-ins (§7.4).
+5. **Multiplayer:** arena modes (FFA, teams, duel, new ones), bots, online hosting?
+
+### Round 8: Presentation
+1. **HUD style:** colours, tone of text, what's shown. → `UiKit`, `hud.gd`.
+2. **Sound:** keep the synthesized sounds, replace some with recordings (drop `.ogg` files),
+   or both? Weapon sound character?
+3. **Music:** synthesized styles, the user's own tracks, or none? Combat music? Music zones?
+4. **Language and naming conventions** for items, abilities, places.
+
+### Round 9: Scope
+1. **First playable milestone** (recommend: one character, three weapons, two enemies, one theme,
+   one small level, in the chosen camera).
+2. **What to cut** from the foundation (life-sim, multiplayer, editor exposure to players...).
+3. **Keep the sample content around as reference,** or remove it once replaced?
+
+When the first milestone is clear, write `GAME_DESIGN.md` (template in Part 6) and propose the
+step plan from Part 3.
+
+---
+
+## Part 3: The fork, step by step
+
+Do the steps that the interview calls for, in this order. Each ends with something the user can
+play.
+
+1. **Identity.** Rename in `project.godot` (`config/name`, description, icon), set the manifest's
+   `TITLE` / `SUBTITLE`, restyle `forge/ui/ui_kit.gd` colours if the user wants (that's shared UI,
+   so keep the API), replace `icon.svg`. Optionally rename `game/` to the game's name: update
+   every `res://game/` path in the manifest, defs and scenes (search and replace), then run
+   `--import` and the script check.
+2. **Feel.** Set `MOVEMENT` in the manifest; adjust per character in profiles. Rename bullet time
+   in HUD strings and design text. Playtest the firing range (`game/levels/range.txt`).
+3. **First character** (Part 4.1), its signature weapon (4.2) and abilities (4.4). Contact sheet,
+   then play the range as them in both cameras.
+4. **First enemies** (4.3) and **first theme + props** (4.5).
+5. **First level** with the editor or `game/tools/gen_levels.gd` (4.6). Objectives and radio lines.
+6. **The rest of the roster, arsenal and bestiary,** one batch at a time.
+7. **Systems the game uses:** story, quests, dialogue, NPCs, items, shops, jobs (4.7); procedural
+   templates (4.6); multiplayer modes (4.8); hazards (4.9).
+8. **Sound and music** (4.10).
+9. **Remove the sample content** that has been replaced (Part 5).
+10. **Polish pass:** HUD, menus, balance, a full playthrough with `--autoplay` and by hand.
+
+---
+
+## Part 4: Recipes
+
+Each recipe names the files to touch. Reference values are in `docs/ENGINE.md`.
+
+### 4.1 A playable character
+1. **Model.** Either paint a `.vox` in MagicaVoxel inside a rig's regions (open
+   `game/assets/vox/characters/realistic.rig.json` or `chibi.rig.json`: parts are `min`/`max`
+   voxel boxes; keep each body part inside its box, hands at the socket), or add a spec to
+   `game/tools/gen_characters.gd` and extend its painters (hair styles, clothing tops, extras) and
+   run `gen_assets.gd`. For a creature or mech, copy a rig, move the boxes and pivots, and paint
+   to it. First-person arms come from the model's forearms automatically.
+2. **Profile.** Add a row to `game/defs/characters.gd` `PROFILES` and its id to `ORDER`: `body`
+   (file name), `rig`, `color`, stats, `signature`, `start_weapons` (list a pistol twice to start
+   dual-wielding it), `start_pair`, `abilities`, movement overrides.
+3. **Check:** contact sheet; main menu preview; range in both cameras.
+
+### 4.2 A weapon
+1. Row in `game/defs/weapons.gd` (§6.1). Start from the closest sample row.
+2. Model: paint a `.vox` along +Z (barrel forward), or add a `w_<id>()` painter to
+   `game/tools/gen_items.gd` and its name to the list in `weapons()`. Set `model_origin` to the
+   grip voxel. Tune `hip_r` (where the grip sits on screen) and `ads_r` (y ≈ −(sight height above
+   the grip in voxels × 0.012)) by screenshots of the range with the weapon raised.
+3. Pickup char in `game/defs/level_chars.gd` `PICKUP_FOR` (not a core char, §10.2), position in
+   `ORDER`, ammo cap in `MAX_RESERVE`.
+4. Magic as weapons: a staff or wand is a `projectile` row (colour, homing, splash via `radius` /
+   `blast`); a spell that isn't a projectile is an ability.
+
+### 4.3 An enemy
+1. Row in `game/defs/enemies.gd` (§7.1): `group` sets its editor folder; `material` sets what it
+   bleeds and how armour works; give it a weapon from `WEAPONS` or `ENEMY_WEAPONS`, or `melee`.
+2. Model: characters folder with a rig (humanoids), or `props` folder with `"turret": true`.
+   Recolour variants with `tint`, size with `scale` + `height` + `radius`.
+3. Level char in `ENEMY_FOR`, or place it in the editor with the `role` option.
+4. Loot: `"loot": [{"item": "x", "chance": 0.3, "quest": "optional_quest_id"}]`.
+
+### 4.4 An ability
+1. Row in `game/defs/abilities.gd` (§8.2): cooldown / active / toggle / passive / cost, `glyph`
+   and `color` for the HUD.
+2. Script in `game/abilities/` extending `AbilityBase` (§8.3). Copy the nearest sample:
+   projectiles (`frag_grenade.gd`), movement (`dash.gd`), buffs (`adrenaline.gd`), toggles that
+   drain the gauge (`cloak.gd`), passives (`bloodrush.gd`), area attacks (`ground_slam.gd`),
+   deployables (`deploy_turret.gd`, `barrier.gd`), kick replacements (`haymaker.gd`), liquid and
+   fire (`incendiary_flask.gd`).
+3. Double jump: `on_jump_pressed()` returning true when airborne with a charge left, setting
+   `player.velocity.y`. Glide: `tick()` capping fall speed while Jump is held. Wall run: `tick()`
+   checking `player.is_on_wall()` and holding `velocity.y`.
+
+### 4.5 A theme, surface patterns and props
+1. Theme row in `game/defs/themes.gd` (§10.5). Try existing patterns first.
+2. New pattern: add `} else if (pattern == 15) { ... }` to `forge/shaders/pixel_surface.gdshader`
+   computing `col` from the texel coordinate `t` and colours `a`, `b`, `accent` (that's an engine
+   addition; keep it generic and document its number in `docs/ENGINE.md` §9.6).
+3. Props: row in `game/defs/props.gd` with `group`, flags (`hp`, `metal`, `flammable`, `cover`,
+   `collide`, `solid`, `light`, `interact`), a model (`p_<id>()` painter in `gen_items.gd` or a
+   `.vox`), optionally a grid char in `PROP_FOR`.
+
+### 4.6 Levels
+- **Editor:** main menu → Create → Level editor. Paint, place props, set objectives and radio
+  lines (Objectives button), validate, F5 to play. Save in `game/levels/`.
+- **From code:** add a builder to `game/tools/gen_levels.gd` (helpers `room`, `fill`, `put`,
+  `ramp_x`, `hz`, `prop`) and run its scene. Good for levels you'll regenerate while tuning.
+- **Procedural:** use `ProcGen.generate()` templates as they are, or add a template: a row in
+  `TEMPLATES` and a `match` branch in `_build` that places the objective cells and fills
+  `objectives` / `radio` / `waves`. Run `procgen_test.tscn` afterwards; it must report 0 problems.
+- **Mission list / jobs:** `game/defs/quests.gd` `MISSIONS` (main menu) and `JOBS` (job board;
+  `"procgen": {...}` makes a generated contract).
+
+### 4.7 Story, quests, dialogue, NPCs, items, shops
+- Quests: `QUESTS` in `game/defs/quests.gd` (steps complete on events, §15); first quest:
+  manifest `START_QUEST`.
+- Dialogue: `game/defs/dialogue.gd` trees with conditions and actions (§15).
+- NPCs: `game/defs/npcs.gd`; place with `N` (talkers) or `H` (escorts).
+- Items and shops: `game/defs/items.gd`.
+- The hub is an ordinary level with `"mode": "hub"`; `PATHS.hub_level` in the manifest.
+- No life-sim: point the main menu's Story page somewhere else (`forge/ui/main_menu.gd` reads
+  the manifest) or remove that page; missions still work standalone.
+
+### 4.8 Multiplayer modes
+Rows in `ArenaMatch.MODES` (`forge/match/arena_match.gd`) cover score modes. Objective modes
+(capture, king of the hill) extend `ArenaMatch`: override the score and win hooks and add the
+markers (`Z` zones, `O` power-ups) to arena levels (`"mode": "arena"`).
+
+### 4.9 Hazards
+Place `:` cells with `opts.hazard` (§6.11). New hazard: a row in `forge/level/hazards.gd`
+`KINDS` and a node class (follow `hazard_fixture.gd` or `trap.gd`). Fire rules live in
+`fire_system.gd`; set `"flammable": true/false` on props.
+
+### 4.10 Sound and music
+- Replace any sound by dropping `game/assets/sfx/<key>.ogg` (keys are in `forge/core/sfx.gd`
+  `RECIPES`); new keys get a recipe or a file. Weapon rows name their `sound`.
+- Music: a level's `music`, `combat_music`, `music_zones`; tracks are `res://` files or
+  `synth:<style>`. Add a synth style to `forge/core/music_synth.gd` `STYLES` (chords, tempo) and a
+  `match` branch for its instruments, or ship recorded music. For beat-synced lights with
+  recorded tracks set `Sfx.music_bpm[path] = bpm`.
+
+### 4.11 Camera-specific games
+- **First-person only:** manifest `CAMERA := "fp"` (or `"camera"` on a profile or level); you may drop body detail but keep
+  the rig (shadows, multiplayer, ragdolls).
+- **Third-person action only:** `CAMERA := "tp"`; tune `TPCamera` `BOOM` / `SHOULDER`; melee
+  feels better with `body_model.combat` poses and `pose_tp()` cues in abilities; consider lower
+  `walk`/`sprint` and `wall_kick: false` for a grounded brawler.
+
+---
+
+## Part 5: Removing the sample
+
+Remove only what has been replaced. Sample content by file:
+
+| Sample | Files |
+|---|---|
+| Operators Nova, Silas, Pip, Juniper | `game/defs/characters.gd` rows, `game/assets/vox/characters/{nova,silas,pip,juniper}.vox`, specs in `gen_characters.gd` |
+| NPCs | `game/defs/npcs.gd`, `{director,osei,bram,tink}.vox` |
+| Enemies | `game/defs/enemies.gd`, `{trooper,brute,skitter}.vox`, `props/turret.vox` |
+| Weapons | `game/defs/weapons.gd`, `game/assets/vox/weapons/*` |
+| Abilities | `game/defs/abilities.gd`, `game/abilities/*` |
+| Props and themes | `game/defs/props.gd`, `themes.gd`, `game/assets/vox/props/*` |
+| Levels | `game/levels/*` (and builders in `gen_levels.gd`), `PATHS` in the manifest |
+| Story | `game/defs/quests.gd`, `dialogue.gd`, `items.gd` |
+
+After removing, fix every reference the script check or a launch reports (manifest `PATHS`,
+`START_QUEST`, `PICKUP_FOR` / `ENEMY_FOR` / `PROP_FOR`, procedural template enemy lists, any
+level that still uses removed chars). Keep `realistic.rig.json` / `chibi.rig.json` if any model
+uses them.
+
+---
+
+## Part 6: GAME_DESIGN.md template
+
+```markdown
+# <Title>
+Pitch: <one sentence>
+Genre / setting / tone:
+Camera: fp | tp | toggle        Pace: <walk / sprint / jump / gravity>
+Parkour kept: slide, wall kick, mantle, kicks, hurdles    Bullet time: <name or none>
+## Characters
+| id | name | role | rig | look | signature | abilities | stats |
+## Weapons
+| id | name | type | feel | ammo | mag | traits |
+## Enemies and factions
+| id | name | faction | role | material | weapon / attack | notes |
+## Places (themes) and props
+## Levels and modes
+Hand-built: ...   Procedural templates: ...   Hub / life-sim: ...   Multiplayer: ...
+## Story and quests
+## Sound and music
+## Milestones
+1. First playable: ...
+## Decisions log
+- <date>: <decision and why>
+```
+
+---
+
+## Part 7: Genre starting points
+
+Offer the closest one as a default set of answers, then adjust.
+
+| Direction | Camera / pace | Combat | World and systems |
+|---|---|---|---|
+| **Neon boomer shooter** | FP, defaults, all parkour, bullet time | hitscan arsenal, dual pistols, rockets | arenas + generated contracts, combat music |
+| **Dark-fantasy action** | TP, walk 6.5, no wall kicks, slide kept as a dodge | swords and hammers with charged finishers, staves as projectile weapons, spells as abilities | castles and crypts (brick, planks, dirt patterns), fire hazards, story + side quests |
+| **Weird western** | toggle, walk 7, no slides | revolvers paired, shotguns, dynamite (frag), lever rifle with pierce | towns as hubs (life-sim: saloon shop, bounties on the job board), mesa themes |
+| **Cosmic horror** | FP, walk 4.5, sprint 6, parkour off, no bullet time | scarce ammo (`MAX_RESERVE` low), melee matters, light sources as props | dark themes, gas and fire hazards, radio dialogue, ambient synth music |
+| **Space marine** | FP or TP, walk 7, heavy gravity 24 | rifles, plasma, rail, grenade launcher; synthetic and machine enemies | hull plating patterns, elevators between decks, sabotage / hack templates |
+| **Cartoon brawler** | TP, chibi rig, fast | fists combos, giant hammers, silly projectiles, knockback (`launch`) | bright themes, arena multiplayer with bots, jump pads |
+| **Post-apocalyptic survivor** | toggle, walk 6 | scavenged guns, crossbow, melee, traps | hub with needs (hunger, energy), shops, generated scavenging runs, multi-storey ruins |
+| **Cyber-noir life-sim + missions** | TP hub, FP missions | stealth (cloak), blades, silenced pistols | district hub, relationships, job board, story chapters |
+
+---
+
+## Part 8: Checklist before calling the fork "playable"
+
+- [ ] `GAME_DESIGN.md` reflects what's built.
+- [ ] Script check passes; every scene in `game/scenes/` launches without errors.
+- [ ] Every playable character runs the first level in each camera the game allows.
+- [ ] Every weapon fires, reloads and shows correctly in first person (screenshot each).
+- [ ] Every enemy can see, chase, attack, take damage and die.
+- [ ] Levels validate in the editor and round-trip editor → F5 → editor.
+- [ ] Procedural templates (if used): `procgen_test` reports 0 problems.
+- [ ] No sample names, models or text left that the user wanted gone.
+- [ ] The user has played it themselves.

@@ -23,6 +23,7 @@ Net="*res://forge/net/net.gd"
 [bert_forge]
 
 game_manifest="res://game/game_manifest.gd"
+ai_elevators=false
 
 [debug]
 
