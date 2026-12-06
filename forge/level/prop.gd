@@ -88,10 +88,19 @@ func _model_aabb() -> AABB:
 
 
 ## Props with hp are damageable: their static body forwards here through Combat.damageable_of.
+## Non-metal props with health burn (§6.11); "flammable": false opts out, true opts in.
+func flammable() -> bool:
+	if def.has("flammable"):
+		return bool(def.flammable)
+	return not bool(def.get("metal", false)) and hp > 0.0
+
+
 func take_damage(info: Dictionary) -> Dictionary:
 	var metal := bool(def.get("metal", false))
 	var p: Vector3 = info.get("point", global_position)
-	if metal:
+	if info.get("kind", "") == "fire":
+		pass
+	elif metal:
 		Fx.sparks(self, p, -info.get("dir", Vector3.FORWARD))
 	else:
 		Fx.dust(self, p, -info.get("dir", Vector3.FORWARD), Color(def.get("color", "#8a7a6a")))

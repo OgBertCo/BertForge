@@ -21,7 +21,10 @@ godot --path .
 | Weapons (§6) | `forge/actor/weapon_handler.gd`, `projectile.gd`, `viewmodel.gd` | Hitscan from the camera (cone spread, bloom, spiral recoil, pierce/beam), projectiles (rockets, grenades with bounces/fuse, plasma, homing staff, crossbow), dual wielding with per-hand mags, mag / shell reloads with dropped mags, melee combos with charged finishers and blocking, quick melee (F) |
 | Abilities (§8) | `forge/actor/ability_base.gd`, `character_kit.gd`, `game/abilities/` | Five slots, cooldown / active / toggle / passive, all player hooks (on_kill, on_damaged, on_lethal, on_enemy_kick, gauge_drain...) |
 | Enemies (§7) | `forge/enemies/enemy.gd` | Sight cones, hearing by room graph, chase to last-seen, bursts, marksman lasers, melee rushers, turrets, bosses with HUD bars, shields, headshots, machine plating, ragdolls, loot |
-| Levels (§10) | `forge/level/` | ASCII grid + JSON sidecar, storeys, ramps, doors (swing/slide/locked), windows, breakable walls, pixel-surface shader themes, path graph + room graph |
+| Levels (§10) | `forge/level/` | ASCII grid + JSON sidecar, storeys, ramps, elevators (`E` columns), doors (swing/slide/locked), windows, breakable walls, pixel-surface shader themes, path graph + room graph |
+| Hazards (§6.11) | `fire_system.gd`, `burning.gd`, `liquid_puddle.gd`, `hazard_cloud.gd`, `hazard_fixture.gd`, `trap.gd` | Props burn and spread fire (metal is a firebreak), oil soaks and ignites, burning people panic, gas clouds hurt and block sight, steam blinds and puts fires out, shock boxes arc, spike plates, caltrops, tripwire mines. One cell char `:` with the variant in `opts.hazard` |
+| Procedural levels (§10.7) | `forge/level/procgen.gd` | Seeded rooms + corridors + doors, templates warehouse / rescue / hack_and_hold / sabotage, keycard locks, hazards; validated output, same files as hand-made levels. Menu, job board ("Freelance Contract") and editor "Generate" |
+| Music (§13.2) | `music_director.gd`, `forge/core/music_synth.gd` | Base track, rectangular music zones, trigger cells that switch tracks, combat music while hunted, synthesized loops (`synth:ambient` / `chill` / `tension` / `combat`), beat-synced lights (`l` with `beat`) |
 | Missions | `forge/missions/` | Staged objectives: exterminate, boss, escort, defend/hack terminal, hold zone, unlock, destroy, collect, reach, survive, talk, interact, custom events; waves; response timer; radio dialogue on events/triggers/timers |
 | Story & life-sim | `forge/story/`, `forge/life/`, `forge/ui/` | Flags, main quests and side quests advanced by events, data-driven dialogue trees with conditions/actions, money, shops, inventory, needs, day/night clock, sleep, relationships, buffs into the next mission, job board launching missions, save/load |
 | Arena multiplayer | `forge/match/`, `forge/net/` | FFA / TDM / duel, bots (`bot_brain.gd`), ENet listen server (host / join by IP), lobby, scoreboard, respawns |
@@ -39,7 +42,8 @@ godot --path .
   (melee).
 - **Levels**: `range` (all weapons, dummies, parkour), `calibration` (short extermination),
   `breach` (every objective type, dialogue, a boss), `holdout` (survival), `arena_foundry`
-  (multiplayer), `hub` (life-sim atrium with NPCs, shop, job board, bed).
+  (multiplayer), `hub` (life-sim atrium with NPCs, shop, job board, bed), `refinery` (fire, oil, gas,
+  steam, shock boxes, traps, an elevator, music zones).
 
 All models are painted from code: edit the specs and run the generator, or edit the `.vox` files
 in MagicaVoxel.
@@ -81,6 +85,9 @@ godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/breac
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test     # paint / undo / save / reload round trip
 godot --path . res://forge/tools/contact_sheet.tscn -- --kind=characters
 godot --path . -- --host --bots=2                                       # host a match (second window: -- --join=127.0.0.1)
+godot --path . res://forge/tools/hazard_test.tscn                       # fire / gas / shock / traps / elevator / music checks
+godot --headless --path . res://forge/tools/procgen_test.tscn          # generate and validate 120 levels
+godot --path . res://game/scenes/mission.tscn -- --procgen=rescue --seed=42
 ```
 
 Flags: `--level=`, `--runner=`, `--mode=`, `--bots=`, `--time-scale=`, `--autoplay` (a bot drives
@@ -88,8 +95,7 @@ the player), `--autoshot=<png> --wait=<s> [--view=tp]`.
 
 ## Known gaps
 
-- Elevators (`E`), procedural levels (§10.7), the fire / liquid / gas hazard systems (§6.11) and
-  music zones are not built yet.
+- Enemies don't ride elevators (they stay on their storey), and procedural levels are single-storey.
 - Editor walk mode playtests with enemies frozen; it doesn't place things from inside the level.
 - Online play is a baseline: each machine owns its own player's health, the host owns bots and
   scores. Pickups aren't synchronised and there is no lag compensation. Tested on one machine

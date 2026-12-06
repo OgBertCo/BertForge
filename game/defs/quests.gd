@@ -38,6 +38,9 @@ const JOBS := {
 	"holdout": {"name": "Hold the Line", "giver": "board", "type": "survival", "reward": 800,
 		"level": "res://game/levels/holdout.txt", "requires": {"flags": {"orientation_done": true}},
 		"desc": "Hold the uplink zone while waves of synthetics try to retake it."},
+	"contract": {"name": "Freelance Contract", "giver": "board", "type": "procedural", "reward": 0,
+		"procgen": {"template": "random", "size": "medium", "hazards": 0.3},
+		"desc": "A fresh contract every time: a generated facility with a random job (sweep, rescue, hack and hold, sabotage). Pay scales with size and difficulty."},
 	"range": {"name": "Free Practice", "giver": "board", "type": "practice", "reward": 0,
 		"level": "res://game/levels/range.txt",
 		"desc": "The firing range: every weapon on the racks, dummies that show damage numbers, a parkour lane."},
@@ -49,4 +52,5 @@ const MISSIONS := {
 	"calibration": {"name": "Calibration Run", "level": "res://game/levels/calibration.txt", "desc": "Short extermination mission with a radio handler."},
 	"breach": {"name": "Containment Breach", "level": "res://game/levels/breach.txt", "desc": "Every objective type in one mission: keycards, escort, destroy, hack-and-defend, dialogue, a boss and the exit."},
 	"holdout": {"name": "Hold the Line", "level": "res://game/levels/holdout.txt", "desc": "Survival: hold the zone against waves."},
+	"refinery": {"name": "Refinery", "level": "res://game/levels/refinery.txt", "desc": "Fire and hazards: oil puddles, gas pipes, steam, shock boxes, traps, burning crates, an elevator and music zones."},
 }

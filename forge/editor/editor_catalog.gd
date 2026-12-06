@@ -24,6 +24,8 @@ static func entries() -> Array:
 	var out: Array = []
 	# --- core characters
 	for c: String in LevelData.CORE:
+		if c == Hazards.CHAR:
+			continue
 		var d: Dictionary = LevelData.CORE[c]
 		var cat: String = d.group
 		var sub: String = d.sub
@@ -69,6 +71,11 @@ static func entries() -> Array:
 		out.append({"id": "pickup:" + id, "label": w.get("name", id), "cat": "Weapons & pickups", "sub": "Weapons",
 			"kind": "cell", "char": ch, "opts": {}, "model": {"type": "vox", "path": Registry.vox("weapons", w.get("model", id)), "size": 0.012, "turn": 90.0},
 			"color": "#d0e0ff", "glyph": ch, "desc": desc})
+	# --- hazards: one cell char, the variant in opts
+	for hk: String in Hazards.KINDS:
+		var hz: Dictionary = Hazards.KINDS[hk]
+		out.append({"id": "hazard:" + hk, "label": hz.name, "cat": "Weapons & pickups", "sub": "Hazards", "kind": "cell",
+			"char": Hazards.CHAR, "opts": {"hazard": hk}, "model": {"type": "marker", "glyph": "!"}, "color": hz.color, "glyph": "!", "desc": hz.desc})
 	# --- props on the grid
 	for ch: String in Registry.prop_for:
 		var id: String = Registry.prop_for[ch]
@@ -160,7 +167,7 @@ static func _core_desc(c: String) -> String:
 		"W": return "Reinforcement wave spawn (waves table in Objectives)."
 		"P": return "Response squad / boss spawn."
 		"X": return "Exit: the 'reach' objective and escorts' destination."
-		";": return "Trigger volume: fires 'trigger:<id>' for radio dialogue and quests."
+		";": return "Trigger volume: fires trigger:<id> for radio dialogue and quests; opts.music switches the music."
 		"?": return "E-to-interact spot: prompt, dialogue or action (sleep, eat:<item>, shop:<id>, job_board, save)."
 		"N": return "NPC (pick one in the NPCs category)."
 		"H": return "Escort / hostage (pick one in the NPCs category)."
@@ -171,6 +178,7 @@ static func _core_desc(c: String) -> String:
 		"!", "@", "$": return "Keycard."
 		"T": return "Training dummy: shows damage numbers."
 		"J": return "Jump pad. Option: power."
+		"E": return "Elevator shaft: placed on every storey of the column. Ride with E; call it from any stop."
 		"O": return "Power-up spawn point (arena modes)."
 		"l": return "Hanging light. Options: color, energy, range."
 		"x": return "Explosive barrel: chain reactions."

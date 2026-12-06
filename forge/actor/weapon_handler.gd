@@ -534,6 +534,7 @@ func _hitscan(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, d
 				break
 		else:
 			Fx.sparks(player, hit.position, hit.normal)
+			FireSystem.on_impact(player, hit.position, d.get("kind", "bullet"), player)
 			if rng.randf() < 0.3:
 				Sfx.play_at("ricochet" if rng.randf() < 0.3 else "impact", hit.position, -6.0)
 			Fx.splat(player, hit.position, hit.normal, Color(0.05, 0.05, 0.06, 0.8), 0.12)

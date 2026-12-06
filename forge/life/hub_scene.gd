@@ -32,7 +32,6 @@ func _ready() -> void:
 	hud.set_mode("hub")
 	Life.clock_running = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	Sfx.play_music(data.meta.get("music", ""))
 	if bool(Game.params.get("returning", false)):
 		HUD.toast("Back at %s. %s" % [data.meta.get("name", "the hub"), Life.time_string()], UiKit.ACCENT)
 	Story.emit_event("entered", {"scene": data.meta.get("id", "hub")})

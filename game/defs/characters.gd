@@ -7,11 +7,11 @@ const PROFILES := {
 	"nova": {
 		"name": "Nova Reyes", "role": "Vanguard", "style": "realistic", "color": "#3de0ff",
 		"body": "nova", "rig": "realistic.rig.json",
-		"desc": "The baseline operator. Twin sidearms from the start, a frag grenade and a burst dash. Every other operator is tuned against her.",
+		"desc": "The baseline operator. Twin sidearms from the start, a frag grenade, a burst dash and an incendiary flask (shoot it mid-air for a fireball). Every other operator is tuned against her.",
 		"gauge": 100.0, "hp": 100.0, "armor": 1.0, "speed": 1.0, "melee": 1.0, "kick": 16.0,
 		"signature": "pistol", "start_weapons": ["fists", "pistol", "pistol"], "start_weapon": "pistol",
 		"start_pair": {"pistol": "pistol"},
-		"abilities": ["frag_grenade", "dash", "adrenaline", "", "overwatch"],
+		"abilities": ["frag_grenade", "dash", "adrenaline", "incendiary_flask", "overwatch"],
 	},
 	"silas": {
 		"name": "Silas Crane", "role": "Phantom", "style": "realistic", "color": "#ff4fa3",

@@ -19,7 +19,12 @@ func _ready() -> void:
 	if level_path != "" and not level_path.begins_with("res://") and not level_path.begins_with("user://"):
 		level_path = "res://game/levels/%s.txt" % level_path
 	from_editor = bool(Game.params.get("from_editor", false))
-	if Game.params.has("level_data"):
+	if Game.params.has("procgen") or Game.args.has("procgen"):
+		var pg: Dictionary = Game.params.get("procgen", {"template": str(Game.args.get("procgen", "random")), "seed": int(Game.args.get("seed", randi() % 100000)), "size": str(Game.args.get("size", "medium"))})
+		Game.params["procgen"] = pg
+		data = ProcGen.generate(pg.get("template", "random"), int(pg.get("seed", 0)), pg.get("size", "medium"), pg)
+		level_path = ""
+	elif Game.params.has("level_data"):
 		data = Game.params.level_data
 	elif level_path != "":
 		data = LevelData.load_file(level_path)
@@ -40,7 +45,6 @@ func _ready() -> void:
 	director.mission_failed.connect(_on_failed)
 	director.call_deferred("begin")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	Sfx.play_music(data.meta.get("music", ""))
 	if data.meta.has("name"):
 		HUD.toast(str(data.meta.name), UiKit.ACCENT, 4.0)
 

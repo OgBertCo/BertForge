@@ -12,6 +12,8 @@ const ABILITIES := {
 		"script": "res://game/abilities/dash.gd"},
 	"adrenaline": {"name": "Adrenaline", "glyph": "AD", "color": "#ff4a5a", "cooldown": 25.0, "active": 6.0,
 		"script": "res://game/abilities/adrenaline.gd"},
+	"incendiary_flask": {"name": "Incendiary Flask", "glyph": "IF", "color": "#ff7a20", "cooldown": 8.0,
+		"script": "res://game/abilities/incendiary_flask.gd"},
 	"overwatch": {"name": "Overwatch", "glyph": "OW", "color": "#ffc94a", "passive": true,
 		"script": "res://game/abilities/overwatch.gd"},
 	# Silas (Phantom)

@@ -53,7 +53,13 @@ func build() -> void:
 	_scan_and_spawn()
 	_spawn_props()
 	_auto_lights()
+	_spawn_elevators()
 	build_graph()
+	if not preview:
+		var md := MusicDirector.new()
+		md.name = "Music"
+		add_child(md)
+		md.setup(self)
 
 
 func _build_geometry() -> void:
@@ -163,6 +169,10 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 			node = bw
 		"l":
 			node = _hanging_light(info)
+		":":
+			node = Hazards.spawn(o.get("hazard", "oil"), o, info.rot)
+		"E":
+			return
 		"x":
 			node = ExplosiveBarrel.new()
 		"h", "+", "a", "s", "*", "c", "!", "@", "$", "L":
@@ -253,6 +263,8 @@ func _hanging_light(info: Dictionary) -> Node3D:
 	l.shadow_enabled = bool(o.get("shadow", true))
 	l.position = Vector3(0, H - 1.1, 0)
 	root.add_child(l)
+	if bool(o.get("beat", false)):
+		l.add_child(BeatPulse.new())
 	var fix := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.6, 0.12, 0.6)
@@ -329,7 +341,7 @@ func walkable(x: int, y: int, f: int) -> bool:
 	if _broken.has(LevelData.key(f, x, y)):
 		return true
 	var c := data.ch(x, y, f)
-	if data.blocks(x, y, f) or c == "=" or LevelData.is_void(c) or c == "K":
+	if data.blocks(x, y, f) or c == "=" or LevelData.is_void(c) or c == "K" or data.is_shaft_void(x, y, f):
 		return false
 	return true
 
@@ -572,3 +584,20 @@ func spawn_points(chars: String) -> Array:
 
 func bounds() -> AABB:
 	return AABB(Vector3(0, -1, 0), Vector3(data.width * C, data.floors() * H + 2, data.height * C))
+
+
+## One Elevator per column of "E" cells, standing on the column's bottom storey.
+func _spawn_elevators() -> void:
+	for f in data.floors():
+		for y in data.height:
+			for x in data.width:
+				if data.ch(x, y, f) != "E" or data.ch(x, y, f - 1) == "E":
+					continue
+				var stops := data.elevator_stops(x, y, f)
+				if stops.size() < 2:
+					continue
+				var el := Elevator.new()
+				el.cell = Vector2i(x, y)
+				el.stops = stops
+				el.position = LevelData.cell_center(x, y, f)
+				entities.add_child(el)

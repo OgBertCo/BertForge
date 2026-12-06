@@ -1,0 +1,179 @@
+{
+  "combat_music": "synth:combat",
+  "id": "refinery",
+  "mode": "mission",
+  "music": "synth:tension",
+  "music_zones": [
+    {
+      "rect": [
+        15,
+        12,
+        25,
+        19
+      ],
+      "storey": 1,
+      "track": "synth:ambient"
+    }
+  ],
+  "name": "Refinery",
+  "objectives": [
+    {
+      "id": "clear",
+      "text": "Clear the refinery floor",
+      "type": "exterminate"
+    },
+    {
+      "id": "exit",
+      "stage": 1,
+      "text": "Take the elevator up to the control room exit",
+      "type": "reach"
+    }
+  ],
+  "opts": {
+    "0:10:10": {
+      "hazard": "steam_valve"
+    },
+    "0:12:15": {
+      "hazard": "tripwire"
+    },
+    "0:12:3": {
+      "hazard": "oil"
+    },
+    "0:13:13": {
+      "beat": true,
+      "color": "#ffae3d"
+    },
+    "0:13:3": {
+      "hazard": "oil"
+    },
+    "0:14:17": {
+      "hazard": "spike_trap"
+    },
+    "0:15:9": {
+      "hazard": "gas_pipe"
+    },
+    "0:16:6": {
+      "hazard": "shock_box"
+    },
+    "0:17:6": {
+      "hazard": "oil"
+    },
+    "0:18:15": {
+      "hazard": "tripwire"
+    },
+    "0:18:6": {
+      "hazard": "oil"
+    },
+    "0:18:7": {
+      "hazard": "oil"
+    },
+    "0:20:13": {
+      "beat": true,
+      "color": "#ffae3d"
+    },
+    "0:20:16": {
+      "hazard": "caltrops"
+    },
+    "0:21:9": {
+      "hazard": "oil"
+    },
+    "0:23:3": {
+      "hazard": "gas_pipe"
+    },
+    "0:4:11": {
+      "trigger": "corridor"
+    },
+    "0:6:13": {
+      "beat": true,
+      "color": "#ffae3d"
+    },
+    "0:7:15": {
+      "hazard": "spike_trap"
+    },
+    "0:9:16": {
+      "hazard": "caltrops"
+    },
+    "1:17:14": {
+      "beat": true,
+      "color": "#3de0ff"
+    },
+    "1:22:14": {
+      "beat": true,
+      "color": "#3de0ff"
+    }
+  },
+  "props": [
+    {
+      "pos": [
+        30.0,
+        3.0,
+        33.5
+      ],
+      "prop": "pipes",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        64.0,
+        0.0,
+        18.0
+      ],
+      "prop": "forklift",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        47.0,
+        0.0,
+        26.0
+      ],
+      "prop": "crate_stack",
+      "yaw": 0.0
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "Refinery floor. Oil on the ground, gas in the pipes, power in the boxes."
+        ],
+        [
+          "Control",
+          "Shoot the oil when they're standing in it. Shoot the pipes when they're bunched up."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Service corridor is trapped. Watch for the red tripwires."
+        ]
+      ],
+      "on": "trigger:corridor"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Floor's clear. Elevator's at the end of the corridor."
+        ]
+      ],
+      "on": "objective:clear"
+    }
+  ],
+  "reward": 900,
+  "rots": {
+    "0:12:15": 1,
+    "0:14:6": 1,
+    "0:18:15": 1,
+    "0:3:4": 1
+  },
+  "sequential": false,
+  "themes": [
+    "warehouse",
+    "facility"
+  ]
+}

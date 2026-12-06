@@ -23,6 +23,7 @@ const CORE := {
 	"V": {"name": "Ramp up toward +Z", "group": "Terrain", "sub": "Vertical", "color": "#9a8a50"},
 	"^": {"name": "Ramp up toward -Z", "group": "Terrain", "sub": "Vertical", "color": "#9a8a50"},
 	"J": {"name": "Jump pad", "group": "Terrain", "sub": "Vertical", "color": "#40e0a0"},
+	"E": {"name": "Elevator shaft", "group": "Terrain", "sub": "Vertical", "color": "#c0a0ff"},
 	"D": {"name": "Door", "group": "Terrain", "sub": "Openings", "color": "#b08040"},
 	"1": {"name": "Locked door (red)", "group": "Terrain", "sub": "Openings", "color": "#e04040"},
 	"2": {"name": "Locked door (blue)", "group": "Terrain", "sub": "Openings", "color": "#4070e0"},
@@ -51,6 +52,7 @@ const CORE := {
 	"T": {"name": "Training dummy", "group": "Gameplay", "sub": "Objectives", "color": "#d0a070"},
 	"l": {"name": "Hanging light", "group": "Lights", "sub": "Fixtures", "color": "#ffffc0"},
 	"x": {"name": "Explosive barrel", "group": "Pickups & hazards", "sub": "Hazards", "color": "#e04020"},
+	":": {"name": "Hazard", "group": "Pickups & hazards", "sub": "Hazards", "color": "#a8d040"},
 	"h": {"name": "Health +25", "group": "Pickups & hazards", "sub": "Health & armour", "color": "#ff5050"},
 	"+": {"name": "Armour +25", "group": "Pickups & hazards", "sub": "Health & armour", "color": "#50a0ff"},
 	"a": {"name": "Bullets", "group": "Pickups & hazards", "sub": "Ammo", "color": "#d0c060"},
@@ -304,6 +306,8 @@ func roofed(x: int, y: int, f: int) -> bool:
 	var c := ch(x, y, f)
 	if c == ".":
 		return true
+	if c == "E":
+		return ch(x, y, f + 1) != "E"
 	if c == "," or c == "~" or c == "_" or c == "J" or is_ramp(c):
 		return false
 	if c == "#" or c == "&" or is_window(c):
@@ -385,3 +389,18 @@ func theme_for(f: int) -> String:
 	if not t.is_empty():
 		return t[t.size() - 1]
 	return Registry.default_theme
+
+
+## An elevator shaft cell above the bottom of its column has no floor of its own.
+func is_shaft_void(x: int, y: int, f: int) -> bool:
+	return ch(x, y, f) == "E" and ch(x, y, f - 1) == "E"
+
+
+## The storeys an elevator column at (x, y) stops on, bottom to top, starting at storey f.
+func elevator_stops(x: int, y: int, f: int) -> Array:
+	var out := []
+	var g := f
+	while g < floors() and ch(x, y, g) == "E":
+		out.append(g)
+		g += 1
+	return out

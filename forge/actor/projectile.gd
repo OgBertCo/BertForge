@@ -29,6 +29,8 @@ var size := 0.1
 var status := {}
 var shootable := false
 var harmless := false            # network visual copy: never deals damage
+var on_shot: Callable            # optional: func(pos: Vector3) when shot in the air (needs shootable)
+var _hitbox: StaticBody3D
 var on_impact: Callable          # optional: func(pos: Vector3, normal: Vector3, target: Node) -> bool (true = handled)
 var _hit_set := {}
 var _mesh: MeshInstance3D
@@ -86,6 +88,16 @@ func _ready() -> void:
 	_light.light_energy = 1.2
 	_light.omni_range = 3.0 + size * 10.0
 	add_child(_light)
+	if shootable:
+		_hitbox = StaticBody3D.new()
+		_hitbox.collision_layer = Layers.BARRIER
+		_hitbox.collision_mask = 0
+		var hs := CollisionShape3D.new()
+		var sp := SphereShape3D.new()
+		sp.radius = maxf(size * 2.0, 0.25)
+		hs.shape = sp
+		_hitbox.add_child(hs)
+		add_child(_hitbox)
 
 
 func _physics_process(delta: float) -> void:
@@ -112,6 +124,8 @@ func _physics_process(delta: float) -> void:
 	var from := global_position
 	var to := from + velocity * delta
 	var excl: Array = [source] if _armed < 0.15 and source is CollisionObject3D else []
+	if _hitbox:
+		excl.append(_hitbox)
 	for h in _hit_set:
 		if is_instance_valid(h) and h is CollisionObject3D:
 			excl.append(h)
@@ -161,6 +175,8 @@ func _impact(hit: Dictionary) -> void:
 		return
 	Fx.burst(self, pos, n, color, 8, 3.0, 0.05, 2.0, 10.0, 0.35)
 	Sfx.play_at("impact", pos, -4.0)
+	if not harmless:
+		FireSystem.on_impact(self, pos, kind, source)
 	queue_free()
 
 
@@ -179,6 +195,10 @@ func _explode(pos: Vector3, n: Vector3, direct: Node = null) -> void:
 
 ## Shooting a shootable projectile (rockets, flasks) detonates it in the air.
 func take_damage(info: Dictionary) -> Dictionary:
+	if on_shot.is_valid():
+		on_shot.call(global_position)
+		queue_free()
+		return {}
 	if shootable and radius > 0.0:
 		_explode(global_position, Vector3.UP)
 	return {}

@@ -62,7 +62,8 @@ static func settings(ed: LevelEditor) -> void:
 	f.response_eta = _row(g, "Response squad after first shot (s, 0 = off)", _line(d.meta.get("response_eta", 0)))
 	f.response = _row(g, "Response squad wave name", _line(d.meta.get("response", "response")))
 	f.pickup_respawn = _row(g, "Pickup respawn (s, 0 = once)", _line(d.meta.get("pickup_respawn", 0)))
-	f.music = _row(g, "Music (res:// path)", _line(d.meta.get("music", "")))
+	f.music = _row(g, "Music (res:// path or synth:ambient / chill / tension / combat)", _line(d.meta.get("music", "")))
+	f.combat_music = _row(g, "Music while enemies hunt you", _line(d.meta.get("combat_music", "")))
 	f.auto_lights = _row(g, "Auto-lights in roofed areas", _check(bool(d.meta.get("auto_lights", false))))
 	f.reflex = _row(g, "Reflex Time allowed", _check(bool(d.meta.get("reflex", true))))
 	f.sequential = _row(g, "Objectives without a stage run in order", _check(bool(d.meta.get("sequential", true))))
@@ -91,6 +92,7 @@ static func settings(ed: LevelEditor) -> void:
 		d.meta.response = (f.response as LineEdit).text
 		d.meta.pickup_respawn = float((f.pickup_respawn as LineEdit).text)
 		d.meta.music = (f.music as LineEdit).text
+		d.meta.combat_music = (f.combat_music as LineEdit).text
 		for k in ["auto_lights", "reflex", "sequential", "fail_on_death", "drop_weapons", "roof_default"]:
 			d.meta[k] = (f[k] as CheckBox).button_pressed
 		ed.mark_dirty(true)
@@ -296,3 +298,41 @@ static func confirm(text: String, yes: Callable) -> void:
 		m.close()
 		yes.call()))
 	row.add_child(UiKit.button("No", m.close))
+
+
+# ------------------------------------------------------------------ procedural generation
+
+static func generate(ed: LevelEditor) -> void:
+	var m := _panel("Generate a level", 460)
+	var g := GridContainer.new()
+	g.columns = 2
+	m.body.add_child(g)
+	var tpls: Array = ProcGen.TEMPLATES.keys()
+	var tpl := _option(tpls, tpls[0])
+	var size := _option(["small", "medium", "large"], "medium")
+	var seed := _line(str(randi() % 100000))
+	var diff := _option(["0", "1", "2"], "1")
+	var haz := HSlider.new()
+	haz.min_value = 0.0
+	haz.max_value = 1.0
+	haz.step = 0.05
+	haz.value = 0.3
+	_row(g, "Template", tpl)
+	_row(g, "Size", size)
+	_row(g, "Seed", seed)
+	_row(g, "Difficulty", diff)
+	_row(g, "Hazards", haz)
+	var t := UiKit.label("Builds a complete, validated mission you can then edit like any other level. The same seed always gives the same layout.", 13, UiKit.DIM)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 420
+	m.body.add_child(t)
+	var row := UiKit.hbox(6)
+	m.body.add_child(row)
+	row.add_child(UiKit.button("Generate", func() -> void:
+		var d := ProcGen.generate(tpls[tpl.selected], int(seed.text), ["small", "medium", "large"][size.selected],
+			{"difficulty": diff.selected, "hazards": haz.value})
+		ed.load_data(d, "")
+		ed.mark_dirty(true)
+		m.close()))
+	row.add_child(UiKit.button("New seed", func() -> void: seed.text = str(randi() % 100000)))
+	row.add_child(UiKit.button("Cancel", m.close))

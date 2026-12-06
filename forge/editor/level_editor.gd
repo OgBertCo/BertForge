@@ -144,7 +144,15 @@ func _self_test() -> void:
 	ok = ok and back != null and back.to_text() == data.to_text()
 	ok = ok and back.ch(6, 4, 0) == Registry.char_for("enemy", "trooper") and back.rot(6, 4, 0) == 2
 	ok = ok and (back.meta.get("props", []) as Array).size() == 1
+	select_brush(EditorCatalog.by_id("core:E"))
+	_paint_at(Vector3i(8, 6, 0))
+	ok = ok and data.ch(8, 6, 0) == "E" and data.ch(8, 6, 1) == "E"
+	ok = ok and not EditorCatalog.by_id("hazard:gas_pipe").is_empty()
 	var issues := LevelValidator.check(back)
+	var gen := ProcGen.generate("rescue", 42, "small")
+	load_data(gen, "")
+	var gen_errors := LevelValidator.check(data).filter(func(i: Dictionary) -> bool: return i.level == "error")
+	ok = ok and gen_errors.is_empty() and data.find_all("H").size() > 0
 	print("editor self-test: %s  (%d validation notes)" % ["PASS" if ok else "FAIL", issues.size()])
 	for i: Dictionary in issues:
 		print("   ", i.level, ": ", i.text)
@@ -825,6 +833,8 @@ func _paint_at(c: Vector3i) -> void:
 		return
 	if LevelData.is_ramp(ch):
 		_place_ramp(c, ch)
+	elif ch == "E":
+		_place_shaft(c)
 	else:
 		data.set_ch(c.x, c.y, c.z, ch)
 		var o: Dictionary = brush.get("opts", {})
@@ -857,6 +867,12 @@ func _place_ramp(c: Vector3i, ch: String) -> void:
 func _erase_at(c: Vector3i) -> void:
 	_last_painted = c
 	var was := data.ch(c.x, c.y, c.z)
+	if was == "E":
+		for f in data.floors():
+			if data.ch(c.x, c.y, f) == "E":
+				data.set_ch(c.x, c.y, f, "." if f == 0 else ERASE_UPPER)
+		mark_dirty(true)
+		return
 	data.set_ch(c.x, c.y, c.z, "." if c.z == 0 else ERASE_UPPER)
 	data.set_opts(c.x, c.y, c.z, {})
 	data.set_rot(c.x, c.y, c.z, 0)
@@ -1086,7 +1102,7 @@ func _build_left() -> void:
 	for b in [["New", func() -> void: EditorDialogs.new_level(self)], ["Open", open_dialog], ["Save", save], ["Save as", save_as],
 			["Settings", func() -> void: EditorDialogs.settings(self)], ["Objectives", func() -> void: EditorDialogs.objectives(self)],
 			["Validate", func() -> void: EditorDialogs.validation(self, LevelValidator.check(data))], ["Resize", func() -> void: EditorDialogs.resize(self)],
-			["Playtest F5", func() -> void: playtest(false)], ["Walk F", func() -> void: playtest(true)], ["Help F1", _toggle_help], ["Menu", _exit]]:
+				["Generate", func() -> void: EditorDialogs.generate(self)], ["Playtest F5", func() -> void: playtest(false)], ["Walk F", func() -> void: playtest(true)], ["Help F1", _toggle_help], ["Menu", _exit]]:
 		var btn := UiKit.button(b[0], b[1])
 		btn.custom_minimum_size = Vector2(84, 28)
 		btn.add_theme_font_size_override("font_size", 13)
@@ -1313,9 +1329,11 @@ func _entry_button(e: Dictionary, with_cat: bool) -> Button:
 	b.mouse_exited.connect(func() -> void:
 		if not brush.is_empty():
 			_turntable.show_entry(brush))
+	var wb: WeakRef = weakref(b)
 	renderer.request(e, func(tex: Texture2D) -> void:
-		if is_instance_valid(b):
-			b.icon = tex)
+		var bb: Button = wb.get_ref()
+		if bb:
+			bb.icon = tex)
 	_entry_buttons[e.id] = b
 	return b
 
@@ -1377,9 +1395,11 @@ func _refresh_quick() -> void:
 			b.expand_icon = true
 			var ent := e
 			b.pressed.connect(func() -> void: select_brush(ent))
+			var wb: WeakRef = weakref(b)
 			renderer.request(e, func(tex: Texture2D) -> void:
-				if is_instance_valid(b):
-					b.icon = tex)
+				var bb: Button = wb.get_ref()
+				if bb:
+					bb.icon = tex)
 			box.add_child(b)
 
 
@@ -1455,13 +1475,14 @@ func _fields_for(ch: String) -> Array:
 	match ch:
 		"D": return [["door", "choice", ["swing", "slide"]]]
 		"N", "H": return [["npc", "choice", [""] + Registry.npcs.keys()], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["name", "text"], ["pose", "choice", ["", "sit"]]]
-		";": return [["trigger", "text"], ["once", "bool"], ["w", "number"], ["d", "number"]]
+		";": return [["trigger", "text"], ["once", "bool"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
 		"Z": return [["zone", "text"], ["w", "number"], ["d", "number"]]
 		"?": return [["prompt", "text"], ["action", "text"], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["spot", "text"]]
 		"%": return [["tag", "text"], ["unlocks", "choice", ["", "red", "blue", "gold"]], ["dialogue", "choice", [""] + Registry.dialogues.keys()]]
 		"K": return [["tag", "text"], ["hp", "number"]]
 		"J": return [["power", "number"]]
-		"l": return [["color", "text"], ["energy", "number"], ["range", "number"], ["shadow", "bool"]]
+		":": return [["hazard", "choice", Hazards.KINDS.keys()], ["radius", "number"]]
+		"l": return [["color", "text"], ["energy", "number"], ["range", "number"], ["shadow", "bool"], ["beat", "bool"]]
 		"S": return [["runner", "choice", [""] + Registry.character_order]]
 		"h", "+", "a", "s", "*", "c": return [["amount", "number"], ["respawn", "number"]]
 		"L": return [["item", "text"]]
@@ -1662,3 +1683,14 @@ func _exit_tree() -> void:
 static func back_from_playtest(p: Dictionary) -> void:
 	Game.goto(Registry.path("editor_scene", "res://game/scenes/level_editor.tscn"),
 		{"level": p.get("level", ""), "level_data": p.get("level_data"), "returning": true})
+
+
+## An elevator shaft runs through every storey at that cell (adding a storey if there's one).
+func _place_shaft(c: Vector3i) -> void:
+	if data.floors() < 2:
+		data.add_storey()
+		var ths: Array = data.meta.get("themes", [])
+		if not ths.is_empty():
+			ths.append(ths[ths.size() - 1])
+	for f in data.floors():
+		data.set_ch(c.x, c.y, f, "E")

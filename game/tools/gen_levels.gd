@@ -15,6 +15,7 @@ func _ready() -> void:
 	_holdout().save(DIR + "/holdout.txt")
 	_arena().save(DIR + "/arena_foundry.txt")
 	_hub().save(DIR + "/hub.txt")
+	_refinery().save(DIR + "/refinery.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -416,4 +417,96 @@ static func _hub() -> LevelData:
 	prop(d, "light_post", 47.0, 40.0)
 	prop(d, "neon_sign", 60.5, 15.6, 0.0, 3.0)
 	prop(d, "planter", 30.0, 38.0)
+	return d
+
+
+# ------------------------------------------------------------------ refinery (hazards, elevator, music)
+
+static func hz(d: LevelData, x: int, y: int, f: int, kind: String, rot := 0) -> void:
+	put(d, x, y, f, Hazards.CHAR, {"hazard": kind}, rot)
+
+
+static func _refinery() -> LevelData:
+	var d := LevelData.blank(26, 20, 2)
+	d.meta = {"name": "Refinery", "id": "refinery", "mode": "mission", "themes": ["warehouse", "facility"],
+		"reward": 900, "sequential": false, "music": "synth:tension", "combat_music": "synth:combat",
+		"music_zones": [{"rect": [1, 12, 10, 19], "storey": 1, "track": "synth:ambient"}],
+		"objectives": [
+			{"type": "exterminate", "id": "clear", "text": "Clear the refinery floor"},
+			{"type": "reach", "id": "exit", "text": "Take the elevator up to the control room exit", "stage": 1},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Control", "Refinery floor. Oil on the ground, gas in the pipes, power in the boxes."],
+				["Control", "Shoot the oil when they're standing in it. Shoot the pipes when they're bunched up."]]},
+			{"on": "trigger:corridor", "lines": [["Control", "Service corridor is trapped. Watch for the red tripwires."]]},
+			{"on": "objective:clear", "lines": [["Control", "Floor's clear. Elevator's at the end of the corridor."]]},
+		]}
+	# start room
+	room(d, 0, 0, 8, 9, 0)
+	put(d, 3, 4, 0, "S", {}, 1)
+	put(d, 2, 2, 0, "h")
+	put(d, 5, 7, 0, "s")
+	put(d, 8, 5, 0, "D")
+	put(d, 4, 9, 0, "D")
+	put(d, 6, 2, 0, "l")
+	# tank farm (open sky): oil, barrels, pipes, crates, a shock box by the puddles
+	room(d, 8, 0, 25, 12, 0, ",")
+	put(d, 8, 5, 0, "D")
+	for c: Vector2i in [Vector2i(12, 3), Vector2i(13, 3), Vector2i(17, 6), Vector2i(18, 6), Vector2i(18, 7), Vector2i(21, 9)]:
+		hz(d, c.x, c.y, 0, "oil")
+	for c: Vector2i in [Vector2i(14, 2), Vector2i(19, 5), Vector2i(22, 9)]:
+		put(d, c.x, c.y, 0, "x")
+	hz(d, 15, 9, 0, "gas_pipe")
+	hz(d, 23, 3, 0, "gas_pipe")
+	hz(d, 10, 10, 0, "steam_valve")
+	hz(d, 16, 6, 0, "shock_box")
+	for c: Vector2i in [Vector2i(11, 7), Vector2i(12, 7), Vector2i(20, 2), Vector2i(20, 3), Vector2i(23, 10)]:
+		put(d, c.x, c.y, 0, "b")
+	put(d, 14, 6, 0, "=", {}, 1)
+	put(d, 20, 8, 0, "=")
+	put(d, 12, 4, 0, "e")
+	put(d, 18, 5, 0, "g")
+	put(d, 17, 7, 0, "e")
+	put(d, 22, 4, 0, "e")
+	put(d, 21, 10, 0, "u")
+	put(d, 24, 1, 0, "m")
+	put(d, 11, 1, 0, "F")
+	put(d, 24, 11, 0, "a")
+	put(d, 16, 12, 0, "D")
+	# service corridor (roofed): spikes, caltrops, tripwires, the elevator at the far end
+	room(d, 0, 12, 25, 19, 0)
+	put(d, 4, 12, 0, "D")
+	put(d, 16, 12, 0, "D")
+	walls(d, 0, 9, 8, 12, 0)
+	fill(d, 1, 10, 7, 11, 0, ".")
+	put(d, 4, 9, 0, "D")
+	put(d, 4, 12, 0, "D")
+	put(d, 4, 11, 0, ";", {"trigger": "corridor"})
+	hz(d, 7, 15, 0, "spike_trap")
+	hz(d, 9, 16, 0, "caltrops")
+	hz(d, 12, 15, 0, "tripwire", 1)
+	hz(d, 14, 17, 0, "spike_trap")
+	hz(d, 18, 15, 0, "tripwire", 1)
+	hz(d, 20, 16, 0, "caltrops")
+	put(d, 11, 17, 0, "k")
+	put(d, 19, 14, 0, "k")
+	put(d, 22, 17, 0, "e")
+	for x in [6, 13, 20]:
+		put(d, x, 13, 0, "l", {"beat": true, "color": "#ffae3d"})
+	put(d, 23, 14, 0, "h")
+	# elevator shaft up to the control room
+	put(d, 24, 16, 0, "E")
+	put(d, 24, 16, 1, "E")
+	# control room on storey 1, over the east end of the corridor
+	room(d, 15, 12, 25, 19, 1)
+	put(d, 24, 16, 1, "E")
+	put(d, 18, 15, 1, "X")
+	put(d, 21, 13, 1, "m")
+	put(d, 20, 17, 1, "+")
+	for x in [17, 22]:
+		put(d, x, 14, 1, "l", {"beat": true, "color": "#3de0ff"})
+	d.meta.music_zones = [{"rect": [15, 12, 25, 19], "storey": 1, "track": "synth:ambient"}]
+	prop(d, "pipes", 30.0, 33.5, 0.0, 3.0)
+	prop(d, "forklift", 64.0, 18.0, 90.0)
+	prop(d, "crate_stack", 47.0, 26.0)
 	return d

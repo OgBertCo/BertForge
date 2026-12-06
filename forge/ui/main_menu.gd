@@ -230,6 +230,27 @@ func _missions_page() -> Control:
 		card.add_child(d)
 		v.add_child(card)
 	v.add_child(UiKit.button("Open a level file...", func() -> void: _pick_file(func(p: String) -> void: _play_mission(p))))
+	v.add_child(UiKit.label("Procedural contract", 18, UiKit.ACCENT))
+	var row := UiKit.hbox(6)
+	v.add_child(row)
+	var tpl := OptionButton.new()
+	var tpls: Array = ["random"] + ProcGen.TEMPLATES.keys()
+	for t in tpls:
+		tpl.add_item(str(t).capitalize())
+	row.add_child(tpl)
+	var sz := OptionButton.new()
+	for s in ["small", "medium", "large"]:
+		sz.add_item(s.capitalize())
+	sz.selected = 1
+	row.add_child(sz)
+	var seed_edit := LineEdit.new()
+	seed_edit.placeholder_text = "seed (blank = random)"
+	seed_edit.custom_minimum_size.x = 150
+	row.add_child(seed_edit)
+	row.add_child(UiKit.button("Play", func() -> void:
+		var sd := int(seed_edit.text) if seed_edit.text.is_valid_int() else randi() % 100000
+		Game.goto(Registry.path("mission_scene", "res://game/scenes/mission.tscn"), {"runner": Game.runner,
+			"procgen": {"template": tpls[tpl.selected], "seed": sd, "size": ["small", "medium", "large"][sz.selected], "hazards": 0.3}})))
 	return v
 
 

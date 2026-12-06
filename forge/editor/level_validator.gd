@@ -26,6 +26,10 @@ static func check(d: LevelData) -> Array:
 					out.append(_e("Unknown character '%s'." % c, Vector3i(x, y, f)))
 				if LevelData.is_ramp(c):
 					_check_ramp(d, x, y, f, c, out)
+				if c == "E" and d.ch(x, y, f - 1) != "E" and d.elevator_stops(x, y, f).size() < 2:
+					out.append(_w("An elevator shaft needs E on at least two storeys in a column.", Vector3i(x, y, f)))
+				if c == Hazards.CHAR and not Hazards.KINDS.has(str(d.opts(x, y, f).get("hazard", "oil"))):
+					out.append(_e("Unknown hazard '%s'." % d.opts(x, y, f).get("hazard", ""), Vector3i(x, y, f)))
 	# keycards and locked doors
 	for k in [["1", "!", "red"], ["2", "@", "blue"], ["3", "$", "gold"]]:
 		var doors := d.find_all(k[0])
@@ -105,6 +109,9 @@ static func _flood(d: LevelData, from: Vector3i) -> Dictionary:
 			var dir: Vector2i = LevelData.RAMP_DIR[ch]
 			if d.ch(c.x - dir.x, c.y - dir.y, c.z) == ch:
 				nbrs.append(Vector3i(c.x + dir.x, c.y + dir.y, c.z + 1))
+		if ch == "E":
+			nbrs.append(Vector3i(c.x, c.y, c.z + 1))
+			nbrs.append(Vector3i(c.x, c.y, c.z - 1))
 		for n in nbrs:
 			if seen.has(n) or not d.inside(n.x, n.y, n.z):
 				continue

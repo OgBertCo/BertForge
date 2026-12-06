@@ -65,6 +65,10 @@ var _yaw := 0.0
 var body_model: VoxelCharacter
 var _model_root: Node3D
 var _boss_bar_shown := false
+var _slow_t := 0.0
+var _slow_k := 1.0
+var _panic_t := 0.0
+var _panic_goal := Vector3.ZERO
 
 
 static func create(id: String, o := {}) -> Enemy:
@@ -177,6 +181,11 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_animate(delta)
 		return
+	if _panic_t > 0.0:
+		_panic(delta)
+		move_and_slide()
+		_animate(delta)
+		return
 	_perceive(delta)
 	match state:
 		"idle", "patrol":
@@ -200,6 +209,8 @@ func _timers(delta: float) -> void:
 	_stun = maxf(_stun - delta, 0.0)
 	_blind = maxf(_blind - delta, 0.0)
 	_flinch = maxf(_flinch - delta, 0.0)
+	_slow_t = maxf(_slow_t - delta, 0.0)
+	_panic_t = maxf(_panic_t - delta, 0.0)
 	_repath -= delta
 	if _mark_t > 0.0:
 		_mark_t -= delta
@@ -255,6 +266,8 @@ func _can_see(t: Node3D) -> bool:
 	var fwd := -global_basis.z
 	var alert := state == "chase" or state == "search"
 	if not alert and d > 3.0 and fwd.dot(to.normalized()) < 0.35:
+		return false
+	if HazardCloud.blocks(get_tree(), eye(), tp):
 		return false
 	return Combat.line_clear(get_world_3d().direct_space_state, eye(), tp, [self, t])
 
@@ -329,13 +342,13 @@ func _idle(delta: float) -> void:
 		if _wander <= 0.0 and level:
 			_wander = randf_range(3.0, 6.0)
 			_set_path(level.random_point_near(post, 8.0))
-		_follow_path(float(def.get("speed", 4.0)) * 0.4, delta)
+		_follow_path(_spd() * 0.4, delta)
 
 
 func _chase(delta: float) -> void:
 	_calm -= delta
 	var seeing := target != null and is_instance_valid(target) and _sight_t <= 0.12 and _can_see_cached()
-	var speed := float(def.get("speed", 4.0))
+	var speed := _spd()
 	if bool(def.get("melee", false)):
 		_melee_behaviour(delta, speed)
 		return
@@ -384,14 +397,14 @@ func _do_search(delta: float) -> void:
 	if _wander <= 0.0 and level:
 		_wander = randf_range(2.0, 4.0)
 		_set_path(level.random_point_near(last_seen, 7.0))
-	_follow_path(float(def.get("speed", 4.0)) * 0.6, delta)
+	_follow_path(_spd() * 0.6, delta)
 	if _search <= 0.0:
 		state = "return"
 		_set_path(post)
 
 
 func _go_home(delta: float) -> void:
-	_follow_path(float(def.get("speed", 4.0)) * 0.5, delta)
+	_follow_path(_spd() * 0.5, delta)
 	if global_position.distance_to(post) < 1.5 or _path.is_empty():
 		state = "idle"
 		velocity = Vector3.ZERO
@@ -752,3 +765,33 @@ func emp(sec: float) -> void:
 func alert_to(pos: Vector3) -> void:
 	last_seen = pos
 	_become_alert()
+
+
+func _spd() -> float:
+	return float(def.get("speed", 4.0)) * (_slow_k if _slow_t > 0.0 else 1.0)
+
+
+func slow(sec: float, k: float) -> void:
+	_slow_t = maxf(_slow_t, sec)
+	_slow_k = k
+
+
+## Burning people run around in a panic (§6.11). Bosses and machines don't.
+func panic(sec: float) -> void:
+	if boss or material == "machine" or bool(def.get("turret", false)):
+		return
+	_panic_t = maxf(_panic_t, sec)
+	_laser.visible = false
+	_burst_left = 0
+	_panic_goal = global_position
+
+
+func _panic(delta: float) -> void:
+	if global_position.distance_to(_panic_goal) < 1.2 or _path.is_empty():
+		_panic_goal = level.random_point_near(global_position, 7.0) if level else global_position + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
+		_set_path(_panic_goal)
+	_follow_path(_spd() * 1.2, delta)
+	if body_model:
+		body_model.flinch()
+	if _panic_t <= 0.0:
+		state = "chase" if target else "search"

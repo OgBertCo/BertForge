@@ -119,7 +119,7 @@ func build() -> void:
 				var mn := Vector3(x * C, y0, y * C)
 				var mx := Vector3((x + 1) * C, y0 + H, (y + 1) * C)
 				# --- floor slab under every cell that has a floor
-				if not LevelData.is_void(c) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c):
+				if not LevelData.is_void(c) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c) and not data.is_shaft_void(x, y, f):
 					box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0, mx.z), wall, floor_st, ceil if f > 0 else wall, _slab_faces(x, y, f))
 				# --- walls
 				if c == "#" and not skip.has(k):

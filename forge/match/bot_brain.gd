@@ -192,6 +192,16 @@ func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
 			best = pu.global_position
 	if best != Vector3.INF and (want != "" or randf() < 0.5):
 		return best
+	# in missions (autoplay tests), head for the nearest hostile
+	if p.level.data.mode() == "mission":
+		var near := Vector3.INF
+		for c in p.get_tree().get_nodes_in_group("enemy"):
+			if c.is_alive() and (near == Vector3.INF or (c as Node3D).global_position.distance_to(p.global_position) < near.distance_to(p.global_position)):
+				near = (c as Node3D).global_position
+		if near != Vector3.INF:
+			return near
+		for x in p.get_tree().get_nodes_in_group("exit"):
+			return (x as Node3D).global_position
 	# otherwise roam toward a random spawn point / last known hostile
 	var pts := p.level.spawn_points("SRB")
 	if not pts.is_empty():

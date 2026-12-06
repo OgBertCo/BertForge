@@ -51,6 +51,8 @@ static func apply(target: Node, info: Dictionary) -> Dictionary:
 	if src != null and is_instance_valid(src) and target != src and not hostile(src, target) and target.has_method("is_combatant"):
 		return {}
 	var r: Variant = target.take_damage(info)
+	if is_instance_valid(target):
+		FireSystem.on_hit(target, info)
 	return r if r is Dictionary else {}
 
 
@@ -111,6 +113,7 @@ static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, sou
 		for lv in world.get_tree().get_nodes_in_group("level"):
 			(lv as GridLevel).alert_near(pos, radius * 6.0, source)
 			break
+	FireSystem.on_blast(world, pos, radius, source)
 	Game.shake(clampf(radius * 0.12, 0.1, 0.9))
 
 

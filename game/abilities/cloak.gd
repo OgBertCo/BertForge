@@ -33,7 +33,7 @@ func hides_player() -> bool:
 
 
 func damage_mult_vs(t: Node) -> float:
-	if on and player.weapons.is_melee() and t and not bool(t.get("boss")):
+	if on and player.weapons.is_melee() and t and not (t.get("boss") == true):
 		return 20.0
 	return 1.0
 

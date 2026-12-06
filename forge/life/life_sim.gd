@@ -272,9 +272,14 @@ func take_job(id: String) -> void:
 	current_job = id
 	Story.emit_event("job_taken", {"job": id})
 	var ret := get_tree().current_scene.scene_file_path if get_tree().current_scene else ""
-	Game.goto(Registry.path("mission_scene", "res://game/scenes/mission.tscn"), {
-		"level": j.get("level", ""), "job": id, "runner": j.get("runner", Game.runner),
-		"return_scene": ret, "story": true, "buffs": take_mission_buffs()})
+	var p := {"level": j.get("level", ""), "job": id, "runner": j.get("runner", Game.runner),
+		"return_scene": ret, "story": true, "buffs": take_mission_buffs()}
+	if j.has("procgen"):
+		var pg: Dictionary = (j.procgen as Dictionary).duplicate()
+		pg["seed"] = randi() % 100000
+		pg["difficulty"] = int(pg.get("difficulty", mini(day / 3, 2)))
+		p["procgen"] = pg
+	Game.goto(Registry.path("mission_scene", "res://game/scenes/mission.tscn"), p)
 
 
 func mission_finished(result: Dictionary) -> void:

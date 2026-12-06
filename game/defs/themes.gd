@@ -23,7 +23,7 @@ const THEMES := {
 		"roof": {"pattern": 11, "a": "#5a6068", "b": "#4a4f56"},
 		"low_wall": {"pattern": 5, "a": "#8a8f98", "b": "#5a5f68", "metal": 0.6},
 		"env": {"sky_top": "#20304a", "sky_horizon": "#c09070", "ground": "#2a2622", "ambient": "#a09080",
-			"ambient_energy": 0.5, "sun": "#ffd8a8", "sun_energy": 1.1, "sun_angle": [-35, 60], "fog": "#806a5a", "fog_density": 0.004},
+			"ambient_energy": 0.7, "sun": "#ffd8a8", "sun_energy": 1.1, "sun_angle": [-35, 60], "fog": "#806a5a", "fog_density": 0.004},
 		"light": {"color": "#ffd8a0", "energy": 2.4, "range": 11.0}},
 	"atrium": {"name": "Residential Atrium",
 		"wall": {"pattern": 3, "a": "#c8b8a4", "b": "#8a7a68", "accent": "#ffc94a", "band_h": 1.0, "grime": 0.15},

@@ -1,0 +1,112 @@
+extends Node3D
+## Scripted checks for the hazard, fire and elevator systems (BERT-FORGE §14 --<feature>-test):
+##   godot --path . res://forge/tools/hazard_test.tscn [-- --autoshot=res://screenshots/hazards.png]
+## Builds a small level, sets each mechanic off and prints PASS / FAIL per check.
+
+var level: GridLevel
+var results := []
+
+
+func _ready() -> void:
+	var d := LevelData.blank(14, 10, 2)
+	d.meta = {"name": "Hazard test", "mode": "mission", "themes": ["warehouse", "warehouse"], "objectives": [{"type": "event", "event": "never"}]}
+	for y in range(1, 9):
+		for x in range(1, 13):
+			d.set_ch(x, y, 0, ",")
+	d.set_ch(2, 2, 0, "S")
+	d.set_ch(4, 4, 0, ":")
+	d.set_opts(4, 4, 0, {"hazard": "oil"})
+	d.set_ch(5, 4, 0, ":")
+	d.set_opts(5, 4, 0, {"hazard": "oil"})
+	d.set_ch(4, 4, 0, ":")
+	d.set_ch(8, 3, 0, ":")
+	d.set_opts(8, 3, 0, {"hazard": "gas_pipe"})
+	d.set_ch(10, 7, 0, ":")
+	d.set_opts(10, 7, 0, {"hazard": "shock_box"})
+	d.set_ch(3, 7, 0, ":")
+	d.set_opts(3, 7, 0, {"hazard": "spike_trap"})
+	d.set_ch(12, 2, 0, "E")
+	d.set_ch(12, 2, 1, "E")
+	d.meta.props = [{"prop": "crate", "pos": [19.5, 0, 13.0]}, {"prop": "crate", "pos": [20.8, 0, 13.0]}, {"prop": "locker", "pos": [22.3, 0, 13.0]}]
+	level = GridLevel.create(d)
+	add_child(level)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.position = Vector3(21, 16, 30)
+	cam.look_at(Vector3(18, 0, 13))
+	cam.current = true
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await _run()
+	for r in results:
+		print(("PASS  " if r[1] else "FAIL  ") + str(r[0]))
+	var fails := results.filter(func(r: Array) -> bool: return not r[1]).size()
+	print("hazard test: %d checks, %d failed" % [results.size(), fails])
+	if not Game.args.has("autoshot"):
+		get_tree().quit(1 if fails > 0 else 0)
+
+
+func check(name: String, ok: bool) -> void:
+	results.append([name, ok])
+
+
+func _enemy(at: Vector3, kind := "trooper") -> Enemy:
+	var e := Enemy.create(kind)
+	e.frozen = true
+	level.entities.add_child(e)
+	e.global_position = at
+	e.frozen = true
+	return e
+
+
+func _run() -> void:
+	# 1. oil soaks, gunfire lights it, the soaked enemy burns
+	var puddles := get_tree().get_nodes_in_group("puddle")
+	check("oil puddles spawned from ':' cells", puddles.size() == 2)
+	var e1 := _enemy(LevelData.cell_center(4, 4, 0) + Vector3.UP * 0.1)
+	await get_tree().create_timer(0.3).timeout
+	check("standing in oil soaks", FireSystem.is_soaked(e1))
+	var hp0 := e1.hp
+	FireSystem.on_impact(level, LevelData.cell_center(4, 4, 0), "bullet")
+	await get_tree().create_timer(0.3).timeout
+	check("a bullet into the puddle lights it", (puddles[0] as LiquidPuddle).lit)
+	check("the enemy in it catches fire", FireSystem.is_burning(e1))
+	await get_tree().create_timer(1.5).timeout
+	check("fire spreads to the neighbouring puddle after 1.6 s", is_instance_valid(puddles[1]) and (puddles[1] as LiquidPuddle).lit)
+	check("burning hurts (%.1f -> %.1f)" % [hp0, e1.hp if is_instance_valid(e1) else 0.0], not is_instance_valid(e1) or e1.hp < hp0)
+	# 2. props: wood burns and spreads, metal is a firebreak
+	var crates: Array = get_tree().get_nodes_in_group("prop")
+	var wood: Prop = crates[0]
+	FireSystem.ignite(wood)
+	check("a crate ignites", FireSystem.is_burning(wood))
+	await get_tree().create_timer(2.2).timeout
+	check("fire spreads to the next crate", is_instance_valid(crates[1]) and FireSystem.is_burning(crates[1]))
+	check("the metal locker doesn't burn", is_instance_valid(crates[2]) and not FireSystem.is_burning(crates[2]))
+	# 3. gas pipe: shoot it, a cloud appears, an enemy inside is hurt and loses sight
+	var pipe: HazardFixture = get_tree().get_nodes_in_group("hazard").filter(func(h: Node) -> bool: return h.kind == "gas_pipe")[0]
+	var e2 := _enemy(pipe.global_position + Vector3(1.0, 0.1, 0))
+	pipe.take_damage({"amount": 10.0, "kind": "bullet"})
+	await get_tree().create_timer(1.0).timeout
+	check("shooting the gas pipe releases a cloud", get_tree().get_nodes_in_group("hazard_cloud").size() == 1)
+	check("gas hurts and blinds", e2.hp < e2.max_hp and e2._blind > 0.0)
+	check("gas blocks sight lines", HazardCloud.blocks(get_tree(), pipe.global_position + Vector3(-6, 1, 0), pipe.global_position + Vector3(6, 1, 0)))
+	# 4. shock box arcs to a nearby enemy
+	var box: HazardFixture = get_tree().get_nodes_in_group("hazard").filter(func(h: Node) -> bool: return h.kind == "shock_box")[0]
+	var e3 := _enemy(box.global_position + Vector3(-2.0, 0.1, 0))
+	box.take_damage({"amount": 10.0, "kind": "bullet"})
+	await get_tree().create_timer(0.2).timeout
+	check("the shock box zaps and stuns", e3.hp < e3.max_hp and e3._stun > 0.0)
+	# 5. spike trap
+	var e4 := _enemy(LevelData.cell_center(3, 7, 0) + Vector3.UP * 0.1)
+	await get_tree().create_timer(0.4).timeout
+	check("the spike plate hurts what steps on it", e4.hp < e4.max_hp)
+	# 6. elevator: rides from storey 1 to 2
+	var el: Elevator = get_tree().get_nodes_in_group("elevator")[0]
+	check("an elevator spawned for the E column", el.stops == [0, 1])
+	el.go_to(1)
+	await get_tree().create_timer(2.0).timeout
+	check("the elevator reaches the next storey", not el.moving and el.at == 1 and is_equal_approx(el._platform.position.y, LevelData.STOREY))
+	# 7. music: synth track renders and loops, beat phase runs
+	Sfx.play_music("synth:combat", 0.1)
+	await get_tree().create_timer(4.0).timeout
+	check("synth music renders and plays with a beat", Sfx.beat_phase() >= 0.0)

@@ -189,11 +189,52 @@ func muffle(duration := 1.5) -> void:
 	_muffle_tween.parallel().tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(w, v), -7.0, 0.0, 0.8)
 
 
+var _music_id := ""
+var _music_bpm := 0.0
+var _music_start := 0
+var _synth_cache := {}
+var _synth_pending := {}
+var music_bpm := {}           # res:// path -> bpm, for beat sync of recorded tracks
+
+
+## Plays a track with a crossfade: a res:// path or "synth:<style>" (see MusicSynth).
 func play_music(path: String, fade := 1.5) -> void:
+	if path == _music_id and _music.playing:
+		return
+	_music_id = path
+	if path.begins_with("synth:"):
+		var style := path.substr(6)
+		if _synth_cache.has(style):
+			_start_music(_synth_cache[style], fade, MusicSynth.bpm(style))
+		elif not _synth_pending.has(style):
+			_synth_pending[style] = true
+			WorkerThreadPool.add_task(func() -> void:
+				var s := MusicSynth.render(style)
+				_synth_done.call_deferred(style, s, path))
+		return
 	if path == "" or not ResourceLoader.exists(path):
 		stop_music(fade)
 		return
-	var s: AudioStream = load(path)
+	_start_music(load(path), fade, float(music_bpm.get(path, 0.0)))
+
+
+func _synth_done(style: String, s: AudioStreamWAV, path: String) -> void:
+	_synth_cache[style] = s
+	_synth_pending.erase(style)
+	if _music_id == path:
+		_start_music(s, 1.5, MusicSynth.bpm(style))
+
+
+## 0..1 through the current beat of the playing music, or -1 with no beat-synced track.
+func beat_phase() -> float:
+	if _music_bpm <= 0.0 or not _music.playing:
+		return -1.0
+	var t := _music.get_playback_position() + AudioServer.get_time_since_last_mix()
+	return fmod(t * _music_bpm / 60.0, 1.0)
+
+
+func _start_music(s: AudioStream, fade: float, bpm: float) -> void:
+	_music_bpm = bpm
 	var old := _music
 	_music = _music_b
 	_music_b = old
@@ -207,6 +248,8 @@ func play_music(path: String, fade := 1.5) -> void:
 
 
 func stop_music(fade := 1.0) -> void:
+	_music_id = ""
+	_music_bpm = 0.0
 	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_property(_music, "volume_db", -40.0, fade)
 	tw.tween_callback(_music.stop)
