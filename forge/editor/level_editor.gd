@@ -160,6 +160,8 @@ func _self_test() -> void:
 	print("editor self-test: %s  (%d validation notes)" % ["PASS" if ok else "FAIL", issues.size()])
 	for i: Dictionary in issues:
 		print("   ", i.level, ": ", i.text)
+	if not Game.args.has("autoshot"):
+		get_tree().quit(0 if ok else 1)
 
 
 # ================================================================== data

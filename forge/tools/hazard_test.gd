@@ -126,3 +126,26 @@ func _run() -> void:
 	Sfx.play_music("synth:combat", 0.1)
 	await get_tree().create_timer(4.0).timeout
 	check("synth music renders and plays with a beat", Sfx.beat_phase() >= 0.0)
+	# 9. a shootable rocket must not catch its own hitbox in its blast (used to recurse to a crash)
+	var rdef: Dictionary = Registry.weapon("rocket").projectile
+	var dummy := TrainingDummy.new()
+	level.entities.add_child(dummy)
+	dummy.global_position = LevelData.cell_center(6, 6, 0)
+	var r1 := Projectile.spawn(level, dummy.global_position + Vector3(0, 1.0, 6.0), Vector3.FORWARD, rdef, null, 40.0)
+	var blasts := [0]
+	r1.exploded.connect(func(_p: Vector3) -> void: blasts[0] += 1)
+	await get_tree().create_timer(0.6).timeout
+	check("a rocket explodes once on a training dummy (%d blasts, dummy took %d)" % [blasts[0], int(dummy._total)], blasts[0] == 1 and dummy._total > 0.0)
+	# two rockets side by side: shooting one chains the other, each still explodes once
+	var mid := LevelData.cell_center(7, 3, 0) + Vector3.UP * 2.0
+	var ra := Projectile.spawn(level, mid, Vector3.UP, {"speed": 0.0, "radius": 6.5, "blast": 150.0, "shootable": true, "life": 5.0, "kind": "blast"}, null)
+	var rb := Projectile.spawn(level, mid + Vector3.RIGHT * 1.5, Vector3.UP, {"speed": 0.0, "radius": 6.5, "blast": 150.0, "shootable": true, "life": 5.0, "kind": "blast"}, null)
+	var chain := [0]
+	ra.exploded.connect(func(_p: Vector3) -> void: chain[0] += 1)
+	rb.exploded.connect(func(_p: Vector3) -> void: chain[0] += 1)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	ra.take_damage({"amount": 10.0})
+	ra.take_damage({"amount": 10.0})
+	await get_tree().physics_frame
+	check("shooting a rocket mid-air chains its neighbour, one blast each (%d)" % chain[0], chain[0] == 2)

@@ -31,6 +31,7 @@ var shootable := false
 var harmless := false            # network visual copy: never deals damage
 var on_shot: Callable            # optional: func(pos: Vector3) when shot in the air (needs shootable)
 var _hitbox: StaticBody3D
+var _spent := false              # exploded or shot: never detonates twice (its own blast reaches its hitbox)
 var on_impact: Callable          # optional: func(pos: Vector3, normal: Vector3, target: Node) -> bool (true = handled)
 var _hit_set := {}
 var _mesh: MeshInstance3D
@@ -101,6 +102,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _spent:
+		return
 	life -= delta
 	_armed += delta
 	if fuse > 0.0:
@@ -181,6 +184,11 @@ func _impact(hit: Dictionary) -> void:
 
 
 func _explode(pos: Vector3, n: Vector3, direct: Node = null) -> void:
+	if _spent:
+		return
+	_spent = true
+	if _hitbox:                      # keep this blast's query from finding the rocket's own hitbox
+		_hitbox.collision_layer = 0
 	if direct != null and damage > 0.0 and not harmless:
 		var r := Combat.apply(direct, {"amount": damage, "point": pos, "dir": velocity.normalized(), "source": source, "kind": "blast"})
 		if source and is_instance_valid(source) and source.has_method("report_hit"):
@@ -195,7 +203,10 @@ func _explode(pos: Vector3, n: Vector3, direct: Node = null) -> void:
 
 ## Shooting a shootable projectile (rockets, flasks) detonates it in the air.
 func take_damage(info: Dictionary) -> Dictionary:
+	if _spent:
+		return {}
 	if on_shot.is_valid():
+		_spent = true
 		on_shot.call(global_position)
 		queue_free()
 		return {}

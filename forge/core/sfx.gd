@@ -88,6 +88,12 @@ var _muffle_tween: Tween
 var _lowpass: AudioEffectLowPassFilter
 
 
+func _exit_tree() -> void:
+	for id in _synth_pending.values():  # a track still rendering when the game quits
+		WorkerThreadPool.wait_for_task_completion(int(id))
+	_synth_pending.clear()
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_buses()
@@ -207,8 +213,8 @@ func play_music(path: String, fade := 1.5) -> void:
 		if _synth_cache.has(style):
 			_start_music(_synth_cache[style], fade, MusicSynth.bpm(style))
 		elif not _synth_pending.has(style):
-			_synth_pending[style] = true
-			WorkerThreadPool.add_task(func() -> void:
+			# Every pool task must be collected with wait_for_task_completion, or quitting crashes.
+			_synth_pending[style] = WorkerThreadPool.add_task(func() -> void:
 				var s := MusicSynth.render(style)
 				_synth_done.call_deferred(style, s, path))
 		return
@@ -220,7 +226,9 @@ func play_music(path: String, fade := 1.5) -> void:
 
 func _synth_done(style: String, s: AudioStreamWAV, path: String) -> void:
 	_synth_cache[style] = s
-	_synth_pending.erase(style)
+	if _synth_pending.has(style):
+		WorkerThreadPool.wait_for_task_completion(int(_synth_pending[style]))
+		_synth_pending.erase(style)
 	if _music_id == path:
 		_start_music(s, 1.5, MusicSynth.bpm(style))
 
