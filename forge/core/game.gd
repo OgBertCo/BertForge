@@ -301,3 +301,17 @@ func screenshot(path := "") -> String:
 	img.save_png(path)
 	print("screenshot: ", path)
 	return path
+
+
+## Test harness: --at=x,y[,rot[,storey]] starts the player on that cell (rot 0-3 = N/E/S/W)
+## instead of at the level's "S" marker. Returns `start` unchanged without the flag.
+func start_at(start: Dictionary) -> Dictionary:
+	if not args.has("at"):
+		return start
+	var p := str(args["at"]).split(",")
+	if p.size() < 2:
+		return start
+	var out := start.duplicate()
+	out["pos"] = LevelData.cell_center(int(p[0]), int(p[1]), int(p[3]) if p.size() > 3 else 0)
+	out["rot"] = int(p[2]) if p.size() > 2 else 0
+	return out

@@ -45,6 +45,7 @@ static func build_model(def_row: Dictionary) -> Node3D:
 func _ready() -> void:
 	add_to_group("prop")
 	model = build_model(def)
+	model.rotation.y = PI            # vox art faces +z; every placeable faces -z at rot 0 / yaw 0
 	add_child(model)
 	hp = float(def.get("hp", 0.0))
 	if bool(def.get("collide", true)):
@@ -81,9 +82,7 @@ func _ready() -> void:
 
 func _model_aabb() -> AABB:
 	if model is MeshInstance3D and (model as MeshInstance3D).mesh:
-		var a := (model as MeshInstance3D).mesh.get_aabb()
-		a.position += model.position
-		return a
+		return model.transform * (model as MeshInstance3D).mesh.get_aabb()
 	return AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))
 
 

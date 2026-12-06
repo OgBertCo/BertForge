@@ -52,6 +52,7 @@ func _ready() -> void:
 func _spawn_player() -> void:
 	var starts := level.spawn_points("S")
 	var start: Dictionary = starts[0] if not starts.is_empty() else {"pos": Vector3(4.5, 0, 4.5), "rot": 0, "opts": {}}
+	start = Game.start_at(start)
 	var runner: String = Game.params.get("runner", "")
 	if runner == "":
 		runner = str(Game.args.get("runner", ""))

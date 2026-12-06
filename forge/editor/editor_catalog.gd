@@ -18,6 +18,11 @@ const LIGHT_PRESETS := {"Warm white": [1.0, 0.9, 0.75], "Cool white": [0.85, 0.9
 static var _cache: Array = []
 
 
+## Core characters whose rotation matters (spawns face their arrow, NPCs, terminals, dummies).
+## Entries carry "facing": true; the editor draws a facing arrow for them.
+const FACING_CORE := "SRBWPNH%T"
+
+
 static func entries() -> Array:
 	if not _cache.is_empty():
 		return _cache
@@ -35,7 +40,7 @@ static func entries() -> Array:
 		if cat != "Terrain":
 			model = _marker_model(c)
 		out.append({"id": "core:" + c, "label": d.name, "cat": cat, "sub": sub, "kind": "cell", "char": c,
-			"opts": {}, "model": model, "color": d.color, "glyph": c, "desc": _core_desc(c)})
+			"opts": {}, "model": model, "color": d.color, "glyph": c, "desc": _core_desc(c), "facing": FACING_CORE.contains(c)})
 	# --- enemies, sorted by group then hp
 	var en_ids: Array = Registry.enemies.keys()
 	en_ids.sort_custom(func(a: String, b: String) -> bool: return float(Registry.enemies[a].get("hp", 0)) < float(Registry.enemies[b].get("hp", 0)))
@@ -52,7 +57,7 @@ static func entries() -> Array:
 		if bool(e.get("turret", false)):
 			model = {"type": "vox", "path": Registry.vox("props", e.get("model", id)), "size": 0.05}
 		out.append({"id": "enemy:" + id, "label": e.get("name", id), "cat": "Enemies", "sub": e.get("group", "Other"),
-			"kind": "cell", "char": ch, "opts": opts, "model": model, "color": "#ff6060", "glyph": ch,
+			"kind": "cell", "char": ch, "opts": opts, "model": model, "color": "#ff6060", "glyph": ch, "facing": true,
 			"desc": "HP %d · speed %.1f · %s%s%s" % [int(e.get("hp", 0)), float(e.get("speed", 0)), w.get("name", e.get("weapon", "")),
 				" · boss" if e.get("boss", false) else "", " · " + str(e.get("material", "")) if e.has("material") else ""]})
 	# --- weapon pickups, by wheel slot
@@ -75,14 +80,14 @@ static func entries() -> Array:
 	for hk: String in Hazards.KINDS:
 		var hz: Dictionary = Hazards.KINDS[hk]
 		out.append({"id": "hazard:" + hk, "label": hz.name, "cat": "Weapons & pickups", "sub": "Hazards", "kind": "cell",
-			"char": Hazards.CHAR, "opts": {"hazard": hk}, "model": {"type": "marker", "glyph": "!"}, "color": hz.color, "glyph": "!", "desc": hz.desc})
+			"char": Hazards.CHAR, "opts": {"hazard": hk}, "model": {"type": "marker", "glyph": "!"}, "color": hz.color, "glyph": "!", "desc": hz.desc, "facing": true})
 	# --- props on the grid
 	for ch: String in Registry.prop_for:
 		var id: String = Registry.prop_for[ch]
 		var p: Dictionary = Registry.prop(id)
 		out.append({"id": "gridprop:" + id, "label": p.get("name", id), "cat": "Props on grid", "sub": p.get("group", "Other"),
 			"kind": "cell", "char": ch, "opts": {}, "model": {"type": "vox", "path": Registry.vox("props", p.get("model", id)), "size": float(p.get("size", 0.05))},
-			"color": p.get("color", "#a0a0a0"), "glyph": ch, "desc": _prop_desc(p) + " · one per cell"})
+			"color": p.get("color", "#a0a0a0"), "glyph": ch, "desc": _prop_desc(p) + " · one per cell", "facing": true})
 	# --- free decor, by the game's group order
 	var groups: Array = Registry.decor_groups.duplicate()
 	var pids: Array = Registry.props.keys()
@@ -94,7 +99,7 @@ static func entries() -> Array:
 			g = "Other"
 		out.append({"id": "prop:" + id, "label": p.get("name", id), "cat": "Decor (free placed)", "sub": g,
 			"kind": "prop", "prop": id, "model": {"type": "vox", "path": Registry.vox("props", p.get("model", id)), "size": float(p.get("size", 0.05))},
-			"color": p.get("color", "#a0a0a0"), "glyph": "", "desc": _prop_desc(p)})
+			"color": p.get("color", "#a0a0a0"), "glyph": "", "desc": _prop_desc(p), "facing": true})
 	# --- free lights
 	for n: String in LIGHT_PRESETS:
 		var col: Array = LIGHT_PRESETS[n]
@@ -109,10 +114,10 @@ static func entries() -> Array:
 			continue
 		var model := {"type": "character", "path": Registry.vox("characters", n.model), "rig": BodyUtil.rig_path("characters", n.model, n.get("rig", "")), "tint": n.get("tint", "")}
 		out.append({"id": "npc:" + id, "label": n.get("name", id), "cat": "NPCs", "sub": "Talkers", "kind": "cell", "char": "N",
-			"opts": {"npc": id}, "model": model, "color": n.get("color", "#ffd0f0"), "glyph": "N",
+			"opts": {"npc": id}, "model": model, "color": n.get("color", "#ffd0f0"), "glyph": "N", "facing": true,
 			"desc": "Dialogue: %s" % n.get("dialogue", "-")})
 		out.append({"id": "escort:" + id, "label": "%s (escort)" % n.get("name", id), "cat": "NPCs", "sub": "Escorts / hostages", "kind": "cell", "char": "H",
-			"opts": {"npc": id}, "model": model, "color": n.get("color", "#ffd0f0"), "glyph": "H",
+			"opts": {"npc": id}, "model": model, "color": n.get("color", "#ffd0f0"), "glyph": "H", "facing": true,
 			"desc": "Follows the player once freed; must reach the exit."})
 	_cache = out
 	return out

@@ -39,7 +39,9 @@ func _ready() -> void:
 	add_child(cs)
 	var path := Registry.vox("props", "terminal")
 	if FileAccess.file_exists(path):
-		add_child(VoxModel.make(path, 0.05))
+		var vm := VoxModel.make(path, 0.05)
+		vm.rotation.y = PI               # face -z at rot 0, like every placeable
+		add_child(vm)
 	else:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -51,8 +53,8 @@ func _ready() -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.8, 0.45)
 	_screen.mesh = q
-	_screen.position = Vector3(0, 1.15, 0.37)
-	_screen.rotation.x = -0.35
+	_screen.position = Vector3(0, 1.15, -0.37)
+	_screen.rotation = Vector3(-0.35, PI, 0.0)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.2, 1.0, 0.9)
 	m.emission_enabled = true

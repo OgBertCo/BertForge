@@ -22,6 +22,7 @@ func _ready() -> void:
 	add_child(level)
 	var starts := level.spawn_points("S")
 	var start: Dictionary = starts[0] if not starts.is_empty() else {"pos": Vector3(4.5, 0, 4.5), "rot": 0}
+	start = Game.start_at(start)
 	player = ExplorePlayer.new()
 	player.setup(Game.runner if Registry.characters.has(Game.runner) else Registry.character_order[0])
 	player.position = start.pos + Vector3.UP * 0.1

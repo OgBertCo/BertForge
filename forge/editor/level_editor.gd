@@ -62,6 +62,7 @@ var _cursor: MeshInstance3D
 var _ghost: Node3D
 var _ghost_id := ""
 var _sel_box: MeshInstance3D
+var _sel_arrow: Node3D           # facing of the selected free prop
 var _env: WorldEnvironment
 var _sun: DirectionalLight3D
 var renderer: PreviewRenderer
@@ -80,6 +81,9 @@ var _inspector: VBoxContainer
 var _turntable: PreviewRenderer.Turntable
 var _brush_name: Label
 var _brush_desc: Label
+var _facing_row: HBoxContainer
+var _dial: FacingDial
+var _dial_label: Label
 var _tool_buttons := {}
 var _entry_buttons := {}
 var _open := {}
@@ -108,6 +112,12 @@ func _ready() -> void:
 		d.set_ch(2, 2, 0, "S")
 		load_data(d, "")
 	select_brush(EditorCatalog.by_id("core:#"))
+	# screenshot helpers: --top (top-down, north up), --brush=<catalog id>, --rot=<0..3>
+	top_down = Game.flag("top")
+	if Game.args.has("brush"):
+		select_brush(EditorCatalog.by_id(str(Game.args.brush)))
+	brush_rot = posmod(int(Game.args.get("rot", 0)), 4)
+	_refresh_dial()
 	if Game.args.has("procgen"):
 		load_data(ProcGen.generate(str(Game.args.procgen), int(Game.args.get("seed", 1)), str(Game.args.get("size", "medium")), {"storeys": int(Game.args.get("storeys", 1))}), "")
 		set_storey(int(Game.args.get("storey", 0)))
@@ -327,9 +337,14 @@ func _rebuild_markers() -> void:
 					n.rotation.y = 0.0 if LevelMesher.new(data).passage_along_z(x, y, f) else PI / 2.0
 				else:
 					n = PreviewRenderer.build_model(e)
-					n.rotation.y = -data.rot(x, y, f) * PI / 2.0 + (PI if e.get("model", {}).get("type", "") == "character" else 0.0)
+					n.rotation.y = -data.rot(x, y, f) * PI / 2.0 + _art_turn(e)
 				n.position = pos
 				_markers.add_child(n)
+				if e.get("facing", false) == true and f == storey:
+					var arrow := PreviewRenderer.facing_arrow(Color(e.get("color", "#ffffff")))
+					arrow.position = pos
+					arrow.rotation.y = -data.rot(x, y, f) * PI / 2.0
+					_markers.add_child(arrow)
 				if f != storey:
 					_dim(n)
 				if labels and f == storey and e.get("cat", "") in ["Enemies", "NPCs", "Gameplay"]:
@@ -343,6 +358,13 @@ func _rebuild_markers() -> void:
 					l.modulate = Color(e.get("color", "#ffffff")).lightened(0.3)
 					l.position = pos + Vector3.UP * 2.6
 					_markers.add_child(l)
+
+
+## Vox art faces +z; in game every facing placeable (characters, props, terminals, dummies)
+## turns it to face -z at rot 0, so the editor does the same. Pickups keep their display turn.
+static func _art_turn(e: Dictionary) -> float:
+	var t: String = e.get("model", {}).get("type", "")
+	return PI if t == "character" or (t == "vox" and e.get("facing", false) == true) else 0.0
 
 
 func _opts_hint(o: Dictionary) -> String:
@@ -375,7 +397,8 @@ func _dim(n: Node3D) -> void:
 
 
 func _rebuild_props() -> void:
-	for c in _props.get_children():
+	for c in _props.get_children():   # detach now: the selection looks props up by index
+		_props.remove_child(c)
 		c.queue_free()
 	var arr: Array = data.meta.get("props", [])
 	for i in arr.size():
@@ -405,6 +428,7 @@ func _rebuild_props() -> void:
 			n.add_child(bulb)
 		else:
 			n = Prop.build_model(Registry.prop(p.get("prop", "")))
+			n.rotation.y = PI            # match the game: art faces -z at yaw 0
 			var holder := Node3D.new()
 			holder.add_child(n)
 			n = holder
@@ -551,9 +575,13 @@ func _update_cursor() -> void:
 	(_cursor.material_override as StandardMaterial3D).albedo_color = col
 
 
+## The brush under the cursor before it's placed: free props follow the mouse, and cell brushes
+## that face a way (spawns, enemies, NPCs, props) show on the hovered cell, both with an arrow.
 func _update_ghost() -> void:
 	var want := ""
-	if brush.get("kind", "") == "prop" and not _mouse_over_ui() and tool == "paint":
+	var kind: String = brush.get("kind", "")
+	var cell_ghost: bool = kind == "cell" and brush.get("facing", false) == true and _hover.x >= 0
+	if (kind == "prop" or cell_ghost) and not _mouse_over_ui() and tool == "paint":
 		want = brush.id
 	if want != _ghost_id:
 		if _ghost:
@@ -561,12 +589,20 @@ func _update_ghost() -> void:
 			_ghost = null
 		_ghost_id = want
 		if want != "":
-			_ghost = PreviewRenderer.build_model(brush)
+			_ghost = Node3D.new()
+			var model := PreviewRenderer.build_model(brush)
+			model.rotation.y = PI if kind == "prop" else _art_turn(brush)
+			_ghost.add_child(model)
+			_ghost.add_child(PreviewRenderer.facing_arrow(Color(brush.get("color", "#ffffff"))))
 			add_child(_ghost)
 			_dim(_ghost)
 	if _ghost:
-		_ghost.position = _prop_cursor()
-		_ghost.rotation.y = deg_to_rad(prop_yaw)
+		if kind == "prop":
+			_ghost.position = _prop_cursor()
+			_ghost.rotation.y = deg_to_rad(prop_yaw)
+		else:
+			_ghost.position = LevelData.cell_center(_hover.x, _hover.y, storey)
+			_ghost.rotation.y = -brush_rot * PI / 2.0
 
 
 func _prop_cursor() -> Vector3:
@@ -754,6 +790,7 @@ func _rotate(dir: int, big: bool) -> void:
 			_refresh_inspector()
 		else:
 			prop_yaw = fposmod(prop_yaw + step * dir, 360.0)
+			_refresh_dial()
 		return
 	if LevelData.is_ramp(brush.get("char", "")):
 		var order := [">", "V", "<", "^"]
@@ -768,6 +805,7 @@ func _rotate(dir: int, big: bool) -> void:
 		_refresh_inspector()
 		return
 	brush_rot = posmod(brush_rot + dir, 4)
+	_refresh_dial()
 
 
 # ================================================================== editing
@@ -905,6 +943,7 @@ func _eyedrop() -> void:
 		if p.has("prop"):
 			select_brush(EditorCatalog.by_id("prop:" + str(p.prop)))
 			prop_yaw = float(p.get("yaw", 0.0))
+			_refresh_dial()
 		return
 	if _hover.x < 0:
 		return
@@ -912,6 +951,7 @@ func _eyedrop() -> void:
 	if not e.is_empty():
 		select_brush(e)
 		brush_rot = data.rot(_hover.x, _hover.y, storey)
+		_refresh_dial()
 
 
 func _select_under_cursor() -> void:
@@ -939,8 +979,18 @@ func _update_selection_box() -> void:
 				(_sel_box.mesh as BoxMesh).size = aabb.size + Vector3.ONE * 0.1
 				_sel_box.global_transform = n.global_transform * Transform3D(Basis(), aabb.get_center())
 				_sel_box.visible = true
+				if not (data.meta.props[selection.index] as Dictionary).has("light"):
+					if _sel_arrow == null:
+						_sel_arrow = PreviewRenderer.facing_arrow(Color(1.0, 0.85, 0.3))
+						add_child(_sel_arrow)
+					_sel_arrow.position = n.position
+					_sel_arrow.rotation.y = n.rotation.y
+					_sel_arrow.visible = true
+					return
 		_:
 			_sel_box.visible = false
+	if _sel_arrow:
+		_sel_arrow.visible = false
 
 
 func _move_selected_prop_to_cursor() -> void:
@@ -1202,6 +1252,13 @@ func _build_right() -> void:
 	v.add_child(_turntable)
 	_brush_name = UiKit.label("", 19, UiKit.TEXT)
 	v.add_child(_brush_name)
+	_facing_row = UiKit.hbox(8)
+	_dial = FacingDial.new()
+	_facing_row.add_child(_dial)
+	_dial_label = UiKit.label("", 14, UiKit.TEXT)
+	_dial_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_facing_row.add_child(_dial_label)
+	v.add_child(_facing_row)
 	_brush_desc = UiKit.label("", 13, UiKit.DIM)
 	_brush_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_brush_desc.custom_minimum_size.x = 300
@@ -1365,6 +1422,24 @@ func select_brush(e: Dictionary) -> void:
 	elif LevelData.is_ramp(e.get("char", "")):
 		how = "LMB place · Z/X change direction"
 	_brush_desc.text = "%s\n%s%s" % [e.get("desc", ""), ("char '%s'  ·  " % e.char) if e.has("char") else "", how]
+	_refresh_dial()
+
+
+## Degrees clockwise from north that the brush will face: cells turn in 90s (rot 0 = north),
+## free props by yaw (counter-clockwise in Godot, so negated).
+func brush_facing_deg() -> float:
+	return fposmod(-prop_yaw, 360.0) if brush.get("kind", "") == "prop" else float(brush_rot * 90)
+
+
+func _refresh_dial() -> void:
+	if _facing_row == null:
+		return
+	_facing_row.visible = brush.get("facing", false) == true
+	var deg := brush_facing_deg()
+	_dial.color = Color(brush.get("color", "#66ff99")).lightened(0.2)
+	_dial.degrees = deg
+	_dial_label.text = "Faces %s  (%d°)\nZ / X to turn%s" % [PreviewRenderer.facing_name(deg), roundi(deg),
+		"  ·  Shift = 90°" if brush.get("kind", "") == "prop" else ""]
 
 
 func _toggle_fav(e: Dictionary) -> void:
@@ -1434,13 +1509,26 @@ func _inspect_cell(c: Vector3i) -> void:
 	var e := EditorCatalog.for_cell(ch, o)
 	_inspector.add_child(UiKit.label("%s   '%s'" % [e.get("label", "Cell"), ch], 17, Color(e.get("color", "#ffffff")).lightened(0.2)))
 	_inspector.add_child(UiKit.label("storey %d · cell %d, %d" % [c.z + 1, c.x, c.y], 13, UiKit.DIM))
-	var rr := UiKit.hbox(4)
-	rr.add_child(UiKit.label("Facing %d" % (data.rot(c.x, c.y, c.z) * 90), 14))
-	rr.add_child(UiKit.button("Turn", func() -> void:
-		snapshot()
-		data.set_rot(c.x, c.y, c.z, data.rot(c.x, c.y, c.z) + 1)
-		mark_dirty(true)
-		_refresh_inspector()))
+	var rr := UiKit.hbox(6)
+	var deg := float(data.rot(c.x, c.y, c.z) * 90)
+	if e.get("facing", false) == true:
+		var dial := FacingDial.new()
+		dial.color = Color(e.get("color", "#66ff99")).lightened(0.2)
+		dial.degrees = deg
+		rr.add_child(dial)
+	var turn_box := UiKit.vbox(4)
+	turn_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	turn_box.add_child(UiKit.label("Faces %s  (%d°)" % [PreviewRenderer.facing_name(deg), roundi(deg)], 14))
+	var btns := UiKit.hbox(4)
+	for t in [["< Turn left", -1], ["Turn right >", 1]]:
+		var step: int = t[1]
+		btns.add_child(UiKit.button(t[0], func() -> void:
+			snapshot()
+			data.set_rot(c.x, c.y, c.z, posmod(data.rot(c.x, c.y, c.z) + step, 4))
+			mark_dirty(true)
+			_refresh_inspector()))
+	turn_box.add_child(btns)
+	rr.add_child(turn_box)
 	_inspector.add_child(rr)
 	var fields := _fields_for(ch)
 	for f: Array in fields:
@@ -1591,8 +1679,22 @@ func _inspect_prop(i: int) -> void:
 	ys.max_value = 360
 	ys.step = 15
 	ys.value = float(p.get("yaw", 0.0))
-	ys.value_changed.connect(func(v: float) -> void: set_num.call("yaw", -1, v))
+	ys.value_changed.connect(func(v: float) -> void:
+		set_num.call("yaw", -1, v)
+		_refresh_inspector()
+		_update_selection_box())
 	g.add_child(ys)
+	if not is_light:
+		var fr := UiKit.hbox(8)
+		var dial := FacingDial.new()
+		var deg := fposmod(-float(p.get("yaw", 0.0)), 360.0)
+		dial.degrees = deg
+		dial.color = Color(Registry.prop(p.get("prop", "")).get("color", "#66ff99")).lightened(0.2)
+		fr.add_child(dial)
+		var fl := UiKit.label("Faces %s  (%d°)\nZ / X turn 15°, Shift 90°" % [PreviewRenderer.facing_name(deg), roundi(deg)], 14)
+		fl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		fr.add_child(fl)
+		_inspector.add_child(fr)
 	if is_light:
 		for k in ["energy", "range"]:
 			var kk: String = k

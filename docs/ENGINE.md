@@ -403,6 +403,13 @@ auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves
 response_eta, ai_elevators, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
 collide, destructible} | {light, pos, energy, range}]`.
 
+**Facing.** Everything that faces a way (spawns, enemies, NPCs, props, terminals, dummies)
+faces north (-z, the top of the map) at `rot` 0, turning clockwise: 1 east, 2 south, 3 west.
+Free props use `yaw` in degrees, counter-clockwise from above (yaw 90 faces west). Voxel art is
+drawn facing +z, so every placeable turns its model 180° to match. The editor draws a floor
+arrow for each facing placeable, previews the brush and its arrow on the hovered cell, and shows
+a compass dial in the Brush panel and the Inspector.
+
 ### 10.5 Themes (`game/defs/themes.gd`)
 Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, glow, grime, rough,
 metal, band_h, stripes`; `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
@@ -499,7 +506,8 @@ godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
 `--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--view=tp`, `--weapon=<key>` (start holding it),
-`--tab=<page>` (main menu page), `--host`, `--join=<ip>`.
+`--tab=<page>` (main menu page), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
+Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`.
 After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
 the class is registered.
 

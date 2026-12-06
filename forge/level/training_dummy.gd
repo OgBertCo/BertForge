@@ -33,6 +33,7 @@ func _ready() -> void:
 		mi.mesh = cm
 		mi.position.y = 0.9
 		_body = mi
+	_body.rotation.y = PI             # face -z at rot 0, like every placeable
 	add_child(_body)
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

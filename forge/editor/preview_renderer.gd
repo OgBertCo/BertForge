@@ -174,6 +174,42 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 	return root
 
 
+## A flat arrow lying on the floor, pointing along local -z (the way a placeable faces at rot 0),
+## with a raised tip so it still reads from low camera angles. Turn the node to aim it.
+static func facing_arrow(col: Color) -> Node3D:
+	var n := Node3D.new()
+	n.name = "FacingArrow"
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y := 0.07
+	var shaft := [Vector3(-0.24, y, 1.25), Vector3(0.24, y, 1.25), Vector3(0.24, y, -0.25), Vector3(-0.24, y, -0.25)]
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.add_vertex(shaft[i])
+	for v in [Vector3(-0.8, y, -0.25), Vector3(0.8, y, -0.25), Vector3(0.0, y, -1.42)]:
+		st.add_vertex(v)
+	# the tip, standing up: a thin vertical fin along the arrow's last stretch
+	for v in [Vector3(0, y, -0.25), Vector3(0, 0.7, -0.55), Vector3(0, y, -1.42)]:
+		st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(col.lightened(0.3), 0.92)
+	m.render_priority = 1
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(mi)
+	return n
+
+
+## Compass words for a facing in degrees clockwise from north (-z, the top of the map).
+static func facing_name(deg: float) -> String:
+	var names := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+	return names[posmod(roundi(fposmod(deg, 360.0) / 45.0), 8)]
+
+
 static func _marker(entry: Dictionary, thumb: bool) -> Node3D:
 	var n := Node3D.new()
 	var col := Color(entry.get("color", "#ffffff"))
@@ -283,6 +319,8 @@ class Turntable:
 			_model.queue_free()
 		_model = PreviewRenderer.build_model(e)
 		pivot.add_child(_model)
+		if not is_inside_tree():
+			await tree_entered
 		await get_tree().process_frame
 		if is_instance_valid(_model):
 			var aabb := PreviewRenderer.model_aabb(_model)

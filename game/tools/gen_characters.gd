@@ -679,6 +679,23 @@ static func _c_hair(w: VoxWriter, s: Dictionary) -> void:
 		w.box(10, 53, 6, 23, 54, 18, skin)
 		w.put(13, 54, 16, w.shade(skin, 1.15))            # a shine
 		w.put(14, 54, 16, w.shade(skin, 1.15))
+		# a horseshoe fringe round the back and sides, above the ears and nape
+		var fh := w.col(s.hair, 0, 0.9)
+		var fd := w.shade(fh, 0.8)
+		var frng := RandomNumberGenerator.new()
+		frng.seed = hash(s.hair + "fringe")
+		for x in range(9, 25):
+			# low in the middle of the back, rising toward the ears, with a ragged top edge
+			var rise := absf(x - 16.5) / 8.0
+			var top := 42 + int(rise * 3.0) + frng.randi_range(0, 1)
+			for y in range(37, top + 1):
+				w.put(x, y, 5, fh if frng.randf() < 0.7 else fd)
+				if y < top - 1:
+					w.put(x, y, 4, fh if frng.randf() < 0.6 else fd)
+		for x: int in [9, 24]:                            # round the sides to just behind the ears
+			for z in range(5, 10):
+				for y in range(41, 46 + frng.randi_range(0, 1)):
+					w.put(x, y, z, fh if frng.randf() < 0.7 else fd)
 		return
 	var h := w.col(s.hair, 0, 0.9)
 	var hd := w.shade(h, 0.78)
@@ -689,6 +706,7 @@ static func _c_hair(w: VoxWriter, s: Dictionary) -> void:
 	# a cap of hair over the skull that never covers the face (z >= 19 below y 49)
 	w.blob(Vector3(17, 50, 12), Vector3(9.5, 6.5, 8.5), h)
 	w.blob(Vector3(17, 46, 8), Vector3(9.0, 8.0, 5.0), hd)
+	_c_back_hair(w, s, h, hd, hi, rng)
 	match style:
 		"spiky":
 			for i in 14:
@@ -732,6 +750,58 @@ static func _c_hair(w: VoxWriter, s: Dictionary) -> void:
 				var v := w.at(x, y, z)
 				if (v == h or v == hd or v == hi) and not (style == "braids" and (x < 10 or x > 23)):
 					w.erase(x, y, z)
+
+
+## The back and sides of a chibi head: every skull voxel behind the ears and above the nape turns
+## to hair, plus one voxel of volume outside the skull, shaded in vertical strands, ending in an
+## uneven hem at the nape. Without it the cap's blobs leave skin showing at the back of the head.
+static func _c_back_hair(w: VoxWriter, s: Dictionary, h: int, hd: int, hi: int, rng: RandomNumberGenerator) -> void:
+	var skin := w.col(s.skin, 0, 0.8)
+	var hem := {}                                         # x -> lowest hair row at the nape
+	for x in range(8, 26):
+		hem[x] = 37 + (rng.randi_range(0, 2) if s.get("hair_style", "") != "braids" else 0)
+	var strand := func(x: int, y: int) -> int:      # vertical streaks: dark every third column,
+		if x % 3 == 0:                                # a highlight streak up top every fifth
+			return hd
+		if x % 5 == 1 and y >= 47:
+			return hi
+		return h
+	# flatten the cap's rear blob (it pokes out as a disc) so the shell below reads as one surface
+	for y in range(30, 54):
+		for z in range(0, 4):
+			for x in range(6, 28):
+				var v := w.at(x, y, z)
+				if v == h or v == hd or v == hi:
+					w.erase(x, y, z)
+	# recolour the skull: the back half, and the sides above the ears
+	for y in range(37, 56):
+		for z in range(3, 20):
+			for x in range(8, 26):
+				var v := w.at(x, y, z)
+				if v == 0 or y < int(hem[x]) or ((x == 8 or x == 25) and y < 46):   # ears stay skin
+					continue
+				var back := z <= 10
+				var side := (x <= 10 or x >= 23) and z <= 15 and y >= 46
+				if (back or side) and (v == skin or v == h or v == hd or v == hi):
+					w.put(x, y, z, strand.call(x, y))
+	# volume: a layer behind the skull and down the sides
+	for y in range(38, 55):
+		for x in range(9, 25):
+			if y >= int(hem[x]):
+				w.put(x, y, 4, strand.call(x, y))
+		for x: int in [8, 25]:
+			for z in range(4, 10 if y < 46 else 15):
+				if y >= int(hem[x]) + 2 and w.at(x, y, z) == 0:
+					w.put(x, y, z, strand.call(x, y))
+	# a rounded top-back edge
+	for x in range(10, 24):
+		w.put(x, 54, 5, strand.call(x, 54))
+		w.put(x, 55, 6, strand.call(x, 55))
+	# messy hair: loose tufts over the back so it isn't a smooth helmet
+	if s.get("hair_style", "") == "messy":
+		for i in 14:
+			var p := Vector3(rng.randf_range(10.0, 24.0), rng.randf_range(40.0, 54.0), 3.6)
+			w.blob(p, Vector3(1.4, rng.randf_range(1.6, 2.6), 1.0), strand.call(int(p.x), int(p.y)))
 
 
 static func _c_extras(w: VoxWriter, s: Dictionary) -> void:
