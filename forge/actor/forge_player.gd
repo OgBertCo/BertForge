@@ -1,0 +1,1187 @@
+class_name ForgePlayer
+extends CharacterBody3D
+## The playable body (BERT-FORGE §4, §5, §8, §12): boomer-shooter movement with the parkour layer
+## (latched sprint, slide, slide-jump momentum, wall kicks with wall memory, enemy / door kicks,
+## window hurdles, mantling, charged jump and dodge roll flags), Reflex Time, damage, interaction,
+## and first / third-person presentation. Driven by an ActorBrain, so bots use it too.
+
+signal fired(pos: Vector3)
+signal died(who: ForgePlayer, killer: Node)
+signal hit_confirmed(headshot: bool, killed: bool)
+signal damaged(amount: float, from_pos: Vector3)
+signal interact_pressed
+signal respawned
+signal view_changed(mode: String)
+
+# --- tuning (§4.1). Keep these as defaults; profiles scale them.
+const WALK := 8.0
+const SPRINT := 10.5
+const ADS_SPEED := 4.8
+const JUMP := 6.2
+const GRAVITY := 20.0
+const ACCEL := 70.0
+const AIR_ACCEL := 22.0
+const HIP_FOV := 82.0
+const ADS_FOV := 58.0
+const RADIUS := 0.35
+const HEIGHT := 1.8
+const HEIGHT_CROUCH := 1.2
+const HEAD_STAND := 1.62
+const HEAD_CROUCH := 1.02
+const SLIDE_TIME := 1.7
+const SLIDE_BOOST := 1.25
+const SLIDE_FRICTION := 4.2
+const MAX_KICKS := 3
+const KICK_MIN := 9.5
+const WALL_MEMORY := 0.25
+const MANTLE_REACH := 2.7
+const MANTLE_TIME := 0.5
+const REFLEX_SCALE := 0.3
+const REFLEX_DRAIN := 16.0
+const REFLEX_REGEN := 4.0
+const COYOTE := 0.12
+const JUMP_BUFFER := 0.12
+
+# --- identity
+var char_id := ""
+var profile := {}
+var team := Combat.TEAM_PLAYER
+var display_name := "Player"
+var brain: ActorBrain
+var input := ActorInput.new()
+var is_local := true               # has the camera, HUD and drives Reflex Time
+var puppet := false                # network copy: transform is set from outside
+var reflex_enabled := true
+var camera_mode := "fp"            # current view
+var allowed_views := "toggle"      # fp | tp | toggle
+var look_mult := 1.0
+
+# --- vitals
+var max_hp := 100.0
+var hp := 100.0
+var armor := 0.0
+var keys := {}
+var gauge := 100.0
+var gauge_max := 100.0
+var meter := 0.0                   # optional second meter (profile "meter")
+var dead := false
+var kills := 0
+var deaths := 0
+var score := 0
+
+# --- movement state
+var yaw := 0.0
+var pitch := 0.0
+var sprinting := false
+var aiming := false
+var crouch_amt := 0.0
+var sliding := false
+var slide_t := 0.0
+var slide_speed := 0.0
+var slide_dir := Vector3.ZERO
+var slide_air := 0.0
+var momentum := false
+var kicks := 0
+var kick_bonus := 0
+var wall_n := Vector3.ZERO
+var wall_v := Vector3.ZERO
+var wall_t := 0.0
+var idle_t := 0.0
+var coyote_t := 0.0
+var jump_buffer := 0.0
+var rolling := false
+var roll_t := 0.0
+var roll_dir := Vector3.ZERO
+var iframe_t := 0.0
+var stun_t := 0.0
+var slow_t := 0.0
+var slow_k := 1.0
+var flash_t := 0.0
+var charging := false
+var charge_t := 0.0
+var mantling := false
+var hurdling := false
+var _move_t := 0.0
+var _move_from := Vector3.ZERO
+var _move_mid := Vector3.ZERO
+var _move_to := Vector3.ZERO
+var _move_len := 0.5
+var _tap_dir := Vector2.ZERO
+var _tap_time := 0
+var _prev_move := Vector2.ZERO
+var _was_floor := true
+var _fall_speed := 0.0
+var _air_t := 0.0
+
+# --- view
+var cam_roll := 0.0
+var _roll_kick := 0.0
+var bob_t := 0.0
+var step_t := 0.0
+var reflex_ts := 1.0
+var reflex_on := false
+var focus: Node = null
+var focus_prompt := ""
+var hurt_flash := 0.0
+var _dead_t := 0.0
+var _body_yaw := 0.0
+var _net_target := Transform3D()
+
+# --- nodes
+var shape: CollisionShape3D
+var capsule: CapsuleShape3D
+var head: Node3D
+var cam: Camera3D
+var body_model: VoxelCharacter
+var weapons: WeaponHandler
+var kit := CharacterKit.new()
+var tp_cam: TPCamera
+var level: GridLevel
+
+
+## Sets up the character before the node enters the tree.
+func setup(id: String, b: ActorBrain, local := true) -> void:
+	char_id = id
+	profile = Registry.character(id)
+	if profile.is_empty():
+		push_error("ForgePlayer: unknown character %s" % id)
+	brain = b
+	is_local = local
+	display_name = profile.get("name", id)
+
+
+func _ready() -> void:
+	add_to_group("player")
+	add_to_group("combatant")
+	collision_layer = Layers.PLAYER
+	collision_mask = Layers.MOVE_MASK
+	floor_max_angle = deg_to_rad(46.0)
+	floor_snap_length = 0.35
+	max_slides = 6
+	capsule = CapsuleShape3D.new()
+	capsule.radius = RADIUS
+	capsule.height = HEIGHT
+	shape = CollisionShape3D.new()
+	shape.shape = capsule
+	shape.position.y = HEIGHT * 0.5
+	add_child(shape)
+	head = Node3D.new()
+	head.name = "Head"
+	head.position.y = HEAD_STAND
+	add_child(head)
+	gauge_max = float(profile.get("gauge", 100.0))
+	gauge = gauge_max
+	max_hp = float(profile.get("hp", 100.0))
+	hp = max_hp
+	_build_body()
+	if brain == null:
+		brain = ActorBrain.new()
+	brain.body = self
+	if brain.get_parent() == null:
+		add_child(brain)
+	weapons = WeaponHandler.new()
+	weapons.name = "Weapons"
+	weapons.player = self
+	add_child(weapons)
+	kit.setup(self, profile.get("abilities", []))
+	for g in get_tree().get_nodes_in_group("level"):
+		level = g
+	if is_local and not puppet:
+		_setup_cameras()
+	weapons.give_start_kit(profile)
+	yaw = rotation.y
+
+
+func _build_body() -> void:
+	body_model = VoxelCharacter.new()
+	body_model.name = "Body"
+	var model: String = profile.get("body", char_id)
+	body_model.vox_path = Registry.vox("characters", model)
+	body_model.rig_path = BodyUtil.rig_path("characters", model, profile.get("rig", ""))
+	body_model.rotation.y = PI
+	if FileAccess.file_exists(body_model.vox_path) and FileAccess.file_exists(body_model.rig_path):
+		add_child(body_model)
+	else:
+		push_warning("ForgePlayer: missing model %s (run game/tools/gen_assets.gd)" % body_model.vox_path)
+		var mi := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = RADIUS
+		cm.height = HEIGHT
+		mi.mesh = cm
+		mi.position.y = HEIGHT * 0.5
+		add_child(mi)
+		body_model = null
+
+
+func _setup_cameras() -> void:
+	cam = Camera3D.new()
+	cam.name = "Camera"
+	cam.fov = float(Game.settings.fov)
+	cam.near = 0.04
+	cam.far = 400.0
+	cam.cull_mask = 0xFFFFF & ~Layers.R_VIEWMODEL
+	head.add_child(cam)
+	allowed_views = profile.get("camera", Game.settings.camera_mode)
+	if level and level.data.meta.has("camera"):
+		allowed_views = level.data.meta.camera
+	camera_mode = "tp" if allowed_views == "tp" else "fp"
+	if allowed_views != "fp":
+		tp_cam = TPCamera.new()
+		tp_cam.target = self
+		add_child(tp_cam)
+	_apply_view()
+
+
+func _apply_view() -> void:
+	var tp := camera_mode == "tp" and tp_cam != null
+	if cam:
+		cam.current = not tp
+	if tp_cam:
+		tp_cam.set_active(tp)
+	if body_model:
+		_set_body_visible(tp or not is_local)
+	if weapons:
+		weapons.on_view_changed(tp)
+	view_changed.emit(camera_mode)
+
+
+func _set_body_visible(v: bool) -> void:
+	if body_model == null:
+		return
+	for m in body_model.meshes:
+		if is_instance_valid(m):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if v else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for h in body_model._held.values():
+		for g in (h as Node).find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if v else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+
+func toggle_view() -> void:
+	if allowed_views != "toggle" or tp_cam == null:
+		return
+	camera_mode = "tp" if camera_mode == "fp" else "fp"
+	_apply_view()
+
+
+func active_camera() -> Camera3D:
+	if camera_mode == "tp" and tp_cam:
+		return tp_cam.camera
+	return cam
+
+
+## Where shots come from and which way they go: the camera in first person, the third-person
+## camera's ray in third person, the head for bots (crosshair is always the truth, §6.3 / §12.3).
+func aim_transform() -> Transform3D:
+	var c := active_camera()
+	if c and is_local:
+		return c.global_transform
+	return head.global_transform
+
+
+# ------------------------------------------------------------------ main loop (§4.9)
+
+func world_scale() -> float:
+	return Game.world_time_scale() if is_local and reflex_enabled else 1.0
+
+
+func _physics_process(delta: float) -> void:
+	if puppet:
+		_puppet_update(delta)
+		return
+	var real := delta / maxf(Game.world_time_scale(), 0.01)
+	brain.think(input, real)
+	if dead:
+		_dead_update(delta, real)
+		return
+	_apply_look()
+	if input.just_pressed("toggle_view"):
+		toggle_view()
+	if input.just_pressed("swap_shoulder") and tp_cam:
+		tp_cam.shoulder_side *= -1.0
+	if mantling or hurdling:
+		_update_scripted_move(real)
+		weapons.update(delta, real)
+		_update_camera(real)
+		return
+	_update_status(real)
+	aiming = input.is_held("aim") and weapons.can_aim() and not rolling
+	_update_sprint(real)
+	_update_reflex(real)
+	var boost := reflex_move_boost()
+	var dir := _wish_dir()
+	_maybe_start_slide()
+	_update_crouch(real)
+	_detect_dodge(real)
+	var speed := _base_speed() * boost * lerpf(1.0, 0.5, crouch_amt if not sliding else 0.0) * _status_mult() * kit.move_mult()
+	if charging:
+		speed *= 0.35
+	var on_floor := is_on_floor()
+	if rolling:
+		_update_roll(real, boost)
+	elif sliding:
+		_update_slide(dir, real, boost)
+	elif momentum and not on_floor:
+		_bend_momentum(dir, real)
+	else:
+		_accelerate(dir * speed, (ACCEL if on_floor else AIR_ACCEL) * boost, delta)
+	kit.tick(real)
+	_ability_input()
+	_contextual_jump(real)
+	if not on_floor:
+		velocity.y -= GRAVITY * delta
+		_air_t += real
+	else:
+		_air_t = 0.0
+	_crash_through_windows()
+	var pre_vel := velocity
+	move_and_slide()
+	_remember_wall(pre_vel, real)
+	if not is_on_floor() and kicks >= 2:
+		_try_mantle(pre_vel)
+	_landing(pre_vel)
+	_update_camera(real)
+	_footsteps(real)
+	weapons.update(_weapon_delta(delta), real)
+	if is_local:
+		_update_interact()
+	_update_body_model(real)
+
+
+func _apply_look() -> void:
+	yaw -= input.look.x
+	pitch = clampf(pitch - input.look.y, -1.5, 1.5)
+	if stun_t > 0.0:
+		yaw += randf_range(-0.004, 0.004)
+	rotation.y = yaw
+	head.rotation.x = pitch
+
+
+func _wish_dir() -> Vector3:
+	var m := input.move
+	if m.length() > 1.0:
+		m = m.normalized()
+	return (global_basis * Vector3(m.x, 0, m.y))
+
+
+func hspeed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func _base_speed() -> float:
+	var s := SPRINT if sprint_on() else WALK
+	if aiming and not weapons.is_melee():
+		s = ADS_SPEED
+	return s * float(profile.get("speed", 1.0))
+
+
+func _status_mult() -> float:
+	var m := 1.0
+	if stun_t > 0.0:
+		m *= 0.35
+	if slow_t > 0.0:
+		m *= slow_k
+	return m
+
+
+# ------------------------------------------------------------------ sprint (§4.2)
+
+func sprint_on() -> bool:
+	return sprinting or input.is_held("sprint")
+
+
+func _update_sprint(real: float) -> void:
+	if input.just_pressed("sprint"):
+		sprinting = true
+	if input.move.y > 0.5 and not aiming:
+		sprinting = false
+	if input.move.length() < 0.1:
+		idle_t += real
+		if idle_t > 0.25 and not aiming and not sliding and not momentum:
+			sprinting = false
+	else:
+		idle_t = 0.0
+
+
+# ------------------------------------------------------------------ crouch & slide (§4.3)
+
+func _maybe_start_slide() -> void:
+	if sliding or not input.just_pressed("crouch"):
+		return
+	if (sprint_on() or rolling) and is_on_floor() and hspeed() > 4.0:
+		sliding = true
+		rolling = false
+		slide_t = SLIDE_TIME
+		slide_speed = maxf(hspeed(), SPRINT * float(profile.get("speed", 1.0))) * SLIDE_BOOST
+		slide_dir = Vector3(velocity.x, 0, velocity.z).normalized()
+		slide_air = 0.0
+		if iframe_t > 0.0:
+			iframe_t += 0.35
+		Sfx.play_at("slide", global_position, -4.0)
+
+
+func _update_crouch(real: float) -> void:
+	var want := 1.0 if (input.is_held("crouch") or sliding) else 0.0
+	if want < crouch_amt and _ceiling_blocked():
+		want = crouch_amt
+	var rate := 12.0 if sliding else 7.0
+	crouch_amt = move_toward(crouch_amt, want, rate * real)
+	var h := lerpf(HEIGHT, HEIGHT_CROUCH, crouch_amt)
+	capsule.height = h
+	shape.position.y = h * 0.5
+	head.position.y = lerpf(HEAD_STAND, HEAD_CROUCH, crouch_amt) - (0.14 if sliding else 0.0)
+
+
+func _ceiling_blocked() -> bool:
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3.UP * (capsule.height - 0.1)
+	return not Combat.ray(space, from, global_position + Vector3.UP * (HEIGHT + 0.05), [self], Layers.WORLD).is_empty()
+
+
+func _update_slide(dir: Vector3, real: float, boost: float) -> void:
+	slide_t -= real
+	slide_speed = maxf(slide_speed - SLIDE_FRICTION * real, 0.0)
+	if dir.length() > 0.1:
+		slide_dir = slide_dir.slerp(dir.normalized(), minf(1.5 * real, 1.0)).normalized()
+	velocity.x = slide_dir.x * slide_speed * boost
+	velocity.z = slide_dir.z * slide_speed * boost
+	if not is_on_floor():
+		slide_air += real
+	else:
+		slide_air = 0.0
+	if slide_air > 0.15:
+		sliding = false
+		momentum = true            # off a ledge: keep flying at slide speed
+	elif slide_t <= 0.0 or slide_speed < 3.0:
+		sliding = false
+	elif is_on_wall() and slide_dir.dot(-get_wall_normal()) > 0.5:
+		sliding = false
+
+
+# ------------------------------------------------------------------ momentum (§4.4)
+
+func _bend_momentum(dir: Vector3, real: float) -> void:
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	if dir.length() > 0.1 and hv.length() > 0.1:
+		hv = hv.normalized().slerp(dir.normalized(), minf(1.4 * real, 1.0)).normalized() * hv.length()
+		velocity.x = hv.x
+		velocity.z = hv.z
+
+
+func _accelerate(target: Vector3, accel: float, delta: float) -> void:
+	var hv := Vector2(velocity.x, velocity.z)
+	hv = hv.move_toward(Vector2(target.x, target.z), accel * delta)
+	velocity.x = hv.x
+	velocity.z = hv.y
+
+
+# ------------------------------------------------------------------ dodge roll (profile flag)
+
+func _detect_dodge(real: float) -> void:
+	if not _has_flag("dodge_roll"):
+		_prev_move = input.move
+		return
+	var m := input.move
+	var was_idle := _prev_move.length() < 0.2
+	_prev_move = m
+	if m.length() < 0.6 or not was_idle:
+		return
+	var d := Vector2(signf(m.x) if absf(m.x) > absf(m.y) else 0.0, signf(m.y) if absf(m.y) >= absf(m.x) else 0.0)
+	var now := Time.get_ticks_msec()
+	if d == _tap_dir and now - _tap_time < 260 and is_on_floor() and not rolling and not sliding:
+		rolling = true
+		roll_t = 0.38
+		iframe_t = maxf(iframe_t, 0.38)
+		roll_dir = (global_basis * Vector3(d.x, 0, d.y)).normalized()
+		Sfx.play_at("dash", global_position, -2.0)
+		_tap_time = 0
+	else:
+		_tap_dir = d
+		_tap_time = now
+
+
+func _update_roll(real: float, boost: float) -> void:
+	roll_t -= real
+	velocity.x = roll_dir.x * 9.2 * boost
+	velocity.z = roll_dir.z * 9.2 * boost
+	crouch_amt = 0.8
+	if roll_t <= 0.0:
+		rolling = false
+
+
+# ------------------------------------------------------------------ abilities
+
+func _ability_input() -> void:
+	for i in 5:
+		var b := "ability_%d" % (i + 1)
+		if input.just_pressed(b):
+			if input.is_held("pair") and weapons:
+				weapons.pair_slot(i + 1)
+			else:
+				kit.use(i)
+		if input.just_released(b):
+			kit.release(i)
+
+
+func _has_flag(f: String) -> bool:
+	return bool(profile.get(f, false))
+
+
+# ------------------------------------------------------------------ jumps (§4.5 - §4.8)
+
+func _contextual_jump(real: float) -> void:
+	coyote_t = COYOTE if is_on_floor() else maxf(coyote_t - real, 0.0)
+	jump_buffer = maxf(jump_buffer - real, 0.0)
+	if charging:
+		charge_t += real
+		if not input.is_held("jump") or not is_on_floor():
+			_release_charge()
+		return
+	var pressed := input.just_pressed("jump")
+	if pressed:
+		jump_buffer = JUMP_BUFFER
+	if jump_buffer <= 0.0:
+		return
+	if pressed and kit.on_jump_pressed():
+		jump_buffer = 0.0
+		return
+	if pressed and _has_flag("charge_jump") and is_on_floor() and not sliding:
+		charging = true
+		charge_t = 0.0
+		jump_buffer = 0.0
+		return
+	if pressed and (_try_enemy_kick() or _try_door_kick() or _try_window() or _try_wall_kick()):
+		jump_buffer = 0.0
+		return
+	if coyote_t > 0.0 and (crouch_amt < 0.5 or sliding):
+		_jump()
+		jump_buffer = 0.0
+
+
+func _jump() -> void:
+	velocity.y = JUMP
+	coyote_t = 0.0
+	if sliding:
+		sliding = false
+		momentum = true
+	Sfx.play_at("jump", global_position, -6.0)
+
+
+## Charged jump (§8.4 Striker): launch the way you're looking, up to two cells at full charge.
+func _release_charge() -> void:
+	charging = false
+	if charge_t < 0.18:
+		_jump()
+		return
+	var k := clampf(charge_t / 1.5, 0.0, 1.0)
+	var dir := -head.global_basis.z
+	var power := lerpf(JUMP * 1.2, 17.0, k)
+	velocity = dir * power
+	velocity.y = maxf(velocity.y, JUMP * (0.6 + k * 0.6))
+	momentum = true
+	kick_bonus = 3
+	Sfx.play_at("kick", global_position, -2.0)
+	Game.shake(0.2 + k * 0.3)
+
+
+func charge_ratio() -> float:
+	return clampf(charge_t / 1.5, 0.0, 1.0) if charging else 0.0
+
+
+func _facing() -> Vector3:
+	var f := -global_basis.z
+	f.y = 0
+	return f.normalized()
+
+
+func _try_enemy_kick() -> bool:
+	var me := global_position
+	var fwd := _facing()
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	var ref := hv.normalized() if hv.length() > 2.0 else fwd
+	for e in _kick_targets():
+		var n3 := e as Node3D
+		var to := n3.global_position - me
+		if absf(to.y) > 1.6:
+			continue
+		to.y = 0
+		if to.length() > 1.8 or to.length() < 0.01:
+			continue
+		if to.normalized().dot(fwd) < 0.5 and to.normalized().dot(ref) < 0.5:
+			continue
+		if kit.on_enemy_kick(e):
+			return true
+		var n := -to.normalized()
+		var push := float(profile.get("kick_push", 1.0))
+		var launch := -n * 16.0 + Vector3.UP * 4.0
+		if push > 1.0:
+			launch = -head.global_basis.z * 16.0 * push * clampf(hspeed() / WALK, 0.8, 1.6) + Vector3.UP * 4.0
+		if not bool(e.get("armored")):
+			var r := Combat.apply(e, {"amount": float(profile.get("kick", 16.0)), "point": n3.global_position + Vector3.UP,
+				"dir": -n, "source": self, "kind": "kick", "launch": launch})
+			_on_hit_result(e, r)
+		var spd := maxf(hspeed() * 1.05, KICK_MIN)
+		var out := (hv.bounce(n).normalized() + n * 0.6).normalized() if hv.length() > 0.5 else n
+		velocity = out * spd * 0.6
+		velocity.y = JUMP * 1.05
+		momentum = true
+		kicks += 1
+		Game.hitstop(0.06)
+		Game.shake(0.45)
+		Sfx.play_at("kick", me, 4.0)
+		return true
+	return false
+
+
+func _kick_targets() -> Array:
+	var out := []
+	for e in get_tree().get_nodes_in_group("combatant"):
+		if e != self and is_instance_valid(e) and e.has_method("is_alive") and e.is_alive() and Combat.hostile(self, e):
+			out.append(e)
+	return out
+
+
+func _try_door_kick() -> bool:
+	if level == null:
+		return false
+	var d := level.door_ahead(global_position, _facing(), 2.0)
+	if d and d.kick(self):
+		velocity.x *= 0.4
+		velocity.z *= 0.4
+		velocity.y = JUMP * 0.5
+		return true
+	return false
+
+
+## Low-sill windows are hurdled (glass breaks, frame stays); full ones crash open as you fly in.
+func _try_window() -> bool:
+	if level == null:
+		return false
+	var w := level.window_near(global_position, _facing(), 2.2)
+	if w == null:
+		return false
+	var sill_rel := w.global_position.y + w.sill - global_position.y
+	if w.sill <= 0.01:
+		return false
+	if sill_rel < 0.45 or sill_rel > 1.7:
+		return false
+	w.shatter(_facing())
+	var fwd := _facing()
+	var to := w.global_position - global_position
+	to.y = 0
+	_start_scripted(global_position, global_position + fwd * (to.length() + 0.1) + Vector3.UP * (sill_rel + 0.5),
+		global_position + fwd * (to.length() + 2.0), 0.45)
+	hurdling = true
+	return true
+
+
+func _try_wall_kick() -> bool:
+	if kicks >= MAX_KICKS + kick_bonus:
+		return false
+	var n := Vector3.ZERO
+	var vin := Vector3.ZERO
+	if wall_t > 0.0:
+		n = wall_n
+		vin = wall_v
+	else:
+		var hv := Vector3(velocity.x, 0, velocity.z)
+		if hv.length() < 4.0:
+			return false
+		var from := global_position + Vector3.UP * 0.9
+		var hit := Combat.ray(get_world_3d().direct_space_state, from, from + hv.normalized() * 1.6, [self], Layers.WORLD)
+		if hit.is_empty() or absf((hit.normal as Vector3).y) > 0.3:
+			return false
+		n = Vector3(hit.normal.x, 0, hit.normal.z).normalized()
+		vin = hv
+	if kick_bonus > 0 and vin.length() < 4.0:
+		vin = _facing() * 6.0               # charged-jump kicks work off anything you face
+	if vin.length() < 4.0 or vin.normalized().dot(-n) < 0.2:
+		return false
+	var spd := maxf(vin.length() * 1.05, KICK_MIN)
+	var out := (vin.bounce(n).normalized() + n * 0.25).normalized()
+	velocity = out * spd
+	velocity.y = JUMP * 0.95
+	var side := signf(global_basis.x.dot(n))
+	_roll_kick = 0.12 * side
+	Game.shake(0.15)
+	Sfx.play_at("kick", global_position, -2.0)
+	momentum = true
+	kicks += 1
+	sliding = false
+	wall_t = 0.0
+	return true
+
+
+## Wall memory (§4.5): remember the wall normal and what you hit it at, not the zero after.
+func _remember_wall(pre_vel: Vector3, real: float) -> void:
+	wall_t = maxf(wall_t - real, 0.0)
+	if is_on_wall():
+		var n := get_wall_normal()
+		n.y = 0
+		if n.length() > 0.5:
+			var hv := Vector3(pre_vel.x, 0, pre_vel.z)
+			if wall_t <= 0.0 or hv.length() > wall_v.length():
+				wall_v = hv
+			wall_n = n.normalized()
+			wall_t = WALL_MEMORY
+
+
+func _crash_through_windows() -> void:
+	if hspeed() < 5.5 or level == null:
+		return
+	var w := level.window_near(global_position, Vector3(velocity.x, 0, velocity.z).normalized(), 1.2)
+	if w and not w.broken:
+		var top := w.global_position.y + LevelData.DOOR_H
+		var bottom := w.global_position.y + w.sill
+		var y := global_position.y + 1.0
+		if y > bottom and y < top:
+			w.shatter(velocity.normalized())
+
+
+# ------------------------------------------------------------------ mantle (§4.7)
+
+func _try_mantle(pre_vel: Vector3) -> void:
+	if velocity.y > 4.0:
+		return
+	var space := get_world_3d().direct_space_state
+	var fwd := _facing()
+	var feet := global_position
+	var hit_lo := Combat.ray(space, feet + Vector3.UP * 1.0, feet + Vector3.UP * 1.0 + fwd * 0.9, [self], Layers.WORLD)
+	if hit_lo.is_empty() or absf((hit_lo.normal as Vector3).y) > 0.3:
+		return
+	var face_d := (hit_lo.position as Vector3).distance_to(feet + Vector3.UP * 1.0)
+	var probe := feet + fwd * (face_d + 0.6)
+	var down := Combat.ray(space, probe + Vector3.UP * (MANTLE_REACH + 0.2), probe, [self], Layers.WORLD)
+	if down.is_empty() or (down.normal as Vector3).y < 0.7:
+		return
+	var ledge: Vector3 = down.position
+	if ledge.y - feet.y < 0.6:
+		return
+	if level and not level.is_ledge_floor(ledge):
+		return
+	if not Combat.ray(space, ledge + Vector3.UP * 0.1, ledge + Vector3.UP * 1.8, [self], Layers.WORLD).is_empty():
+		return
+	if not Combat.ray(space, feet + Vector3.UP * 1.7, Vector3(feet.x, ledge.y + 1.7, feet.z), [self], Layers.WORLD).is_empty():
+		return
+	var lip := Vector3(feet.x, ledge.y + 0.05, feet.z) + fwd * maxf(face_d - RADIUS - 0.05, 0.0)
+	_start_scripted(feet, lip, ledge + fwd * 0.45 + Vector3.UP * 0.05, MANTLE_TIME)
+	mantling = true
+	Sfx.play_at("land", global_position, -4.0)
+
+
+func _start_scripted(from: Vector3, mid: Vector3, to: Vector3, length: float) -> void:
+	_move_from = from
+	_move_mid = mid
+	_move_to = to
+	_move_t = 0.0
+	_move_len = length
+	velocity = Vector3.ZERO
+	shape.disabled = true
+	sliding = false
+
+
+## Mantle: 60 % hauled up the wall to the lip (ease-out), 40 % rolled forward onto the ledge.
+## Hurdles use the same path with the lip over the sill.
+func _update_scripted_move(real: float) -> void:
+	_move_t += real / _move_len
+	var u := clampf(_move_t, 0.0, 1.0)
+	if u < 0.6:
+		var k := u / 0.6
+		k = 1.0 - (1.0 - k) * (1.0 - k)
+		global_position = _move_from.lerp(_move_mid, k)
+	else:
+		global_position = _move_mid.lerp(_move_to, (u - 0.6) / 0.4)
+	crouch_amt = 0.7 if mantling else 0.3
+	head.position.y = lerpf(HEAD_STAND, HEAD_CROUCH, crouch_amt)
+	if u >= 1.0:
+		shape.disabled = false
+		var was_hurdle := hurdling
+		mantling = false
+		hurdling = false
+		if was_hurdle:
+			velocity = _facing() * SPRINT
+			momentum = true
+		kicks = 0
+
+
+# ------------------------------------------------------------------ landing, footsteps
+
+func _landing(pre_vel: Vector3) -> void:
+	var on := is_on_floor()
+	if on and not _was_floor:
+		if pre_vel.y < -4.0:
+			Sfx.play_at("land", global_position, clampf((-pre_vel.y - 4.0) * 0.8 - 6.0, -8.0, 4.0))
+		if pre_vel.y < -14.0 and level:
+			Game.shake(0.25)
+		var fall := -pre_vel.y
+		if fall > 22.0 and not bool(level.data.meta.get("no_fall_damage", false) if level else false):
+			take_damage({"amount": (fall - 22.0) * 4.0, "kind": "fall", "point": global_position, "dir": Vector3.DOWN})
+	if on and velocity.y <= 0.0:
+		momentum = false
+		kicks = 0
+		kick_bonus = 0
+	_was_floor = on
+
+
+func _footsteps(real: float) -> void:
+	var s := hspeed()
+	if is_on_floor() and not sliding and s > 1.0:
+		step_t -= real
+		bob_t += real * s * 1.2
+		if step_t <= 0.0:
+			step_t = 3.0 / maxf(s, 1.0)
+			Sfx.play_at("footstep", global_position, -4.0 if not sprint_on() else -1.0)
+
+
+# ------------------------------------------------------------------ Reflex Time (§5)
+
+func _update_reflex(real: float) -> void:
+	var want := false
+	if reflex_enabled:
+		var moving_fast := sprint_on() and hspeed() > 3.0
+		want = (aiming and (moving_fast or sliding or (momentum and not is_on_floor()))) or kit.wants_reflex()
+		want = want and gauge > 1.0
+	var drain := kit.gauge_drain()
+	if want:
+		gauge -= REFLEX_DRAIN * real
+	elif drain <= 0.0:
+		gauge = minf(gauge + REFLEX_REGEN * real, gauge_max)
+	gauge = clampf(gauge - drain * real, 0.0, gauge_max)
+	if want != reflex_on:
+		reflex_on = want
+		if is_local:
+			Sfx.play("slowmo_in" if want else "slowmo_out", -4.0, 0.0)
+	reflex_ts = move_toward(reflex_ts, REFLEX_SCALE if want else 1.0, 4.0 * real)
+	if is_local and reflex_enabled:
+		Game.set_reflex_scale(reflex_ts)
+		var depth := (1.0 - reflex_ts) / (1.0 - REFLEX_SCALE)
+		AudioServer.playback_speed_scale = lerpf(1.0, 0.62, depth)
+		if level and level.env:
+			level.env.environment.adjustment_saturation = lerpf(1.0, 0.35, depth)
+			level.env.environment.adjustment_contrast = lerpf(1.06, 1.25, depth)
+
+
+## The player keeps ~55 % of full speed in world terms while the world runs at 30 %.
+func reflex_move_boost() -> float:
+	if not reflex_enabled or reflex_ts >= 0.999:
+		return 1.0
+	var depth := (1.0 - reflex_ts) / (1.0 - REFLEX_SCALE)
+	return lerpf(1.0, 0.55 / reflex_ts, depth)
+
+
+## Guns cycle a bit faster than the world in Reflex Time.
+func _weapon_delta(delta: float) -> float:
+	if not reflex_enabled or reflex_ts >= 0.999:
+		return delta
+	return delta * (1.0 + (1.0 / reflex_ts - 1.0) * 0.6)
+
+
+# ------------------------------------------------------------------ camera & presentation
+
+func _update_camera(real: float) -> void:
+	var target_roll := 0.0
+	if sliding:
+		target_roll = 0.05
+	elif hspeed() > 2.0:
+		target_roll = -input.move.x * 0.012
+	_roll_kick = move_toward(_roll_kick, 0.0, real * 0.6)
+	cam_roll = lerpf(cam_roll, target_roll + _roll_kick, minf(real * 10.0, 1.0))
+	var ads := weapons.ads_t if weapons else 0.0
+	var bob := sin(bob_t * 2.0) * 0.035 * clampf(hspeed() / 8.0, 0.0, 1.0) * (0.3 if aiming else 1.0)
+	if not is_on_floor() or sliding:
+		bob = 0.0
+	var shake := Game.shake_amount
+	var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * 0.06 if shake > 0.0 else Vector3.ZERO
+	if stun_t > 0.0:
+		sh += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.02
+	hurt_flash = maxf(hurt_flash - real * 2.5, 0.0)
+	flash_t = maxf(flash_t - real, 0.0)
+	if cam:
+		cam.position = Vector3(0, bob, 0) + sh
+		cam.rotation.z = cam_roll
+		var fov_base := float(Game.settings.fov)
+		var zoom: float = weapons.ads_fov() if weapons else ADS_FOV
+		cam.fov = lerpf(fov_base, zoom, ads) + (6.0 if sliding else 0.0) * (1.0 - ads)
+	if tp_cam:
+		tp_cam.roll = cam_roll
+		tp_cam.ads = ads
+
+
+func _update_body_model(real: float) -> void:
+	if body_model == null:
+		return
+	body_model.move_speed = hspeed()
+	body_model.airborne = not is_on_floor() and _air_t > 0.1
+	body_model.crouching = (crouch_amt > 0.5 and not sliding) or sliding
+	var gun := weapons != null and not weapons.is_melee()
+	var firing := weapons != null and weapons.recently_fired()
+	body_model.aiming = gun and (aiming or firing) and not weapons.is_dual()
+	body_model.aim_both = gun and (aiming or firing) and weapons.is_dual()
+	body_model.combat = weapons != null and weapons.is_melee()
+	# the body faces the aim while aiming / firing, otherwise the way it moves (§12.3)
+	var want := 0.0
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	if not (aiming or firing or camera_mode == "fp") and hv.length() > 1.0:
+		var local := global_basis.inverse() * hv
+		want = atan2(-local.x, -local.z)
+	_body_yaw = lerp_angle(_body_yaw, want, minf(real * 12.0, 1.0))
+	body_model.rotation.y = PI + _body_yaw
+	if body_model.parts.has("head"):
+		var hp_node: Node3D = body_model.parts.head
+		hp_node.rotation.x = lerpf(hp_node.rotation.x, -pitch * 0.5, 0.3)
+
+
+func _update_status(real: float) -> void:
+	iframe_t = maxf(iframe_t - real, 0.0)
+	stun_t = maxf(stun_t - real, 0.0)
+	slow_t = maxf(slow_t - real, 0.0)
+
+
+func stun(sec: float) -> void:
+	stun_t = maxf(stun_t, sec)
+
+
+func slow(sec: float, k: float) -> void:
+	slow_t = maxf(slow_t, sec)
+	slow_k = k
+
+
+func flashbang(sec: float) -> void:
+	flash_t = maxf(flash_t, sec)
+	if is_local:
+		Sfx.muffle(sec)
+
+
+# ------------------------------------------------------------------ interaction
+
+func _update_interact() -> void:
+	var best: Node = null
+	var best_score := -INF
+	var at := aim_transform()
+	var from := head.global_position
+	var fwd := -at.basis.z
+	for n in get_tree().get_nodes_in_group("interactable"):
+		var n3 := n as Node3D
+		if n3 == null or not n3.is_visible_in_tree():
+			continue
+		var p := n3.global_position + Vector3.UP * 0.9
+		var d := from.distance_to(p)
+		if d > 2.6:
+			continue
+		var dot := fwd.dot((p - from).normalized())
+		if dot < 0.35 and d > 1.3:
+			continue
+		var s := dot * 2.0 - d
+		if s > best_score and n.has_method("interact_prompt") and n.interact_prompt(self) != "":
+			best_score = s
+			best = n
+	focus = best
+	focus_prompt = best.interact_prompt(self) if best else ""
+	if input.just_pressed("interact"):
+		interact_pressed.emit()
+		if focus:
+			focus.interact(self)
+
+
+# ------------------------------------------------------------------ damage (§6.8)
+
+func is_alive() -> bool:
+	return not dead
+
+
+func is_combatant() -> bool:
+	return true
+
+
+func aim_point() -> Vector3:
+	return global_position + Vector3.UP * (1.2 if crouch_amt < 0.5 else 0.8)
+
+
+func damage_mult_vs(target: Node) -> float:
+	var m := kit.damage_mult_vs(target)
+	var mat: Variant = target.get("material") if target else null
+	if mat != null and (mat == "synthetic" or mat == "machine"):
+		m *= float(profile.get("synth_bonus", 1.0))
+	return m
+
+
+func damage_taken_mult() -> float:
+	var m := float(profile.get("armor", 1.0)) * kit.damage_taken_mult()
+	if weapons and weapons.is_melee():
+		m *= float(profile.get("melee_armor", 1.0))
+	return m
+
+
+func take_damage(info: Dictionary) -> Dictionary:
+	if dead or iframe_t > 0.0:
+		return {}
+	var src: Node = info.get("source", null)
+	if src != null and src != self and is_instance_valid(src) and not Combat.hostile(src, self):
+		return {}
+	var amt := float(info.get("amount", 0.0)) * damage_taken_mult()
+	var from: Vector3 = info.get("point", global_position) - (info.get("dir", Vector3.ZERO) as Vector3) * 3.0
+	if src is Node3D and is_instance_valid(src):
+		from = (src as Node3D).global_position
+	if weapons:
+		amt = weapons.block(amt, info)
+	amt = kit.on_damaged(amt, from)
+	if amt <= 0.0:
+		return {"dealt": 0.0}
+	if armor > 0.0 and info.get("kind", "") != "fall":
+		var absorbed := minf(armor, amt * 0.66)
+		armor -= absorbed
+		amt -= absorbed
+	if hp - amt <= 0.0 and kit.on_lethal(amt, from):
+		return {"dealt": 0.0}
+	hp -= amt
+	var launch: Vector3 = info.get("launch", Vector3.ZERO)
+	if launch.length() > 0.1:
+		velocity += launch.limit_length(18.0) * 0.45
+		momentum = true
+	if info.has("stun"):
+		stun(float(info.stun))
+	hurt_flash = minf(hurt_flash + amt / 40.0, 1.0)
+	damaged.emit(amt, from)
+	if body_model:
+		body_model.flash()
+		body_model.flinch()
+	if is_local:
+		Sfx.play("hurt", -4.0)
+		Game.shake(clampf(amt / 60.0, 0.05, 0.5))
+	if hp <= 0.0:
+		die(src)
+		return {"killed": true, "dealt": amt}
+	return {"killed": false, "dealt": amt}
+
+
+func heal(amount: float, over_max := false) -> bool:
+	var cap := max_hp * (2.0 if over_max else 1.0)
+	if hp >= cap:
+		return false
+	hp = minf(hp + amount, cap)
+	return true
+
+
+func die(killer: Node = null) -> void:
+	if dead:
+		return
+	dead = true
+	deaths += 1
+	sliding = false
+	charging = false
+	Sfx.play_at("death", global_position)
+	if is_local:
+		Sfx.muffle(2.0)
+		Game.set_reflex_scale(1.0)
+		AudioServer.playback_speed_scale = 1.0
+	if body_model and (camera_mode == "tp" or not is_local):
+		body_model.make_ragdoll(velocity * 0.5 + Vector3.UP * 2.0)
+		body_model.visible = false
+	if weapons:
+		weapons.on_death()
+	collision_layer = 0
+	_dead_t = 0.0
+	died.emit(self, killer)
+
+
+func _dead_update(delta: float, real: float) -> void:
+	_dead_t += real
+	velocity.x = move_toward(velocity.x, 0, 20.0 * delta)
+	velocity.z = move_toward(velocity.z, 0, 20.0 * delta)
+	velocity.y -= GRAVITY * delta
+	move_and_slide()
+	head.position.y = lerpf(head.position.y, 0.3, minf(real * 3.0, 1.0))
+	if cam:
+		cam.rotation.z = lerpf(cam.rotation.z, 0.6, minf(real * 2.0, 1.0))
+
+
+## Brings the body back (arena respawn, mission retry).
+func respawn(pos: Vector3, facing := 0.0) -> void:
+	dead = false
+	hp = max_hp
+	armor = 0.0
+	gauge = gauge_max
+	global_position = pos
+	velocity = Vector3.ZERO
+	yaw = facing
+	pitch = 0.0
+	rotation.y = yaw
+	collision_layer = Layers.PLAYER
+	head.position.y = HEAD_STAND
+	iframe_t = 1.0
+	keys.clear()
+	if body_model:
+		body_model.visible = true
+		if body_model.parts.is_empty() or body_model.dead:
+			body_model.dead = false
+			body_model.build()
+			body_model.rotation = Vector3(0, PI, 0)
+	if weapons:
+		weapons.reset_for_respawn(profile)
+	_apply_view()
+	respawned.emit()
+
+
+# ------------------------------------------------------------------ pickups
+
+func give_pickup(kind: String, id: String, amount: float) -> bool:
+	match kind:
+		"health":
+			return heal(amount, amount >= 100.0)
+		"armor":
+			if armor >= 100.0:
+				return false
+			armor = minf(armor + amount, 100.0 if amount < 100.0 else 200.0)
+			return true
+		"ammo":
+			return weapons.add_ammo(id, int(amount))
+		"key":
+			keys[id] = true
+			return true
+		"weapon":
+			return weapons.give(id, true)
+		"collectible":
+			Story.emit_event("collect", {"id": id})
+			return true
+		"item":
+			Life.add_item(id, int(maxf(amount, 1.0)))
+			return true
+	return false
+
+
+## Hit feedback from any of our damage sources (weapons, abilities, kicks).
+func _on_hit_result(target: Node, r: Dictionary) -> void:
+	if r.is_empty():
+		return
+	var killed := bool(r.get("killed", false))
+	hit_confirmed.emit(bool(r.get("headshot", false)), killed)
+	kit.on_hit(target, r)
+	if killed:
+		kit.on_kill(target)
+		kills += 1
+	if is_local:
+		Sfx.play("killmarker" if killed else "hitmarker", -6.0, 0.0)
+
+
+func report_hit(target: Node, r: Dictionary) -> void:
+	_on_hit_result(target, r)
+
+
+# ------------------------------------------------------------------ network puppets
+
+func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
+	_net_target = t
+	pitch = p
+	velocity = vel
+	crouch_amt = 1.0 if flags & 1 else 0.0
+	sliding = bool(flags & 2)
+	aiming = bool(flags & 4)
+
+
+func _puppet_update(delta: float) -> void:
+	global_transform = global_transform.interpolate_with(_net_target, minf(delta * 15.0, 1.0))
+	head.rotation.x = pitch
+	_update_body_model(delta)
+
+
+func net_flags() -> int:
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2)

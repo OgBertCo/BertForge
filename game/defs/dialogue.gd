@@ -1,0 +1,73 @@
+extends RefCounted
+## Dialogue trees (see DialogueRunner for the node format, conditions and actions).
+
+const DIALOGUE := {
+	"director": {
+		"start": {"if": {"step": ["main_01", 0]}, "else": "debrief1",
+			"text": "You must be the new operator. Welcome to Test Facility 7. We build the systems other people's wars run on, and you're here to break them before anyone else does.",
+			"choices": [
+				{"text": "What's the job?", "next": "job"},
+				{"text": "Happy to be here, Director.", "next": "job", "do": [["affection", "director", 3]]},
+				{"text": "Do I get paid for this?", "next": "pay"},
+			]},
+		"job": {"text": "Start with a calibration run in the east wing. The job board by the commissary has the details. Come back to me when it's done.", "next": ""},
+		"pay": {"text": "Every job pays. Bram at the commissary will happily take it off you again.", "next": "job"},
+		"debrief1": {"if": {"step": ["main_01", 3]}, "else": "debrief2",
+			"text": "Clean run. The telemetry looks good. You've got your clearance; Sector C has been acting up and I may need you there.",
+			"choices": [{"text": "Ready when you are.", "next": ""}, {"text": "Ask about Sector C.", "next": "sector_c"}]},
+		"sector_c": {"text": "Containment research. Half the security grid there stopped answering an hour ago. Check the board when you're rested.", "next": ""},
+		"debrief2": {"if": {"step": ["main_02", 2]}, "else": "idle",
+			"text": "You got them out. All of them. I'll make sure the board knows whose name goes on that report.",
+			"do": [["affection", "director", 8]], "next": ""},
+		"idle": {"text": "Keep your gear clean and your reports short, operator.",
+			"choices": [{"text": "Any work going?", "do": [["jobs", "board"]]}, {"text": "Goodbye.", "next": ""}]},
+	},
+	"bram": {
+		"start": {"text": "Commissary's open. Coffee's hot, noodles are hotter, and the Overclock Soda is legally a beverage.",
+			"choices": [
+				{"text": "Let me see what you've got.", "do": [["shop", "commissary"]]},
+				{"text": "How's business?", "next": "biz"},
+				{"text": "[Give flowers]", "if": {"item": "flowers"}, "do": [["take_item", "flowers", 1], ["affection", "bram", 10]], "next": "flowers"},
+				{"text": "Later, Bram.", "next": ""},
+			]},
+		"biz": {"text": "Operators come in hungry, go out broke. Best business model in the facility.", "do": [["affection", "bram", 1]], "next": "start"},
+		"flowers": {"text": "For me? ...They'll look great next to the register. Don't tell anyone I said thanks.", "next": ""},
+	},
+	"osei": {
+		"start": {"text": "Dr. Osei, medical. If you're bleeding, sit down. If you're not, I could murder a coffee.",
+			"choices": [
+				{"text": "Patch me up. (30)", "if": {"money": 30}, "do": [["money", -30], ["heal", 100]], "next": "patched"},
+				{"text": "I'll get you that coffee.", "if": {"quest": ["side_coffee", "inactive"]}, "do": [["quest_start", "side_coffee"]], "next": ""},
+				{"text": "[Give coffee]", "if": {"item": "coffee"}, "do": [["take_item", "coffee", 1], ["event", "osei_coffee"]], "next": "coffee"},
+				{"text": "How do you like it here?", "next": "chat"},
+				{"text": "Bye, doc.", "next": ""},
+			]},
+		"patched": {"text": "Good as new. Mostly. Try to get shot less.", "next": ""},
+		"coffee": {"text": "Oh, you absolute legend. I take back half of what I said about operators.", "next": ""},
+		"chat": {"if": {"affection": ["osei", 10]}, "else": "chat_cold",
+			"text": "Honestly? The patients are interesting and the coffee is terrible. You're improving one of those.", "next": ""},
+		"chat_cold": {"text": "It's a job. Ask me again when I know you better.", "next": ""},
+	},
+	"tink": {
+		"start": {"text": "Oh! Hi! Are you an operator? Can I see your gun? No? Okay. Hey, do you ever shoot the security bots? Their servos are SO good.",
+			"choices": [
+				{"text": "I could bring you some servos.", "if": {"quest": ["side_parts", "inactive"]}, "do": [["quest_start", "side_parts"]], "next": "deal"},
+				{"text": "Here are your servos.", "if": {"step": ["side_parts", 1]}, "do": [["take_item", "servo", 3]], "next": "thanks"},
+				{"text": "What are you building?", "next": "build"},
+				{"text": "See you, Tink.", "next": ""},
+			]},
+		"deal": {"text": "Three! Bring me three! Security units drop them sometimes. I'll pay. Probably.", "next": ""},
+		"thanks": {"text": "PERFECT. These are perfect. You're my favourite operator. Don't tell the others.", "next": ""},
+		"build": {"text": "A turret. A friendly turret. It only shoots people I don't like, which is currently nobody, so it's very relaxing.", "do": [["affection", "tink", 2]], "next": "start"},
+	},
+	"breach_terminal": {
+		"start": {"speaker": "Override Terminal", "color": "#60ffe0",
+			"text": "SECTOR C OVERRIDE. Uploading will restore the security grid and alert every hostile unit on this floor. Proceed?",
+			"choices": [{"text": "Upload.", "next": ""}, {"text": "Not yet.", "next": ""}]},
+	},
+	"breach_researcher": {
+		"start": {"speaker": "Researcher", "color": "#d0e0ff",
+			"text": "The relay down the east corridor turned the bots against us. If you blow it, the doors on this side unlock.",
+			"choices": [{"text": "Stay here. I'll be back for you.", "next": ""}]},
+	},
+}

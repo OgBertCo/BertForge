@@ -1,0 +1,774 @@
+class_name WeaponHandler
+extends Node3D
+## Guns, melee and dual wielding for a ForgePlayer (BERT-FORGE §6): hitscan from the camera with
+## cone spread, bloom and spiral recoil; projectiles; per-hand magazines, cooldowns and auto / semi
+## triggers; mag and shell-by-shell reloads; melee combos with charged finishers and blocking.
+## Weapon rows come from Registry (game/defs/weapons.gd). "type": hitscan | projectile | melee.
+
+signal weapon_changed(right: String, left: String)
+signal ammo_changed
+
+const SHELL_PUMP := 0.38
+const SPIRAL_CALM := 6
+const SPIRAL_STEP := 0.48
+const SPIRAL_GROW := 0.2
+const SPIRAL_MAX := 7.0
+const SPIRAL_VIEW := 0.35
+const SWITCH_TIME := 0.22
+const COMBO_WINDOW := 0.55
+
+var player: ForgePlayer
+var owned := {}                # key -> copies
+var right := "fists"
+var left := ""
+var partner := {}              # right key -> remembered left key
+var mags := {}                 # "key|r" / "key|l" -> rounds
+var reserve := {}              # ammo type -> rounds
+var defs := {}                 # key -> row (cached copies)
+var signature := ""
+var ads_t := 0.0
+var bloom := 0.0
+var blocking := false
+var rng := RandomNumberGenerator.new()
+var viewmodel: Viewmodel
+var hands := {"r": {}, "l": {}}
+var melee := {"step": 0, "phase": "idle", "t": 0.0, "window": 0.0, "charge": 0.0, "charged": false, "hit": false}
+var _fired_t := 0.0
+var _switch_t := 0.0
+var _spiral_n := 0
+var _spiral_rest := 0.0
+var _spiral_off := Vector2.ZERO
+var _quick := false            # quick melee (F) in progress
+var _body_holders := []
+
+
+func _ready() -> void:
+	rng.randomize()
+	for h in ["r", "l"]:
+		hands[h] = {"cool": 0.0, "reloading": false, "reload_t": 0.0, "reload_len": 0.0, "pump": 0.0, "cues": [], "stagger": 0.0}
+	if player.is_local and not player.puppet:
+		viewmodel = Viewmodel.new()
+		viewmodel.handler = self
+		viewmodel.player = player
+		add_child(viewmodel)
+
+
+# ------------------------------------------------------------------ inventory
+
+func def_of(key: String) -> Dictionary:
+	if key == "":
+		return {}
+	if not defs.has(key):
+		defs[key] = Registry.weapon(key)
+	return defs[key]
+
+
+func wr() -> Dictionary:
+	return def_of(right)
+
+
+func wl() -> Dictionary:
+	return def_of(left)
+
+
+func give_start_kit(profile: Dictionary) -> void:
+	owned.clear()
+	mags.clear()
+	reserve.clear()
+	owned["fists"] = 1
+	signature = profile.get("signature", "")
+	for w in profile.get("start_weapons", ["fists"]):
+		_add_owned(str(w))
+	if signature != "" and not owned.has(signature):
+		_add_owned(signature)
+	for ammo in Registry.max_reserve:
+		reserve[ammo] = int(Registry.max_reserve[ammo] * float(profile.get("start_ammo", 0.4)))
+	right = profile.get("start_weapon", signature if signature != "" else "fists")
+	if not owned.has(right):
+		right = "fists"
+	left = ""
+	var sp: Dictionary = profile.get("start_pair", {})
+	if sp.has(right):
+		left = sp[right]
+		partner[right] = left
+	_switch_t = 0.0
+	_refresh_models()
+	weapon_changed.emit(right, left)
+
+
+func reset_for_respawn(profile: Dictionary) -> void:
+	defs.clear()
+	give_start_kit(profile)
+
+
+func _add_owned(key: String) -> void:
+	var d := def_of(key)
+	if d.is_empty():
+		push_warning("WeaponHandler: unknown weapon %s" % key)
+		return
+	owned[key] = int(owned.get(key, 0)) + 1
+	var mag := int(d.get("mag", 0))
+	mags[key + "|r"] = mag
+	mags[key + "|l"] = mag
+
+
+## Picks up a weapon. A second copy of a pairable gun lets you dual it; otherwise ammo.
+func give(key: String, auto_switch := true) -> bool:
+	var d := def_of(key)
+	if d.is_empty():
+		return false
+	var copies := int(owned.get(key, 0))
+	var max_copies := 2 if pairable(key) else 1
+	if copies >= max_copies:
+		var ammo: String = d.get("ammo", "")
+		return add_ammo(ammo, int(d.get("mag", 0))) if ammo != "" else false
+	_add_owned(key)
+	var ammo2: String = d.get("ammo", "")
+	if ammo2 != "":
+		add_ammo(ammo2, int(d.get("mag", 0)))
+	if copies == 1 and right == key and left == "":
+		left = key                       # second copy: pair them straight away
+		partner[right] = left
+		_refresh_models()
+		weapon_changed.emit(right, left)
+	elif auto_switch and copies == 0 and int(d.get("slot", 0)) > int(wr().get("slot", 0)) and not is_melee_key(right):
+		_switch_to(key)
+	ammo_changed.emit()
+	return true
+
+
+func add_ammo(ammo: String, n: int) -> bool:
+	if ammo == "":
+		return false
+	var cap := int(Registry.max_reserve.get(ammo, 999))
+	var cur := int(reserve.get(ammo, 0))
+	if cur >= cap:
+		return false
+	reserve[ammo] = mini(cur + n, cap)
+	ammo_changed.emit()
+	return true
+
+
+func order() -> Array:
+	var out := []
+	for k in Registry.weapon_order:
+		if owned.has(k):
+			out.append(k)
+	for k in owned:
+		if not out.has(k):
+			out.append(k)
+	return out
+
+
+func pairable(key: String) -> bool:
+	var d := def_of(key)
+	return not d.is_empty() and d.get("type", "hitscan") != "melee" and not bool(d.get("no_pair", false))
+
+
+func is_melee_key(key: String) -> bool:
+	return def_of(key).get("type", "") == "melee"
+
+
+func is_melee() -> bool:
+	return is_melee_key(right)
+
+
+func is_dual() -> bool:
+	return left != ""
+
+
+func can_aim() -> bool:
+	return true
+
+
+func ads_fov() -> float:
+	return float(wr().get("ads_fov", ForgePlayer.ADS_FOV))
+
+
+func recently_fired() -> bool:
+	return _fired_t > 0.0
+
+
+func loadout_name() -> String:
+	if left == "":
+		return wr().get("name", right)
+	if left == right:
+		return wr().get("pair_name", "Twin " + str(wr().get("name", right)))
+	return "%s + %s" % [wr().get("name", right), wl().get("name", left)]
+
+
+func mag(h: String) -> int:
+	var key := right if h == "r" else left
+	return int(mags.get(key + "|" + h, 0))
+
+
+func reserve_for(h: String) -> int:
+	var key := right if h == "r" else left
+	return int(reserve.get(def_of(key).get("ammo", ""), 0))
+
+
+# ------------------------------------------------------------------ switching & pairing (§6.5)
+
+func _switch_to(key: String) -> void:
+	if key == right:
+		return
+	_cancel_reloads()
+	right = key
+	var p: String = partner.get(right, "")
+	left = p if p != "" and _can_pair(right, p) else ""
+	_switch_t = SWITCH_TIME
+	melee.phase = "idle"
+	melee.step = 0
+	Sfx.play("reload_out", -10.0)
+	_refresh_models()
+	weapon_changed.emit(right, left)
+
+
+func _can_pair(r: String, l: String) -> bool:
+	if not pairable(r) or not pairable(l) or not owned.has(l):
+		return false
+	if r == l:
+		return int(owned.get(r, 0)) >= 2
+	return true
+
+
+func cycle(dir: int) -> void:
+	var o := order()
+	if o.is_empty():
+		return
+	var i := o.find(right)
+	_switch_to(o[posmod(i + dir, o.size())])
+
+
+## Q cycles the left hand: none -> each pairable owned gun.
+func pair_cycle() -> void:
+	if not pairable(right):
+		return
+	var opts: Array = [""]
+	for k in order():
+		if _can_pair(right, k):
+			opts.append(k)
+	var i := opts.find(left)
+	left = opts[(i + 1) % opts.size()]
+	partner[right] = left
+	_cancel_reloads()
+	_switch_t = SWITCH_TIME * 0.6
+	_refresh_models()
+	weapon_changed.emit(right, left)
+
+
+## Q + number puts the gun in that wheel slot into the left hand.
+func pair_slot(n: int) -> void:
+	for k in order():
+		if int(def_of(k).get("slot", -1)) == n and _can_pair(right, k):
+			left = k
+			partner[right] = left
+			_refresh_models()
+			weapon_changed.emit(right, left)
+			return
+
+
+func _cancel_reloads() -> void:
+	for h in ["r", "l"]:
+		hands[h].reloading = false
+		hands[h].pump = 0.0
+
+
+# ------------------------------------------------------------------ per frame
+
+func update(wdelta: float, real: float) -> void:
+	var inp := player.input
+	_fired_t = maxf(_fired_t - real, 0.0)
+	var want_ads := 1.0 if player.aiming else 0.0
+	ads_t = move_toward(ads_t, want_ads, real / 0.16)
+	bloom = maxf(bloom - 7.0 * real, 0.0)
+	if not inp.is_held("fire"):
+		_spiral_rest += real
+		if _spiral_rest > 0.25:
+			_spiral_n = 0
+			_spiral_off = Vector2.ZERO
+	if inp.just_pressed("weapon_next"):
+		cycle(1)
+	if inp.just_pressed("weapon_prev"):
+		cycle(-1)
+	if inp.just_released("pair") and not _pair_used_number(inp):
+		pair_cycle()
+	if inp.just_pressed("reload"):
+		start_reload()
+	if inp.just_pressed("melee") and not is_melee() and melee.phase == "idle":
+		_quick = true
+		_start_swing(def_of("fists"), 0)
+	if _switch_t > 0.0:
+		_switch_t -= wdelta
+		if viewmodel:
+			viewmodel.update(real)
+		return
+	if is_melee() or _quick:
+		_update_melee(wdelta, real, def_of("fists") if _quick else wr())
+	else:
+		blocking = false
+		_update_hand("r", wdelta)
+		if left != "":
+			_update_hand("l", wdelta)
+	if viewmodel:
+		viewmodel.update(real)
+
+
+func _pair_used_number(inp: ActorInput) -> bool:
+	for i in 5:
+		if inp.is_held("ability_%d" % (i + 1)):
+			return true
+	return false
+
+
+# ------------------------------------------------------------------ guns
+
+func _update_hand(h: String, wdelta: float) -> void:
+	var key := right if h == "r" else left
+	var d := def_of(key)
+	var hs: Dictionary = hands[h]
+	hs.cool = maxf(hs.cool - wdelta, 0.0)
+	var mk: String = key + "|" + h
+	var inp := player.input
+	if hs.pump > 0.0:
+		hs.pump -= wdelta
+		return
+	if hs.reloading:
+		if d.get("reload_style", "mag") == "shells":
+			if inp.just_pressed("fire") and int(mags[mk]) > 0:
+				hs.reloading = false
+				hs.pump = SHELL_PUMP
+				Sfx.play("pump", -4.0)
+				return
+			hs.reload_t -= wdelta
+			if hs.reload_t <= 0.0:
+				var ammo: String = d.get("ammo", "")
+				if int(reserve.get(ammo, 0)) > 0 and int(mags[mk]) < int(d.mag):
+					mags[mk] = int(mags[mk]) + 1
+					reserve[ammo] = int(reserve[ammo]) - 1
+					Sfx.play("reload_in", -6.0)
+					ammo_changed.emit()
+				if int(mags[mk]) >= int(d.mag) or int(reserve.get(ammo, 0)) <= 0:
+					hs.reloading = false
+					hs.pump = SHELL_PUMP
+					Sfx.play("pump", -4.0)
+				else:
+					hs.reload_t = float(d.get("reload", 0.45))
+		else:
+			hs.reload_t -= wdelta
+			var frac: float = 1.0 - hs.reload_t / maxf(hs.reload_len, 0.01)
+			for cue in hs.cues.duplicate():
+				if frac >= float(cue[0]):
+					Sfx.play(str(cue[1]), -4.0)
+					hs.cues.erase(cue)
+			if hs.reload_t <= 0.0:
+				_finish_reload(h)
+		return
+	var auto := bool(d.get("auto", false))
+	var trigger := inp.is_held("fire") if auto else inp.just_pressed("fire")
+	if h == "l" and not auto and inp.just_pressed("fire") and right != "" and not bool(wr().get("auto", false)):
+		hs.stagger = float(d.get("rate", 0.2)) * 0.5     # alternate semi-auto pairs
+	if hs.stagger > 0.0:
+		hs.stagger -= wdelta
+		if hs.stagger <= 0.0 and not auto:
+			trigger = true
+		elif not auto:
+			trigger = false
+	if not trigger or hs.cool > 0.0:
+		return
+	if int(d.get("mag", 0)) > 0 and int(mags.get(mk, 0)) <= 0:
+		if inp.just_pressed("fire"):
+			Sfx.play("dry_fire", -4.0)
+			start_reload()
+		return
+	_shoot(h, key, d)
+
+
+func start_reload() -> void:
+	for h in ["r", "l"]:
+		var key := right if h == "r" else left
+		if key == "":
+			continue
+		var d := def_of(key)
+		var hs: Dictionary = hands[h]
+		var mk: String = key + "|" + h
+		var ammo: String = d.get("ammo", "")
+		if ammo == "" or hs.reloading or int(mags.get(mk, 0)) >= int(d.get("mag", 0)) or int(reserve.get(ammo, 0)) <= 0:
+			continue
+		hs.reloading = true
+		if d.get("reload_style", "mag") == "shells":
+			hs.reload_t = float(d.get("reload", 0.45))
+		else:
+			var slower := float(d.get("reload", 1.5))
+			if left != "":
+				slower = maxf(float(wr().get("reload", 1.5)), float(wl().get("reload", 1.5)))
+			hs.reload_t = slower
+			hs.reload_len = slower
+			hs.cues = (d.get("reload_cues", [[0.15, "reload_out"], [0.7, "reload_in"]]) as Array).duplicate()
+			if viewmodel:
+				viewmodel.drop_mag(h)
+
+
+func reloading() -> bool:
+	return hands.r.reloading or hands.l.reloading or hands.r.pump > 0.0 or hands.l.pump > 0.0
+
+
+func reload_frac(h := "r") -> float:
+	var hs: Dictionary = hands[h]
+	if not hs.reloading or hs.reload_len <= 0.0:
+		return 0.0
+	return 1.0 - hs.reload_t / hs.reload_len
+
+
+func _finish_reload(h: String) -> void:
+	var key := right if h == "r" else left
+	var d := def_of(key)
+	var mk: String = key + "|" + h
+	var ammo: String = d.get("ammo", "")
+	var need := int(d.get("mag", 0)) - int(mags.get(mk, 0))
+	var take := mini(need, int(reserve.get(ammo, 0)))
+	mags[mk] = int(mags.get(mk, 0)) + take
+	reserve[ammo] = int(reserve.get(ammo, 0)) - take
+	hands[h].reloading = false
+	ammo_changed.emit()
+
+
+func spread_now(d: Dictionary) -> float:
+	var s := lerpf(float(d.get("spread", 2.0)), float(d.get("ads_spread", 0.5)), ads_t) + bloom
+	var hs := player.hspeed()
+	if not player.sliding:
+		s += clampf(hs / 10.0, 0.0, 1.0) * float(d.get("move_spread", 1.2)) * (1.0 - ads_t * 0.6)
+	if not player.is_on_floor() and not player.momentum:
+		s += 1.0
+	if left != "" and bool(d.get("long", false)):
+		s += 2.5                                          # long guns held one-handed
+	return s
+
+
+func _shoot(h: String, key: String, d: Dictionary) -> void:
+	var mk: String = key + "|" + h
+	if int(d.get("mag", 0)) > 0:
+		mags[mk] = int(mags[mk]) - 1
+	hands[h].cool = float(d.get("rate", 0.2))
+	_fired_t = 0.3
+	_spiral_rest = 0.0
+	var at := player.aim_transform()
+	var basis := at.basis
+	if bool(d.get("spiral", false)):
+		basis = _spiral_basis(basis)
+	var spread := spread_now(d)
+	var muzzle := muzzle_pos(h)
+	var origin := at.origin
+	var tp := player.camera_mode == "tp" and player.tp_cam != null
+	var mult := 0.5 if ads_t > 0.5 and bool(d.get("spiral", false)) else 1.0
+	var kick := float(d.get("kick", 0.05))
+	# recoil: pitch up, a little sideways shake
+	player.pitch = clampf(player.pitch + kick * 0.22 * (1.0 - ads_t * 0.4), -1.5, 1.5)
+	player.yaw += rng.randf_range(-1.0, 1.0) * kick * 0.04
+	bloom = minf(bloom + float(d.get("bloom", 0.9)) * mult, 8.0)
+	var space := player.get_world_3d().direct_space_state
+	var pellets := int(d.get("pellets", 1))
+	var typ: String = d.get("type", "hitscan")
+	var tracer_col := Color(d.get("tracer", "#ffd890"))
+	for i in pellets:
+		var dir := Combat.spread_dir(basis, spread, rng)
+		if typ == "projectile":
+			var target := origin + dir * float(d.get("range", 200.0))
+			var hit := Combat.ray(space, origin, target, [player])
+			if not hit.is_empty():
+				target = hit.position
+			var from := muzzle
+			if not Combat.line_clear(space, origin, muzzle, [player]):
+				from = origin + dir * 0.3
+			var pr := Projectile.spawn(player, from, (target - from).normalized(), d.get("projectile", {}), player, float(d.get("damage", 20.0)))
+			pr.weapon = key
+		else:
+			_hitscan(space, origin, dir, d, key, muzzle, tracer_col, pellets, tp)
+	Sfx.play_at(d.get("sound", "pistol"), muzzle, 0.0 if player.is_local else -2.0, 90.0)
+	if player.is_local:
+		Sfx.play(d.get("sound", "pistol"), -8.0)
+	if viewmodel and not tp:
+		viewmodel.on_shot(h, kick)
+	elif player.body_model:
+		Fx.muzzle_flash(_body_muzzle_node(h), Color(d.get("flash", "#ffc060")), 0.2, true)
+	if not bool(d.get("silent", false)) and not player.kit.hides_player():
+		player.fired.emit(muzzle)
+		if player.level:
+			player.level.alert_near(muzzle, float(d.get("noise", 40.0)), player)
+	ammo_changed.emit()
+
+
+func _hitscan(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, d: Dictionary, key: String,
+		muzzle: Vector3, col: Color, pellets: int, tp: bool) -> void:
+	var rng_m := float(d.get("range", 90.0))
+	var from := origin
+	var to := origin + dir * rng_m
+	var excl: Array = [player]
+	if tp:
+		# third person: find the aim point from the camera, then fire from the muzzle at it (§12.3)
+		var aim_hit := Combat.ray(space, origin, to, excl)
+		var aim_pt: Vector3 = aim_hit.position if not aim_hit.is_empty() else to
+		from = muzzle
+		to = from + (aim_pt - from).normalized() * rng_m
+	var pierce := int(d.get("pierce", 0))
+	var end := to
+	for p in pierce + 1:
+		var hit := Combat.ray(space, from, to, excl)
+		if hit.is_empty():
+			end = to
+			break
+		end = hit.position
+		var target := Combat.damageable_of(hit.collider)
+		if target != null and target != player:
+			var info := {"amount": float(d.get("damage", 10.0)) * player.damage_mult_vs(target), "point": hit.position,
+				"dir": dir, "source": player, "kind": "pellet" if pellets > 1 else d.get("kind", "bullet"),
+				"weapon": key, "headshot_ok": true, "launch": dir * float(d.get("push", 1.5))}
+			if d.has("stun"):
+				info["stun"] = d.stun
+			var r := Combat.apply(target, info)
+			player.report_hit(target, r)
+			excl.append(hit.collider)
+			if pierce <= 0:
+				break
+		else:
+			Fx.sparks(player, hit.position, hit.normal)
+			if rng.randf() < 0.3:
+				Sfx.play_at("ricochet" if rng.randf() < 0.3 else "impact", hit.position, -6.0)
+			Fx.splat(player, hit.position, hit.normal, Color(0.05, 0.05, 0.06, 0.8), 0.12)
+			break
+	if pellets == 1 or rng.randf() < 0.6:
+		if d.get("kind", "bullet") == "energy" or bool(d.get("beam", false)):
+			Fx.beam(player, muzzle, end, col, float(d.get("beam_width", 0.06)), 0.25)
+		else:
+			Fx.tracer(player, muzzle, end, col)
+
+
+## Spiral recoil (§6.4): calm for the first rounds, then the aim walks round a widening spiral.
+func _spiral_basis(b: Basis) -> Basis:
+	_spiral_n += 1
+	if _spiral_n <= SPIRAL_CALM:
+		return b
+	var k := _spiral_n - SPIRAL_CALM
+	var r := deg_to_rad(minf(k * SPIRAL_GROW, SPIRAL_MAX)) * (0.5 if ads_t > 0.5 else 1.0)
+	var a := k * SPIRAL_STEP
+	var off := Vector2(cos(a), sin(a)) * r
+	var view := off * SPIRAL_VIEW
+	player.yaw -= (view.x - _spiral_off.x)
+	player.pitch += (view.y - _spiral_off.y)
+	_spiral_off = view
+	var land := off * (1.0 - SPIRAL_VIEW)
+	return b.rotated(b.y, -land.x).rotated(b.x, land.y)
+
+
+func muzzle_pos(h: String) -> Vector3:
+	if viewmodel and player.camera_mode == "fp":
+		return viewmodel.muzzle_pos(h)
+	var n := _body_muzzle_node(h)
+	if n:
+		return n.global_position
+	var t := player.head.global_transform
+	return t.origin + t.basis * Vector3(0.2 if h == "r" else -0.2, -0.2, -0.5)
+
+
+func _body_muzzle_node(h: String) -> Node3D:
+	var idx := 0 if h == "r" else 1
+	if idx < _body_holders.size() and is_instance_valid(_body_holders[idx]):
+		var m: Node3D = (_body_holders[idx] as Node3D).get_node_or_null("Muzzle")
+		return m if m else _body_holders[idx]
+	return null
+
+
+# ------------------------------------------------------------------ melee (§6.7)
+
+func _start_swing(d: Dictionary, step: int) -> void:
+	var combo: Array = d.get("combo", [])
+	if combo.is_empty():
+		return
+	step = step % combo.size()
+	var mv: Dictionary = combo[step]
+	melee.step = step
+	melee.phase = "windup"
+	melee.t = float(mv.get("windup", 0.08))
+	melee.charged = false
+	melee.charge = 0.0
+	melee.hit = false
+	Sfx.play_at("swing", player.global_position + Vector3.UP * 1.4, -4.0)
+	if viewmodel:
+		viewmodel.melee_anim(mv.get("anim", "jab"), step, float(mv.get("windup", 0.08)) + float(mv.get("active", 0.1)) + float(mv.get("recover", 0.2)))
+	if player.body_model:
+		var a: String = mv.get("anim", "jab")
+		player.body_model.slash("slash_r" if a.begins_with("slash") or a == "hook" else ("slash_l" if a == "backhand" else "stab"))
+
+
+func _update_melee(wdelta: float, real: float, d: Dictionary) -> void:
+	var inp := player.input
+	var combo: Array = d.get("combo", [])
+	if combo.is_empty():
+		return
+	blocking = bool(d.get("block", false)) and inp.is_held("aim") and melee.phase == "idle" and not _quick
+	melee.window = maxf(melee.window - real, 0.0)
+	match melee.phase:
+		"idle":
+			if melee.window <= 0.0:
+				melee.step = 0
+			if inp.just_pressed("fire") and not blocking:
+				_start_swing(d, melee.step if melee.window > 0.0 else 0)
+		"windup":
+			melee.t -= wdelta
+			var mv: Dictionary = combo[melee.step]
+			var can_charge: bool = d.has("charge") and melee.step >= 1 and not _quick
+			if melee.t <= 0.0:
+				if can_charge and inp.is_held("fire"):
+					melee.phase = "charging"
+					melee.charge = 0.0
+					Sfx.play("charge", -8.0)
+				else:
+					melee.phase = "active"
+					melee.t = float(mv.get("active", 0.1))
+		"charging":
+			var ch: Dictionary = d.charge
+			melee.charge = minf(melee.charge + real / float(ch.get("time", 0.8)), 1.0)
+			if viewmodel:
+				viewmodel.charge_pose(melee.charge)
+			if not inp.is_held("fire"):
+				melee.charged = melee.charge >= 0.35
+				melee.phase = "active"
+				melee.t = float(combo[melee.step].get("active", 0.1))
+		"active":
+			if not melee.hit:
+				melee.hit = true
+				_melee_hit(d, combo[melee.step])
+			melee.t -= wdelta
+			if melee.t <= 0.0:
+				melee.phase = "recover"
+				melee.t = float(combo[melee.step].get("recover", 0.2))
+		"recover":
+			melee.t -= wdelta
+			if melee.t <= 0.0:
+				melee.phase = "idle"
+				if melee.charged:
+					melee.step = 0               # a charged finisher ends the combo
+					melee.window = 0.0
+				else:
+					melee.step = (melee.step + 1) % combo.size()
+					melee.window = COMBO_WINDOW
+				_quick = false
+
+
+func _melee_hit(d: Dictionary, mv: Dictionary) -> void:
+	var at := player.aim_transform()
+	var origin := player.head.global_position
+	var dir := -at.basis.z
+	var reach := float(mv.get("reach", d.get("reach", 2.2)))
+	var targets := Combat.sweep(player, origin, dir, reach, float(mv.get("radius", 0.55)), [player])
+	var cleave := int(d.get("cleave", 1))
+	var dmg := float(mv.get("damage", 15.0)) * float(player.profile.get("melee", 1.0))
+	var charged: bool = melee.charged
+	if charged:
+		var ch: Dictionary = d.get("charge", {})
+		dmg *= lerpf(1.0, float(ch.get("mult", 2.5)), melee.charge)
+	var landed := 0
+	for t in targets:
+		if landed >= cleave:
+			break
+		if t is TrainingDummy or t.has_method("take_damage"):
+			var mat: Variant = t.get("material")
+			var m := 1.0
+			if mat == "organic":
+				m = float(d.get("organic", 1.0))
+			elif mat == "synthetic" or mat == "machine":
+				m = float(d.get("synthetic", 1.0))
+			var launch := dir * float(mv.get("launch", 2.0)) * (2.0 if charged else 1.0) + Vector3.UP * float(mv.get("lift", 1.0))
+			var info := {"amount": dmg * m * player.damage_mult_vs(t), "point": (t as Node3D).global_position + Vector3.UP * 1.2,
+				"dir": dir, "source": player, "kind": "heavy" if charged and bool(d.get("heavy", false)) else "melee",
+				"weapon": d.get("key", ""), "headshot_ok": false, "launch": launch}
+			if mv.has("stun"):
+				info["stun"] = mv.stun
+			if d.has("mark"):
+				info["mark"] = d.mark
+			var r := Combat.apply(t, info)
+			player.report_hit(t, r)
+			landed += 1
+	if landed > 0:
+		Sfx.play_at(d.get("hit_sound", "punch"), origin + dir, 2.0)
+		if dmg >= 35.0 or charged:
+			Game.hitstop(0.06 if charged else 0.04)
+			Game.shake(0.3 if charged else 0.15)
+	else:
+		var hit := Combat.ray(player.get_world_3d().direct_space_state, origin, origin + dir * reach, [player], Layers.WORLD)
+		if not hit.is_empty():
+			Fx.sparks(player, hit.position, hit.normal)
+			Sfx.play_at("impact", hit.position, -2.0)
+	if player.level:
+		player.level.alert_near(origin, 8.0, player)
+
+
+## Melee guard (§6.7) and blade blocking: reduces hits from the front.
+func block(amount: float, info: Dictionary) -> float:
+	if not blocking or info.get("kind", "") == "blast" or info.get("kind", "") == "fall":
+		return amount
+	var dir: Vector3 = info.get("dir", Vector3.ZERO)
+	var fwd := -player.global_basis.z
+	if dir.length() > 0.1 and fwd.dot(-dir) > 0.3:
+		Sfx.play_at("blade_hit", player.global_position + Vector3.UP * 1.3, -2.0)
+		Fx.sparks(player, player.head.global_position + fwd * 0.5, fwd)
+		return amount * float(wr().get("block_mult", 0.35))
+	return amount
+
+
+func melee_phase() -> String:
+	return melee.phase
+
+
+# ------------------------------------------------------------------ presentation
+
+func on_view_changed(tp: bool) -> void:
+	if viewmodel:
+		viewmodel.visible_fp = not tp
+	_refresh_models()
+
+
+func on_death() -> void:
+	if viewmodel:
+		viewmodel.visible_fp = false
+	# arena rules: drop the right-hand gun if it isn't the signature
+	if player.level and bool(player.level.data.meta.get("drop_weapons", false)) and right != signature and not is_melee():
+		var p := Pickup.new()
+		p.kind = "weapon"
+		p.id = right
+		player.get_tree().current_scene.add_child(p)
+		p.global_position = player.global_position + Vector3.UP * 0.2
+		get_tree().create_timer(20.0, false).timeout.connect(func() -> void:
+			if is_instance_valid(p):
+				p.queue_free())
+
+
+func _refresh_models() -> void:
+	if viewmodel:
+		viewmodel.rebuild()
+	var bm := player.body_model
+	if bm == null or bm.parts.is_empty():
+		return
+	bm.detach_all()
+	_body_holders.clear()
+	for h in ["r", "l"]:
+		var key := right if h == "r" else left
+		if h == "l" and key == "":
+			continue
+		var d := def_of(key)
+		if d.is_empty() or (d.get("type", "") == "melee" and d.get("model", "") == ""):
+			_body_holders.append(null)
+			continue
+		var holder := Node3D.new()
+		var model := BodyUtil.weapon_model(d, 0.012)
+		model.rotation.y = 0.0
+		holder.add_child(model)
+		var mz := Node3D.new()
+		mz.name = "Muzzle"
+		if model is MeshInstance3D and (model as MeshInstance3D).mesh:
+			var aabb := (model as MeshInstance3D).mesh.get_aabb()
+			mz.position = model.position + Vector3(aabb.get_center().x, aabb.get_center().y, aabb.end.z)
+		holder.add_child(mz)
+		bm.attach("hand_r" if h == "r" else "hand_l", holder)
+		_body_holders.append(holder)
+	player._set_body_visible(player.camera_mode == "tp" or not player.is_local)

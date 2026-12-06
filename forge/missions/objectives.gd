@@ -1,0 +1,347 @@
+class_name Objectives
+extends RefCounted
+## The built-in objective types (BERT-FORGE §7.4), including
+## boss objectives. Games add their own by registering a script in MissionDirector.TYPES or by
+## giving an objective row a "script" path to a class extending ObjectiveBase.
+
+const TYPES := {
+	"exterminate": Exterminate, "kill": Exterminate, "boss": KillBoss, "escort": Escort,
+	"defend": Defend, "hack": Defend, "hold": HoldZone, "unlock": Unlock, "destroy": Destroy,
+	"collect": Collect, "reach": Reach, "survive": Survive, "talk": Talk, "interact": Interact,
+	"event": EventObjective,
+}
+
+
+static func create(type: String) -> ObjectiveBase:
+	var c: Variant = TYPES.get(type, null)
+	if c == null:
+		return null
+	return (c as GDScript).new() if c is GDScript else c.new()
+
+
+## Kill every enemy (or those with a tag, or a count of them).
+class Exterminate:
+	extends ObjectiveBase
+	var total := 0
+	var killed := 0
+
+	func default_text() -> String:
+		return "Eliminate all hostiles" if not def.has("tag") else "Eliminate the %s" % def.tag
+
+	func _start() -> void:
+		total = int(def.get("count", 0))
+		if total <= 0:
+			total = tagged("enemy").size()
+		Story.event_fired.connect(_on_event)
+		if total == 0:
+			complete()
+
+	func _on_event(name: String, data: Dictionary) -> void:
+		if not active or name != "enemy_killed":
+			return
+		if def.has("tag") and data.get("tag", "") != def.tag:
+			return
+		if def.has("kind") and data.get("kind", "") != def.kind:
+			return
+		killed += 1
+
+	func tick(real: float) -> void:
+		var left := tagged("enemy").filter(func(e: Node) -> bool: return e.is_alive()).size()
+		if def.has("count"):
+			if killed >= total:
+				complete()
+		elif left == 0 and director.waves_pending() == 0:
+			complete()
+
+	func progress_text() -> String:
+		var left := tagged("enemy").size()
+		if def.has("count"):
+			return "%s (%d/%d)" % [text, mini(killed, total), total]
+		return "%s (%d left)" % [text, left]
+
+
+## Kill one tagged boss; shows its bar via the enemy itself.
+class KillBoss:
+	extends Exterminate
+
+	func default_text() -> String:
+		return "Defeat the boss"
+
+	func progress_text() -> String:
+		return text
+
+
+## Free every escort (H) and get them to the exit alive.
+class Escort:
+	extends ObjectiveBase
+	var npcs: Array = []
+
+	func default_text() -> String:
+		return "Escort the survivors to the exit"
+
+	func _start() -> void:
+		npcs = tagged("escort")
+		for n in npcs:
+			(n as ForgeNPC).npc_died.connect(func(_x: ForgeNPC) -> void: fail("A survivor was killed"))
+		if npcs.is_empty():
+			complete()
+
+	func tick(real: float) -> void:
+		var all_in := true
+		for n in npcs:
+			if not is_instance_valid(n) or not (n as ForgeNPC).arrived_exit:
+				all_in = false
+		if all_in:
+			complete()
+
+	func progress_text() -> String:
+		var freed := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and (n.following or n.arrived_exit)).size()
+		var safe := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and n.arrived_exit).size()
+		return "%s (freed %d/%d, safe %d)" % [text, freed, npcs.size(), safe]
+
+
+## Activate a terminal, then keep it alive while the upload runs; waves come at it.
+class Defend:
+	extends ObjectiveBase
+	var term: Terminal
+	var _wave_t := 0.0
+	var _waves_sent := 0
+
+	func default_text() -> String:
+		return "Hack the terminal and defend it" if def.get("type") == "defend" else "Hack the terminal"
+
+	func _start() -> void:
+		var ts := tagged("terminal")
+		if ts.is_empty():
+			complete()
+			return
+		term = ts[0]
+		term.duration = float(def.get("time", 45.0))
+		term.require_presence = bool(def.get("presence", true))
+		term.activated.connect(func(_by: Node) -> void:
+			term.start(float(def.get("time", 45.0)))
+			director.radio_event("hack_start")
+			if def.has("wave_on_start"):
+				director.spawn_wave(def.wave_on_start))
+		term.finished.connect(complete)
+		term.destroyed.connect(func() -> void: fail("The terminal was destroyed"))
+
+	func tick(real: float) -> void:
+		if term == null or term.state != "running":
+			return
+		var every := float(def.get("wave_every", 15.0))
+		var waves: Array = def.get("waves", [])
+		if waves.is_empty() or _waves_sent >= int(def.get("max_waves", 99)):
+			return
+		_wave_t -= real
+		if _wave_t <= 0.0:
+			_wave_t = every
+			director.spawn_wave(waves[_waves_sent % waves.size()])
+			_waves_sent += 1
+
+	func progress_text() -> String:
+		if term and (term.state == "running" or term.state == "paused"):
+			return "%s (%d%%)" % [text, int(term.progress * 100.0)]
+		return text
+
+
+## Stand in a zone (Z) for a total time; enemies inside stop the clock.
+class HoldZone:
+	extends ObjectiveBase
+	var held := 0.0
+	var zone: TriggerZone
+	var _wave_t := 0.0
+
+	func default_text() -> String:
+		return "Hold the zone"
+
+	func _start() -> void:
+		var z := tree().get_nodes_in_group("zone").filter(func(n: Node) -> bool: return not def.has("zone") or n.trigger_id == def.zone)
+		if z.is_empty():
+			complete()
+			return
+		zone = z[0]
+
+	func tick(real: float) -> void:
+		if zone == null:
+			return
+		if not zone.players_inside().is_empty() and zone.enemies_inside().is_empty():
+			held += real
+		if def.has("waves"):
+			_wave_t -= real
+			if _wave_t <= 0.0:
+				_wave_t = float(def.get("wave_every", 15.0))
+				var w: Array = def.waves
+				director.spawn_wave(w[randi() % w.size()])
+		if held >= float(def.get("time", 30.0)):
+			complete()
+
+	func progress_text() -> String:
+		return "%s (%d/%ds)" % [text, int(held), int(def.get("time", 30.0))]
+
+
+## Open locked doors of a colour (keycard or terminal).
+class Unlock:
+	extends ObjectiveBase
+
+	func default_text() -> String:
+		return "Unlock the %s door" % def.get("color", "locked")
+
+	func tick(real: float) -> void:
+		var col: String = def.get("color", "")
+		for d in tree().get_nodes_in_group("door"):
+			var door := d as Door
+			if door.lock_color != "" and (col == "" or door.lock_color == col) and not door.unlocked:
+				return
+		complete()
+
+
+## Blow up every destroy target (K) with the tag.
+class Destroy:
+	extends ObjectiveBase
+	var targets: Array = []
+
+	func default_text() -> String:
+		return "Destroy the targets"
+
+	func _start() -> void:
+		targets = tagged("destroy_target")
+		if targets.is_empty():
+			complete()
+
+	func tick(real: float) -> void:
+		for t in targets:
+			if is_instance_valid(t) and not t.dead:
+				return
+		complete()
+
+	func progress_text() -> String:
+		var left := targets.filter(func(t: Node) -> bool: return is_instance_valid(t) and not t.dead).size()
+		return "%s (%d/%d)" % [text, targets.size() - left, targets.size()]
+
+
+## Pick up collectibles (L), or a count of "collect" events.
+class Collect:
+	extends ObjectiveBase
+	var total := 0
+	var got := 0
+
+	func default_text() -> String:
+		return "Recover the data drives"
+
+	func _start() -> void:
+		total = int(def.get("count", 0))
+		if total <= 0:
+			total = tree().get_nodes_in_group("pickup").filter(func(p: Node) -> bool: return p.kind == "collectible").size()
+		Story.event_fired.connect(func(n: String, d: Dictionary) -> void:
+			if active and n == "collect" and (not def.has("item") or d.get("id", "") == def.item):
+				got += 1)
+		if total == 0:
+			complete()
+
+	func tick(real: float) -> void:
+		if got >= total:
+			complete()
+
+	func progress_text() -> String:
+		return "%s (%d/%d)" % [text, got, total]
+
+
+## Get to the exit (X) or a trigger.
+class Reach:
+	extends ObjectiveBase
+
+	func default_text() -> String:
+		return "Get to the exit"
+
+	func _start() -> void:
+		TriggerZone.get_bus().fired.connect(_on_trigger)
+		# an exit you're already standing in counts
+		for z in tree().get_nodes_in_group("exit"):
+			if not (z as TriggerZone).players_inside().is_empty():
+				_on_trigger("exit", null, z)
+
+	func _on_trigger(tid: String, _b: Node, _z: TriggerZone) -> void:
+		if active and tid == def.get("trigger", "exit"):
+			complete()
+
+	func tick(real: float) -> void:
+		if def.get("trigger", "exit") == "exit":
+			for z in tree().get_nodes_in_group("exit"):
+				if not (z as TriggerZone).players_inside().is_empty():
+					complete()
+
+
+## Stay alive for a time while waves come.
+class Survive:
+	extends ObjectiveBase
+	var left := 0.0
+	var _wave_t := 0.0
+
+	func default_text() -> String:
+		return "Survive"
+
+	func _start() -> void:
+		left = float(def.get("time", 60.0))
+
+	func tick(real: float) -> void:
+		left -= real
+		director.hud_timer(left)
+		if def.has("waves"):
+			_wave_t -= real
+			if _wave_t <= 0.0:
+				_wave_t = float(def.get("wave_every", 12.0))
+				var w: Array = def.waves
+				director.spawn_wave(w[randi() % w.size()])
+		if left <= 0.0:
+			director.hud_timer(-1.0)
+			complete()
+
+	func progress_text() -> String:
+		return "%s (%ds)" % [text, ceili(maxf(left, 0.0))]
+
+
+## Talk to an NPC.
+class Talk:
+	extends EventObjective
+
+	func default_text() -> String:
+		return "Talk to %s" % Registry.npc(def.get("npc", "")).get("name", "the contact")
+
+	func _start() -> void:
+		def["event"] = "talked"
+		def["match"] = {"npc": def.get("npc", "")}
+		super()
+
+
+## Use an interact spot / terminal by id.
+class Interact:
+	extends EventObjective
+
+	func default_text() -> String:
+		return "Use the %s" % def.get("spot", "console")
+
+	func _start() -> void:
+		def["event"] = "interact"
+		def["match"] = {"id": def.get("spot", "")}
+		super()
+
+
+## Completes when Story.emit_event(event) fires with matching data (count times).
+class EventObjective:
+	extends ObjectiveBase
+	var got := 0
+
+	func _start() -> void:
+		Story.event_fired.connect(_on_event)
+
+	func _on_event(n: String, d: Dictionary) -> void:
+		if not active or n != def.get("event", ""):
+			return
+		var m: Dictionary = def.get("match", {})
+		for k in m:
+			if str(d.get(k, "")) != str(m[k]):
+				return
+		got += 1
+		if got >= int(def.get("count", 1)):
+			complete()

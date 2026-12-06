@@ -1,0 +1,204 @@
+class_name Door
+extends Node3D
+## A door in a "D" / "1" / "2" / "3" cell (BERT-FORGE §6.11): swings (kickable) or slides, opens
+## for anyone who walks up to it, locked doors open only for a carrier of the matching keycard.
+
+signal opened
+signal unlocked_now
+
+const WIDTH := 1.9
+const HEIGHT := 3.0
+const THICK := 0.12
+const LOCK_COLORS := {"red": Color(0.9, 0.2, 0.2), "blue": Color(0.25, 0.45, 0.95), "gold": Color(0.95, 0.75, 0.2)}
+
+var lock_color := ""           # "" | red | blue | gold
+var style := "swing"           # swing | slide
+var along_z := true            # passage runs along z (panel spans x)
+var cell := Vector3i.ZERO
+var unlocked := false
+var is_open := false
+var _hinge: Node3D
+var _body: AnimatableBody3D
+var _target := 0.0
+var _amount := 0.0
+var _close_t := 0.0
+var _kick_speed := 0.0
+
+
+func _ready() -> void:
+	add_to_group("door")
+	add_to_group("interactable")
+	rotation.y = 0.0 if along_z else PI / 2.0
+	_hinge = Node3D.new()
+	_hinge.position = Vector3(-WIDTH * 0.5, 0, 0)
+	add_child(_hinge)
+	_body = AnimatableBody3D.new()
+	_body.collision_layer = Layers.WORLD
+	_body.collision_mask = 0
+	_body.sync_to_physics = false
+	_hinge.add_child(_body)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(WIDTH - 0.04, HEIGHT - 0.02, THICK)
+	cs.shape = bs
+	cs.position = Vector3(WIDTH * 0.5, HEIGHT * 0.5, 0)
+	_body.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = bs.size
+	mi.mesh = bm
+	mi.position = cs.position
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.32, 0.34, 0.4) if lock_color == "" else LOCK_COLORS[lock_color].darkened(0.35)
+	m.roughness = 0.5
+	m.metallic = 0.4
+	mi.material_override = m
+	_body.add_child(mi)
+	# a light strip / lock panel so the colour reads from a distance
+	var strip := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(WIDTH * 0.8, 0.12, THICK + 0.03)
+	strip.mesh = sm
+	strip.position = Vector3(WIDTH * 0.5, HEIGHT * 0.62, 0)
+	var smat := StandardMaterial3D.new()
+	var sc: Color = LOCK_COLORS.get(lock_color, Color(0.3, 0.9, 1.0))
+	smat.albedo_color = sc
+	smat.emission_enabled = true
+	smat.emission = sc
+	smat.emission_energy_multiplier = 2.5
+	strip.material_override = smat
+	_body.add_child(strip)
+	unlocked = lock_color == ""
+
+
+func _physics_process(delta: float) -> void:
+	var real := Game.real_delta(delta)
+	if is_open:
+		_close_t -= real
+		if _close_t <= 0.0 and not _someone_near(2.2):
+			close()
+	elif unlocked and _someone_near(1.7, true):
+		open_for(_nearest_actor())
+	var speed := 3.2 if _kick_speed <= 0.0 else _kick_speed
+	_amount = move_toward(_amount, _target, speed * real)
+	if _kick_speed > 0.0 and is_equal_approx(_amount, _target):
+		_kick_speed = 0.0
+	if style == "slide":
+		_hinge.position.x = -WIDTH * 0.5 + absf(_amount) * (WIDTH - 0.1)
+		_hinge.rotation.y = 0.0
+	else:
+		_hinge.rotation.y = _amount * deg_to_rad(100.0)
+
+
+func _actors() -> Array:
+	var out := get_tree().get_nodes_in_group("player")
+	out.append_array(get_tree().get_nodes_in_group("enemy"))
+	out.append_array(get_tree().get_nodes_in_group("npc"))
+	return out
+
+
+func _someone_near(r: float, only_moving := false) -> bool:
+	for a in _actors():
+		var n := a as Node3D
+		if n and n.global_position.distance_to(global_position + Vector3.UP * 0.9) < r + 0.9:
+			if only_moving and n.has_method("is_alive") and not n.is_alive():
+				continue
+			if only_moving and n.is_in_group("player") and lock_color != "":
+				continue
+			return true
+	return false
+
+
+func _nearest_actor() -> Node3D:
+	var best: Node3D = null
+	var bd := INF
+	for a in _actors():
+		var n := a as Node3D
+		var d := n.global_position.distance_to(global_position)
+		if d < bd:
+			bd = d
+			best = n
+	return best
+
+
+## Opens away from `who` (swing doors).
+func open_for(who: Node3D, kicked := false) -> void:
+	if not unlocked:
+		return
+	var side := 1.0
+	if who:
+		var local := to_local(who.global_position)
+		side = -1.0 if local.z > 0.0 else 1.0
+	if style == "slide":
+		side = 1.0
+	if not is_open:
+		Sfx.play_at("door", global_position + Vector3.UP * 1.5)
+		opened.emit()
+	is_open = true
+	_target = side
+	_close_t = 4.0
+	if kicked:
+		_kick_speed = 14.0
+
+
+func close() -> void:
+	is_open = false
+	_target = 0.0
+
+
+## A kick from the player (§4.8): bursts open and flattens anyone right behind.
+func kick(who: Node3D) -> bool:
+	if not unlocked or style != "swing" or is_open:
+		return false
+	open_for(who, true)
+	Sfx.play_at("kick", global_position + Vector3.UP, 3.0)
+	Game.shake(0.35)
+	var fwd := (global_position - who.global_position)
+	fwd.y = 0
+	fwd = fwd.normalized()
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var n := e as Node3D
+		var to := n.global_position - global_position
+		if to.length() < 2.4 and to.normalized().dot(fwd) > 0.2:
+			Combat.apply(n, {"amount": 25.0, "point": n.global_position + Vector3.UP, "dir": fwd,
+				"source": who, "kind": "kick", "launch": fwd * 12.0 + Vector3.UP * 3.0})
+	return true
+
+
+func try_unlock(keys: Dictionary) -> bool:
+	if unlocked:
+		return true
+	if keys.get(lock_color, false):
+		unlock()
+		return true
+	return false
+
+
+func unlock() -> void:
+	if unlocked:
+		return
+	unlocked = true
+	Sfx.play_at("beep", global_position + Vector3.UP * 1.5)
+	for lv in get_tree().get_nodes_in_group("level"):
+		(lv as GridLevel).set_cell_blocked(cell, false)
+	unlocked_now.emit()
+
+
+# interactable
+func interact_prompt(actor: Node) -> String:
+	if not unlocked:
+		var keys: Dictionary = actor.get("keys") if actor.get("keys") != null else {}
+		return ("Unlock (%s key)" % lock_color) if keys.get(lock_color, false) else ("Locked: needs %s keycard" % lock_color)
+	return "Close door" if is_open else "Open door"
+
+
+func interact(actor: Node) -> void:
+	if not unlocked:
+		var keys: Dictionary = actor.get("keys") if actor.get("keys") != null else {}
+		if not try_unlock(keys):
+			Sfx.play_at("door_locked", global_position + Vector3.UP * 1.5)
+			return
+	if is_open:
+		close()
+	else:
+		open_for(actor as Node3D)

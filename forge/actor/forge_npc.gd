@@ -1,0 +1,238 @@
+class_name ForgeNPC
+extends CharacterBody3D
+## A non-combat character ("N" and "H" cells): talks (dialogue tree), idles / sits / wanders, and
+## as an escort ("H") follows the player once freed, cowers under fire, and must reach the exit
+## (BERT-FORGE §5.4). NPC rows (Registry.npcs): name, model, rig, dialogue, color, pose, wander,
+## hp, voice, shop.
+
+signal freed(npc: ForgeNPC)
+signal arrived(npc: ForgeNPC)
+signal npc_died(npc: ForgeNPC)
+
+var npc_id := ""
+var def := {}
+var opts := {}
+var escort := false
+var following := false
+var arrived_exit := false
+var leader: Node3D
+var team := Combat.TEAM_PLAYER
+var hp := 60.0
+var max_hp := 60.0
+var material := "organic"
+var dead := false
+var body_model: VoxelCharacter
+var level: GridLevel
+var _path := PackedVector3Array()
+var _path_i := 0
+var _repath := 0.0
+var _cower := 0.0
+var _wander := 0.0
+var _home := Vector3.ZERO
+var _yaw := 0.0
+var _talk_t := 0.0
+
+const GRAVITY := 20.0
+
+
+func _ready() -> void:
+	add_to_group("npc")
+	add_to_group("interactable")
+	if escort:
+		add_to_group("escort")
+	def = Registry.npc(npc_id) if npc_id != "" else {}
+	if def.is_empty():
+		def = {"name": opts.get("name", "Hostage" if escort else "Stranger"), "model": opts.get("model", "")}
+	hp = float(def.get("hp", opts.get("hp", 60.0)))
+	max_hp = hp
+	collision_layer = Layers.ACTOR
+	collision_mask = Layers.WORLD | Layers.BARRIER
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.75
+	cs.shape = cap
+	cs.position.y = 0.875
+	add_child(cs)
+	var model: String = opts.get("model", def.get("model", ""))
+	var kind: String = def.get("vox_kind", "characters")
+	body_model = BodyUtil.make_body(kind, model, def.get("rig", "")) if model != "" else null
+	var root := Node3D.new()
+	root.rotation.y = PI
+	add_child(root)
+	if body_model:
+		root.add_child(body_model)
+		if def.has("tint"):
+			body_model.call_deferred("set_tint", Color(def.tint))
+	else:
+		root.add_child(BodyUtil.placeholder(Color(def.get("color", "#d0a0e0")), 1.75))
+	var label := Label3D.new()
+	label.text = def.get("name", "")
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = 2.15
+	label.pixel_size = 0.004
+	label.font_size = 26
+	label.outline_size = 6
+	label.modulate = Color(def.get("color", "#ffd0f0"))
+	add_child(label)
+	_home = global_position
+	_yaw = rotation.y
+	for g in get_tree().get_nodes_in_group("level"):
+		level = g
+	if body_model:
+		var pose: String = opts.get("pose", def.get("pose", ""))
+		body_model.sitting = pose == "sit"
+
+
+func _physics_process(delta: float) -> void:
+	if dead:
+		return
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	_cower = maxf(_cower - delta, 0.0)
+	_talk_t = maxf(_talk_t - delta, 0.0)
+	if body_model:
+		body_model.talking = _talk_t > 0.0
+		body_model.crouching = _cower > 0.0
+	if following and leader and is_instance_valid(leader) and _cower <= 0.0:
+		var d := leader.global_position.distance_to(global_position)
+		if d > 2.6:
+			_repath -= delta
+			if _repath <= 0.0:
+				_repath = 0.5
+				_path = level.find_path(global_position, leader.global_position) if level else PackedVector3Array([leader.global_position])
+				_path_i = 0
+			_follow(5.5 if d > 6.0 else 3.6, delta)
+		else:
+			_stop(delta)
+			_face(leader.global_position, delta)
+	elif bool(def.get("wander", false)) and not escort:
+		_wander -= delta
+		if _wander <= 0.0 and level:
+			_wander = randf_range(4.0, 9.0)
+			_path = level.find_path(global_position, level.random_point_near(_home, 6.0))
+			_path_i = 0
+		_follow(1.6, delta)
+	else:
+		_stop(delta)
+	move_and_slide()
+	if body_model:
+		body_model.move_speed = Vector2(velocity.x, velocity.z).length()
+	if escort and following and not arrived_exit:
+		for ex in get_tree().get_nodes_in_group("exit"):
+			if (ex as Node3D).global_position.distance_to(global_position) < 2.5:
+				arrived_exit = true
+				following = false
+				arrived.emit(self)
+				Sfx.play_at("objective", global_position)
+
+
+func _follow(speed: float, delta: float) -> void:
+	while _path_i < _path.size() and Vector2(_path[_path_i].x - global_position.x, _path[_path_i].z - global_position.z).length() < 0.6:
+		_path_i += 1
+	if _path_i >= _path.size():
+		_stop(delta)
+		return
+	var dir := _path[_path_i] - global_position
+	dir.y = 0
+	dir = dir.normalized()
+	velocity.x = move_toward(velocity.x, dir.x * speed, 20.0 * delta)
+	velocity.z = move_toward(velocity.z, dir.z * speed, 20.0 * delta)
+	_face(global_position + dir, delta)
+
+
+func _stop(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0, 20.0 * delta)
+	velocity.z = move_toward(velocity.z, 0, 20.0 * delta)
+
+
+func _face(p: Vector3, delta: float) -> void:
+	var to := p - global_position
+	to.y = 0
+	if to.length() < 0.05:
+		return
+	_yaw = lerp_angle(_yaw, atan2(-to.x, -to.z), minf(8.0 * delta, 1.0))
+	rotation.y = _yaw
+
+
+func is_alive() -> bool:
+	return not dead
+
+
+func aim_point() -> Vector3:
+	return global_position + Vector3.UP * 1.2
+
+
+func take_damage(info: Dictionary) -> Dictionary:
+	if dead:
+		return {}
+	var src: Node = info.get("source", null)
+	if src and Combat.team_of(src) == team:
+		return {}
+	if not escort:
+		return {}
+	var amt := float(info.get("amount", 0.0))
+	hp -= amt
+	_cower = 2.0
+	Fx.blood(self, info.get("point", aim_point()), info.get("dir", Vector3.FORWARD), amt > 15.0)
+	if body_model:
+		body_model.flash()
+	if hp <= 0.0:
+		dead = true
+		if body_model:
+			body_model.make_ragdoll(velocity + Vector3.UP)
+		npc_died.emit(self)
+		Story.emit_event("npc_died", {"id": npc_id})
+		remove_from_group("interactable")
+		collision_layer = 0
+		get_tree().create_timer(0.1, false).timeout.connect(queue_free)
+		return {"killed": true, "dealt": amt}
+	return {"dealt": amt}
+
+
+func interact_prompt(actor: Node) -> String:
+	if dead:
+		return ""
+	if escort and not following and not arrived_exit:
+		return "Free %s" % def.get("name", "hostage")
+	if escort and following:
+		return "Tell %s to wait" % def.get("name", "them")
+	var dlg: String = opts.get("dialogue", def.get("dialogue", ""))
+	if dlg != "":
+		return "Talk to %s" % def.get("name", "")
+	return ""
+
+
+func interact(actor: Node) -> void:
+	_face((actor as Node3D).global_position, 1.0)
+	if escort:
+		if not following and not arrived_exit:
+			following = true
+			leader = actor as Node3D
+			freed.emit(self)
+			Story.emit_event("npc_freed", {"id": npc_id})
+			bark(opts.get("freed_line", def.get("freed_line", "Thank you! I'll stay close.")))
+		elif following:
+			following = false
+			bark("Okay, I'll wait here.")
+		return
+	var dlg: String = opts.get("dialogue", def.get("dialogue", ""))
+	if dlg != "":
+		_talk_t = 2.0
+		Story.emit_event("talked", {"npc": npc_id})
+		DialogueRunner.start(dlg, self)
+
+
+## A line over the head plus a subtitle, without stopping the game.
+func bark(text: String) -> void:
+	_talk_t = 2.0
+	Sfx.play_at("talk", global_position + Vector3.UP * 1.6)
+	Sfx.subtitle_requested.emit("%s: %s" % [def.get("name", ""), text], 3.0)
+
+
+func speaker_name() -> String:
+	return def.get("name", "")
+
+
+func speaker_color() -> Color:
+	return Color(def.get("color", "#ffd0f0"))

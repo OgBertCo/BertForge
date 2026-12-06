@@ -1,0 +1,78 @@
+class_name ObjectiveBase
+extends RefCounted
+## One mission objective. The MissionDirector runs objectives in stages: every objective with the
+## same "stage" runs together, and the next stage starts when all required ones are done.
+## Def keys (level sidecar "objectives"): type, id, text, stage, optional, plus per-type keys.
+
+var director: MissionDirector
+var def := {}
+var id := ""
+var text := ""
+var stage := 0
+var optional := false
+var active := false
+var done := false
+var failed := false
+
+
+func setup(d: MissionDirector, row: Dictionary, index: int) -> void:
+	director = d
+	def = row
+	id = row.get("id", "obj_%d" % index)
+	text = row.get("text", "")
+	stage = int(row.get("stage", index if not row.has("stage") and d.sequential else 0))
+	optional = bool(row.get("optional", false))
+	if text == "":
+		text = default_text()
+
+
+func default_text() -> String:
+	return def.get("type", "objective").capitalize()
+
+
+func start() -> void:
+	active = true
+	_start()
+
+
+func _start() -> void:
+	pass
+
+
+func tick(real: float) -> void:
+	pass
+
+
+## Extra line for the HUD (counters, timers).
+func progress_text() -> String:
+	return text
+
+
+func complete() -> void:
+	if done or failed:
+		return
+	done = true
+	active = false
+	director.on_objective_done(self)
+
+
+func fail(reason := "") -> void:
+	if done or failed:
+		return
+	failed = true
+	active = false
+	director.on_objective_failed(self, reason)
+
+
+func level() -> GridLevel:
+	return director.level
+
+
+func tree() -> SceneTree:
+	return director.get_tree()
+
+
+## Nodes in a group, optionally filtered by their "tag".
+func tagged(group: String) -> Array:
+	var t: String = def.get("tag", "")
+	return tree().get_nodes_in_group(group).filter(func(n: Node) -> bool: return t == "" or str(n.get("tag")) == t)

@@ -1,0 +1,149 @@
+class_name Combat
+extends RefCounted
+## Shared combat helpers: the damage pipeline entry point, hitscan rays, blasts, melee sweeps and
+## team rules. Every damageable node implements:
+##     func take_damage(info: Dictionary) -> Dictionary   # returns {"headshot": bool, "killed": bool, "dealt": float}
+## info keys: amount, point, dir, source (Node), kind ("bullet" | "pellet" | "melee" | "blast" |
+## "kick" | "fire" | "energy" | "fall"), launch (Vector3), weapon (key), stun (s), crit (mult),
+## status (Dictionary), headshot_ok (bool).
+
+const TEAM_NEUTRAL := -1
+const TEAM_PLAYER := 0
+const TEAM_ENEMY := 1
+
+
+## The node that takes damage for a collider (the collider itself or an ancestor).
+static func damageable_of(n: Node) -> Node:
+	var cur := n
+	for i in 4:
+		if cur == null:
+			return null
+		if cur.has_method("take_damage"):
+			return cur
+		cur = cur.get_parent()
+	return null
+
+
+static func team_of(n: Node) -> int:
+	if n == null:
+		return TEAM_NEUTRAL
+	var t: Variant = n.get("team")
+	return int(t) if t != null else TEAM_NEUTRAL
+
+
+## Can `a` hurt `b`? Same team never (unless friendly fire), neutral things always.
+static func hostile(a: Node, b: Node) -> bool:
+	if a == null or b == null or a == b:
+		return a != b
+	var ta := team_of(a)
+	var tb := team_of(b)
+	if ta == TEAM_NEUTRAL or tb == TEAM_NEUTRAL:
+		return true
+	if ta >= 100 and tb >= 100:       # free-for-all: everyone on their own team id >= 100
+		return ta != tb
+	return ta != tb
+
+
+static func apply(target: Node, info: Dictionary) -> Dictionary:
+	if target == null or not is_instance_valid(target) or not target.has_method("take_damage"):
+		return {}
+	var src: Node = info.get("source", null)
+	if src != null and is_instance_valid(src) and target != src and not hostile(src, target) and target.has_method("is_combatant"):
+		return {}
+	var r: Variant = target.take_damage(info)
+	return r if r is Dictionary else {}
+
+
+## A ray from `from` along `dir`. Returns the hit dictionary (or empty).
+static func ray(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array = [], mask := Layers.SHOT_MASK) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, mask)
+	var rids: Array[RID] = []
+	for e in exclude:
+		if e is CollisionObject3D:
+			rids.append((e as CollisionObject3D).get_rid())
+		elif e is RID:
+			rids.append(e)
+	q.exclude = rids
+	q.collide_with_areas = false
+	return space.intersect_ray(q)
+
+
+static func line_clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, exclude: Array = []) -> bool:
+	return ray(space, from, to, exclude, Layers.WORLD).is_empty()
+
+
+## Radial damage with falloff, a line-of-sight check from the centre and a launch impulse.
+static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, source: Node = null, kind := "blast", self_mult := 0.35) -> void:
+	if world == null or not world.is_inside_tree():
+		return
+	var space := world.get_world_3d().direct_space_state
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis(), pos)
+	q.collision_mask = Layers.PLAYER | Layers.ACTOR | Layers.WORLD | Layers.CORPSE | Layers.BARRIER
+	q.collide_with_areas = false
+	var seen := {}
+	for r in space.intersect_shape(q, 64):
+		var t := damageable_of(r.collider)
+		if t == null or seen.has(t):
+			continue
+		seen[t] = true
+		var tp: Vector3 = (t as Node3D).global_position + Vector3.UP * 0.9 if t is Node3D else pos
+		if t is StaticBody3D or not (t is CharacterBody3D):
+			tp = (t as Node3D).global_position if t is Node3D else pos
+		var d := pos.distance_to(tp)
+		var k := clampf(1.0 - d / radius, 0.15, 1.0)
+		if t is CharacterBody3D and not line_clear(space, pos + Vector3.UP * 0.2, tp, [t]):
+			k *= 0.25
+		var amt := damage * k
+		if t == source:
+			amt *= self_mult
+		var dir := (tp - pos).normalized() if d > 0.01 else Vector3.UP
+		var info := {"amount": amt, "point": tp, "dir": dir, "source": source, "kind": kind,
+			"launch": (dir + Vector3.UP * 0.6).normalized() * 14.0 * k, "headshot_ok": false}
+		if t == source:
+			t.take_damage(info)
+		else:
+			apply(t, info)
+	if world.get_tree():
+		for lv in world.get_tree().get_nodes_in_group("level"):
+			(lv as GridLevel).alert_near(pos, radius * 6.0, source)
+			break
+	Game.shake(clampf(radius * 0.12, 0.1, 0.9))
+
+
+## Melee sweep: a short sphere cast in front of `from`, returning damageable targets nearest first.
+static func sweep(world: Node3D, from: Vector3, dir: Vector3, reach: float, radius := 0.55, exclude: Array = []) -> Array:
+	var space := world.get_world_3d().direct_space_state
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = Layers.PLAYER | Layers.ACTOR | Layers.CORPSE | Layers.WORLD | Layers.BARRIER
+	var rids: Array[RID] = []
+	for e in exclude:
+		if e is CollisionObject3D:
+			rids.append((e as CollisionObject3D).get_rid())
+	q.exclude = rids
+	var found := {}
+	var steps := 4
+	for i in steps:
+		var p := from + dir * (reach * float(i + 1) / steps)
+		q.transform = Transform3D(Basis(), p)
+		for r in space.intersect_shape(q, 16):
+			var t := damageable_of(r.collider)
+			if t != null and not found.has(t) and not exclude.has(t):
+				found[t] = from.distance_to((t as Node3D).global_position if t is Node3D else p)
+	var arr := found.keys()
+	arr.sort_custom(func(a: Node, b: Node) -> bool: return found[a] < found[b])
+	return arr
+
+
+## Spread inside a cone, evenly filled (sqrt), around `forward` (§6.3).
+static func spread_dir(basis: Basis, deg: float, rng: RandomNumberGenerator) -> Vector3:
+	var ang := deg_to_rad(deg) * sqrt(rng.randf())
+	var theta := rng.randf() * TAU
+	var off := (basis.x * cos(theta) + basis.y * sin(theta)) * tan(ang)
+	return (-basis.z + off).normalized()

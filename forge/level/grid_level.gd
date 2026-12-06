@@ -1,0 +1,574 @@
+class_name GridLevel
+extends Node3D
+## A level built from LevelData (BERT-FORGE §10.6): geometry, environment, world entities
+## (doors, windows, pickups, props, objectives...), the path graph and the room graph, and the
+## queries enemies and the player use. Game modes (missions, arena, hub) build one of these and
+## spawn players / enemies at its markers.
+
+signal noise(pos: Vector3, radius: float, source: Node)
+signal cell_changed(cell: Vector3i)
+
+const C := LevelData.CELL
+const H := LevelData.STOREY
+
+var data: LevelData
+var markers := {}              # char -> Array of {cell, pos, rot, opts}
+var astar := AStar3D.new()
+var room_of := {}              # point id -> room index
+var room_links := {}           # room -> {room: true}
+var doors := {}                # "f:x:y" -> Door
+var preview := false           # editor walk mode: no AI, no pickups respawn logic
+var geometry: Node3D
+var entities: Node3D
+var env: WorldEnvironment
+var sun: DirectionalLight3D
+var _broken := {}
+
+
+static func create(d: LevelData, preview_mode := false) -> GridLevel:
+	var g := GridLevel.new()
+	g.name = "Level"
+	g.data = d
+	g.preview = preview_mode
+	return g
+
+
+func _ready() -> void:
+	add_to_group("level")
+	if data:
+		build()
+
+
+func build() -> void:
+	for c in get_children():
+		c.queue_free()
+	geometry = Node3D.new()
+	geometry.name = "Geometry"
+	add_child(geometry)
+	entities = Node3D.new()
+	entities.name = "Entities"
+	add_child(entities)
+	_build_geometry()
+	_build_environment()
+	_scan_and_spawn()
+	_spawn_props()
+	_auto_lights()
+	build_graph()
+
+
+func _build_geometry() -> void:
+	for c in geometry.get_children():
+		c.queue_free()
+	var m := LevelMesher.new(data)
+	m.skip = _broken
+	m.build()
+	m.commit(geometry)
+	m.collision_body(geometry)
+
+
+func rebuild_geometry() -> void:
+	_build_geometry()
+
+
+# ------------------------------------------------------------------ environment
+
+func _build_environment() -> void:
+	var th: Dictionary = Registry.theme(data.meta.get("env_theme", data.theme_for(0)))
+	var e: Dictionary = th.get("env", {})
+	env = WorldEnvironment.new()
+	var en := Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(e.get("sky_top", "#1a2a48"))
+	sm.sky_horizon_color = Color(e.get("sky_horizon", "#6a7a98"))
+	sm.ground_horizon_color = Color(e.get("sky_horizon", "#6a7a98"))
+	sm.ground_bottom_color = Color(e.get("ground", "#20242c"))
+	sm.sun_angle_max = 20.0
+	sky.sky_material = sm
+	en.background_mode = Environment.BG_SKY
+	en.sky = sky
+	en.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	en.ambient_light_color = Color(e.get("ambient", "#8890a8"))
+	en.ambient_light_energy = float(e.get("ambient_energy", 0.55))
+	en.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	en.tonemap_exposure = float(e.get("exposure", 1.0))
+	en.glow_enabled = bool(e.get("glow", true))
+	en.glow_intensity = 0.6
+	en.glow_bloom = 0.05
+	en.ssao_enabled = bool(e.get("ssao", true))
+	en.ssao_radius = 1.2
+	en.ssao_intensity = 1.6
+	if float(e.get("fog_density", 0.0)) > 0.0:
+		en.fog_enabled = true
+		en.fog_light_color = Color(e.get("fog", "#6a7a98"))
+		en.fog_density = float(e.get("fog_density", 0.0))
+	en.adjustment_enabled = true
+	en.adjustment_saturation = 1.0
+	en.adjustment_contrast = 1.06
+	env.environment = en
+	add_child(env)
+	sun = DirectionalLight3D.new()
+	var ang: Array = e.get("sun_angle", [-55.0, 35.0])
+	sun.rotation_degrees = Vector3(float(ang[0]), float(ang[1]), 0)
+	sun.light_color = Color(e.get("sun", "#fff4e0"))
+	sun.light_energy = float(e.get("sun_energy", 1.0))
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 80.0
+	add_child(sun)
+
+
+# ------------------------------------------------------------------ entities
+
+func _scan_and_spawn() -> void:
+	markers.clear()
+	doors.clear()
+	for f in data.floors():
+		for y in data.height:
+			for x in data.width:
+				var c := data.ch(x, y, f)
+				if c == "#" or c == "." or c == "," or c == "~" or c == "_" or c == "=" or LevelData.is_ramp(c):
+					continue
+				var cell := Vector3i(x, y, f)
+				var pos := LevelData.cell_center(x, y, f)
+				var info := {"cell": cell, "pos": pos, "rot": data.rot(x, y, f), "opts": data.opts(x, y, f), "char": c}
+				if not markers.has(c):
+					markers[c] = []
+				markers[c].append(info)
+				_spawn_cell(c, info)
+
+
+func _spawn_cell(c: String, info: Dictionary) -> void:
+	var pos: Vector3 = info.pos
+	var cell: Vector3i = info.cell
+	var o: Dictionary = info.opts
+	var node: Node3D = null
+	match c:
+		"D", "1", "2", "3":
+			var d := Door.new()
+			d.lock_color = LevelData.KEY_COLORS.get(c, "")
+			d.style = o.get("door", "swing")
+			d.along_z = LevelMesher.new(data).passage_along_z(cell.x, cell.y, cell.z)
+			d.cell = cell
+			doors[LevelData.key(cell.z, cell.x, cell.y)] = d
+			node = d
+		"(", "[", "{":
+			var w := WindowPane.new()
+			w.sill = LevelData.WINDOW_SILL[c]
+			w.along_z = LevelMesher.new(data).passage_along_z(cell.x, cell.y, cell.z)
+			node = w
+		"&":
+			var bw := BreakableWall.new()
+			bw.cell = cell
+			bw.theme_id = data.theme_for(cell.z)
+			node = bw
+		"l":
+			node = _hanging_light(info)
+		"x":
+			node = ExplosiveBarrel.new()
+		"h", "+", "a", "s", "*", "c", "!", "@", "$", "L":
+			var p := Pickup.new()
+			p.kind = {"h": "health", "+": "armor", "a": "ammo", "s": "ammo", "*": "ammo", "c": "ammo",
+				"!": "key", "@": "key", "$": "key", "L": "collectible"}[c]
+			p.id = {"a": "bullets", "s": "shells", "*": "rockets", "c": "cells", "!": "red", "@": "blue", "$": "gold"}.get(c, o.get("item", ""))
+			p.amount = float(o.get("amount", {"h": 25, "+": 25, "a": 40, "s": 12, "*": 3, "c": 30}.get(c, 1)))
+			p.respawn = float(o.get("respawn", data.meta.get("pickup_respawn", 0.0)))
+			node = p
+		"J":
+			var jp := JumpPad.new()
+			jp.power = float(o.get("power", 16.0))
+			node = jp
+		"K":
+			var t := DestroyTarget.new()
+			t.hp = float(o.get("hp", 300.0))
+			t.tag = o.get("tag", "")
+			node = t
+		"%":
+			var term := Terminal.new()
+			term.tag = o.get("tag", "")
+			node = term
+		"T":
+			node = TrainingDummy.new()
+		";":
+			var tr := TriggerZone.new()
+			tr.trigger_id = o.get("trigger", "t_%d_%d_%d" % [cell.z, cell.x, cell.y])
+			tr.size = Vector3(float(o.get("w", 1)) * C, H, float(o.get("d", 1)) * C)
+			tr.once = bool(o.get("once", true))
+			node = tr
+		"Z":
+			var z := TriggerZone.new()
+			z.trigger_id = o.get("zone", "zone")
+			z.size = Vector3(float(o.get("w", 1)) * C, H, float(o.get("d", 1)) * C)
+			z.once = false
+			z.is_zone = true
+			node = z
+		"?":
+			var sp := InteractSpot.new()
+			sp.spot_id = o.get("spot", "")
+			sp.prompt = o.get("prompt", "Interact")
+			sp.dialogue = o.get("dialogue", "")
+			sp.action = o.get("action", "")
+			node = sp
+		"X":
+			var ex := TriggerZone.new()
+			ex.trigger_id = "exit"
+			ex.size = Vector3(C, H, C)
+			ex.once = false
+			ex.is_exit = true
+			node = ex
+		"N", "H":
+			if not preview:
+				var npc := ForgeNPC.new()
+				npc.npc_id = o.get("npc", "")
+				npc.escort = c == "H"
+				npc.opts = o
+				node = npc
+		_:
+			var lc: Dictionary = Registry.level_char(c)
+			if lc.get("kind", "") == "pickup":
+				var gp := Pickup.new()
+				gp.kind = "weapon" if Registry.weapons.has(lc.id) else "item"
+				gp.id = lc.id
+				gp.respawn = float(o.get("respawn", data.meta.get("pickup_respawn", 0.0)))
+				node = gp
+			elif lc.get("kind", "") == "prop":
+				node = Prop.create(lc.id, o)
+	if node == null:
+		return
+	node.position = pos
+	node.rotation.y = -info.rot * PI / 2.0
+	node.set_meta("cell", cell)
+	entities.add_child(node)
+
+
+func _hanging_light(info: Dictionary) -> Node3D:
+	var th: Dictionary = Registry.theme(data.theme_for(info.cell.z))
+	var lt: Dictionary = th.get("light", {})
+	var o: Dictionary = info.opts
+	var root := Node3D.new()
+	var col := Color(o.get("color", lt.get("color", "#fff2dc")))
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = float(o.get("energy", lt.get("energy", 2.2)))
+	l.omni_range = float(o.get("range", lt.get("range", 10.0)))
+	l.shadow_enabled = bool(o.get("shadow", true))
+	l.position = Vector3(0, H - 1.1, 0)
+	root.add_child(l)
+	var fix := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.6, 0.12, 0.6)
+	fix.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 3.0
+	fix.material_override = m
+	fix.position = Vector3(0, H - 0.75, 0)
+	fix.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(fix)
+	var cord := MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(0.03, 0.45, 0.03)
+	cord.mesh = cm
+	cord.position = Vector3(0, H - 0.5, 0)
+	root.add_child(cord)
+	return root
+
+
+## Free-placed decor and lights from the sidecar (§10.4). Free decor never blocks the path graph.
+func _spawn_props() -> void:
+	for p: Dictionary in data.meta.get("props", []):
+		var pos: Array = p.get("pos", [0, 0, 0])
+		var node: Node3D
+		if p.has("light"):
+			var l := OmniLight3D.new()
+			var lc: Array = p.light
+			l.light_color = Color(float(lc[0]), float(lc[1]), float(lc[2]))
+			l.light_energy = float(p.get("energy", 2.0))
+			l.omni_range = float(p.get("range", 9.0))
+			l.shadow_enabled = bool(p.get("shadow", false))
+			node = l
+		else:
+			node = Prop.create(p.get("prop", ""), p)
+		if node == null:
+			continue
+		node.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+		node.rotation.y = deg_to_rad(float(p.get("yaw", 0.0)))
+		entities.add_child(node)
+
+
+## Optional auto-lights: one light per few roofed cells where the author placed none.
+func _auto_lights() -> void:
+	if not bool(data.meta.get("auto_lights", false)):
+		return
+	var step := int(data.meta.get("auto_light_step", 3))
+	for f in data.floors():
+		var th: Dictionary = Registry.theme(data.theme_for(f))
+		var lt: Dictionary = th.get("light", {})
+		for y in range(1, data.height, step):
+			for x in range(1, data.width, step):
+				if not data.roofed(x, y, f) or data.ch(x, y, f) == "#":
+					continue
+				var l := OmniLight3D.new()
+				l.light_color = Color(lt.get("color", "#fff2dc"))
+				l.light_energy = float(lt.get("energy", 1.6)) * 0.8
+				l.omni_range = float(lt.get("range", 10.0))
+				l.position = LevelData.cell_center(x, y, f) + Vector3(0, H - 1.0, 0)
+				entities.add_child(l)
+
+
+# ------------------------------------------------------------------ path graph (§7.3)
+
+func pid(x: int, y: int, f: int) -> int:
+	return (f * data.height + y) * data.width + x
+
+
+func walkable(x: int, y: int, f: int) -> bool:
+	if not data.inside(x, y, f):
+		return false
+	if _broken.has(LevelData.key(f, x, y)):
+		return true
+	var c := data.ch(x, y, f)
+	if data.blocks(x, y, f) or c == "=" or LevelData.is_void(c) or c == "K":
+		return false
+	return true
+
+
+func _point_pos(x: int, y: int, f: int) -> Vector3:
+	var p := LevelData.cell_center(x, y, f)
+	var c := data.ch(x, y, f)
+	if LevelData.is_ramp(c):
+		var d: Vector2i = LevelData.RAMP_DIR[c]
+		var part := 1 if data.ch(x - d.x, y - d.y, f) == c else 0
+		p.y += H * (0.25 + part * 0.5)
+	return p
+
+
+func build_graph() -> void:
+	astar.clear()
+	for f in data.floors():
+		for y in data.height:
+			for x in data.width:
+				if walkable(x, y, f):
+					astar.add_point(pid(x, y, f), _point_pos(x, y, f))
+	for f in data.floors():
+		for y in data.height:
+			for x in data.width:
+				if not walkable(x, y, f):
+					continue
+				var a := pid(x, y, f)
+				var c := data.ch(x, y, f)
+				if LevelData.is_ramp(c):
+					var d: Vector2i = LevelData.RAMP_DIR[c]
+					var part := 1 if data.ch(x - d.x, y - d.y, f) == c else 0
+					if part == 0:
+						if walkable(x - d.x, y - d.y, f):
+							astar.connect_points(a, pid(x - d.x, y - d.y, f))
+						if data.ch(x + d.x, y + d.y, f) == c:
+							astar.connect_points(a, pid(x + d.x, y + d.y, f))
+					else:
+						var lx := x + d.x
+						var ly := y + d.y
+						if walkable(lx, ly, f + 1):
+							astar.connect_points(a, pid(lx, ly, f + 1))
+					continue
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:
+					var nx := x + d.x
+					var ny := y + d.y
+					if not walkable(nx, ny, f) or LevelData.is_ramp(data.ch(nx, ny, f)):
+						continue
+					if d.x != 0 and d.y != 0:
+						if not walkable(x + d.x, y, f) or not walkable(x, y + d.y, f):
+							continue
+						if LevelData.is_door(c) or LevelData.is_door(data.ch(nx, ny, f)):
+							continue
+					astar.connect_points(a, pid(nx, ny, f))
+	for k in doors:
+		var d: Door = doors[k]
+		if d.lock_color != "" and not d.unlocked:
+			set_cell_blocked(d.cell, true)
+	_build_rooms()
+
+
+func set_cell_blocked(cell: Vector3i, blocked: bool) -> void:
+	var id := pid(cell.x, cell.y, cell.z)
+	if astar.has_point(id):
+		astar.set_point_disabled(id, blocked)
+
+
+## Waypoints from one world position to another along the grid graph.
+func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	if astar.get_point_count() == 0:
+		return PackedVector3Array()
+	var a := astar.get_closest_point(from)
+	var b := astar.get_closest_point(to)
+	if a < 0 or b < 0:
+		return PackedVector3Array()
+	return astar.get_point_path(a, b)
+
+
+func reachable(from: Vector3, to: Vector3) -> bool:
+	var a := astar.get_closest_point(from)
+	var b := astar.get_closest_point(to)
+	if a < 0 or b < 0:
+		return false
+	return a == b or astar.get_id_path(a, b).size() > 0
+
+
+func random_point_near(pos: Vector3, radius: float) -> Vector3:
+	var best := pos
+	for i in 8:
+		var p := pos + Vector3(randf_range(-radius, radius), 0, randf_range(-radius, radius))
+		var id := astar.get_closest_point(p)
+		if id >= 0:
+			best = astar.get_point_position(id)
+			if best.distance_to(pos) <= radius * 1.5:
+				return best
+	return best
+
+
+# ------------------------------------------------------------------ rooms (hearing travels by room)
+
+func _build_rooms() -> void:
+	room_of.clear()
+	room_links.clear()
+	var room := 0
+	for id in astar.get_point_ids():
+		if room_of.has(id) or _is_portal(id):
+			continue
+		var stack := [id]
+		room_of[id] = room
+		while not stack.is_empty():
+			var cur: int = stack.pop_back()
+			for n in astar.get_point_connections(cur):
+				if room_of.has(n) or _is_portal(n):
+					continue
+				room_of[n] = room
+				stack.append(n)
+		room_links[room] = {}
+		room += 1
+	# portals join the rooms they touch (and each other)
+	for id in astar.get_point_ids():
+		if not _is_portal(id):
+			continue
+		var touching := {}
+		var stack := [id]
+		var seen := {id: true}
+		while not stack.is_empty():
+			var cur: int = stack.pop_back()
+			for n in astar.get_point_connections(cur):
+				if seen.has(n):
+					continue
+				seen[n] = true
+				if _is_portal(n):
+					stack.append(n)
+				elif room_of.has(n):
+					touching[room_of[n]] = true
+		for r in touching:
+			for r2 in touching:
+				if r != r2:
+					room_links[r][r2] = true
+		if not touching.is_empty():
+			room_of[id] = touching.keys()[0]
+
+
+func _is_portal(id: int) -> bool:
+	var f := id / (data.width * data.height)
+	var rem := id % (data.width * data.height)
+	var c := data.ch(rem % data.width, rem / data.width, f)
+	return LevelData.is_door(c) or LevelData.is_ramp(c) or c == "_"
+
+
+func room_at(pos: Vector3) -> int:
+	var id := astar.get_closest_point(pos)
+	return room_of.get(id, -1)
+
+
+## Rooms apart (0 = same room, 1 = next door ...), or 99 when unconnected.
+func room_hops(a: Vector3, b: Vector3, max_hops := 3) -> int:
+	var ra := room_at(a)
+	var rb := room_at(b)
+	if ra < 0 or rb < 0:
+		return 99
+	if ra == rb:
+		return 0
+	var frontier := [ra]
+	var seen := {ra: true}
+	for hop in range(1, max_hops + 1):
+		var next := []
+		for r in frontier:
+			for n in room_links.get(r, {}):
+				if n == rb:
+					return hop
+				if not seen.has(n):
+					seen[n] = true
+					next.append(n)
+		frontier = next
+	return 99
+
+
+## Makes a noise: enemies within `radius` and `hops` rooms of it hear it (§7.3).
+func alert_near(pos: Vector3, radius: float, source: Node = null) -> void:
+	noise.emit(pos, radius, source)
+
+
+# ------------------------------------------------------------------ queries
+
+func ch_at(pos: Vector3) -> String:
+	var c := LevelData.world_to_cell(pos)
+	return data.ch(c.x, c.y, c.z)
+
+
+func floor_of(pos: Vector3) -> int:
+	return LevelData.world_to_cell(pos).z
+
+
+## True if there is a real floor (not a roof) at this world point, for mantling.
+func is_ledge_floor(pos: Vector3) -> bool:
+	var c := LevelData.world_to_cell(pos + Vector3.UP * 0.2)
+	var ch := data.ch(c.x, c.y, c.z)
+	return not LevelData.is_void(ch) and ch != "#"
+
+
+func door_ahead(pos: Vector3, dir: Vector3, reach := 2.0) -> Door:
+	var best: Door = null
+	var best_d := reach
+	for k in doors:
+		var d: Door = doors[k]
+		if not is_instance_valid(d):
+			continue
+		var to := d.global_position - pos
+		to.y = 0
+		var dist := to.length()
+		if dist < best_d and (dist < 0.8 or to.normalized().dot(dir) > 0.5):
+			best = d
+			best_d = dist
+	return best
+
+
+func window_near(pos: Vector3, dir: Vector3, reach := 2.2) -> WindowPane:
+	for w in get_tree().get_nodes_in_group("window"):
+		var wp := w as WindowPane
+		var to := wp.global_position - pos
+		to.y = 0
+		if to.length() < reach and to.normalized().dot(dir) > 0.5:
+			return wp
+	return null
+
+
+## A breakable wall gave way: the cell becomes floor and the graphs update live.
+func break_wall(cell: Vector3i) -> void:
+	_broken[LevelData.key(cell.z, cell.x, cell.y)] = true
+	build_graph()
+	cell_changed.emit(cell)
+
+
+func spawn_points(chars: String) -> Array:
+	var out := []
+	for c in chars:
+		out.append_array(markers.get(c, []))
+	return out
+
+
+func bounds() -> AABB:
+	return AABB(Vector3(0, -1, 0), Vector3(data.width * C, data.floors() * H + 2, data.height * C))

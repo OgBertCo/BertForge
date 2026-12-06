@@ -1,0 +1,42 @@
+extends RefCounted
+## Ability rows (BERT-FORGE §8.2). Behaviour lives in the script (extends AbilityBase).
+## "glyph" and "color" draw the HUD slot when no icon file exists.
+
+const ICON_DIR := "res://game/assets/ui/abilities/"
+
+const ABILITIES := {
+	# Nova (Vanguard)
+	"frag_grenade": {"name": "Frag Grenade", "glyph": "FG", "color": "#ff9a3d", "cooldown": 10.0,
+		"script": "res://game/abilities/frag_grenade.gd"},
+	"dash": {"name": "Burst Dash", "glyph": ">>", "color": "#3de0ff", "cooldown": 4.0, "charges": 2,
+		"script": "res://game/abilities/dash.gd"},
+	"adrenaline": {"name": "Adrenaline", "glyph": "AD", "color": "#ff4a5a", "cooldown": 25.0, "active": 6.0,
+		"script": "res://game/abilities/adrenaline.gd"},
+	"overwatch": {"name": "Overwatch", "glyph": "OW", "color": "#ffc94a", "passive": true,
+		"script": "res://game/abilities/overwatch.gd"},
+	# Silas (Phantom)
+	"throwing_knives": {"name": "Throwing Knives", "glyph": "TK", "color": "#ff4fa3", "cooldown": 7.0,
+		"script": "res://game/abilities/throwing_knives.gd"},
+	"cloak": {"name": "Cloak", "glyph": "CL", "color": "#b080ff", "toggle": true, "cost": 5.0,
+		"script": "res://game/abilities/cloak.gd"},
+	"kill_streak": {"name": "Kill Streak", "glyph": "KS", "color": "#ffc94a", "passive": true,
+		"script": "res://game/abilities/kill_streak.gd"},
+	"blade_ward": {"name": "Blade Ward", "glyph": "BW", "color": "#e0e0ff", "passive": true,
+		"script": "res://game/abilities/blade_ward.gd"},
+	# Pip (Striker)
+	"ground_slam": {"name": "Ground Slam", "glyph": "GS", "color": "#ff9a3d", "cooldown": 8.0,
+		"script": "res://game/abilities/ground_slam.gd"},
+	"bloodrush": {"name": "Bloodrush", "glyph": "BR", "color": "#ff4a5a", "passive": true,
+		"script": "res://game/abilities/bloodrush.gd"},
+	"instinct": {"name": "Instinct", "glyph": "IN", "color": "#ffc94a", "passive": true, "cooldown": 12.0,
+		"script": "res://game/abilities/instinct.gd"},
+	# Juniper (Engineer)
+	"emp_grenade": {"name": "EMP Grenade", "glyph": "EM", "color": "#60e0ff", "cooldown": 30.0,
+		"script": "res://game/abilities/emp_grenade.gd"},
+	"deploy_turret": {"name": "Sentry Kit", "glyph": "ST", "color": "#8cf05a", "cooldown": 30.0, "active": 20.0,
+		"script": "res://game/abilities/deploy_turret.gd"},
+	"barrier": {"name": "Barrier", "glyph": "BA", "color": "#60a0ff", "cooldown": 18.0, "active": 8.0,
+		"script": "res://game/abilities/barrier.gd"},
+	"haymaker": {"name": "Haymaker", "glyph": "HM", "color": "#ffc94a", "passive": true,
+		"script": "res://game/abilities/haymaker.gd"},
+}

@@ -1,0 +1,152 @@
+shader_type spatial;
+// BERT-FORGE §9.6: level surfaces painted by a triplanar pixel shader, quantised to 1/16 m texels
+// so walls look hand-pixelled and line up with the 0.05 m prop voxels. The pattern list is the
+// engine's texture library: add patterns per game as new branches.
+//  0 concrete  1 tiles  2 planks  3 brick  4 lab panels  5 tread plate  6 grate  7 carpet
+//  8 hazard stripes  9 padding  10 checker  11 corrugated  12 ceiling panels  13 grass  14 dirt
+
+uniform int pattern = 0;
+uniform vec4 color_a : source_color = vec4(0.55, 0.56, 0.6, 1.0);
+uniform vec4 color_b : source_color = vec4(0.42, 0.43, 0.47, 1.0);
+uniform vec4 accent : source_color = vec4(0.2, 0.85, 1.0, 1.0);
+uniform float grime = 0.35;
+uniform float rough = 0.85;
+uniform float metal = 0.0;
+uniform float accent_glow = 0.0;
+uniform float band_h = 0.0;       // a band low on walls in color_b (metres)
+uniform float stripes = 0.0;      // hazard stripes on the band
+uniform float storey = 4.5;
+uniform float texel = 16.0;
+instance uniform float hit_flash = 0.0;
+
+varying vec3 wpos;
+varying vec3 wnorm;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+vec3 to_linear(vec3 c) {
+	return mix(pow((c + vec3(0.055)) / vec3(1.055), vec3(2.4)), c / vec3(12.92), lessThan(c, vec3(0.04045)));
+}
+
+void fragment() {
+	vec3 an = abs(wnorm);
+	bool is_floor = an.y > 0.6;
+	vec2 uv;
+	if (is_floor) {
+		uv = wpos.xz;
+	} else if (an.x > an.z) {
+		uv = vec2(wpos.z, wpos.y);
+	} else {
+		uv = vec2(wpos.x, wpos.y);
+	}
+	// nudge so texel edges never sit exactly on a face edge (no shimmer)
+	vec2 t = floor(uv * texel + 0.001);
+	float n = h21(t);
+	float n4 = h21(floor(t / 4.0) + 17.0);
+	vec3 a = color_a.rgb;
+	vec3 b = color_b.rgb;
+	vec3 col = a;
+	float acc = 0.0;
+	float r = rough;
+
+	if (pattern == 0) {            // concrete: mottled slabs with seams every 1.5 m
+		col = mix(a, b, n4 * 0.45 + step(0.82, n) * 0.35);
+		vec2 s = mod(t, 24.0);
+		if (s.x < 1.0 || s.y < 1.0) col = b * 0.8;
+	} else if (pattern == 1) {     // tiles: 0.5 m tiles, 1-texel grout
+		vec2 s = mod(t, 8.0);
+		float tile = h21(floor(t / 8.0));
+		col = mix(a, a * 0.92, tile);
+		if (s.x < 1.0 || s.y < 1.0) col = b;
+		r = rough * 0.6;
+	} else if (pattern == 2) {     // planks: 0.25 m boards, staggered ends, grain
+		float row = floor(t.y / 4.0);
+		float off = h21(vec2(row, 3.0)) * 32.0;
+		float px = mod(t.x + off, 32.0);
+		col = mix(a, b, h21(vec2(row, floor((t.x + off) / 32.0))) * 0.6);
+		col *= 0.92 + 0.08 * step(0.5, h21(vec2(t.x * 0.25, t.y)));
+		if (mod(t.y, 4.0) < 1.0 || px < 1.0) col *= 0.6;
+	} else if (pattern == 3) {     // brick: 8 x 4 texels, running bond
+		float row = floor(t.y / 4.0);
+		float px = mod(t.x + mod(row, 2.0) * 4.0, 8.0);
+		col = mix(a, a * 0.8, h21(vec2(floor((t.x + mod(row, 2.0) * 4.0) / 8.0), row)));
+		if (mod(t.y, 4.0) < 1.0 || px < 1.0) col = b;
+	} else if (pattern == 4) {     // lab panels: 1 x 1.5 m, bevelled, accent light every other panel
+		vec2 s = vec2(mod(t.x, 16.0), mod(t.y, 24.0));
+		col = mix(a, a * 0.95, n * 0.3);
+		if (s.x < 1.0 || s.y < 1.0) col = b * 0.7;
+		else if (s.x < 2.0 || s.y < 2.0) col = a * 1.08;
+		if (!is_floor && s.y > 10.0 && s.y < 12.0 && s.x > 3.0 && s.x < 13.0 && mod(floor(t.x / 16.0), 2.0) < 1.0) acc = 1.0;
+		r = rough * 0.7;
+	} else if (pattern == 5) {     // tread plate: raised diamonds on steel
+		vec2 s = mod(t, 4.0);
+		bool raised = (mod(floor(t.x / 4.0) + floor(t.y / 4.0), 2.0) < 1.0) ? (s.x == s.y) : (s.x == 3.0 - s.y);
+		col = raised ? a * 1.25 : mix(a, b, n * 0.3);
+		r = rough * 0.5;
+	} else if (pattern == 6) {     // grate: dark holes in a steel grid
+		vec2 s = mod(t, 3.0);
+		col = (s.x < 1.0 || s.y < 1.0) ? a : b * 0.25;
+	} else if (pattern == 7) {     // carpet: speckled with a border motif
+		col = mix(a, b, step(0.6, n));
+		vec2 s = mod(t, 16.0);
+		if ((s.x == 7.0 || s.x == 8.0) && (s.y == 7.0 || s.y == 8.0)) col = accent.rgb;
+	} else if (pattern == 8) {     // hazard stripes
+		col = mod(floor((t.x + t.y) / 4.0), 2.0) < 1.0 ? a : accent.rgb;
+	} else if (pattern == 9) {     // padding: quilted cushions
+		vec2 s = mod(t, 8.0);
+		float d = length(s - 3.5) / 5.0;
+		col = mix(a, b, d);
+		if (s.x < 1.0 && s.y < 1.0) col = b * 0.6;
+	} else if (pattern == 10) {    // checker floor, 0.5 m squares
+		col = mod(floor(t.x / 8.0) + floor(t.y / 8.0), 2.0) < 1.0 ? a : b;
+		col *= 0.95 + n * 0.05;
+		r = rough * 0.5;
+	} else if (pattern == 11) {    // corrugated steel
+		col = mix(a, b, step(1.0, mod(t.x, 3.0)) * 0.6);
+		col *= 0.9 + n4 * 0.15;
+	} else if (pattern == 12) {    // ceiling panels with lights
+		vec2 s = mod(t, 24.0);
+		col = a;
+		if (s.x < 1.0 || s.y < 1.0) col = b;
+		if (s.x > 8.0 && s.x < 16.0 && s.y > 10.0 && s.y < 14.0) acc = 1.0;
+	} else if (pattern == 13) {    // grass
+		col = mix(a, b, n * 0.6 + n4 * 0.4);
+		if (n > 0.93) col = accent.rgb;
+	} else if (pattern == 14) {    // dirt / gravel
+		col = mix(a, b, n);
+		if (n > 0.9) col *= 0.7;
+	}
+
+	// a band low on walls, optional hazard stripes on it
+	if (!is_floor && band_h > 0.0) {
+		float wy = mod(wpos.y + 0.001, storey);
+		if (wy < band_h) {
+			col = b;
+			if (stripes > 0.0 && mod(floor((t.x + t.y) / 4.0), 2.0) < 1.0) col = accent.rgb;
+			if (wy > band_h - 0.0625) col = b * 1.25;
+		}
+	}
+	// grime: darker near the floor on walls, blotches everywhere
+	float g = grime * (0.6 * n4 + 0.4 * step(0.9, n));
+	if (!is_floor) {
+		float wy = mod(wpos.y + 0.001, storey);
+		g += grime * 0.6 * clamp(1.0 - wy / 0.8, 0.0, 1.0);
+	}
+	col *= 1.0 - clamp(g, 0.0, 0.6) * 0.5;
+
+	vec3 lin = to_linear(col);
+	if (acc > 0.0) lin = mix(lin, to_linear(accent.rgb), acc);
+	ALBEDO = mix(lin, vec3(1.0, 0.25, 0.3), hit_flash);
+	ROUGHNESS = r;
+	METALLIC = metal;
+	EMISSION = to_linear(accent.rgb) * acc * accent_glow;
+}

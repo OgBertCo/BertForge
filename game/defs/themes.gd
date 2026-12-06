@@ -1,0 +1,55 @@
+extends RefCounted
+## Level themes (BERT-FORGE §10.5): surface patterns and colours (pixel_surface.gdshader pattern
+## ids), environment and light colours. Each storey of a level can use its own theme.
+## Patterns: 0 concrete 1 tiles 2 planks 3 brick 4 lab panels 5 tread 6 grate 7 carpet 8 hazard
+## 9 padding 10 checker 11 corrugated 12 ceiling panels 13 grass 14 dirt
+
+const DEFAULT := "facility"
+
+const THEMES := {
+	"facility": {"name": "Test Facility",
+		"wall": {"pattern": 4, "a": "#c9ced8", "b": "#7d8494", "accent": "#3de0ff", "glow": 2.2, "band_h": 0.9, "grime": 0.2},
+		"floor": {"pattern": 1, "a": "#8c929e", "b": "#5c616c", "grime": 0.25, "rough": 0.6},
+		"ceiling": {"pattern": 12, "a": "#b8bcc6", "b": "#8a8e98", "accent": "#e8f6ff", "glow": 2.5},
+		"roof": {"pattern": 0, "a": "#7a7e88", "b": "#62666e"},
+		"low_wall": {"pattern": 8, "a": "#3a3f4c", "b": "#2a2e38", "accent": "#ffc94a"},
+		"env": {"sky_top": "#1a2a48", "sky_horizon": "#7a8aa8", "ground": "#20242c", "ambient": "#9aa4c0",
+			"ambient_energy": 0.55, "sun": "#fff4e0", "sun_energy": 0.9, "sun_angle": [-55, 35], "glow": true},
+		"light": {"color": "#e8f2ff", "energy": 2.2, "range": 10.0}},
+	"warehouse": {"name": "Warehouse",
+		"wall": {"pattern": 11, "a": "#7a8088", "b": "#5e646c", "accent": "#ffae3d", "band_h": 1.2, "stripes": 1.0, "grime": 0.45},
+		"floor": {"pattern": 0, "a": "#6e6c68", "b": "#56544f", "grime": 0.5},
+		"ceiling": {"pattern": 6, "a": "#3c4048", "b": "#22252a"},
+		"roof": {"pattern": 11, "a": "#5a6068", "b": "#4a4f56"},
+		"low_wall": {"pattern": 5, "a": "#8a8f98", "b": "#5a5f68", "metal": 0.6},
+		"env": {"sky_top": "#20304a", "sky_horizon": "#c09070", "ground": "#2a2622", "ambient": "#a09080",
+			"ambient_energy": 0.5, "sun": "#ffd8a8", "sun_energy": 1.1, "sun_angle": [-35, 60], "fog": "#806a5a", "fog_density": 0.004},
+		"light": {"color": "#ffd8a0", "energy": 2.4, "range": 11.0}},
+	"atrium": {"name": "Residential Atrium",
+		"wall": {"pattern": 3, "a": "#c8b8a4", "b": "#8a7a68", "accent": "#ffc94a", "band_h": 1.0, "grime": 0.15},
+		"floor": {"pattern": 10, "a": "#d8d0c4", "b": "#8a8278", "rough": 0.4, "grime": 0.1},
+		"ceiling": {"pattern": 2, "a": "#a07850", "b": "#6a4e34"},
+		"roof": {"pattern": 0, "a": "#8a8070", "b": "#6a6258"},
+		"low_wall": {"pattern": 2, "a": "#8a6a48", "b": "#5a4430"},
+		"env": {"sky_top": "#2a4a7a", "sky_horizon": "#f0c898", "ground": "#40382c", "ambient": "#c8b8a0",
+			"ambient_energy": 0.65, "sun": "#fff0d0", "sun_energy": 1.2, "sun_angle": [-50, 120], "glow": true},
+		"light": {"color": "#ffe0b0", "energy": 2.0, "range": 9.0}},
+	"arena": {"name": "Combat Arena",
+		"wall": {"pattern": 4, "a": "#3a3e52", "b": "#22253a", "accent": "#ff4fa3", "glow": 3.0, "band_h": 0.6, "grime": 0.15},
+		"floor": {"pattern": 5, "a": "#5a5e6e", "b": "#3a3e4a", "metal": 0.5, "rough": 0.45},
+		"ceiling": {"pattern": 6, "a": "#2a2d3a", "b": "#15171e"},
+		"roof": {"pattern": 4, "a": "#2a2d3a", "b": "#1a1c24", "accent": "#3de0ff", "glow": 2.0},
+		"low_wall": {"pattern": 8, "a": "#22253a", "b": "#15171e", "accent": "#3de0ff"},
+		"env": {"sky_top": "#0a0c1a", "sky_horizon": "#4a2a5a", "ground": "#101018", "ambient": "#8070a0",
+			"ambient_energy": 0.5, "sun": "#c0b0ff", "sun_energy": 0.6, "sun_angle": [-60, -30], "glow": true},
+		"light": {"color": "#ff8ad0", "energy": 2.6, "range": 11.0}},
+	"outdoor": {"name": "Proving Grounds",
+		"wall": {"pattern": 0, "a": "#9a968e", "b": "#76726a", "grime": 0.4},
+		"floor": {"pattern": 13, "a": "#4a7a3a", "b": "#3a6230", "accent": "#d8e060"},
+		"ceiling": {"pattern": 2, "a": "#7a5a3a", "b": "#5a4028"},
+		"roof": {"pattern": 2, "a": "#6a4a30", "b": "#4a3220"},
+		"low_wall": {"pattern": 3, "a": "#9a7a60", "b": "#6a5444"},
+		"env": {"sky_top": "#3a6ab0", "sky_horizon": "#c0d8f0", "ground": "#3a4a2a", "ambient": "#b0c0d0",
+			"ambient_energy": 0.6, "sun": "#fff8e8", "sun_energy": 1.3, "sun_angle": [-48, 25], "glow": true},
+		"light": {"color": "#fff0d0", "energy": 2.0, "range": 10.0}},
+}

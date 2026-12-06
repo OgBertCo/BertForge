@@ -1,0 +1,387 @@
+class_name LevelData
+extends RefCounted
+## The text level format (BERT-FORGE §10): an ASCII grid, one char = one 3 m x 3 m cell, storeys
+## stacked after lines starting with "---", plus an optional JSON sidecar of the same name.
+## The editor and the runtime both use this class, so files round-trip exactly.
+
+const CELL := 3.0
+const STOREY := 4.5
+const DOOR_H := 3.0
+const LOW_WALL_H := 1.1
+
+## Engine-owned characters. group / sub drive the editor palette; "solid" blocks movement.
+const CORE := {
+	"#": {"name": "Wall", "group": "Terrain", "sub": "Structure", "color": "#6b7080", "solid": true},
+	".": {"name": "Floor (roofed)", "group": "Terrain", "sub": "Structure", "color": "#3a3f4c"},
+	",": {"name": "Floor (open sky)", "group": "Terrain", "sub": "Structure", "color": "#4d5a48"},
+	"~": {"name": "Open air (no floor)", "group": "Terrain", "sub": "Structure", "color": "#1b2a3a"},
+	"=": {"name": "Low wall (cover)", "group": "Terrain", "sub": "Structure", "color": "#8a7a5a"},
+	"&": {"name": "Breakable wall", "group": "Terrain", "sub": "Destructible", "color": "#7a5a50", "solid": true},
+	"_": {"name": "Stairwell hole", "group": "Terrain", "sub": "Vertical", "color": "#101418"},
+	">": {"name": "Ramp up toward +X", "group": "Terrain", "sub": "Vertical", "color": "#9a8a50"},
+	"<": {"name": "Ramp up toward -X", "group": "Terrain", "sub": "Vertical", "color": "#9a8a50"},
+	"V": {"name": "Ramp up toward +Z", "group": "Terrain", "sub": "Vertical", "color": "#9a8a50"},
+	"^": {"name": "Ramp up toward -Z", "group": "Terrain", "sub": "Vertical", "color": "#9a8a50"},
+	"J": {"name": "Jump pad", "group": "Terrain", "sub": "Vertical", "color": "#40e0a0"},
+	"D": {"name": "Door", "group": "Terrain", "sub": "Openings", "color": "#b08040"},
+	"1": {"name": "Locked door (red)", "group": "Terrain", "sub": "Openings", "color": "#e04040"},
+	"2": {"name": "Locked door (blue)", "group": "Terrain", "sub": "Openings", "color": "#4070e0"},
+	"3": {"name": "Locked door (gold)", "group": "Terrain", "sub": "Openings", "color": "#e0b030"},
+	"(": {"name": "Window (full)", "group": "Terrain", "sub": "Openings", "color": "#80c0e0", "solid": true},
+	"[": {"name": "Window (3/4 sill)", "group": "Terrain", "sub": "Openings", "color": "#80c0e0", "solid": true},
+	"{": {"name": "Window (half sill)", "group": "Terrain", "sub": "Openings", "color": "#80c0e0", "solid": true},
+	"S": {"name": "Player start / FFA spawn", "group": "Gameplay", "sub": "Spawns", "color": "#40ff80"},
+	"R": {"name": "Red team spawn", "group": "Gameplay", "sub": "Spawns", "color": "#ff4040"},
+	"B": {"name": "Blue team spawn", "group": "Gameplay", "sub": "Spawns", "color": "#4080ff"},
+	"W": {"name": "Wave spawn", "group": "Gameplay", "sub": "Spawns", "color": "#c060ff"},
+	"P": {"name": "Response-squad spawn", "group": "Gameplay", "sub": "Spawns", "color": "#ff60c0"},
+	"X": {"name": "Exit", "group": "Gameplay", "sub": "Logic", "color": "#ffffff"},
+	";": {"name": "Trigger volume", "group": "Gameplay", "sub": "Logic", "color": "#ffe060"},
+	"?": {"name": "Interact spot", "group": "Gameplay", "sub": "Logic", "color": "#60ffe0"},
+	"N": {"name": "NPC", "group": "Gameplay", "sub": "Logic", "color": "#ffa0e0"},
+	"O": {"name": "Power-up spawn", "group": "Gameplay", "sub": "Logic", "color": "#ffffa0"},
+	"%": {"name": "Terminal (hack / defend)", "group": "Gameplay", "sub": "Objectives", "color": "#40ffff"},
+	"H": {"name": "Escort NPC / hostage", "group": "Gameplay", "sub": "Objectives", "color": "#ffd0a0"},
+	"L": {"name": "Collectible", "group": "Gameplay", "sub": "Objectives", "color": "#ffe040"},
+	"K": {"name": "Destroy target", "group": "Gameplay", "sub": "Objectives", "color": "#ff8040", "solid": true},
+	"Z": {"name": "Hold / defend zone", "group": "Gameplay", "sub": "Objectives", "color": "#80ff40"},
+	"!": {"name": "Keycard (red)", "group": "Gameplay", "sub": "Objectives", "color": "#ff6060"},
+	"@": {"name": "Keycard (blue)", "group": "Gameplay", "sub": "Objectives", "color": "#6090ff"},
+	"$": {"name": "Keycard (gold)", "group": "Gameplay", "sub": "Objectives", "color": "#ffd040"},
+	"T": {"name": "Training dummy", "group": "Gameplay", "sub": "Objectives", "color": "#d0a070"},
+	"l": {"name": "Hanging light", "group": "Lights", "sub": "Fixtures", "color": "#ffffc0"},
+	"x": {"name": "Explosive barrel", "group": "Pickups & hazards", "sub": "Hazards", "color": "#e04020"},
+	"h": {"name": "Health +25", "group": "Pickups & hazards", "sub": "Health & armour", "color": "#ff5050"},
+	"+": {"name": "Armour +25", "group": "Pickups & hazards", "sub": "Health & armour", "color": "#50a0ff"},
+	"a": {"name": "Bullets", "group": "Pickups & hazards", "sub": "Ammo", "color": "#d0c060"},
+	"s": {"name": "Shells", "group": "Pickups & hazards", "sub": "Ammo", "color": "#d08040"},
+	"*": {"name": "Rockets", "group": "Pickups & hazards", "sub": "Ammo", "color": "#c05030"},
+	"c": {"name": "Energy cells", "group": "Pickups & hazards", "sub": "Ammo", "color": "#40e0ff"},
+}
+
+const KEY_COLORS := {"1": "red", "2": "blue", "3": "gold", "!": "red", "@": "blue", "$": "gold"}
+const RAMP_DIR := {">": Vector2i(1, 0), "<": Vector2i(-1, 0), "V": Vector2i(0, 1), "^": Vector2i(0, -1)}
+const WINDOW_SILL := {"(": 0.0, "[": 1.1, "{": 2.2}
+
+var path := ""
+var width := 0
+var height := 0
+var storeys: Array = []         # Array of Array[String] rows
+var meta := {}                  # sidecar
+
+
+static func blank(w: int, h: int, floors := 1, fill := ".") -> LevelData:
+	var d := LevelData.new()
+	d.width = w
+	d.height = h
+	for f in floors:
+		var rows: Array = []
+		for y in h:
+			var row := ""
+			for x in w:
+				if f == 0:
+					row += "#" if x == 0 or y == 0 or x == w - 1 or y == h - 1 else fill
+				else:
+					row += "~"
+			rows.append(row)
+		d.storeys.append(rows)
+	d.meta = {"name": "Untitled", "mode": "mission"}
+	return d
+
+
+static func load_file(p: String) -> LevelData:
+	var f := FileAccess.open(p, FileAccess.READ)
+	if f == null:
+		push_error("LevelData: cannot open %s" % p)
+		return null
+	var d := parse(f.get_as_text())
+	f.close()
+	d.path = p
+	var side := sidecar_path(p)
+	if FileAccess.file_exists(side):
+		var sf := FileAccess.open(side, FileAccess.READ)
+		var j: Variant = JSON.parse_string(sf.get_as_text())
+		sf.close()
+		if j is Dictionary:
+			d.meta = j
+	if not d.meta.has("name"):
+		d.meta["name"] = p.get_file().get_basename().capitalize()
+	return d
+
+
+static func sidecar_path(p: String) -> String:
+	return p.get_basename() + ".json"
+
+
+static func parse(text: String) -> LevelData:
+	var d := LevelData.new()
+	var cur: Array = []
+	for raw in text.split("\n"):
+		var line := raw.trim_suffix("\r")
+		if line.begins_with("---"):
+			if not cur.is_empty():
+				d.storeys.append(cur)
+			cur = []
+			continue
+		if line.strip_edges() == "" and cur.is_empty():
+			continue
+		if line.strip_edges() == "":
+			continue
+		cur.append(line)
+	if not cur.is_empty():
+		d.storeys.append(cur)
+	if d.storeys.is_empty():
+		d.storeys.append(["#"])
+	d.height = 0
+	d.width = 0
+	for rows: Array in d.storeys:
+		d.height = maxi(d.height, rows.size())
+		for r: String in rows:
+			d.width = maxi(d.width, r.length())
+	# pad ragged rows / storeys so every storey is the same size
+	for fi in d.storeys.size():
+		var rows: Array = d.storeys[fi]
+		var fill := "#" if fi == 0 else "~"
+		for yi in rows.size():
+			var r: String = rows[yi]
+			if r.length() < d.width:
+				rows[yi] = r + fill.repeat(d.width - r.length())
+		while rows.size() < d.height:
+			rows.append(fill.repeat(d.width))
+	d.meta = {}
+	return d
+
+
+func to_text() -> String:
+	var out := PackedStringArray()
+	for fi in storeys.size():
+		if fi > 0:
+			out.append("---")
+		for r: String in storeys[fi]:
+			out.append(r)
+	return "\n".join(out) + "\n"
+
+
+func save(p := "") -> Error:
+	if p != "":
+		path = p
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(to_text())
+	f.close()
+	var sf := FileAccess.open(sidecar_path(path), FileAccess.WRITE)
+	if sf == null:
+		return FileAccess.get_open_error()
+	sf.store_string(JSON.stringify(meta, "  "))
+	sf.close()
+	return OK
+
+
+func duplicate_data() -> LevelData:
+	var d := LevelData.new()
+	d.path = path
+	d.width = width
+	d.height = height
+	for rows: Array in storeys:
+		d.storeys.append(rows.duplicate())
+	d.meta = meta.duplicate(true)
+	return d
+
+
+# ------------------------------------------------------------------ cells
+
+func floors() -> int:
+	return storeys.size()
+
+
+func inside(x: int, y: int, f: int) -> bool:
+	return f >= 0 and f < storeys.size() and x >= 0 and y >= 0 and x < width and y < height
+
+
+func ch(x: int, y: int, f: int) -> String:
+	if not inside(x, y, f):
+		return "#" if f == 0 else "~"
+	var r: String = storeys[f][y]
+	return r[x]
+
+
+func set_ch(x: int, y: int, f: int, c: String) -> void:
+	if not inside(x, y, f) or c.length() != 1:
+		return
+	var r: String = storeys[f][y]
+	storeys[f][y] = r.substr(0, x) + c + r.substr(x + 1)
+
+
+static func key(f: int, x: int, y: int) -> String:
+	return "%d:%d:%d" % [f, x, y]
+
+
+static func parse_key(k: String) -> Vector3i:
+	var p := k.split(":")
+	if p.size() != 3:
+		return Vector3i(-1, -1, -1)
+	return Vector3i(int(p[1]), int(p[2]), int(p[0]))   # x, y, f
+
+
+func opts(x: int, y: int, f: int) -> Dictionary:
+	var o: Dictionary = meta.get("opts", {})
+	return o.get(key(f, x, y), {})
+
+
+func set_opts(x: int, y: int, f: int, o: Dictionary) -> void:
+	if not meta.has("opts"):
+		meta["opts"] = {}
+	if o.is_empty():
+		meta.opts.erase(key(f, x, y))
+	else:
+		meta.opts[key(f, x, y)] = o
+
+
+func rot(x: int, y: int, f: int) -> int:
+	var r: Dictionary = meta.get("rots", {})
+	return int(r.get(key(f, x, y), 0))
+
+
+func set_rot(x: int, y: int, f: int, r: int) -> void:
+	if not meta.has("rots"):
+		meta["rots"] = {}
+	r = posmod(r, 4)
+	if r == 0:
+		meta.rots.erase(key(f, x, y))
+	else:
+		meta.rots[key(f, x, y)] = r
+
+
+## World position of a cell centre at floor level (§10.1).
+static func cell_center(x: int, y: int, f: int) -> Vector3:
+	return Vector3((x + 0.5) * CELL, f * STOREY, (y + 0.5) * CELL)
+
+
+static func world_to_cell(p: Vector3) -> Vector3i:
+	return Vector3i(floori(p.x / CELL), floori(p.z / CELL), maxi(floori((p.y + 0.6) / STOREY), 0))
+
+
+func find_all(c: String) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	for f in storeys.size():
+		var rows: Array = storeys[f]
+		for y in height:
+			var r: String = rows[y]
+			var i := r.find(c)
+			while i >= 0:
+				out.append(Vector3i(i, y, f))
+				i = r.find(c, i + 1)
+	return out
+
+
+static func is_solid(c: String) -> bool:
+	var d: Dictionary = CORE.get(c, {})
+	return d.get("solid", false)
+
+
+static func is_ramp(c: String) -> bool:
+	return RAMP_DIR.has(c)
+
+
+static func is_window(c: String) -> bool:
+	return WINDOW_SILL.has(c)
+
+
+static func is_door(c: String) -> bool:
+	return c == "D" or c == "1" or c == "2" or c == "3"
+
+
+## Cells that have no floor slab of their own.
+static func is_void(c: String) -> bool:
+	return c == "~" or c == "_"
+
+
+## True if a cell has a ceiling over it. "." is roofed, "," and open air are not; anything else
+## (doors, markers, enemies, pickups) follows the floor cells around it.
+func roofed(x: int, y: int, f: int) -> bool:
+	var c := ch(x, y, f)
+	if c == ".":
+		return true
+	if c == "," or c == "~" or c == "_" or c == "J" or is_ramp(c):
+		return false
+	if c == "#" or c == "&" or is_window(c):
+		return false
+	var dots := 0
+	var commas := 0
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var n := ch(x + d.x, y + d.y, f)
+		if n == ".":
+			dots += 1
+		elif n == "," or n == "~":
+			commas += 1
+	if dots == 0 and commas == 0:
+		return bool(meta.get("roof_default", mode() == "mission"))
+	return dots >= commas
+
+
+## Walls, windows, locked doors etc. and everything the game marks solid.
+func blocks(x: int, y: int, f: int) -> bool:
+	var c := ch(x, y, f)
+	if is_solid(c):
+		return true
+	var lc: Dictionary = Registry.level_char(c)
+	if lc.get("kind", "") == "prop":
+		return bool(Registry.prop(lc.id).get("solid", false))
+	return false
+
+
+func resize(w: int, h: int) -> void:
+	for fi in storeys.size():
+		var fill := "#" if fi == 0 else "~"
+		var rows: Array = storeys[fi]
+		var out: Array = []
+		for y in h:
+			var r: String = rows[y] if y < rows.size() else ""
+			if r.length() < w:
+				r += fill.repeat(w - r.length())
+			out.append(r.substr(0, w))
+		storeys[fi] = out
+	width = w
+	height = h
+
+
+func add_storey(at := -1) -> void:
+	var rows: Array = []
+	for y in height:
+		rows.append("~".repeat(width))
+	if at < 0 or at >= storeys.size():
+		storeys.append(rows)
+	else:
+		storeys.insert(at, rows)
+
+
+func remove_storey(f: int) -> void:
+	if storeys.size() <= 1 or f < 0 or f >= storeys.size():
+		return
+	storeys.remove_at(f)
+	# drop rots / opts on that storey and shift those above down
+	for table in ["rots", "opts", "talk"]:
+		if not meta.has(table):
+			continue
+		var nt := {}
+		for k: String in meta[table]:
+			var c := parse_key(k)
+			if c.z == f:
+				continue
+			nt[key(c.z - 1 if c.z > f else c.z, c.x, c.y)] = meta[table][k]
+		meta[table] = nt
+
+
+func mode() -> String:
+	return meta.get("mode", "mission")
+
+
+func theme_for(f: int) -> String:
+	var t: Array = meta.get("themes", [])
+	if f < t.size() and t[f] != "":
+		return t[f]
+	if not t.is_empty():
+		return t[t.size() - 1]
+	return Registry.default_theme

@@ -1,0 +1,45 @@
+extends RefCounted
+## Playable characters (BERT-FORGE §8.1). Two are drawn in the realistic neon style
+## (realistic.rig.json, 36 x 66 x 20 voxels at 0.03 m) and two in the big-head chibi style
+## (chibi.rig.json, 34 x 64 x 22 voxels at 0.031 m). Models: game/tools/gen_assets.gd.
+
+const PROFILES := {
+	"nova": {
+		"name": "Nova Reyes", "role": "Vanguard", "style": "realistic", "color": "#3de0ff",
+		"body": "nova", "rig": "realistic.rig.json",
+		"desc": "The baseline operator. Twin sidearms from the start, a frag grenade and a burst dash. Every other operator is tuned against her.",
+		"gauge": 100.0, "hp": 100.0, "armor": 1.0, "speed": 1.0, "melee": 1.0, "kick": 16.0,
+		"signature": "pistol", "start_weapons": ["fists", "pistol", "pistol"], "start_weapon": "pistol",
+		"start_pair": {"pistol": "pistol"},
+		"abilities": ["frag_grenade", "dash", "adrenaline", "", "overwatch"],
+	},
+	"silas": {
+		"name": "Silas Crane", "role": "Phantom", "style": "realistic", "color": "#ff4fa3",
+		"body": "silas", "rig": "realistic.rig.json",
+		"desc": "Stealth assassin. A monoblade that deflects rounds, throwing knives and a cloak. A little frailer, a little quicker, and can dodge-roll (double-tap a direction).",
+		"gauge": 100.0, "hp": 100.0, "armor": 1.1, "speed": 1.12, "melee": 1.0, "kick": 20.0,
+		"dodge_roll": true,
+		"signature": "blade", "start_weapons": ["fists", "blade", "smg"], "start_weapon": "blade",
+		"abilities": ["throwing_knives", "cloak", "", "kill_streak", "blade_ward"],
+	},
+	"pip": {
+		"name": "Pip Thistle", "role": "Striker", "style": "chibi", "color": "#ff9a3d",
+		"body": "pip", "rig": "chibi.rig.json",
+		"desc": "Momentum brawler. A pile-driver hammer that marks what it hits, a charged jump (hold Space), a boot that sends people flying, and a ground slam.",
+		"gauge": 100.0, "hp": 110.0, "armor": 1.0, "speed": 1.18, "melee": 1.4, "kick": 48.0,
+		"kick_push": 1.4, "melee_armor": 0.7, "charge_jump": true,
+		"signature": "hammer", "start_weapons": ["fists", "hammer", "shotgun"], "start_weapon": "hammer",
+		"abilities": ["ground_slam", "", "bloodrush", "instinct", ""],
+	},
+	"juniper": {
+		"name": "Juniper Vale", "role": "Engineer", "style": "chibi", "color": "#8cf05a",
+		"body": "juniper", "rig": "chibi.rig.json",
+		"desc": "Anti-machine specialist. +50% against synthetics, an arc staff that seeks targets, an EMP grenade, a deployable turret and barrier, and a haymaker instead of a kick.",
+		"gauge": 50.0, "hp": 100.0, "armor": 0.9, "speed": 1.0, "melee": 1.0, "kick": 16.0,
+		"synth_bonus": 1.5,
+		"signature": "arc_staff", "start_weapons": ["fists", "arc_staff", "pistol"], "start_weapon": "arc_staff",
+		"abilities": ["emp_grenade", "deploy_turret", "barrier", "haymaker", ""],
+	},
+}
+
+const ORDER := ["nova", "silas", "pip", "juniper"]

@@ -1,0 +1,147 @@
+class_name Pickup
+extends Area3D
+## Health, armour, ammo, keycards, collectibles, weapons and life-sim items lying in the level.
+## Anyone with give_pickup(kind, id, amount) -> bool can take it (players and arena bots).
+
+signal taken(by: Node, pickup: Pickup)
+
+var kind := "health"           # health | armor | ammo | key | collectible | weapon | item
+var id := ""                   # ammo type, key colour, weapon key, item id
+var amount := 25.0
+var respawn := 0.0             # seconds; 0 = once
+var model_root: Node3D
+var _t := 0.0
+var _away := 0.0
+
+const COLORS := {"health": Color(1, 0.3, 0.3), "armor": Color(0.3, 0.6, 1), "ammo": Color(0.9, 0.8, 0.35),
+	"key": Color(1, 1, 1), "collectible": Color(1, 0.85, 0.2), "weapon": Color(0.8, 0.9, 1), "item": Color(0.6, 1, 0.7)}
+
+
+func _ready() -> void:
+	add_to_group("pickup")
+	collision_layer = Layers.INTERACT
+	collision_mask = Layers.PLAYER | Layers.ACTOR
+	monitoring = true
+	var cs := CollisionShape3D.new()
+	var sp := SphereShape3D.new()
+	sp.radius = 0.9
+	cs.shape = sp
+	cs.position.y = 0.6
+	add_child(cs)
+	model_root = Node3D.new()
+	model_root.position.y = 0.55
+	add_child(model_root)
+	_build_model()
+	body_entered.connect(_on_body)
+
+
+func _build_model() -> void:
+	var col: Color = COLORS.get(kind, Color.WHITE)
+	if kind == "key":
+		col = Door.LOCK_COLORS.get(id, Color.WHITE)
+	if kind == "weapon":
+		var w: Dictionary = Registry.weapon(id)
+		var path := Registry.vox("weapons", w.get("model", id))
+		if FileAccess.file_exists(path):
+			var vm := VoxModel.make(path, 0.02, null)
+			vm.use_custom_origin = false
+			model_root.add_child(vm)
+			vm.rotation.y = PI / 2.0
+			vm.position.y = -0.1
+			_glow_base(col)
+			return
+	if kind == "item":
+		var it: Dictionary = Registry.item(id)
+		col = Color(it.get("color", "#9affb0"))
+		var ip := Registry.vox("props", it.get("model", ""))
+		if it.has("model") and FileAccess.file_exists(ip):
+			model_root.add_child(VoxModel.make(ip, 0.04))
+			_glow_base(col)
+			return
+	var mi := MeshInstance3D.new()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 1.2
+	match kind:
+		"health":
+			var a := BoxMesh.new()
+			a.size = Vector3(0.5, 0.16, 0.16)
+			mi.mesh = a
+			var b := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.16, 0.5, 0.16)
+			b.mesh = bm
+			b.material_override = m
+			model_root.add_child(b)
+		"armor":
+			var p := PrismMesh.new()
+			p.size = Vector3(0.45, 0.5, 0.15)
+			mi.mesh = p
+		"ammo":
+			var bx := BoxMesh.new()
+			bx.size = Vector3(0.42, 0.26, 0.28) if id != "rockets" else Vector3(0.2, 0.2, 0.7)
+			mi.mesh = bx
+			m.emission_energy_multiplier = 0.3
+		"key":
+			var k := BoxMesh.new()
+			k.size = Vector3(0.36, 0.24, 0.03)
+			mi.mesh = k
+		"collectible":
+			var s := SphereMesh.new()
+			s.radius = 0.2
+			s.height = 0.4
+			s.radial_segments = 6
+			s.rings = 3
+			mi.mesh = s
+		_:
+			var d := BoxMesh.new()
+			d.size = Vector3(0.3, 0.3, 0.3)
+			mi.mesh = d
+	mi.material_override = m
+	model_root.add_child(mi)
+	_glow_base(col)
+
+
+func _glow_base(col: Color) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = 0.6
+	l.omni_range = 2.0
+	l.position.y = 0.3
+	add_child(l)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	model_root.rotation.y = _t * 1.6
+	model_root.position.y = 0.55 + sin(_t * 2.4) * 0.08
+	if _away > 0.0:
+		_away -= delta
+		if _away <= 0.0:
+			_set_active(true)
+			Sfx.play_at("spawn", global_position)
+
+
+func _on_body(b: Node) -> void:
+	if _away > 0.0 or not visible:
+		return
+	if not b.has_method("give_pickup"):
+		return
+	if b.give_pickup(kind, id, amount):
+		taken.emit(b, self)
+		Sfx.play_at("pickup_health" if kind == "health" else "pickup", global_position)
+		if respawn > 0.0:
+			_away = respawn
+			_set_active(false)
+		else:
+			queue_free()
+
+
+func _set_active(on: bool) -> void:
+	visible = on
+	set_deferred("monitoring", on)
+	if on:
+		for b in get_overlapping_bodies():
+			_on_body(b)

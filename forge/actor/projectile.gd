@@ -1,0 +1,179 @@
+class_name Projectile
+extends Node3D
+## A travelling shot: rockets, grenades, plasma bolts, crossbow bolts, thrown knives, enemy fire.
+## Moves with a per-frame ray from the previous position to the next (no tunnelling), so it lives
+## in world time and slows down in Reflex Time like everything else.
+## Def keys (weapon "projectile" row): speed, gravity, radius (blast), blast (damage), bounces,
+## fuse, homing (turn rate rad/s), drag, color, size, life, pierce, stun, slow, sound_hit, shootable.
+
+signal exploded(pos: Vector3)
+
+var source: Node
+var team := Combat.TEAM_NEUTRAL
+var weapon := ""
+var velocity := Vector3.ZERO
+var gravity := 0.0
+var damage := 10.0
+var kind := "energy"
+var radius := 0.0
+var blast_damage := 0.0
+var bounces := 0
+var fuse := 0.0
+var life := 6.0
+var drag := 0.0
+var homing := 0.0
+var homing_target: Node3D
+var pierce := 0
+var color := Color(1, 0.8, 0.4)
+var size := 0.1
+var status := {}
+var shootable := false
+var on_impact: Callable          # optional: func(pos: Vector3, normal: Vector3, target: Node) -> bool (true = handled)
+var _hit_set := {}
+var _mesh: MeshInstance3D
+var _light: OmniLight3D
+var _armed := 0.0
+
+
+static func spawn(world: Node, from: Vector3, dir: Vector3, def: Dictionary, src: Node, base_damage := 10.0) -> Projectile:
+	var p := Projectile.new()
+	p.source = src
+	p.team = Combat.team_of(src)
+	p.damage = base_damage
+	p.velocity = dir.normalized() * float(def.get("speed", 40.0))
+	p.gravity = float(def.get("gravity", 0.0))
+	p.radius = float(def.get("radius", 0.0))
+	p.blast_damage = float(def.get("blast", 0.0))
+	p.bounces = int(def.get("bounces", 0))
+	p.fuse = float(def.get("fuse", 0.0))
+	p.life = float(def.get("life", 6.0))
+	p.drag = float(def.get("drag", 0.0))
+	p.homing = float(def.get("homing", 0.0))
+	p.pierce = int(def.get("pierce", 0))
+	p.color = Color(def.get("color", "#ffcc66"))
+	p.size = float(def.get("size", 0.1))
+	p.kind = def.get("kind", "energy")
+	p.shootable = bool(def.get("shootable", false))
+	for k in ["stun", "slow", "bleed", "shock"]:
+		if def.has(k):
+			p.status[k] = def[k]
+	var root := world.get_tree().current_scene if world.is_inside_tree() else world
+	root.add_child(p)
+	p.global_position = from
+	if p.velocity.length() > 0.01:
+		p.look_at(from + p.velocity, Vector3.UP if absf(dir.normalized().y) < 0.99 else Vector3.RIGHT)
+	return p
+
+
+func _ready() -> void:
+	add_to_group("projectile")
+	_mesh = MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(size, size, size * (3.0 if velocity.length() > 25.0 else 1.4))
+	_mesh.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 3.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mesh.material_override = m
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mesh)
+	_light = OmniLight3D.new()
+	_light.light_color = color
+	_light.light_energy = 1.2
+	_light.omni_range = 3.0 + size * 10.0
+	add_child(_light)
+
+
+func _physics_process(delta: float) -> void:
+	life -= delta
+	_armed += delta
+	if fuse > 0.0:
+		fuse -= delta
+		if fuse <= 0.0:
+			_explode(global_position, Vector3.UP)
+			return
+	if life <= 0.0:
+		if radius > 0.0:
+			_explode(global_position, Vector3.UP)
+		else:
+			queue_free()
+		return
+	if homing > 0.0 and is_instance_valid(homing_target):
+		var want := (homing_target.global_position + Vector3.UP - global_position).normalized()
+		var spd := velocity.length()
+		velocity = velocity.normalized().slerp(want, minf(homing * delta, 1.0)) * spd
+	velocity.y -= gravity * delta
+	if drag > 0.0:
+		velocity *= maxf(1.0 - drag * delta, 0.0)
+	var from := global_position
+	var to := from + velocity * delta
+	var excl: Array = [source] if _armed < 0.15 and source is CollisionObject3D else []
+	for h in _hit_set:
+		if is_instance_valid(h) and h is CollisionObject3D:
+			excl.append(h)
+	var hit := Combat.ray(get_world_3d().direct_space_state, from, to, excl)
+	if hit.is_empty():
+		global_position = to
+		if velocity.length() > 0.5:
+			look_at(to + velocity, Vector3.UP if absf(velocity.normalized().y) < 0.99 else Vector3.RIGHT)
+		return
+	_impact(hit)
+
+
+func _impact(hit: Dictionary) -> void:
+	var pos: Vector3 = hit.position
+	var n: Vector3 = hit.normal
+	var target := Combat.damageable_of(hit.collider)
+	if on_impact.is_valid() and on_impact.call(pos, n, target):
+		queue_free()
+		return
+	if target == source and _armed < 0.3:
+		global_position = pos + velocity.normalized() * 0.05
+		return
+	if radius > 0.0 and (bounces <= 0 or target != null):
+		_explode(pos + n * 0.1, n, target)
+		return
+	if target != null:
+		var info := {"amount": damage, "point": pos, "dir": velocity.normalized(), "source": source,
+			"kind": kind, "weapon": weapon, "headshot_ok": kind != "blast", "launch": velocity.normalized() * 2.0}
+		info.merge(status)
+		var r := Combat.apply(target, info)
+		if source and is_instance_valid(source) and source.has_method("report_hit"):
+			source.report_hit(target, r)
+		if pierce > 0:
+			pierce -= 1
+			_hit_set[hit.collider] = true
+			return
+		queue_free()
+		return
+	if bounces > 0:
+		bounces -= 1
+		velocity = velocity.bounce(n) * 0.55
+		global_position = pos + n * 0.05
+		Sfx.play_at("impact", pos, -6.0)
+		return
+	Fx.burst(self, pos, n, color, 8, 3.0, 0.05, 2.0, 10.0, 0.35)
+	Sfx.play_at("impact", pos, -4.0)
+	queue_free()
+
+
+func _explode(pos: Vector3, n: Vector3, direct: Node = null) -> void:
+	if direct != null and damage > 0.0:
+		var r := Combat.apply(direct, {"amount": damage, "point": pos, "dir": velocity.normalized(), "source": source, "kind": "blast"})
+		if source and is_instance_valid(source) and source.has_method("report_hit"):
+			source.report_hit(direct, r)
+	Sfx.play_at("explosion", pos, 6.0, 90.0)
+	Fx.explosion(self, pos, radius)
+	Combat.blast(self, pos, radius, blast_damage, source if is_instance_valid(source) else null)
+	exploded.emit(pos)
+	queue_free()
+
+
+## Shooting a shootable projectile (rockets, flasks) detonates it in the air.
+func take_damage(info: Dictionary) -> Dictionary:
+	if shootable and radius > 0.0:
+		_explode(global_position, Vector3.UP)
+	return {}

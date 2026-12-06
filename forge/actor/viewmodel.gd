@@ -1,0 +1,389 @@
+class_name Viewmodel
+extends Node3D
+## First-person arms and guns (BERT-FORGE §6.5, §6.6, §12.4). Drawn by a second camera into a
+## transparent SubViewport layered over the world, so the guns never clip into walls. The arms are
+## the character's own forearm meshes cut from their body model by the rig, so every character
+## gets matching first-person arms for free. All motion is procedural: hip / ADS, sway, bob,
+## recoil, reload dips and mag drops, weapon raise, sprint cant, punch and slash combos.
+
+const VM_SHADER := preload("res://forge/shaders/voxel_viewmodel.gdshader")
+const VM_FOV := 68.0
+const GUN_VOXEL := 0.012
+
+var handler: WeaponHandler
+var player: ForgePlayer
+var visible_fp := true
+
+var _svp: SubViewport
+var _vcam: Camera3D
+var _rect: TextureRect
+var _layer: CanvasLayer
+var _mat: ShaderMaterial
+var anchors := {}               # "r" / "l" -> Node3D (the grip point)
+var muzzles := {}
+var guns := {}
+var _arms := {}                 # {"r": Mesh, "l": Mesh, "hand_r": Vector3, "hand_l": Vector3}
+var _kick := {"r": 0.0, "l": 0.0}
+var _sway := Vector2.ZERO
+var _anim := {"name": "", "t": 1.0, "len": 0.3, "step": 0}
+var _charge := 0.0
+var _env: Environment
+
+
+func _ready() -> void:
+	top_level = true
+	_mat = ShaderMaterial.new()
+	_mat.shader = VM_SHADER
+	_layer = CanvasLayer.new()
+	_layer.layer = 1
+	add_child(_layer)
+	_svp = SubViewport.new()
+	_svp.transparent_bg = true
+	_svp.msaa_3d = Viewport.MSAA_2X
+	_svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_svp.size = get_viewport().get_visible_rect().size
+	_layer.add_child(_svp)
+	_vcam = Camera3D.new()
+	_vcam.cull_mask = Layers.R_VIEWMODEL
+	_vcam.fov = VM_FOV
+	_vcam.near = 0.01
+	_vcam.far = 10.0
+	_svp.add_child(_vcam)
+	_vcam.current = true
+	_rect = TextureRect.new()
+	_rect.texture = _svp.get_texture()
+	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_layer.add_child(_rect)
+	get_viewport().size_changed.connect(_on_resize)
+	_load_arms()
+	for h in ["r", "l"]:
+		var a := Node3D.new()
+		a.name = "Anchor_" + h
+		add_child(a)
+		anchors[h] = a
+	rebuild()
+
+
+func _on_resize() -> void:
+	if _svp:
+		_svp.size = get_viewport().get_visible_rect().size
+
+
+func _load_arms() -> void:
+	var model: String = player.profile.get("body", player.char_id)
+	var vox := Registry.vox("characters", model)
+	var rig_p := BodyUtil.rig_path("characters", model, player.profile.get("rig", ""))
+	if not FileAccess.file_exists(vox) or not FileAccess.file_exists(rig_p):
+		return
+	var f := FileAccess.open(rig_p, FileAccess.READ)
+	var rig: Dictionary = JSON.parse_string(f.get_as_text())
+	f.close()
+	var vc := VoxelCharacter.new()
+	vc._voxel = float(rig.voxel_size)
+	vc._rig = rig
+	var d := VoxLoader.load_data(vox)
+	var pm := vc._part_meshes(vox, d, rig.parts)
+	vc.free()
+	_arms["r"] = pm.get("forearm_r")
+	_arms["l"] = pm.get("forearm_l")
+	var vs := float(rig.voxel_size)
+	for side in ["r", "l"]:
+		var part: String = "forearm_" + side
+		var piv := Vector3.ZERO
+		for p: Dictionary in rig.parts:
+			if p.name == part:
+				piv = Vector3(p.pivot[0], p.pivot[1], p.pivot[2])
+		var sock: Dictionary = rig.get("sockets", {}).get("hand_" + side, {})
+		var sp: Array = sock.get("pos", [piv.x, piv.y - 10, piv.z])
+		_arms["hand_" + side] = (Vector3(sp[0], sp[1], sp[2]) - piv) * vs
+
+
+func _make_vm(mi: GeometryInstance3D) -> void:
+	mi.layers = Layers.R_VIEWMODEL
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if mi is MeshInstance3D:
+		mi.material_override = _mat
+
+
+## Rebuilds arms and guns for the current loadout.
+func rebuild() -> void:
+	if anchors.is_empty():
+		return
+	for h in anchors:
+		for c in (anchors[h] as Node3D).get_children():
+			c.queue_free()
+	guns.clear()
+	muzzles.clear()
+	var r_key := handler.right
+	var l_key := handler.left
+	var rd := handler.def_of(r_key)
+	_build_hand("r", rd)
+	if l_key != "":
+		_build_hand("l", handler.def_of(l_key))
+	else:
+		_build_arm("l")
+		if rd.get("type", "") != "melee" or r_key == "fists":
+			pass
+
+
+func _build_hand(h: String, d: Dictionary) -> void:
+	_build_arm(h)
+	var has_model: bool = d.get("model", "") != "" and FileAccess.file_exists(Registry.vox("weapons", d.get("model", "")))
+	if d.get("type", "") == "melee" and not has_model:
+		return
+	var gun := BodyUtil.weapon_model(d, GUN_VOXEL)
+	gun.rotation.y = PI
+	if d.get("type", "") == "melee":
+		gun.rotation = Vector3(-1.1, PI, 0.0)
+	anchors[h].add_child(gun)
+	for g in [gun] + gun.find_children("*", "GeometryInstance3D", true, false):
+		if g is GeometryInstance3D:
+			_make_vm(g)
+	guns[h] = gun
+	var mz := Node3D.new()
+	mz.name = "Muzzle"
+	if gun is MeshInstance3D and (gun as MeshInstance3D).mesh:
+		var aabb := (gun as MeshInstance3D).mesh.get_aabb()
+		mz.position = Vector3(aabb.get_center().x, aabb.position.y + aabb.size.y * 0.72, aabb.end.z)
+	gun.add_child(mz)
+	muzzles[h] = mz
+
+
+func _build_arm(h: String) -> void:
+	var mesh: Mesh = _arms.get(h)
+	var arm: MeshInstance3D = MeshInstance3D.new()
+	if mesh:
+		arm.mesh = mesh
+	else:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.08, 0.32, 0.08)
+		arm.mesh = bm
+	var rot := Basis(Vector3.RIGHT, PI / 2.0)
+	var hand: Vector3 = _arms.get("hand_" + h, Vector3(0, -0.3, 0))
+	arm.transform = Transform3D(rot, -(rot * hand))
+	arm.name = "Arm"
+	_make_vm(arm)
+	anchors[h].add_child(arm)
+
+
+# ------------------------------------------------------------------ events
+
+func on_shot(h: String, kick: float) -> void:
+	_kick[h] = minf(_kick[h] + kick * 1.4, 0.35)
+	if muzzles.has(h):
+		var col := Color(handler.def_of(handler.right if h == "r" else handler.left).get("flash", "#ffc060"))
+		Fx.muzzle_flash(muzzles[h], col, 0.22, true, Layers.R_VIEWMODEL)
+
+
+func melee_anim(name: String, step: int, length: float) -> void:
+	_anim = {"name": name, "t": 0.0, "len": maxf(length, 0.05), "step": step}
+	_charge = 0.0
+
+
+func charge_pose(k: float) -> void:
+	_charge = k
+
+
+## The support hand pulls the magazine and it falls into the world as a physics object (§6.6).
+func drop_mag(h: String) -> void:
+	if not guns.has(h) or player.get_tree() == null:
+		return
+	var d := handler.def_of(handler.right if h == "r" else handler.left)
+	if d.get("reload_style", "mag") != "mag":
+		return
+	var rb := RigidBody3D.new()
+	rb.collision_layer = Layers.CORPSE
+	rb.collision_mask = Layers.WORLD
+	rb.mass = 0.3
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.04, 0.12, 0.06)
+	cs.shape = bs
+	rb.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = bs.size
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.15, 0.15, 0.17)
+	m.metallic = 0.6
+	mi.material_override = m
+	rb.add_child(mi)
+	player.get_tree().current_scene.add_child(rb)
+	rb.global_position = (guns[h] as Node3D).global_position + Vector3.DOWN * 0.1
+	rb.linear_velocity = player.velocity + Vector3(0, -1.5, 0)
+	rb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
+	player.get_tree().create_timer(5.0, false).timeout.connect(rb.queue_free)
+
+
+## Tints the whole first-person layer (cloak shimmer, damage flashes).
+func modulate_overlay(c: Color) -> void:
+	if _rect:
+		_rect.modulate = c
+
+
+func muzzle_pos(h: String) -> Vector3:
+	if muzzles.has(h) and is_instance_valid(muzzles[h]):
+		return (muzzles[h] as Node3D).global_position
+	var t := player.aim_transform()
+	return t.origin + t.basis * Vector3(0.2 if h == "r" else -0.2, -0.2, -0.6)
+
+
+# ------------------------------------------------------------------ per frame
+
+func update(real: float) -> void:
+	if anchors.is_empty():
+		return
+	for h in _kick:
+		_kick[h] = lerpf(_kick[h], 0.0, minf(real * 14.0, 1.0))
+	_sway = _sway.lerp(Vector2(clampf(player.input.look.x * 6.0, -0.06, 0.06), clampf(player.input.look.y * 6.0, -0.06, 0.06)), minf(real * 8.0, 1.0))
+	if _anim.t < 1.0:
+		_anim.t = minf(float(_anim.t) + real / float(_anim.len), 1.0)
+
+
+func _process(delta: float) -> void:
+	var cam := player.cam
+	var show := visible_fp and cam != null and not player.dead and player.camera_mode == "fp"
+	_rect.visible = show
+	for h in anchors:
+		(anchors[h] as Node3D).visible = show
+	if cam == null:
+		return
+	global_transform = cam.global_transform
+	_vcam.global_transform = cam.global_transform
+	_vcam.fov = lerpf(VM_FOV, 56.0, handler.ads_t)
+	_sync_env()
+	if not show:
+		return
+	var d := handler.wr()
+	var ads := handler.ads_t
+	var melee: bool = d.get("type", "") == "melee" or handler._quick
+	var bob_k := clampf(player.hspeed() / 8.0, 0.0, 1.0) * (0.25 if player.aiming else 1.0) * (0.0 if not player.is_on_floor() or player.sliding else 1.0)
+	var bob := Vector3(cos(player.bob_t) * 0.012, absf(sin(player.bob_t)) * 0.014, 0) * bob_k
+	var sprint_k := 1.0 if player.sprint_on() and player.hspeed() > 6.0 and not player.aiming and not handler.recently_fired() and not melee else 0.0
+	var raise := handler._switch_t / WeaponHandler.SWITCH_TIME if handler._switch_t > 0.0 else 0.0
+	for h in ["r", "l"]:
+		var a: Node3D = anchors[h]
+		var key := handler.right if h == "r" else handler.left
+		var hd := handler.def_of(key) if key != "" else {}
+		var pos: Vector3
+		var rot := Vector3.ZERO
+		var side := 1.0 if h == "r" else -1.0
+		if melee:
+			pos = Vector3(0.17 * side, -0.2, -0.36)
+			rot = Vector3(0.35, 0.15 * side, 0.0)
+			if handler.blocking:
+				pos = Vector3(0.1 * side, -0.1, -0.3)
+				rot = Vector3(0.9, 0.5 * side, 0.4 * side)
+			_melee_offsets(h, pos, rot)
+			pos = _mpos
+			rot = _mrot
+		elif key == "" and h == "l":
+			# support hand on a two-handed gun
+			var rg: Dictionary = handler.wr()
+			var hip: Vector3 = rg.get("hip_r", Vector3(0.19, -0.22, -0.42))
+			var adsp: Vector3 = rg.get("ads_r", Vector3(0.0, -0.15, -0.34))
+			var base := hip.lerp(adsp, ads)
+			var sup: Vector3 = rg.get("support", Vector3(-0.05, -0.03, -0.2))
+			pos = base + sup
+			rot = Vector3(0.15, -0.35, 0.25)
+			if handler.hands.r.reloading:
+				var f := handler.reload_frac("r")
+				pos += Vector3(-0.02, -0.18 * sin(f * PI), 0.08 * sin(f * PI))
+			if bool(rg.get("no_support", false)) or rg.is_empty() or handler.right == "":
+				pos = Vector3(-0.3, -0.45, -0.3)
+		else:
+			var hip: Vector3 = hd.get("hip_r", Vector3(0.19, -0.22, -0.42))
+			var adsp: Vector3 = hd.get("ads_r", Vector3(0.0, -0.15, -0.34))
+			if handler.left != "":
+				hip = Vector3(absf(hip.x) * side, hip.y, hip.z)
+				adsp = Vector3(0.11 * side, adsp.y - 0.02, adsp.z - 0.04)
+			pos = hip.lerp(adsp, ads)
+			var k: float = _kick[h]
+			pos.z += k * 0.5
+			rot.x += k * 2.2
+			if handler.hands[h].reloading:
+				var f := handler.reload_frac(h)
+				var s := sin(f * PI)
+				if hd.get("reload_style", "mag") == "shells":
+					s = 0.4 + absf(sin(Time.get_ticks_msec() * 0.012)) * 0.2
+				pos.y -= 0.1 * s
+				rot += Vector3(-0.3 * s, 0.0, 0.55 * s * side)
+			if handler.hands[h].pump > 0.0:
+				pos.z += 0.05
+		pos += bob * (1.0 if h == "r" else -1.0) * Vector3(1, 1, 1) + Vector3(-_sway.x, _sway.y, 0) * (1.0 - ads * 0.7)
+		pos.y -= raise * 0.35
+		rot.x -= raise * 0.6
+		if sprint_k > 0.0 and key != "":
+			pos += Vector3(-0.04 * side, -0.06, 0.04)
+			rot += Vector3(-0.35, 0.55 * side, 0.15 * side)
+		a.position = a.position.lerp(pos, minf(delta * 24.0, 1.0))
+		a.rotation = a.rotation.lerp(rot, minf(delta * 20.0, 1.0))
+
+
+var _mpos := Vector3.ZERO
+var _mrot := Vector3.ZERO
+
+
+## Punch and swing offsets for one hand from the current melee animation.
+func _melee_offsets(h: String, pos: Vector3, rot: Vector3) -> void:
+	_mpos = pos
+	_mrot = rot
+	if _anim.t >= 1.0 and _charge <= 0.0:
+		return
+	var u: float = _anim.t
+	var k := sin(u * PI)
+	var name: String = _anim.name
+	var side := 1.0 if h == "r" else -1.0
+	var lead := "l" if name in ["jab", "hook_l", "backhand"] else "r"
+	if _charge > 0.0 and h == "r":
+		_mpos += Vector3(0.05, 0.05, 0.18) * _charge
+		_mrot += Vector3(-0.4, 0.3, 0.0) * _charge
+		return
+	match name:
+		"jab", "cross":
+			if h == lead:
+				_mpos += Vector3(-0.1 * side, 0.06, -0.32) * k
+				_mrot += Vector3(-0.2, 0.0, 0.0) * k
+		"hook", "hook_l":
+			if h == lead:
+				_mpos += Vector3(-0.22 * side, 0.08, -0.22) * k
+				_mrot += Vector3(0.0, 1.0 * side, -0.6 * side) * k
+		"uppercut":
+			if h == "r":
+				_mpos += Vector3(-0.08, 0.2, -0.22) * k
+				_mrot += Vector3(-0.9, 0.0, 0.0) * k
+		"slash_r", "slash":
+			if h == "r":
+				var a := lerpf(0.9, -1.1, u)
+				_mpos = Vector3(0.15 + a * 0.12, -0.15 + k * 0.08, -0.4)
+				_mrot = Vector3(0.2, 0.0, a * 0.8)
+		"backhand", "slash_l":
+			if h == "r":
+				var a := lerpf(-1.0, 0.9, u)
+				_mpos = Vector3(0.1 + a * 0.12, -0.12, -0.42)
+				_mrot = Vector3(0.1, 0.0, a * 0.8 + PI * 0.15)
+		"thrust", "stab":
+			if h == "r":
+				_mpos += Vector3(-0.08, 0.05, -0.38) * k
+				_mrot += Vector3(-0.6, 0.0, 0.0) * k
+		"overhead", "slam":
+			if h == "r":
+				_mpos += Vector3(-0.05, 0.25 - u * 0.5, -0.2)
+				_mrot += Vector3(lerpf(-1.2, 0.8, u), 0.0, 0.0)
+
+
+func _sync_env() -> void:
+	if _env != null or player.level == null or player.level.env == null:
+		return
+	var src := player.level.env.environment
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_CLEAR_COLOR
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = src.ambient_light_color
+	_env.ambient_light_energy = src.ambient_light_energy * 1.2
+	_env.tonemap_mode = src.tonemap_mode
+	_env.tonemap_exposure = src.tonemap_exposure
+	_vcam.environment = _env

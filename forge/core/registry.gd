@@ -1,0 +1,205 @@
+extends Node
+## Registry: loads the game's data tables once at startup (BERT-FORGE §3.1).
+## Engine scripts call Registry.weapon("shotgun") and never preload game files.
+## The game manifest is named by the project setting bert_forge/game_manifest.
+
+signal reloaded
+
+var manifest: Script
+var title := "BERT-FORGE"
+
+var weapons := {}
+var enemy_weapons := {}
+var weapon_order: Array = []
+var max_reserve := {}
+var characters := {}
+var character_order: Array = []
+var abilities := {}
+var ability_icon_dir := ""
+var enemies := {}
+var enemy_groups: Array = []
+var themes := {}
+var default_theme := ""
+var props := {}
+var decor_groups: Array = []
+var enemy_for := {}          # level char -> enemy id
+var pickup_for := {}         # level char -> weapon / item id
+var prop_for := {}           # level char -> prop id
+var items := {}
+var shops := {}
+var npcs := {}
+var dialogues := {}
+var quests := {}
+var jobs := {}
+var missions := {}
+var vox_dirs := {}
+var paths := {}              # named scenes / levels the engine can jump to
+
+
+func _ready() -> void:
+	load_all()
+
+
+func load_all() -> void:
+	var mpath: String = ProjectSettings.get_setting("bert_forge/game_manifest", "res://game/game_manifest.gd")
+	manifest = load(mpath)
+	if manifest == null:
+		push_error("Registry: no game manifest at %s" % mpath)
+		return
+	var c := manifest.get_script_constant_map()
+	title = c.get("TITLE", title)
+	vox_dirs = c.get("VOX", {})
+	paths = c.get("PATHS", {})
+	var defs: Dictionary = c.get("DEFS", {})
+	var w := _consts(defs, "weapons")
+	weapons = w.get("WEAPONS", {})
+	enemy_weapons = w.get("ENEMY_WEAPONS", {})
+	weapon_order = w.get("ORDER", weapons.keys())
+	max_reserve = w.get("MAX_RESERVE", {})
+	var ch := _consts(defs, "characters")
+	characters = ch.get("PROFILES", {})
+	character_order = ch.get("ORDER", characters.keys())
+	var ab := _consts(defs, "abilities")
+	abilities = ab.get("ABILITIES", {})
+	ability_icon_dir = ab.get("ICON_DIR", "")
+	var en := _consts(defs, "enemies")
+	enemies = en.get("KINDS", {})
+	enemy_groups = en.get("GROUPS", [])
+	var th := _consts(defs, "themes")
+	themes = th.get("THEMES", {})
+	default_theme = th.get("DEFAULT", themes.keys()[0] if not themes.is_empty() else "")
+	var pr := _consts(defs, "props")
+	props = pr.get("PROPS", {})
+	decor_groups = pr.get("GROUPS", [])
+	var lc := _consts(defs, "level_chars")
+	enemy_for = lc.get("ENEMY_FOR", {})
+	pickup_for = lc.get("PICKUP_FOR", {})
+	prop_for = lc.get("PROP_FOR", {})
+	var it := _consts(defs, "items")
+	items = it.get("ITEMS", {})
+	shops = it.get("SHOPS", {})
+	npcs = _consts(defs, "npcs").get("NPCS", {})
+	dialogues = _consts(defs, "dialogue").get("DIALOGUE", {})
+	var q := _consts(defs, "quests")
+	quests = q.get("QUESTS", {})
+	jobs = q.get("JOBS", {})
+	missions = q.get("MISSIONS", {})
+	_check_level_chars()
+	reloaded.emit()
+
+
+func _consts(defs: Dictionary, key: String) -> Dictionary:
+	if not defs.has(key):
+		return {}
+	var s: Script = load(defs[key])
+	if s == null:
+		push_error("Registry: cannot load %s" % defs[key])
+		return {}
+	return s.get_script_constant_map()
+
+
+## The engine refuses game level characters that collide with core ones (§10.3).
+func _check_level_chars() -> void:
+	for table in [enemy_for, pickup_for, prop_for]:
+		for k in table.keys():
+			if LevelData.CORE.has(k):
+				push_error("Registry: game level char '%s' collides with a core character; ignored" % k)
+				table.erase(k)
+
+
+# ------------------------------------------------------------------ lookups (return copies)
+
+static func _copy(table: Dictionary, key: String) -> Dictionary:
+	if not table.has(key):
+		return {}
+	var out: Dictionary = (table[key] as Dictionary).duplicate(true)
+	out["key"] = key
+	return out
+
+
+func weapon(key: String) -> Dictionary:
+	if weapons.has(key):
+		return _copy(weapons, key)
+	return _copy(enemy_weapons, key)
+
+
+func character(id: String) -> Dictionary:
+	return _copy(characters, id)
+
+
+func ability(id: String) -> Dictionary:
+	return _copy(abilities, id)
+
+
+func enemy(id: String) -> Dictionary:
+	return _copy(enemies, id)
+
+
+func theme(id: String) -> Dictionary:
+	if themes.has(id):
+		return _copy(themes, id)
+	return _copy(themes, default_theme)
+
+
+func prop(id: String) -> Dictionary:
+	return _copy(props, id)
+
+
+func item(id: String) -> Dictionary:
+	return _copy(items, id)
+
+
+func npc(id: String) -> Dictionary:
+	return _copy(npcs, id)
+
+
+func quest(id: String) -> Dictionary:
+	return _copy(quests, id)
+
+
+func job(id: String) -> Dictionary:
+	return _copy(jobs, id)
+
+
+func mission(id: String) -> Dictionary:
+	return _copy(missions, id)
+
+
+func path(name: String, fallback := "") -> String:
+	return paths.get(name, fallback)
+
+
+## What a game-owned level character stands for: {"kind": "enemy"|"pickup"|"prop", "id": ...}.
+func level_char(c: String) -> Dictionary:
+	if enemy_for.has(c):
+		return {"kind": "enemy", "id": enemy_for[c]}
+	if pickup_for.has(c):
+		return {"kind": "pickup", "id": pickup_for[c]}
+	if prop_for.has(c):
+		return {"kind": "prop", "id": prop_for[c]}
+	return {}
+
+
+func char_for(kind: String, id: String) -> String:
+	var table: Dictionary = {"enemy": enemy_for, "pickup": pickup_for, "prop": prop_for}.get(kind, {})
+	for k in table:
+		if table[k] == id:
+			return k
+	return ""
+
+
+## Path of a .vox model by folder kind ("characters", "weapons", "props", "enemies").
+func vox(kind: String, model: String) -> String:
+	if model == "":
+		return ""
+	if model.begins_with("res://"):
+		return model
+	return "%s/%s.vox" % [vox_dirs.get(kind, "res://game/assets/vox/" + kind), model]
+
+
+func rig_for(kind: String, model: String) -> String:
+	var dir: String = vox_dirs.get(kind, "res://game/assets/vox/" + kind)
+	var own := "%s/%s.rig.json" % [dir, model]
+	if FileAccess.file_exists(own):
+		return own
+	return "%s/%s" % [dir, vox_dirs.get("default_rig", "humanoid.rig.json")]

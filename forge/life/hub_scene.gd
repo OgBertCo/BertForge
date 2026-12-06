@@ -1,0 +1,69 @@
+class_name HubScene
+extends Node3D
+## A third-person hub (game/scenes/hub.tscn): a grid level with NPCs, shops, beds, fridges and a
+## job board, walked with the exploration controller. The life-sim clock runs here. The hub can
+## be any level whose sidecar says "mode": "hub". Params: level, returning.
+
+var level: GridLevel
+var player: ExplorePlayer
+var hud: HUD
+var data: LevelData
+
+
+func _ready() -> void:
+	var path: String = Game.params.get("level", Registry.path("hub_level", "res://game/levels/hub.txt"))
+	data = Game.params.level_data if Game.params.has("level_data") else LevelData.load_file(path)
+	if data == null:
+		data = LevelData.blank(10, 10)
+	if not Story.started:
+		if not Story.load_game():
+			Story.new_game()
+	level = GridLevel.create(data)
+	add_child(level)
+	var starts := level.spawn_points("S")
+	var start: Dictionary = starts[0] if not starts.is_empty() else {"pos": Vector3(4.5, 0, 4.5), "rot": 0}
+	player = ExplorePlayer.new()
+	player.setup(Game.runner if Registry.characters.has(Game.runner) else Registry.character_order[0])
+	player.position = start.pos + Vector3.UP * 0.1
+	player.rotation.y = -int(start.rot) * PI / 2.0
+	add_child(player)
+	hud = HUD.new()
+	add_child(hud)
+	hud.set_mode("hub")
+	Life.clock_running = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Sfx.play_music(data.meta.get("music", ""))
+	if bool(Game.params.get("returning", false)):
+		HUD.toast("Back at %s. %s" % [data.meta.get("name", "the hub"), Life.time_string()], UiKit.ACCENT)
+	Story.emit_event("entered", {"scene": data.meta.get("id", "hub")})
+
+
+func _exit_tree() -> void:
+	Life.clock_running = false
+
+
+func _process(_d: float) -> void:
+	if hud and player:
+		hud._prompt.text = ("[E] " + player.focus_prompt) if player.focus_prompt != "" and not ModalPanel.any_open() else ""
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	match (e as InputEventKey).physical_keycode:
+		KEY_ESCAPE:
+			if not ModalPanel.any_open():
+				PauseMenu.open_menu([["Save game", Story.save_game], ["Change operator", _change_runner]])
+		KEY_I:
+			if not ModalPanel.any_open():
+				InventoryUI.open("inventory")
+		KEY_J:
+			if not ModalPanel.any_open():
+				InventoryUI.open("quests")
+
+
+func _change_runner() -> void:
+	var i := Registry.character_order.find(Game.runner)
+	Game.runner = Registry.character_order[(i + 1) % Registry.character_order.size()]
+	HUD.toast("Operator: %s" % Registry.character(Game.runner).get("name", Game.runner), UiKit.ACCENT)
+	Game.goto(scene_file_path, {"level": data.path, "returning": true})
