@@ -31,6 +31,7 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 - [Tests and the test harness](#tests-and-the-test-harness)
 - [Status and known limits](#status-and-known-limits)
 - [Project layout](#project-layout)
+- [Licence](#licence)
 
 ---
 
@@ -370,7 +371,6 @@ in long matches, the sample story beyond its first quest, and online play.
   game data.
 - **All sound is synthesised.** Put recordings in `game/assets/sfx/<key>.ogg` to replace any
   sound.
-- **No licence file yet.** The owner hasn't chosen a licence; ask before reusing the code.
 
 ---
 
@@ -400,4 +400,13 @@ game/                 the sample game
 docs/ENGINE.md        engine reference
 FORK_WITH_CLAUDE.md   guide for turning this into your own game (any agent)
 AGENTS.md / CLAUDE.md project rules for coding agents
+LICENSE               MIT licence
 ```
+
+---
+
+## Licence
+
+BERT-FORGE is released under the [MIT licence](LICENSE). You can use, change and ship it,
+including in commercial games, as long as the licence and copyright notice stay with the code.
+This covers the sample game's generated models and levels as well.
