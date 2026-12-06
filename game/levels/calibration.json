@@ -1,0 +1,78 @@
+{
+  "auto_lights": true,
+  "id": "calibration",
+  "mode": "mission",
+  "name": "Calibration Run",
+  "objectives": [
+    {
+      "id": "clear",
+      "text": "Put down the uncalibrated units",
+      "type": "exterminate"
+    },
+    {
+      "id": "exit",
+      "stage": 1,
+      "text": "Take the lift out",
+      "type": "reach"
+    }
+  ],
+  "opts": {
+    "0:10:7": {
+      "trigger": "window"
+    },
+    "0:11:3": {
+      "tag": "wing"
+    }
+  },
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "East wing, operator. Three rooms, a handful of units off their leash."
+        ],
+        [
+          "Control",
+          "Shots will wake the next room over, not the whole wing. Use that."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Two left. Don't get sloppy."
+        ]
+      ],
+      "on": "enemies_left:2"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Wing's quiet. Lift's at the far end."
+        ]
+      ],
+      "on": "objective:clear"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Glass breaks. So do they."
+        ]
+      ],
+      "on": "trigger:window"
+    }
+  ],
+  "response_eta": 0,
+  "reward": 400,
+  "rots": {
+    "0:2:3": 1
+  },
+  "runner": "nova",
+  "themes": [
+    "facility"
+  ]
+}

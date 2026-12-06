@@ -28,6 +28,7 @@ var color := Color(1, 0.8, 0.4)
 var size := 0.1
 var status := {}
 var shootable := false
+var harmless := false            # network visual copy: never deals damage
 var on_impact: Callable          # optional: func(pos: Vector3, normal: Vector3, target: Node) -> bool (true = handled)
 var _hit_set := {}
 var _mesh: MeshInstance3D
@@ -136,6 +137,9 @@ func _impact(hit: Dictionary) -> void:
 	if radius > 0.0 and (bounces <= 0 or target != null):
 		_explode(pos + n * 0.1, n, target)
 		return
+	if target != null and harmless:
+		queue_free()
+		return
 	if target != null:
 		var info := {"amount": damage, "point": pos, "dir": velocity.normalized(), "source": source,
 			"kind": kind, "weapon": weapon, "headshot_ok": kind != "blast", "launch": velocity.normalized() * 2.0}
@@ -161,13 +165,14 @@ func _impact(hit: Dictionary) -> void:
 
 
 func _explode(pos: Vector3, n: Vector3, direct: Node = null) -> void:
-	if direct != null and damage > 0.0:
+	if direct != null and damage > 0.0 and not harmless:
 		var r := Combat.apply(direct, {"amount": damage, "point": pos, "dir": velocity.normalized(), "source": source, "kind": "blast"})
 		if source and is_instance_valid(source) and source.has_method("report_hit"):
 			source.report_hit(direct, r)
 	Sfx.play_at("explosion", pos, 6.0, 90.0)
 	Fx.explosion(self, pos, radius)
-	Combat.blast(self, pos, radius, blast_damage, source if is_instance_valid(source) else null)
+	if not harmless:
+		Combat.blast(self, pos, radius, blast_damage, source if is_instance_valid(source) else null)
 	exploded.emit(pos)
 	queue_free()
 

@@ -64,6 +64,10 @@ func setup(lv: GridLevel, p: ForgePlayer) -> void:
 
 
 func begin() -> void:
+	# "watch": true objectives run from the start (an escort can die early) but only count at their stage
+	for o: ObjectiveBase in objectives:
+		if bool(o.def.get("watch", false)):
+			o.start()
 	_start_stage(_first_stage())
 	radio_event("start")
 	_push_hud()
@@ -203,6 +207,8 @@ func _fail(reason: String) -> void:
 func _push_hud() -> void:
 	var lines := []
 	for o: ObjectiveBase in objectives:
+		if o.stage > stage and not o.done:
+			continue
 		if o.active or o.done or (o.failed and not o.optional):
 			lines.append({"text": o.progress_text() if o.active else o.text, "done": o.done, "failed": o.failed, "optional": o.optional})
 	HUD.set_objectives(lines)

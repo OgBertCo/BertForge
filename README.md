@@ -1,0 +1,98 @@
+# BERT-FORGE (Godot 4.7)
+
+A reusable first-person / third-person voxel action engine built from `BERT-FORGE.md`, with a
+neutral sample game ("Test Facility 7") that exercises every system. The engine lives in
+`forge/`; everything game-specific lives in `game/`. A new game copies `forge/` and replaces
+`game/` (point `bert_forge/game_manifest` in `project.godot` at your own manifest).
+
+Open the folder in Godot 4.7 and press Play, or run:
+
+```
+godot --path .
+```
+
+## What's in it
+
+| Area | Where | Notes |
+|---|---|---|
+| Movement (§4) | `forge/actor/forge_player.gd` | 8 m/s run, latched sprint, slide, slide-jump momentum, wall kicks with wall memory, enemy / door kicks, window hurdles, mantle, charged jump and dodge-roll flags |
+| Reflex Time (§5) | same | Aim while sprinting / sliding / flying: world at 30 %, player boost, gauge, hitstop, desaturation |
+| Cameras (§12) | `forge/camera/` | First person, combat third person (shoulder cam with collision push-in and body dither), V toggles; `explore_player.gd` is the slower hub controller |
+| Weapons (§6) | `forge/actor/weapon_handler.gd`, `projectile.gd`, `viewmodel.gd` | Hitscan from the camera (cone spread, bloom, spiral recoil, pierce/beam), projectiles (rockets, grenades with bounces/fuse, plasma, homing staff, crossbow), dual wielding with per-hand mags, mag / shell reloads with dropped mags, melee combos with charged finishers and blocking, quick melee (F) |
+| Abilities (§8) | `forge/actor/ability_base.gd`, `character_kit.gd`, `game/abilities/` | Five slots, cooldown / active / toggle / passive, all player hooks (on_kill, on_damaged, on_lethal, on_enemy_kick, gauge_drain...) |
+| Enemies (§7) | `forge/enemies/enemy.gd` | Sight cones, hearing by room graph, chase to last-seen, bursts, marksman lasers, melee rushers, turrets, bosses with HUD bars, shields, headshots, machine plating, ragdolls, loot |
+| Levels (§10) | `forge/level/` | ASCII grid + JSON sidecar, storeys, ramps, doors (swing/slide/locked), windows, breakable walls, pixel-surface shader themes, path graph + room graph |
+| Missions | `forge/missions/` | Staged objectives: exterminate, boss, escort, defend/hack terminal, hold zone, unlock, destroy, collect, reach, survive, talk, interact, custom events; waves; response timer; radio dialogue on events/triggers/timers |
+| Story & life-sim | `forge/story/`, `forge/life/`, `forge/ui/` | Flags, main quests and side quests advanced by events, data-driven dialogue trees with conditions/actions, money, shops, inventory, needs, day/night clock, sleep, relationships, buffs into the next mission, job board launching missions, save/load |
+| Arena multiplayer | `forge/match/`, `forge/net/` | FFA / TDM / duel, bots (`bot_brain.gd`), ENet listen server (host / join by IP), lobby, scoreboard, respawns |
+| Level editor (§11) | `forge/editor/` | 3D view of the real geometry and models, categorised palette (folders, search, favourites, recent) with rendered 3D thumbnails, turntable brush preview, inspector for cell options and props, objectives/waves/radio editor, validation, undo/redo, F5 playtest and back |
+| Voxel art (§9) | `forge/vox/`, `game/tools/` | MagicaVoxel loader / writer, rig-split procedural characters, model viewer, contact sheets |
+
+### Sample content (`game/`)
+
+- **Operators**: Nova Reyes (Vanguard) and Silas Crane (Phantom) in the realistic neon style
+  (`realistic.rig.json`, 36x66x20 @ 0.03 m); Pip Thistle (Striker) and Juniper Vale (Engineer)
+  in the big-head chibi style (`chibi.rig.json`, 34x64x22 @ 0.031 m). Each has a signature
+  weapon and a kit of abilities.
+- **Weapons**: fists, sidearm, SMG, shotgun, rifle, rail lance (hitscan); plasma caster, bolt
+  thrower, grenade launcher, rocket launcher, arc staff (projectile); monoblade and pile driver
+  (melee).
+- **Levels**: `range` (all weapons, dummies, parkour), `calibration` (short extermination),
+  `breach` (every objective type, dialogue, a boss), `holdout` (survival), `arena_foundry`
+  (multiplayer), `hub` (life-sim atrium with NPCs, shop, job board, bed).
+
+All models are painted from code: edit the specs and run the generator, or edit the `.vox` files
+in MagicaVoxel.
+
+```
+godot --headless --path . --script res://game/tools/gen_assets.gd     # models
+godot --headless --path . res://game/tools/gen_levels.tscn            # sample levels (overwrites them)
+```
+
+## Adding content
+
+Everything is a row in a table under `game/defs/`; the editor palette and HUD pick new rows up
+automatically.
+
+- **Weapon**: add a row to `weapons.gd` (`type` hitscan / projectile / melee) and a pickup char in
+  `level_chars.gd`.
+- **Character**: a row in `characters.gd` (+ `ORDER`), a body model drawn to one of the rigs.
+- **Ability**: a row in `abilities.gd` and a script extending `AbilityBase` in `game/abilities/`.
+- **Enemy**: a row in `enemies.gd`; give it a level char in `level_chars.gd` or place it with the
+  `role` cell option.
+- **Prop**: a row in `props.gd` (+ a model). `interact` rows make beds, fridges, shops.
+- **Quest / job / dialogue / NPC / item / shop**: `quests.gd`, `dialogue.gd`, `npcs.gd`, `items.gd`.
+- **Objective type**: subclass `ObjectiveBase` and either add it to `Objectives.TYPES` or set
+  `"script": "res://..."` on the objective row.
+
+## Controls
+
+WASD move · Mouse look · Space jump (into walls: wall kick; at enemies: kick) · Shift sprint
+(latched) · Ctrl crouch / slide · LMB fire · RMB aim / block · R reload · E interact · F quick
+melee · Q cycle the left-hand gun (Q + 1-5 picks one) · 1-5 abilities · wheel weapons · V
+first / third person · B swap shoulder · Tab scoreboard · J quest log · I inventory · Esc pause ·
+F3 fps · F7 / F8 debug slow / fast · F12 screenshot. Editor controls: F1 in the editor.
+
+## Tests and tools (§14)
+
+```
+godot --headless --path . res://forge/tools/check_scripts.tscn         # compile every script
+godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/breach.txt --runner=pip --autoplay --autoshot=res://screenshots/t.png --wait=30
+godot --path . res://game/scenes/level_editor.tscn -- --editor-test     # paint / undo / save / reload round trip
+godot --path . res://forge/tools/contact_sheet.tscn -- --kind=characters
+godot --path . -- --host --bots=2                                       # host a match (second window: -- --join=127.0.0.1)
+```
+
+Flags: `--level=`, `--runner=`, `--mode=`, `--bots=`, `--time-scale=`, `--autoplay` (a bot drives
+the player), `--autoshot=<png> --wait=<s> [--view=tp]`.
+
+## Known gaps
+
+- Elevators (`E`), procedural levels (§10.7), the fire / liquid / gas hazard systems (§6.11) and
+  music zones are not built yet.
+- Editor walk mode playtests with enemies frozen; it doesn't place things from inside the level.
+- Online play is a baseline: each machine owns its own player's health, the host owns bots and
+  scores. Pickups aren't synchronised and there is no lag compensation. Tested on one machine
+  with one client.
+- All sound is synthesised (`forge/core/sfx.gd`); drop recordings in `game/assets/sfx/<key>.ogg`
+  to replace any of them.

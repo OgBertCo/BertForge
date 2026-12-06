@@ -1,0 +1,126 @@
+class_name LevelValidator
+extends RefCounted
+## Checks a level before save and playtest (BERT-FORGE §11.2): missing start, unreachable exit,
+## ramps without holes, keycards without doors, unknown characters, objective requirements,
+## arena spawns. Returns [{level: "error" | "warn", text, cell}].
+
+
+static func check(d: LevelData) -> Array:
+	var out: Array = []
+	var mode := d.mode()
+	var starts := d.find_all("S")
+	if mode != "arena" and starts.is_empty():
+		out.append(_e("No player start (S).", Vector3i(-1, -1, -1)))
+	if mode == "arena":
+		var teams := d.find_all("R").size() > 0 and d.find_all("B").size() > 0
+		if starts.size() < 2 and not teams:
+			out.append(_e("An arena needs at least two spawns (S), or red and blue team spawns (R / B).", Vector3i(-1, -1, -1)))
+		if d.find_all("R").size() != d.find_all("B").size():
+			out.append(_w("Red and blue have different numbers of team spawns.", Vector3i(-1, -1, -1)))
+	# unknown characters
+	for f in d.floors():
+		for y in d.height:
+			for x in d.width:
+				var c := d.ch(x, y, f)
+				if not LevelData.CORE.has(c) and Registry.level_char(c).is_empty():
+					out.append(_e("Unknown character '%s'." % c, Vector3i(x, y, f)))
+				if LevelData.is_ramp(c):
+					_check_ramp(d, x, y, f, c, out)
+	# keycards and locked doors
+	for k in [["1", "!", "red"], ["2", "@", "blue"], ["3", "$", "gold"]]:
+		var doors := d.find_all(k[0])
+		var cards := d.find_all(k[1])
+		if not cards.is_empty() and doors.is_empty():
+			out.append(_w("A %s keycard but no %s door." % [k[2], k[2]], cards[0]))
+		if not doors.is_empty() and cards.is_empty() and not _terminal_unlocks(d, k[2]):
+			out.append(_w("A %s door but no %s keycard (or terminal that unlocks it)." % [k[2], k[2]], doors[0]))
+	# reachability on the walk graph (approximate: ignores locked doors and jump routes)
+	if not starts.is_empty():
+		var reach := _flood(d, starts[0])
+		for ex in d.find_all("X"):
+			if not reach.has(ex):
+				out.append(_w("The exit can't be reached on foot from the start.", ex))
+		for h in d.find_all("H"):
+			if not reach.has(h):
+				out.append(_w("An escort can't be reached from the start.", h))
+	# objectives
+	for o: Dictionary in d.meta.get("objectives", []):
+		var t: String = o.get("type", "")
+		var need := {"escort": "H", "destroy": "K", "defend": "%", "hack": "%", "hold": "Z", "reach": "X", "collect": "L"}
+		if need.has(t) and d.find_all(need[t]).is_empty() and not (t == "reach" and o.has("trigger")) and not (t == "collect" and o.has("count")):
+			out.append(_e("Objective '%s' (%s) needs a '%s' cell." % [o.get("id", t), t, need[t]], Vector3i(-1, -1, -1)))
+		if not Objectives.TYPES.has(t) and not o.has("script"):
+			out.append(_e("Unknown objective type '%s'." % t, Vector3i(-1, -1, -1)))
+		for w in o.get("waves", []):
+			if not d.meta.get("waves", {}).has(w):
+				out.append(_w("Objective '%s' uses wave '%s', which isn't in the waves table." % [o.get("id", t), w], Vector3i(-1, -1, -1)))
+	if not d.meta.get("waves", {}).is_empty() and d.find_all("W").is_empty() and d.find_all("P").is_empty():
+		out.append(_w("Waves are defined but there are no wave spawns (W).", Vector3i(-1, -1, -1)))
+	for r: Dictionary in d.meta.get("radio", []):
+		var on: String = r.get("on", "")
+		if on.begins_with("trigger:"):
+			var tid := on.substr(8)
+			var found := false
+			for k in d.meta.get("opts", {}):
+				if str(d.meta.opts[k].get("trigger", "")) == tid:
+					found = true
+			if not found:
+				out.append(_w("Radio line listens for trigger '%s' but no trigger cell has that id." % tid, Vector3i(-1, -1, -1)))
+	return out
+
+
+static func _check_ramp(d: LevelData, x: int, y: int, f: int, c: String, out: Array) -> void:
+	var dir: Vector2i = LevelData.RAMP_DIR[c]
+	var prev := d.ch(x - dir.x, y - dir.y, f)
+	var nxt := d.ch(x + dir.x, y + dir.y, f)
+	if prev != c and nxt != c:
+		out.append(_e("A ramp needs two cells in a row.", Vector3i(x, y, f)))
+		return
+	if f + 1 >= d.floors():
+		out.append(_e("A ramp on the top storey has nowhere to go (add a storey).", Vector3i(x, y, f)))
+		return
+	if d.ch(x, y, f + 1) != "_":
+		out.append(_w("The cell above a ramp should be a stairwell hole (_).", Vector3i(x, y, f)))
+	if prev == c:
+		var land := d.ch(x + dir.x, y + dir.y, f + 1)
+		if LevelData.is_void(land) or land == "#":
+			out.append(_w("The ramp's top has no landing on the storey above.", Vector3i(x, y, f)))
+
+
+static func _terminal_unlocks(d: LevelData, color: String) -> bool:
+	for k in d.meta.get("opts", {}):
+		if str(d.meta.opts[k].get("unlocks", "")) == color:
+			return true
+	return false
+
+
+static func _flood(d: LevelData, from: Vector3i) -> Dictionary:
+	var seen := {from: true}
+	var stack: Array[Vector3i] = [from]
+	while not stack.is_empty():
+		var c: Vector3i = stack.pop_back()
+		var ch := d.ch(c.x, c.y, c.z)
+		var nbrs: Array[Vector3i] = [Vector3i(c.x + 1, c.y, c.z), Vector3i(c.x - 1, c.y, c.z), Vector3i(c.x, c.y + 1, c.z), Vector3i(c.x, c.y - 1, c.z)]
+		if LevelData.is_ramp(ch):
+			var dir: Vector2i = LevelData.RAMP_DIR[ch]
+			if d.ch(c.x - dir.x, c.y - dir.y, c.z) == ch:
+				nbrs.append(Vector3i(c.x + dir.x, c.y + dir.y, c.z + 1))
+		for n in nbrs:
+			if seen.has(n) or not d.inside(n.x, n.y, n.z):
+				continue
+			var nc := d.ch(n.x, n.y, n.z)
+			if d.blocks(n.x, n.y, n.z) or LevelData.is_void(nc) or nc == "=":
+				continue
+			if nc == "_":
+				continue
+			seen[n] = true
+			stack.append(n)
+	return seen
+
+
+static func _e(t: String, c: Vector3i) -> Dictionary:
+	return {"level": "error", "text": t, "cell": c}
+
+
+static func _w(t: String, c: Vector3i) -> Dictionary:
+	return {"level": "warn", "text": t, "cell": c}

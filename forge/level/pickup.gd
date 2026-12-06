@@ -143,5 +143,11 @@ func _set_active(on: bool) -> void:
 	visible = on
 	set_deferred("monitoring", on)
 	if on:
-		for b in get_overlapping_bodies():
-			_on_body(b)
+		call_deferred("_recheck")
+
+
+func _recheck() -> void:
+	if not monitoring:
+		await get_tree().physics_frame
+	for b in get_overlapping_bodies():
+		_on_body(b)

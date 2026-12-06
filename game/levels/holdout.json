@@ -1,0 +1,135 @@
+{
+  "id": "holdout",
+  "mode": "mission",
+  "name": "Hold the Line",
+  "objectives": [
+    {
+      "id": "zone",
+      "text": "Hold the uplink zone",
+      "time": 45.0,
+      "type": "hold",
+      "wave_every": 11.0,
+      "waves": [
+        "a",
+        "b",
+        "c"
+      ],
+      "zone": "uplink"
+    },
+    {
+      "id": "survive",
+      "optional": true,
+      "text": "Survive until extraction",
+      "time": 60.0,
+      "type": "survive"
+    }
+  ],
+  "opts": {
+    "0:11:11": {
+      "d": 3,
+      "w": 3,
+      "zone": "uplink"
+    }
+  },
+  "pickup_respawn": 15.0,
+  "props": [
+    {
+      "pos": [
+        20.0,
+        0.0,
+        40.0
+      ],
+      "prop": "rock",
+      "yaw": 30.0
+    },
+    {
+      "pos": [
+        50.0,
+        0.0,
+        18.0
+      ],
+      "prop": "rock",
+      "yaw": 100.0
+    },
+    {
+      "pos": [
+        12.0,
+        0.0,
+        12.0
+      ],
+      "prop": "tree",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        60.0,
+        0.0,
+        60.0
+      ],
+      "prop": "tree",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        30.0,
+        0.0,
+        45.0
+      ],
+      "prop": "barrier",
+      "yaw": 90.0
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "Uplink's in the middle. Stand in the ring and keep them out of it."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Uplink secured. Nice work."
+        ]
+      ],
+      "on": "objective:zone"
+    }
+  ],
+  "reward": 800,
+  "rots": {
+    "0:11:9": 2
+  },
+  "sequential": false,
+  "themes": [
+    "outdoor"
+  ],
+  "waves": {
+    "a": {
+      "count": 4,
+      "kinds": [
+        "trooper",
+        "skitter"
+      ]
+    },
+    "b": {
+      "count": 5,
+      "kinds": [
+        "gunner",
+        "skitter",
+        "trooper"
+      ]
+    },
+    "c": {
+      "count": 3,
+      "kinds": [
+        "brute",
+        "mortar",
+        "marksman"
+      ]
+    }
+  }
+}

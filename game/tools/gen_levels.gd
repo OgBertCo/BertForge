@@ -1,0 +1,419 @@
+extends Node
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub) through the
+## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
+##   godot --headless --path . res://game/tools/gen_levels.tscn
+## They're ordinary level files afterwards: open and edit them in the level editor.
+
+const DIR := "res://game/levels"
+
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	_range().save(DIR + "/range.txt")
+	_calibration().save(DIR + "/calibration.txt")
+	_breach().save(DIR + "/breach.txt")
+	_holdout().save(DIR + "/holdout.txt")
+	_arena().save(DIR + "/arena_foundry.txt")
+	_hub().save(DIR + "/hub.txt")
+	print("levels written")
+	get_tree().quit()
+
+
+# ------------------------------------------------------------------ helpers
+
+static func fill(d: LevelData, x0: int, y0: int, x1: int, y1: int, f: int, c: String) -> void:
+	for y in range(mini(y0, y1), maxi(y0, y1) + 1):
+		for x in range(mini(x0, x1), maxi(x0, x1) + 1):
+			d.set_ch(x, y, f, c)
+
+
+static func walls(d: LevelData, x0: int, y0: int, x1: int, y1: int, f: int) -> void:
+	for x in range(x0, x1 + 1):
+		d.set_ch(x, y0, f, "#")
+		d.set_ch(x, y1, f, "#")
+	for y in range(y0, y1 + 1):
+		d.set_ch(x0, y, f, "#")
+		d.set_ch(x1, y, f, "#")
+
+
+static func room(d: LevelData, x0: int, y0: int, x1: int, y1: int, f: int, inside := ".") -> void:
+	walls(d, x0, y0, x1, y1, f)
+	fill(d, x0 + 1, y0 + 1, x1 - 1, y1 - 1, f, inside)
+
+
+static func put(d: LevelData, x: int, y: int, f: int, c: String, opts := {}, rot := 0) -> void:
+	d.set_ch(x, y, f, c)
+	if not opts.is_empty():
+		d.set_opts(x, y, f, opts)
+	if rot != 0:
+		d.set_rot(x, y, f, rot)
+
+
+## A ramp up toward +x at (x, y) on storey f: two ">" cells, the holes above, the landing beyond.
+static func ramp_x(d: LevelData, x: int, y: int, f: int, landing := ",") -> void:
+	d.set_ch(x, y, f, ">")
+	d.set_ch(x + 1, y, f, ">")
+	d.set_ch(x, y, f + 1, "_")
+	d.set_ch(x + 1, y, f + 1, "_")
+	if LevelData.is_void(d.ch(x + 2, y, f + 1)):
+		d.set_ch(x + 2, y, f + 1, landing)
+
+
+static func prop(d: LevelData, id: String, x: float, z: float, yaw := 0.0, y := 0.0) -> void:
+	if not d.meta.has("props"):
+		d.meta["props"] = []
+	d.meta.props.append({"prop": id, "pos": [x, y, z], "yaw": yaw})
+
+
+static func at(x: int, y: int) -> Array:
+	return [(x + 0.5) * 3.0, (y + 0.5) * 3.0]
+
+
+# ------------------------------------------------------------------ firing range
+
+static func _range() -> LevelData:
+	var d := LevelData.blank(28, 20, 2)
+	d.meta = {"name": "Firing Range", "id": "range", "mode": "mission", "themes": ["facility", "facility"],
+		"pickup_respawn": 4.0, "reward": 0, "fail_on_death": false, "sequential": false,
+		"objectives": [{"type": "event", "event": "never", "text": "Free practice  (Esc to leave)"}],
+		"radio": [{"on": "start", "lines": [["Control", "Range is hot. Racks on the left, dummies on the right, parkour lane out back."],
+			["Control", "Try a slide-jump off the ramp, then kick between the shaft walls and mantle onto the roof."]]}]}
+	# armoury on the left, the range to the right (open sky)
+	room(d, 0, 0, 10, 12, 0)
+	fill(d, 11, 1, 26, 11, 0, ",")
+	put(d, 2, 2, 0, "S", {}, 1)
+	var guns := ["7", "M", "G", "Q", "Y", "A", "C", "F", "U", "8", "9", "I"]
+	for i in guns.size():
+		put(d, 2 + (i % 4) * 2, 4 + (i / 4) * 2, 0, guns[i])
+	put(d, 2, 10, 0, "a")
+	put(d, 3, 10, 0, "s")
+	put(d, 4, 10, 0, "*")
+	put(d, 5, 10, 0, "c")
+	put(d, 6, 10, 0, "h")
+	put(d, 7, 10, 0, "+")
+	put(d, 5, 6, 0, "l")
+	put(d, 10, 6, 0, "D")
+	for i in 5:
+		put(d, 14 + i * 2, 3, 0, "T")
+		put(d, 16 + i * 2, 8, 0, "T")
+	put(d, 24, 6, 0, "x")
+	put(d, 22, 5, 0, "x")
+	put(d, 13, 6, 0, "=", {}, 1)
+	# parkour yard behind: low walls, a ramp to a roof, a wall-kick shaft
+	fill(d, 1, 13, 26, 18, 0, ",")
+	put(d, 4, 12, 0, "D")
+	put(d, 3, 15, 0, "=")
+	put(d, 6, 15, 0, "=")
+	put(d, 9, 15, 0, "=")
+	ramp_x(d, 12, 16, 0)
+	fill(d, 14, 15, 17, 17, 0, "#")                    # a solid block with a rooftop on storey 1
+	fill(d, 14, 15, 17, 17, 1, ",")
+	d.set_ch(14, 16, 1, ",")
+	put(d, 20, 13, 0, "#")                             # the kick shaft: two wall columns 1 cell apart
+	put(d, 20, 14, 0, "#")
+	put(d, 20, 15, 0, "#")
+	put(d, 22, 13, 0, "#")
+	put(d, 22, 14, 0, "#")
+	put(d, 22, 15, 0, "#")
+	fill(d, 22, 13, 22, 15, 1, ",")                    # roof on one column, for the mantle
+	put(d, 24, 17, 0, "J")
+	return d
+
+
+# ------------------------------------------------------------------ calibration (short extermination)
+
+static func _calibration() -> LevelData:
+	var d := LevelData.blank(26, 16, 1)
+	d.meta = {"name": "Calibration Run", "id": "calibration", "mode": "mission", "themes": ["facility"],
+		"reward": 400, "runner": "nova", "response_eta": 0, "auto_lights": true,
+		"objectives": [
+			{"type": "exterminate", "id": "clear", "text": "Put down the uncalibrated units"},
+			{"type": "reach", "id": "exit", "text": "Take the lift out", "stage": 1},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Control", "East wing, operator. Three rooms, a handful of units off their leash."], ["Control", "Shots will wake the next room over, not the whole wing. Use that."]]},
+			{"on": "enemies_left:2", "lines": [["Control", "Two left. Don't get sloppy."]]},
+			{"on": "objective:clear", "lines": [["Control", "Wing's quiet. Lift's at the far end."]]},
+			{"on": "trigger:window", "lines": [["Control", "Glass breaks. So do they."]]},
+		]}
+	walls(d, 0, 0, 25, 15, 0)
+	# start room / corridor / two rooms / exit
+	room(d, 0, 0, 6, 6, 0)
+	put(d, 2, 3, 0, "S", {}, 1)
+	put(d, 3, 1, 0, "h")
+	put(d, 6, 3, 0, "D")
+	room(d, 6, 0, 15, 6, 0)
+	put(d, 6, 3, 0, "D")
+	put(d, 11, 3, 0, "e", {"tag": "wing"})
+	put(d, 13, 5, 0, "e")
+	put(d, 9, 2, 0, "b")
+	put(d, 12, 4, 0, "=", {}, 0)
+	put(d, 15, 3, 0, "D")
+	put(d, 10, 6, 0, "(")
+	put(d, 10, 7, 0, ";", {"trigger": "window"})
+	room(d, 15, 0, 25, 8, 0)
+	put(d, 15, 3, 0, "D")
+	put(d, 20, 2, 0, "g")
+	put(d, 22, 5, 0, "e")
+	put(d, 18, 6, 0, "x")
+	put(d, 23, 2, 0, "s")
+	put(d, 20, 8, 0, "D")
+	fill(d, 1, 7, 14, 14, 0, ",")                       # open yard with a marksman
+	walls(d, 0, 6, 15, 15, 0)
+	put(d, 10, 6, 0, "(")
+	put(d, 4, 6, 0, "D")
+	put(d, 8, 10, 0, "m")
+	put(d, 5, 12, 0, "=")
+	put(d, 11, 12, 0, "=")
+	put(d, 3, 9, 0, "M")
+	room(d, 15, 8, 25, 15, 0)
+	put(d, 20, 8, 0, "D")
+	put(d, 15, 12, 0, "D")
+	put(d, 19, 11, 0, "u")
+	put(d, 23, 13, 0, "X")
+	put(d, 17, 13, 0, "h")
+	return d
+
+
+# ------------------------------------------------------------------ containment breach (every objective type)
+
+static func _breach() -> LevelData:
+	var d := LevelData.blank(36, 26, 2)
+	d.meta = {"name": "Containment Breach", "id": "breach", "mode": "mission", "themes": ["facility", "warehouse"],
+		"reward": 1200, "response_eta": 0, "auto_lights": true, "sequential": false,
+		"objectives": [
+			{"type": "unlock", "id": "red", "color": "red", "text": "Find the red keycard and open Containment", "stage": 0},
+			{"type": "exterminate", "id": "lobby", "tag": "lobby", "text": "Clear the lobby (optional)", "stage": 0, "optional": true},
+			{"type": "event", "id": "brief", "event": "npc_freed", "text": "Find the trapped researchers", "stage": 1, "optional": true},
+			{"type": "destroy", "id": "relay", "tag": "relay", "text": "Destroy the rogue relay", "stage": 1},
+			{"type": "defend", "id": "upload", "time": 40.0, "tag": "override", "text": "Upload the override and defend the terminal",
+				"stage": 2, "waves": ["upload_a", "upload_b"], "wave_every": 13.0, "max_waves": 3},
+			{"type": "boss", "id": "warden", "tag": "warden", "text": "Defeat the Warden", "stage": 3},
+			{"type": "escort", "id": "evac", "text": "Escort the researchers to the evac lift", "stage": 4, "watch": true},
+		],
+		"waves": {
+			"upload_a": {"count": 4, "kinds": ["trooper", "gunner", "skitter"], "interval": 0.7},
+			"upload_b": {"count": 5, "kinds": ["skitter", "gunner", "trooper", "brute"], "interval": 0.6},
+			"warden": {"count": 1, "kinds": ["warden"], "tag": "warden", "at": "P", "interval": 0.1},
+		},
+		"radio": [
+			{"on": "start", "lines": [["Control", "Sector C, operator. Containment's sealed and the red keycard is somewhere in the lobby offices."], ["Director Hale", "Researchers are trapped inside. Bring them home."]]},
+			{"on": "objective:red", "lines": [["Control", "Containment's open. The relay down the east corridor is what turned the grid."]]},
+			{"on": "objective:relay", "lines": [["Control", "Relay's scrap. Override terminal is in the server hall: upload it and hold."], ["Control", "Stay close to it, the upload pauses when you wander off."]]},
+			{"on": "hack_start", "lines": [["Control", "Upload running. Here they come."]]},
+			{"on": "objective:upload", "wave": "warden", "lines": [["Control", "Grid's back... wait. Something big just came online on the catwalk."], ["Director Hale", "That's the Warden. Put it down."]]},
+			{"on": "objective:warden", "lines": [["Control", "Clear. Free the researchers and get them to the evac lift."]]},
+			{"on": "trigger:catwalk", "lines": [["Control", "Good sightlines up there. Watch the glass."]]},
+		]}
+	# --- lobby (start), offices with the red keycard
+	room(d, 0, 0, 12, 10, 0)
+	put(d, 2, 5, 0, "S", {}, 1)
+	put(d, 4, 2, 0, "e", {"tag": "lobby"})
+	put(d, 8, 7, 0, "e", {"tag": "lobby"})
+	put(d, 6, 4, 0, "d")
+	put(d, 7, 4, 0, "d")
+	put(d, 3, 8, 0, "h")
+	put(d, 10, 2, 0, "M")
+	room(d, 0, 10, 8, 18, 0)                             # offices
+	put(d, 4, 10, 0, "D")
+	put(d, 2, 15, 0, "!")
+	put(d, 6, 13, 0, "g", {"tag": "lobby"})
+	put(d, 2, 12, 0, "d")
+	put(d, 6, 16, 0, "r")
+	put(d, 5, 14, 0, "a")
+	put(d, 8, 14, 0, "(")
+	# --- containment (behind the red door): researchers, then the east corridor to the relay
+	put(d, 12, 5, 0, "1")
+	room(d, 12, 0, 22, 10, 0)
+	put(d, 12, 5, 0, "1")
+	put(d, 15, 3, 0, "H", {"npc": "scientist", "dialogue": "breach_researcher", "name": "Dr. Imani"})
+	put(d, 17, 3, 0, "H", {"npc": "scientist", "name": "Dr. Petrov"})
+	put(d, 19, 7, 0, "q")
+	put(d, 20, 7, 0, "q")
+	put(d, 15, 8, 0, "h")
+	put(d, 22, 5, 0, "D")
+	room(d, 22, 0, 35, 10, 0)                            # east corridor + relay room
+	put(d, 22, 5, 0, "D")
+	put(d, 26, 5, 0, "e")
+	put(d, 29, 3, 0, "k")
+	put(d, 30, 7, 0, "k")
+	put(d, 32, 5, 0, "K", {"tag": "relay", "hp": 350})
+	put(d, 25, 2, 0, "x")
+	put(d, 33, 8, 0, "G")
+	put(d, 28, 10, 0, "D")
+	# --- server hall (south): the override terminal, wave spawns, a catwalk on storey 1
+	room(d, 12, 10, 35, 25, 0, ",")
+	put(d, 28, 10, 0, "D")
+	put(d, 16, 10, 0, "D")
+	fill(d, 13, 11, 34, 24, 0, ",")
+	put(d, 23, 17, 0, "%", {"tag": "override"})
+	put(d, 21, 15, 0, "=")
+	put(d, 25, 19, 0, "=", {}, 1)
+	put(d, 19, 20, 0, "=")
+	for c: Vector2i in [Vector2i(14, 12), Vector2i(33, 12), Vector2i(14, 23), Vector2i(33, 23)]:
+		put(d, c.x, c.y, 0, "W")
+	put(d, 30, 15, 0, "q")
+	put(d, 30, 16, 0, "q")
+	put(d, 16, 21, 0, "q")
+	put(d, 28, 22, 0, "c")
+	put(d, 17, 14, 0, "*")
+	put(d, 31, 21, 0, "U")
+	put(d, 26, 13, 0, "h")
+	# catwalk ramp up to storey 1 along the west wall of the hall
+	ramp_x(d, 13, 24, 0, ".")
+	fill(d, 15, 22, 20, 24, 1, ".")
+	put(d, 17, 23, 1, "P")
+	put(d, 19, 23, 1, ";", {"trigger": "catwalk"})
+	put(d, 16, 22, 1, "+")
+	fill(d, 15, 21, 20, 21, 1, "[")
+	# --- evac lift (west of the hall)
+	room(d, 8, 18, 12, 25, 0)
+	put(d, 12, 21, 0, "D")
+	put(d, 10, 23, 0, "X")
+	put(d, 4, 18, 0, "#")
+	return d
+
+
+# ------------------------------------------------------------------ holdout (survival)
+
+static func _holdout() -> LevelData:
+	var d := LevelData.blank(24, 24, 1)
+	d.meta = {"name": "Hold the Line", "id": "holdout", "mode": "mission", "themes": ["outdoor"],
+		"reward": 800, "pickup_respawn": 15.0, "sequential": false,
+		"objectives": [
+			{"type": "hold", "id": "zone", "zone": "uplink", "time": 45.0, "text": "Hold the uplink zone",
+				"waves": ["a", "b", "c"], "wave_every": 11.0},
+			{"type": "survive", "id": "survive", "time": 60.0, "text": "Survive until extraction", "optional": true},
+		],
+		"waves": {"a": {"count": 4, "kinds": ["trooper", "skitter"]}, "b": {"count": 5, "kinds": ["gunner", "skitter", "trooper"]},
+			"c": {"count": 3, "kinds": ["brute", "mortar", "marksman"]}},
+		"radio": [{"on": "start", "lines": [["Control", "Uplink's in the middle. Stand in the ring and keep them out of it."]]},
+			{"on": "objective:zone", "lines": [["Control", "Uplink secured. Nice work."]]}]}
+	fill(d, 1, 1, 22, 22, 0, ",")
+	put(d, 11, 11, 0, "Z", {"zone": "uplink", "w": 3, "d": 3})
+	put(d, 11, 9, 0, "S", {}, 2)
+	for c: Vector2i in [Vector2i(2, 2), Vector2i(21, 2), Vector2i(2, 21), Vector2i(21, 21), Vector2i(11, 1), Vector2i(11, 22)]:
+		put(d, c.x, c.y, 0, "W")
+	for c: Vector2i in [Vector2i(8, 8), Vector2i(14, 8), Vector2i(8, 14), Vector2i(14, 14)]:
+		put(d, c.x, c.y, 0, "=")
+	for c: Vector2i in [Vector2i(5, 11), Vector2i(17, 11), Vector2i(11, 5), Vector2i(11, 17)]:
+		put(d, c.x, c.y, 0, "#")
+	put(d, 6, 6, 0, "h")
+	put(d, 16, 16, 0, "h")
+	put(d, 16, 6, 0, "a")
+	put(d, 6, 16, 0, "s")
+	put(d, 4, 18, 0, "F")
+	put(d, 18, 4, 0, "Q")
+	put(d, 9, 11, 0, "x")
+	put(d, 13, 12, 0, "x")
+	prop(d, "rock", 20.0, 40.0, 30.0)
+	prop(d, "rock", 50.0, 18.0, 100.0)
+	prop(d, "tree", 12.0, 12.0)
+	prop(d, "tree", 60.0, 60.0)
+	prop(d, "barrier", 30.0, 45.0, 90.0)
+	return d
+
+
+# ------------------------------------------------------------------ arena (multiplayer / bots)
+
+static func _arena() -> LevelData:
+	var d := LevelData.blank(26, 26, 2)
+	d.meta = {"name": "Foundry", "id": "arena_foundry", "mode": "arena", "themes": ["arena", "arena"],
+		"modes": ["ffa", "tdm"], "max_players": 8, "pickup_respawn": 12.0, "drop_weapons": true,
+		"reflex": false, "no_fall_damage": true, "roof_default": false}
+	fill(d, 1, 1, 24, 24, 0, ",")
+	# central platform on storey 1 with four ramps
+	fill(d, 10, 10, 15, 15, 0, "#")
+	fill(d, 10, 10, 15, 15, 1, ",")
+	ramp_x(d, 6, 12, 0)
+	d.set_ch(8, 12, 1, ",")
+	d.set_ch(9, 12, 1, ",")
+	for x in [8, 9]:
+		d.set_ch(x, 12, 0, "#")
+	# mirrored ramp on the other side (toward -x)
+	d.set_ch(18, 13, 0, "<")
+	d.set_ch(19, 13, 0, "<")
+	d.set_ch(18, 13, 1, "_")
+	d.set_ch(19, 13, 1, "_")
+	d.set_ch(16, 13, 1, ",")
+	d.set_ch(17, 13, 1, ",")
+	d.set_ch(16, 13, 0, "#")
+	d.set_ch(17, 13, 0, "#")
+	put(d, 12, 12, 1, "U", {"respawn": 25.0})
+	put(d, 13, 13, 1, "+", {"amount": 50, "respawn": 25.0})
+	# cover and pillars
+	for c: Vector2i in [Vector2i(5, 5), Vector2i(20, 5), Vector2i(5, 20), Vector2i(20, 20)]:
+		fill(d, c.x, c.y, c.x + 1, c.y + 1, 0, "#")
+	for c: Vector2i in [Vector2i(12, 4), Vector2i(12, 21), Vector2i(4, 8), Vector2i(21, 17)]:
+		put(d, c.x, c.y, 0, "=", {}, 0)
+	for c: Vector2i in [Vector2i(4, 12), Vector2i(21, 12)]:
+		put(d, c.x, c.y, 0, "=", {}, 1)
+	# spawns: FFA everywhere, teams at opposite ends
+	for c: Vector2i in [Vector2i(2, 2), Vector2i(23, 2), Vector2i(2, 23), Vector2i(23, 23), Vector2i(12, 2), Vector2i(12, 23), Vector2i(2, 12), Vector2i(23, 12)]:
+		put(d, c.x, c.y, 0, "S")
+	for c: Vector2i in [Vector2i(3, 3), Vector2i(3, 9), Vector2i(3, 16), Vector2i(3, 22)]:
+		put(d, c.x, c.y, 0, "R", {}, 1)
+	for c: Vector2i in [Vector2i(22, 3), Vector2i(22, 9), Vector2i(22, 16), Vector2i(22, 22)]:
+		put(d, c.x, c.y, 0, "B", {}, 3)
+	# pickups
+	put(d, 7, 7, 0, "G")
+	put(d, 18, 18, 0, "G")
+	put(d, 18, 7, 0, "A")
+	put(d, 7, 18, 0, "Q")
+	put(d, 12, 7, 0, "M")
+	put(d, 13, 18, 0, "C")
+	put(d, 2, 7, 0, "h")
+	put(d, 23, 18, 0, "h")
+	put(d, 7, 2, 0, "a")
+	put(d, 18, 23, 0, "s")
+	put(d, 23, 7, 0, "c")
+	put(d, 2, 18, 0, "*")
+	put(d, 9, 20, 0, "J")
+	put(d, 16, 5, 0, "J")
+	return d
+
+
+# ------------------------------------------------------------------ hub (life sim)
+
+static func _hub() -> LevelData:
+	var d := LevelData.blank(24, 20, 1)
+	d.meta = {"name": "Residential Atrium", "id": "hub", "mode": "hub", "themes": ["atrium"], "auto_lights": true, "camera": "tp"}
+	room(d, 0, 0, 23, 19, 0)
+	fill(d, 6, 5, 17, 14, 0, ",")                        # an open-air garden in the middle
+	put(d, 11, 9, 0, "S")
+	# quarters (bed, fridge, couch, save) top-left
+	room(d, 0, 0, 7, 5, 0)
+	put(d, 4, 5, 0, "D")
+	put(d, 2, 2, 0, "n", {}, 2)
+	put(d, 6, 1, 0, "f")
+	put(d, 5, 3, 0, "p", {}, 1)
+	put(d, 1, 4, 0, "?", {"prompt": "Save game", "action": "save", "spot": "save"})
+	# commissary top-right: Bram behind the counter, vending machine
+	room(d, 16, 0, 23, 5, 0)
+	put(d, 19, 5, 0, "D")
+	put(d, 19, 2, 0, "N", {"npc": "bram"}, 2)
+	prop(d, "counter", 59.0, 4.0)
+	put(d, 22, 4, 0, "v", {}, 3)
+	# clinic bottom-left: Dr. Osei
+	room(d, 0, 14, 7, 19, 0)
+	put(d, 4, 14, 0, "D")
+	put(d, 2, 17, 0, "N", {"npc": "osei"})
+	put(d, 5, 17, 0, "n")
+	# office bottom-right: Director Hale and the job board
+	room(d, 16, 14, 23, 19, 0)
+	put(d, 19, 14, 0, "D")
+	put(d, 20, 17, 0, "N", {"npc": "director"}, 2)
+	put(d, 18, 17, 0, "d")
+	put(d, 15, 9, 0, "j", {}, 3)
+	# Tink wanders the garden
+	put(d, 8, 11, 0, "N", {"npc": "tink"})
+	put(d, 7, 6, 0, "o")
+	put(d, 16, 6, 0, "o")
+	put(d, 7, 13, 0, "o")
+	put(d, 16, 13, 0, "o")
+	prop(d, "tree", 22.0, 38.0)
+	prop(d, "light_post", 25.0, 20.0)
+	prop(d, "light_post", 47.0, 40.0)
+	prop(d, "neon_sign", 60.5, 15.6, 0.0, 3.0)
+	prop(d, "planter", 30.0, 38.0)
+	return d

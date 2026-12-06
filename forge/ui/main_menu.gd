@@ -1,0 +1,364 @@
+extends Control
+## Main menu: story (hub), missions, arena (bots / host / join), level editor, model viewer,
+## settings. A turntable 3D preview shows the selected operator.
+
+var _pages := {}
+var _preview_root: Node3D
+var _preview_body: Node3D
+var _char_label: Label
+var _char_desc: Label
+var _mission_level := ""
+var _arena := {"mode": "ffa", "bots": 5, "difficulty": 1, "map": "", "score": 15, "time": 300}
+var _status: Label
+
+
+func _ready() -> void:
+	theme = UiKit.theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = false
+	var bg := ColorRect.new()
+	bg.color = UiKit.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	_build_preview()
+	var left := UiKit.vbox(10)
+	left.position = Vector2(60, 50)
+	left.custom_minimum_size = Vector2(520, 0)
+	add_child(left)
+	var c: Dictionary = Registry.manifest.get_script_constant_map() if Registry.manifest else {}
+	left.add_child(UiKit.label(c.get("TITLE", Registry.title), 44, UiKit.ACCENT))
+	left.add_child(UiKit.label(c.get("SUBTITLE", "BERT-FORGE"), 17, UiKit.DIM))
+	var nav := UiKit.hbox(6)
+	left.add_child(nav)
+	for p in [["Story", "story"], ["Missions", "missions"], ["Arena", "arena"], ["Create", "create"], ["Settings", "settings"]]:
+		var pid: String = p[1]
+		nav.add_child(UiKit.button(p[0], func() -> void: _show(pid)))
+	var page_holder := UiKit.panel(Vector2(520, 520))
+	left.add_child(page_holder)
+	var stack := Control.new()
+	stack.custom_minimum_size = Vector2(496, 500)
+	page_holder.add_child(stack)
+	_pages.story = _story_page()
+	_pages.missions = _missions_page()
+	_pages.arena = _arena_page()
+	_pages.create = _create_page()
+	_pages.settings = _settings_page()
+	for k in _pages:
+		stack.add_child(_pages[k])
+	_status = UiKit.label("", 14, UiKit.DIM)
+	left.add_child(_status)
+	left.add_child(UiKit.button("Quit", func() -> void: get_tree().quit(), 120))
+	_show("story")
+	_select_char(Game.runner)
+	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
+	_cli_net()
+
+
+## Test harness: --host [--start-after=s] hosts and starts a match; --join=<ip> joins one.
+func _cli_net() -> void:
+	if Game.flag("host"):
+		_arena.map = Registry.path("arena_level", _arena.map)
+		_arena.bots = int(Game.args.get("bots", 2))
+		if Net.host(int(Game.args.get("port", Net.DEFAULT_PORT))):
+			Net.lobby_params = _arena_params(true)
+			LobbyUI.open()
+			await get_tree().create_timer(float(Game.args.get("start-after", 8.0))).timeout
+			Net.start_match(Net.lobby_params)
+	elif Game.args.has("join"):
+		if Net.join(str(Game.args.join), int(Game.args.get("port", Net.DEFAULT_PORT))):
+			LobbyUI.open()
+
+
+func _show(id: String) -> void:
+	for k in _pages:
+		(_pages[k] as Control).visible = k == id
+
+
+# ------------------------------------------------------------------ 3D operator preview
+
+func _build_preview() -> void:
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	svc.offset_left = -820
+	svc.offset_top = 30
+	svc.offset_bottom = -250
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(svc)
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	svc.add_child(vp)
+	_preview_root = Node3D.new()
+	vp.add_child(_preview_root)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.6, 0.65, 0.85)
+	e.ambient_light_energy = 0.6
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.glow_enabled = true
+	env.environment = e
+	_preview_root.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-30, 35, 0)
+	key.light_energy = 1.3
+	key.shadow_enabled = true
+	_preview_root.add_child(key)
+	var rim := OmniLight3D.new()
+	rim.position = Vector3(-1.5, 2.2, -1.5)
+	rim.light_color = UiKit.ACCENT2
+	rim.light_energy = 3.0
+	rim.omni_range = 6.0
+	_preview_root.add_child(rim)
+	var floor_mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.1
+	cm.bottom_radius = 1.15
+	cm.height = 0.08
+	floor_mi.mesh = cm
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.1, 0.11, 0.16)
+	fm.emission_enabled = true
+	fm.emission = UiKit.ACCENT
+	fm.emission_energy_multiplier = 0.15
+	floor_mi.material_override = fm
+	floor_mi.position.y = -0.04
+	_preview_root.add_child(floor_mi)
+	var cam := Camera3D.new()
+	cam.position = Vector3(0, 1.05, 4.4)
+	cam.fov = 34
+	cam.current = true
+	_preview_root.add_child(cam)
+	cam.look_at(Vector3(0, 0.95, 0))
+	var info := UiKit.vbox(6)
+	info.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	info.position = Vector2(-760, -230)
+	info.custom_minimum_size = Vector2(700, 0)
+	add_child(info)
+	var row := UiKit.hbox(6)
+	info.add_child(row)
+	for id in Registry.character_order:
+		var cid: String = id
+		var p: Dictionary = Registry.characters[id]
+		var b := UiKit.button(p.get("name", id), func() -> void: _select_char(cid))
+		b.add_theme_color_override("font_color", Color(p.get("color", "#ffffff")))
+		row.add_child(b)
+	_char_label = UiKit.label("", 30, UiKit.TEXT)
+	info.add_child(_char_label)
+	_char_desc = UiKit.label("", 16, UiKit.DIM)
+	_char_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_char_desc.custom_minimum_size.x = 700
+	info.add_child(_char_desc)
+
+
+func _select_char(id: String) -> void:
+	if not Registry.characters.has(id):
+		id = Registry.character_order[0]
+	Game.runner = id
+	var p: Dictionary = Registry.character(id)
+	if _preview_body:
+		_preview_body.queue_free()
+	var body := BodyUtil.make_body("characters", p.get("body", id), p.get("rig", ""))
+	_preview_body = body if body else BodyUtil.placeholder(Color(p.get("color", "#ffffff")))
+	_preview_root.add_child(_preview_body)
+	if body:
+		var w: Dictionary = Registry.weapon(p.get("signature", ""))
+		if not w.is_empty() and w.has("model"):
+			var holder := Node3D.new()
+			holder.add_child(BodyUtil.weapon_model(w, 0.012))
+			body.call_deferred("attach", "hand_r", holder)
+		body.combat = w.get("type", "") == "melee"
+	_char_label.text = "%s  ·  %s" % [p.get("name", id), p.get("role", "")]
+	_char_label.add_theme_color_override("font_color", Color(p.get("color", "#ffffff")))
+	var abil := []
+	for a in p.get("abilities", []):
+		if str(a) != "":
+			abil.append(Registry.ability(a).get("name", a))
+	_char_desc.text = "%s\nSignature: %s    Abilities: %s" % [p.get("desc", ""), Registry.weapon(p.get("signature", "")).get("name", "-"), ", ".join(abil)]
+	Sfx.ui()
+
+
+func _process(delta: float) -> void:
+	if _preview_body:
+		_preview_body.rotation.y += delta * 0.6
+
+
+# ------------------------------------------------------------------ pages
+
+func _page() -> VBoxContainer:
+	var v := UiKit.vbox(8)
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	return v
+
+
+func _story_page() -> Control:
+	var v := _page()
+	v.add_child(UiKit.label("Story", 24, UiKit.GOLD))
+	var t := UiKit.label("A third-person hub with a main story, side quests and life-sim systems (money, shops, needs, a day cycle, relationships). Missions launch from the job board into first-person play and report back.", 15, UiKit.DIM)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 480
+	v.add_child(t)
+	if Story.has_save():
+		v.add_child(UiKit.button("Continue", func() -> void:
+			Story.load_game()
+			Game.goto(Registry.path("hub_scene", "res://game/scenes/hub.tscn"))))
+	v.add_child(UiKit.button("New game", func() -> void:
+		Story.new_game()
+		Game.goto(Registry.path("hub_scene", "res://game/scenes/hub.tscn"))))
+	return v
+
+
+func _missions_page() -> Control:
+	var v := _page()
+	v.add_child(UiKit.label("Missions", 24, UiKit.GOLD))
+	v.add_child(UiKit.label("First person by default (V toggles third person). Pick an operator on the right.", 14, UiKit.DIM))
+	var missions: Dictionary = Registry.missions
+	for id in missions:
+		var m: Dictionary = missions[id]
+		var lvl: String = m.get("level", "")
+		var card := UiKit.vbox(2)
+		var b := UiKit.button(m.get("name", id), func() -> void: _play_mission(lvl))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.add_child(b)
+		var d := UiKit.label(m.get("desc", ""), 13, UiKit.DIM)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size.x = 480
+		card.add_child(d)
+		v.add_child(card)
+	v.add_child(UiKit.button("Open a level file...", func() -> void: _pick_file(func(p: String) -> void: _play_mission(p))))
+	return v
+
+
+func _play_mission(level: String) -> void:
+	Game.goto(Registry.path("mission_scene", "res://game/scenes/mission.tscn"), {"level": level, "runner": Game.runner})
+
+
+func _arena_page() -> Control:
+	var v := _page()
+	v.add_child(UiKit.label("Arena", 24, UiKit.GOLD))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 12)
+	v.add_child(g)
+	g.add_child(UiKit.label("Mode", 15))
+	var mode := OptionButton.new()
+	for m in ArenaMatch.MODES:
+		mode.add_item(ArenaMatch.MODES[m].name)
+	mode.item_selected.connect(func(i: int) -> void: _arena.mode = ArenaMatch.MODES.keys()[i])
+	g.add_child(mode)
+	g.add_child(UiKit.label("Map", 15))
+	var maps := OptionButton.new()
+	var map_paths := _arena_maps()
+	for p in map_paths:
+		maps.add_item(p.get_file().get_basename().capitalize())
+	_arena.map = map_paths[0] if not map_paths.is_empty() else ""
+	maps.item_selected.connect(func(i: int) -> void: _arena.map = map_paths[i])
+	g.add_child(maps)
+	g.add_child(UiKit.label("Bots", 15))
+	var bots := SpinBox.new()
+	bots.min_value = 0
+	bots.max_value = 11
+	bots.value = _arena.bots
+	bots.value_changed.connect(func(x: float) -> void: _arena.bots = int(x))
+	g.add_child(bots)
+	g.add_child(UiKit.label("Bot skill", 15))
+	var diff := OptionButton.new()
+	for dn in ["Easy", "Normal", "Hard"]:
+		diff.add_item(dn)
+	diff.selected = 1
+	diff.item_selected.connect(func(i: int) -> void: _arena.difficulty = i)
+	g.add_child(diff)
+	g.add_child(UiKit.label("Score limit", 15))
+	var sl := SpinBox.new()
+	sl.min_value = 5
+	sl.max_value = 100
+	sl.value = _arena.score
+	sl.value_changed.connect(func(x: float) -> void: _arena.score = int(x))
+	g.add_child(sl)
+	v.add_child(UiKit.button("Play vs bots", func() -> void:
+		Game.goto(Registry.path("arena_scene", "res://game/scenes/arena.tscn"), _arena_params(false))))
+	v.add_child(UiKit.label("Online (ENet, direct IP / LAN)", 18, UiKit.ACCENT))
+	var name_edit := LineEdit.new()
+	name_edit.text = str(Game.settings.player_name)
+	name_edit.placeholder_text = "Your name"
+	name_edit.text_changed.connect(func(t: String) -> void:
+		Game.settings.player_name = t
+		Game.save_settings())
+	v.add_child(name_edit)
+	var row := UiKit.hbox(6)
+	v.add_child(row)
+	var ip := LineEdit.new()
+	ip.text = "127.0.0.1"
+	ip.custom_minimum_size.x = 180
+	row.add_child(ip)
+	var port := SpinBox.new()
+	port.min_value = 1024
+	port.max_value = 65535
+	port.value = Net.DEFAULT_PORT
+	row.add_child(port)
+	var row2 := UiKit.hbox(6)
+	v.add_child(row2)
+	row2.add_child(UiKit.button("Host", func() -> void:
+		if Net.host(int(port.value)):
+			Net.lobby_params = _arena_params(true)
+			LobbyUI.open()))
+	row2.add_child(UiKit.button("Join", func() -> void:
+		if Net.join(ip.text, int(port.value)):
+			LobbyUI.open()))
+	return v
+
+
+func _arena_params(online: bool) -> Dictionary:
+	return {"level": _arena.map, "mode": _arena.mode, "bots": _arena.bots, "difficulty": _arena.difficulty,
+		"score_limit": _arena.score, "time_limit": _arena.time, "runner": Game.runner, "online": online}
+
+
+func _arena_maps() -> Array:
+	var out := []
+	for dir in ["res://game/levels", Game.levels_dir()]:
+		var d := DirAccess.open(dir)
+		if d == null:
+			continue
+		for f in d.get_files():
+			if not f.ends_with(".txt"):
+				continue
+			var p: String = dir + "/" + f
+			var data := LevelData.load_file(p)
+			if data and data.mode() == "arena" and not out.has(p):
+				out.append(p)
+	return out
+
+
+func _create_page() -> Control:
+	var v := _page()
+	v.add_child(UiKit.label("Create", 24, UiKit.GOLD))
+	v.add_child(UiKit.button("Level editor", func() -> void: Game.goto(Registry.path("editor_scene", "res://game/scenes/level_editor.tscn"))))
+	v.add_child(UiKit.button("Model viewer", func() -> void: Game.goto(Registry.path("viewer_scene", "res://game/scenes/model_viewer.tscn"))))
+	v.add_child(UiKit.button("Firing range", func() -> void: _play_mission(Registry.path("range_level", ""))))
+	var t := UiKit.label("Levels are text grids plus a JSON sidecar. The editor writes the same files, F5 playtests in the real mission / arena rules and F5 comes back. Voxel models are MagicaVoxel files: regenerate the samples with game/tools/gen_assets.gd or paint your own.", 14, UiKit.DIM)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 480
+	v.add_child(t)
+	return v
+
+
+func _settings_page() -> Control:
+	var v := _page()
+	v.add_child(UiKit.label("Settings", 24, UiKit.GOLD))
+	v.add_child(PauseMenu.settings_widgets())
+	return v
+
+
+func _pick_file(cb: Callable) -> void:
+	var fd := FileDialog.new()
+	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	fd.access = FileDialog.ACCESS_RESOURCES if OS.has_feature("editor") else FileDialog.ACCESS_USERDATA
+	fd.current_dir = Game.levels_dir()
+	fd.filters = PackedStringArray(["*.txt ; Level files"])
+	fd.file_selected.connect(func(p: String) -> void: cb.call(p))
+	add_child(fd)
+	fd.popup_centered(Vector2i(800, 560))

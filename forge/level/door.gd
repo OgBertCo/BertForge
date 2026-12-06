@@ -79,6 +79,14 @@ func _physics_process(delta: float) -> void:
 			close()
 	elif unlocked and _someone_near(1.7, true):
 		open_for(_nearest_actor())
+	elif not unlocked:
+		# a keycard carrier walking up unlocks it
+		for p in get_tree().get_nodes_in_group("player"):
+			var keys: Variant = p.get("keys")
+			if keys is Dictionary and keys.get(lock_color, false) and (p as Node3D).global_position.distance_to(global_position) < 2.2:
+				unlock()
+				open_for(p)
+				HUD.toast("%s door unlocked" % lock_color.capitalize(), Door.LOCK_COLORS[lock_color])
 	var speed := 3.2 if _kick_speed <= 0.0 else _kick_speed
 	_amount = move_toward(_amount, _target, speed * real)
 	if _kick_speed > 0.0 and is_equal_approx(_amount, _target):

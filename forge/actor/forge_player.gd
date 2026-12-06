@@ -615,7 +615,7 @@ func _try_enemy_kick() -> bool:
 		var launch := -n * 16.0 + Vector3.UP * 4.0
 		if push > 1.0:
 			launch = -head.global_basis.z * 16.0 * push * clampf(hspeed() / WALK, 0.8, 1.6) + Vector3.UP * 4.0
-		if not bool(e.get("armored")):
+		if e.get("armored") != true:
 			var r := Combat.apply(e, {"amount": float(profile.get("kick", 16.0)), "point": n3.global_position + Vector3.UP,
 				"dir": -n, "source": self, "kind": "kick", "launch": launch})
 			_on_hit_result(e, r)
@@ -1012,6 +1012,9 @@ func damage_taken_mult() -> float:
 
 
 func take_damage(info: Dictionary) -> Dictionary:
+	if puppet:
+		# a network copy: the owner's machine decides (ArenaMatch routes the hit there)
+		return ArenaMatch.current.route_damage(self, info) if ArenaMatch.current else {}
 	if dead or iframe_t > 0.0:
 		return {}
 	var src: Node = info.get("source", null)

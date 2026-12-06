@@ -1,0 +1,40 @@
+{
+  "drop_weapons": true,
+  "id": "arena_foundry",
+  "max_players": 8,
+  "mode": "arena",
+  "modes": [
+    "ffa",
+    "tdm"
+  ],
+  "name": "Foundry",
+  "no_fall_damage": true,
+  "opts": {
+    "1:12:12": {
+      "respawn": 25.0
+    },
+    "1:13:13": {
+      "amount": 50,
+      "respawn": 25.0
+    }
+  },
+  "pickup_respawn": 12.0,
+  "reflex": false,
+  "roof_default": false,
+  "rots": {
+    "0:21:12": 1,
+    "0:22:16": 3,
+    "0:22:22": 3,
+    "0:22:3": 3,
+    "0:22:9": 3,
+    "0:3:16": 1,
+    "0:3:22": 1,
+    "0:3:3": 1,
+    "0:3:9": 1,
+    "0:4:12": 1
+  },
+  "themes": [
+    "arena",
+    "arena"
+  ]
+}

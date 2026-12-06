@@ -211,7 +211,11 @@ func interact(actor: Node) -> void:
 			leader = actor as Node3D
 			freed.emit(self)
 			Story.emit_event("npc_freed", {"id": npc_id})
-			bark(opts.get("freed_line", def.get("freed_line", "Thank you! I'll stay close.")))
+			var fd: String = opts.get("dialogue", "")
+			if fd != "":
+				DialogueRunner.start(fd, self)
+			else:
+				bark(opts.get("freed_line", def.get("freed_line", "Thank you! I'll stay close.")))
 		elif following:
 			following = false
 			bark("Okay, I'll wait here.")

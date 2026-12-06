@@ -33,7 +33,7 @@ class Exterminate:
 		if total <= 0:
 			total = tagged("enemy").size()
 		Story.event_fired.connect(_on_event)
-		if total == 0:
+		if total == 0 and director.waves_pending() == 0:
 			complete()
 
 	func _on_event(name: String, data: Dictionary) -> void:

@@ -78,6 +78,27 @@ func _ready() -> void:
 	if runner == "" and not Registry.character_order.is_empty():
 		runner = Registry.character_order[0]
 	_apply_time_scale()
+	if args.has("level") and not params.has("level"):
+		params["level"] = args.level
+	if args.has("mode"):
+		params["mode"] = args.mode
+	if args.has("bots"):
+		params["bots"] = int(args.bots)
+	if args.has("autoshot"):
+		_autoshot.call_deferred()
+
+
+## Test harness (§14): --autoshot=<png> [--wait=s] [--view=tp] saves a screenshot and quits.
+func _autoshot() -> void:
+	await get_tree().create_timer(float(args.get("wait", 3.0)), true, false, true).timeout
+	if args.get("view", "") == "tp":
+		for p in get_tree().get_nodes_in_group("player"):
+			if p.has_method("toggle_view") and p.get("camera_mode") == "fp":
+				p.toggle_view()
+		await get_tree().create_timer(1.0, true, false, true).timeout
+	screenshot(str(args.autoshot))
+	await get_tree().process_frame
+	get_tree().quit()
 
 
 # ------------------------------------------------------------------ input map

@@ -1,0 +1,293 @@
+class_name PreviewRenderer
+extends Node
+## 3D previews for the editor: builds a model node for any palette entry (terrain pieces are
+## real meshed geometry from a tiny level, characters are posed voxel bodies, props and weapons
+## their voxel models, logic cells coloured markers), renders palette thumbnails in a hidden
+## SubViewport one by one, and drives the big turntable preview of the current brush.
+
+const THUMB := 96
+
+static var thumbs := {}         # entry id -> Texture2D
+
+var _vp: SubViewport
+var _cam: Camera3D
+var _queue: Array = []          # [entry, callback]
+var _job: Array = []
+var _model: Node3D
+var _frames := 0
+
+
+func _ready() -> void:
+	_vp = SubViewport.new()
+	_vp.size = Vector2i(THUMB, THUMB)
+	_vp.own_world_3d = true
+	_vp.transparent_bg = true
+	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_vp)
+	_setup_stage(_vp)
+	_cam = Camera3D.new()
+	_cam.fov = 30.0
+	_vp.add_child(_cam)
+	_cam.current = true
+
+
+## Lights and an environment for a preview viewport.
+static func _setup_stage(vp: Node) -> void:
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.75, 0.78, 0.9)
+	e.ambient_light_energy = 0.8
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment = e
+	vp.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45, 35, 0)
+	sun.light_energy = 1.25
+	vp.add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-20, -140, 0)
+	fill.light_energy = 0.4
+	vp.add_child(fill)
+
+
+func request(entry: Dictionary, cb: Callable) -> void:
+	if thumbs.has(entry.id):
+		cb.call(thumbs[entry.id])
+		return
+	_queue.append([entry, cb])
+
+
+func _process(_d: float) -> void:
+	if _job.is_empty():
+		if _queue.is_empty():
+			return
+		_job = _queue.pop_front()
+		var entry: Dictionary = _job[0]
+		if thumbs.has(entry.id):
+			(_job[1] as Callable).call(thumbs[entry.id])
+			_job = []
+			return
+		_model = build_model(entry, true)
+		_vp.add_child(_model)
+		frame_camera(_cam, _model, entry)
+		_frames = 0
+		return
+	_frames += 1
+	if _frames < 3:
+		return
+	var img := _vp.get_texture().get_image()
+	var tex := ImageTexture.create_from_image(img)
+	var entry2: Dictionary = _job[0]
+	thumbs[entry2.id] = tex
+	var cb: Callable = _job[1]
+	if cb.is_valid():
+		cb.call(tex)
+	_model.queue_free()
+	_model = null
+	_job = []
+
+
+## Points a camera at a model so it fills the frame, from the front-left and above.
+static func frame_camera(cam: Camera3D, model: Node3D, entry := {}) -> void:
+	var aabb := model_aabb(model)
+	var c := aabb.get_center()
+	var r := maxf(aabb.size.length() * 0.5, 0.15)
+	var pitch := deg_to_rad(-30.0 if entry.get("model", {}).get("type", "") != "terrain" else -42.0)
+	var yaw := deg_to_rad(32.0)
+	var dist := r / sin(deg_to_rad(cam.fov * 0.5)) * 1.05
+	var dir := Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch))
+	cam.position = c + dir * dist
+	cam.look_at(c, Vector3.UP)
+	cam.near = maxf(dist - r * 2.0, 0.02)
+	cam.far = dist + r * 3.0
+
+
+static func model_aabb(n: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for g in [n] + n.find_children("*", "VisualInstance3D", true, false):
+		if not (g is VisualInstance3D) or g is Light3D:
+			continue
+		var vi := g as VisualInstance3D
+		var a := vi.get_aabb()
+		if a.size == Vector3.ZERO:
+			continue
+		var t := n.global_transform.affine_inverse() * vi.global_transform if n.is_inside_tree() and vi.is_inside_tree() else _rel(n, vi)
+		a = t * a
+		if first:
+			out = a
+			first = false
+		else:
+			out = out.merge(a)
+	if first:
+		out = AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))
+	return out
+
+
+static func _rel(root: Node3D, n: Node3D) -> Transform3D:
+	var t := Transform3D()
+	var cur: Node = n
+	while cur and cur != root:
+		if cur is Node3D:
+			t = (cur as Node3D).transform * t
+		cur = cur.get_parent()
+	return t
+
+
+# ------------------------------------------------------------------ model building
+
+## A preview node for an entry. `thumb` builds slightly bigger markers for tiny icons.
+static func build_model(entry: Dictionary, thumb := false) -> Node3D:
+	var m: Dictionary = entry.get("model", {})
+	var root := Node3D.new()
+	match m.get("type", "marker"):
+		"terrain":
+			root.add_child(_terrain(m.get("char", "#")))
+		"character":
+			var path: String = m.get("path", "")
+			var rig: String = m.get("rig", "")
+			if FileAccess.file_exists(path) and FileAccess.file_exists(rig):
+				var vc := VoxelCharacter.new()
+				vc.vox_path = path
+				vc.rig_path = rig
+				vc.rotation.y = 0.0
+				root.add_child(vc)
+				if str(m.get("tint", "")) != "":
+					vc.call_deferred("set_tint", Color(m.tint))
+				var sc := float(m.get("scale", 1.0))
+				vc.scale = Vector3.ONE * sc
+			else:
+				root.add_child(BodyUtil.placeholder(Color(entry.get("color", "#a0a0a0"))))
+		"vox":
+			var vp: String = m.get("path", "")
+			if FileAccess.file_exists(vp):
+				var vm := VoxModel.make(vp, float(m.get("size", 0.05)))
+				vm.rotation.y = deg_to_rad(float(m.get("turn", 0.0)))
+				root.add_child(vm)
+			else:
+				root.add_child(_marker(entry, thumb))
+		_:
+			root.add_child(_marker(entry, thumb))
+	return root
+
+
+static func _marker(entry: Dictionary, thumb: bool) -> Node3D:
+	var n := Node3D.new()
+	var col := Color(entry.get("color", "#ffffff"))
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.35
+	cm.bottom_radius = 0.45
+	cm.height = 0.25
+	cm.radial_segments = 8
+	mi.mesh = cm
+	mi.position.y = 0.125
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = 0.6
+	mi.material_override = mat
+	n.add_child(mi)
+	var post := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 1.3, 0.12)
+	post.mesh = bm
+	post.position.y = 0.9
+	post.material_override = mat
+	n.add_child(post)
+	var l := Label3D.new()
+	l.text = str(entry.get("glyph", "?"))
+	l.font_size = 96 if thumb else 64
+	l.pixel_size = 0.012 if thumb else 0.008
+	l.outline_size = 16
+	l.modulate = col.lightened(0.4)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position.y = 1.9
+	n.add_child(l)
+	return n
+
+
+## Real geometry for a terrain piece: the char in the middle of a tiny open-air level.
+static func _terrain(c: String) -> Node3D:
+	var n := Node3D.new()
+	var ramp := LevelData.is_ramp(c)
+	var d := LevelData.blank(3, 3, 2 if ramp else 1, ",")
+	for y in 3:
+		for x in 3:
+			d.set_ch(x, y, 0, ",")
+	d.set_ch(1, 1, 0, c)
+	if LevelData.is_door(c) or LevelData.is_window(c):
+		d.set_ch(0, 1, 0, "#")
+		d.set_ch(2, 1, 0, "#")
+	if ramp:
+		var dir: Vector2i = LevelData.RAMP_DIR[c]
+		d.resize(4, 4)
+		for y in 4:
+			for x in 4:
+				d.set_ch(x, y, 0, ",")
+				d.set_ch(x, y, 1, "~")
+		var sx := 1 if dir.x >= 0 else 2
+		var sy := 1 if dir.y >= 0 else 2
+		if dir.x != 0:
+			d.set_ch(sx, 1, 0, c)
+			d.set_ch(sx + dir.x, 1, 0, c)
+		else:
+			d.set_ch(1, sy, 0, c)
+			d.set_ch(1, sy + dir.y, 0, c)
+	var m := LevelMesher.new(d)
+	m.hide_roof_storey = 0
+	m.build()
+	m.commit(n)
+	var center := Vector3(d.width * 1.5, 0, d.height * 1.5)
+	for ch in n.get_children():
+		(ch as Node3D).position -= center
+	return n
+
+
+# ------------------------------------------------------------------ turntable
+
+## A SubViewportContainer showing a slowly turning preview of one entry.
+class Turntable:
+	extends SubViewportContainer
+	var vp: SubViewport
+	var cam: Camera3D
+	var pivot: Node3D
+	var _model: Node3D
+	var _entry := {}
+
+	func _init() -> void:
+		stretch = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vp = SubViewport.new()
+		vp.own_world_3d = true
+		vp.transparent_bg = true
+		vp.msaa_3d = Viewport.MSAA_4X
+		add_child(vp)
+		PreviewRenderer._setup_stage(vp)
+		pivot = Node3D.new()
+		vp.add_child(pivot)
+		cam = Camera3D.new()
+		cam.fov = 32.0
+		vp.add_child(cam)
+		cam.current = true
+
+	func show_entry(e: Dictionary) -> void:
+		if e.get("id", "") == _entry.get("id", "x"):
+			return
+		_entry = e
+		if _model:
+			_model.queue_free()
+		_model = PreviewRenderer.build_model(e)
+		pivot.add_child(_model)
+		await get_tree().process_frame
+		if is_instance_valid(_model):
+			var aabb := PreviewRenderer.model_aabb(_model)
+			_model.position = -Vector3(aabb.get_center().x, aabb.position.y, aabb.get_center().z)
+			PreviewRenderer.frame_camera(cam, pivot, e)
+
+	func _process(delta: float) -> void:
+		pivot.rotation.y += delta * 0.7

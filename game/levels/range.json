@@ -1,0 +1,39 @@
+{
+  "fail_on_death": false,
+  "id": "range",
+  "mode": "mission",
+  "name": "Firing Range",
+  "objectives": [
+    {
+      "event": "never",
+      "text": "Free practice  (Esc to leave)",
+      "type": "event"
+    }
+  ],
+  "pickup_respawn": 4.0,
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "Range is hot. Racks on the left, dummies on the right, parkour lane out back."
+        ],
+        [
+          "Control",
+          "Try a slide-jump off the ramp, then kick between the shaft walls and mantle onto the roof."
+        ]
+      ],
+      "on": "start"
+    }
+  ],
+  "reward": 0,
+  "rots": {
+    "0:13:6": 1,
+    "0:2:2": 1
+  },
+  "sequential": false,
+  "themes": [
+    "facility",
+    "facility"
+  ]
+}

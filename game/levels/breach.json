@@ -1,0 +1,215 @@
+{
+  "auto_lights": true,
+  "id": "breach",
+  "mode": "mission",
+  "name": "Containment Breach",
+  "objectives": [
+    {
+      "color": "red",
+      "id": "red",
+      "stage": 0,
+      "text": "Find the red keycard and open Containment",
+      "type": "unlock"
+    },
+    {
+      "id": "lobby",
+      "optional": true,
+      "stage": 0,
+      "tag": "lobby",
+      "text": "Clear the lobby (optional)",
+      "type": "exterminate"
+    },
+    {
+      "event": "npc_freed",
+      "id": "brief",
+      "optional": true,
+      "stage": 1,
+      "text": "Find the trapped researchers",
+      "type": "event"
+    },
+    {
+      "id": "relay",
+      "stage": 1,
+      "tag": "relay",
+      "text": "Destroy the rogue relay",
+      "type": "destroy"
+    },
+    {
+      "id": "upload",
+      "max_waves": 3,
+      "stage": 2,
+      "tag": "override",
+      "text": "Upload the override and defend the terminal",
+      "time": 40.0,
+      "type": "defend",
+      "wave_every": 13.0,
+      "waves": [
+        "upload_a",
+        "upload_b"
+      ]
+    },
+    {
+      "id": "warden",
+      "stage": 3,
+      "tag": "warden",
+      "text": "Defeat the Warden",
+      "type": "boss"
+    },
+    {
+      "id": "evac",
+      "stage": 4,
+      "text": "Escort the researchers to the evac lift",
+      "type": "escort",
+      "watch": true
+    }
+  ],
+  "opts": {
+    "0:15:3": {
+      "dialogue": "breach_researcher",
+      "name": "Dr. Imani",
+      "npc": "scientist"
+    },
+    "0:17:3": {
+      "name": "Dr. Petrov",
+      "npc": "scientist"
+    },
+    "0:23:17": {
+      "tag": "override"
+    },
+    "0:32:5": {
+      "hp": 350,
+      "tag": "relay"
+    },
+    "0:4:2": {
+      "tag": "lobby"
+    },
+    "0:6:13": {
+      "tag": "lobby"
+    },
+    "0:8:7": {
+      "tag": "lobby"
+    },
+    "1:19:23": {
+      "trigger": "catwalk"
+    }
+  },
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "Sector C, operator. Containment's sealed and the red keycard is somewhere in the lobby offices."
+        ],
+        [
+          "Director Hale",
+          "Researchers are trapped inside. Bring them home."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Containment's open. The relay down the east corridor is what turned the grid."
+        ]
+      ],
+      "on": "objective:red"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Relay's scrap. Override terminal is in the server hall: upload it and hold."
+        ],
+        [
+          "Control",
+          "Stay close to it, the upload pauses when you wander off."
+        ]
+      ],
+      "on": "objective:relay"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Upload running. Here they come."
+        ]
+      ],
+      "on": "hack_start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Grid's back... wait. Something big just came online on the catwalk."
+        ],
+        [
+          "Director Hale",
+          "That's the Warden. Put it down."
+        ]
+      ],
+      "on": "objective:upload",
+      "wave": "warden"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Clear. Free the researchers and get them to the evac lift."
+        ]
+      ],
+      "on": "objective:warden"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Good sightlines up there. Watch the glass."
+        ]
+      ],
+      "on": "trigger:catwalk"
+    }
+  ],
+  "response_eta": 0,
+  "reward": 1200,
+  "rots": {
+    "0:25:19": 1,
+    "0:2:5": 1
+  },
+  "sequential": false,
+  "themes": [
+    "facility",
+    "warehouse"
+  ],
+  "waves": {
+    "upload_a": {
+      "count": 4,
+      "interval": 0.7,
+      "kinds": [
+        "trooper",
+        "gunner",
+        "skitter"
+      ]
+    },
+    "upload_b": {
+      "count": 5,
+      "interval": 0.6,
+      "kinds": [
+        "skitter",
+        "gunner",
+        "trooper",
+        "brute"
+      ]
+    },
+    "warden": {
+      "at": "P",
+      "count": 1,
+      "interval": 0.1,
+      "kinds": [
+        "warden"
+      ],
+      "tag": "warden"
+    }
+  }
+}

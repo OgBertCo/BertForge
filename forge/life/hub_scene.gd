@@ -51,9 +51,15 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	match (e as InputEventKey).physical_keycode:
+		KEY_F5:
+			if bool(Game.params.get("from_editor", false)):
+				LevelEditor.back_from_playtest(Game.params)
 		KEY_ESCAPE:
 			if not ModalPanel.any_open():
-				PauseMenu.open_menu([["Save game", Story.save_game], ["Change operator", _change_runner]])
+				var extra := [["Save game", Story.save_game], ["Change operator", _change_runner]]
+				if bool(Game.params.get("from_editor", false)):
+					extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(Game.params)])
+				PauseMenu.open_menu(extra)
 		KEY_I:
 			if not ModalPanel.any_open():
 				InventoryUI.open("inventory")

@@ -9,6 +9,7 @@ extends Node3D
 const VM_SHADER := preload("res://forge/shaders/voxel_viewmodel.gdshader")
 const VM_FOV := 68.0
 const GUN_VOXEL := 0.012
+const ARM_SCALE := 0.8
 
 var handler: WeaponHandler
 var player: ForgePlayer
@@ -160,8 +161,12 @@ func _build_arm(h: String) -> void:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.08, 0.32, 0.08)
 		arm.mesh = bm
-	var rot := Basis(Vector3.RIGHT, PI / 2.0)
+	# the forearm rises from an elbow below and outside the hand, so it frames the gun instead
+	# of covering it: map the rig's elbow->hand vector onto that diagonal
 	var hand: Vector3 = _arms.get("hand_" + h, Vector3(0, -0.3, 0))
+	var side := 1.0 if h == "r" else -1.0
+	var want := Vector3(-0.28 * side, 0.62, -0.72).normalized()
+	var rot := Basis(Quaternion(hand.normalized(), want)).scaled(Vector3.ONE * ARM_SCALE)
 	arm.transform = Transform3D(rot, -(rot * hand))
 	arm.name = "Arm"
 	_make_vm(arm)
@@ -274,6 +279,9 @@ func _process(delta: float) -> void:
 		if melee:
 			pos = Vector3(0.17 * side, -0.2, -0.36)
 			rot = Vector3(0.35, 0.15 * side, 0.0)
+			if h == "r" and guns.has("r") and not handler._quick:
+				pos = Vector3(0.24, -0.36, -0.5)              # a held blade / hammer sits lower and further out
+				rot = Vector3(0.15, 0.1, -0.1)
 			if handler.blocking:
 				pos = Vector3(0.1 * side, -0.1, -0.3)
 				rot = Vector3(0.9, 0.5 * side, 0.4 * side)
