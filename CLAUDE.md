@@ -2,7 +2,8 @@
 
 A Godot 4.7 / GDScript foundation for first- and third-person voxel action games. The engine is
 `forge/`; the sample game is `game/`. Engine reference: `docs/ENGINE.md` (code comments cite it as
-`BERT-FORGE §N`).
+`BERT-FORGE §N`). Setup steps for agents: the "For AI agents" section of `README.md`;
+`AGENTS.md` holds these same rules for other coding agents.
 
 **If the user wants to make their own game from this foundation** (fork it, reskin it, "turn this
 into my game"), read `FORK_WITH_CLAUDE.md` and follow it: interview first, record decisions in

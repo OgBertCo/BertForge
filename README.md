@@ -1,122 +1,403 @@
-# BERT-FORGE (Godot 4.7)
+# BERT-FORGE
 
-A reusable first-person / third-person voxel action engine for boomer shooters and third-person
-action games, with a neutral sample game ("Test Facility 7") that exercises every system.
-The engine lives in `forge/`; everything game-specific lives in `game/`. A new game copies `forge/` and replaces
-`game/` (point `bert_forge/game_manifest` in `project.godot` at your own manifest).
+**A Godot 4 foundation for voxel action games: first-person boomer shooters, third-person action,
+and everything between.** Movement, gunplay, melee, abilities, enemy AI, hazards, missions,
+story and life-sim systems, procedural levels, arena multiplayer with bots, and a 3D level
+editor, all driven by data tables so a new game is mostly a matter of filling in rows.
+
+It ships with a small neutral sample game, *Test Facility 7*, so every system has something to
+run on. You can play it today, then reshape it into your own game by hand or with an AI agent.
+
+![First person in the firing range](docs/images/first_person.jpg)
+
+| | | |
+|---|---|---|
+| ![Main menu with the operator preview](docs/images/menu.jpg) | ![Third-person hub with life-sim HUD](docs/images/hub.jpg) | ![Arena match against bots](docs/images/arena.jpg) |
+| Main menu, four playable operators in two art styles | Third-person hub: shop, NPCs, needs, day clock | Arena vs bots, free-for-all / teams / duel |
+| ![Level editor with facing arrows](docs/images/editor.jpg) | ![Fire spreading across oil and crates](docs/images/hazards.jpg) | |
+| 3D level editor with live models and facing arrows | Systemic hazards: oil, fire, gas, shock, traps | |
+
+---
+
+## Contents
+
+- [Who this is for](#who-this-is-for)
+- [Play the sample in five minutes](#play-the-sample-in-five-minutes)
+- [What the engine solves](#what-the-engine-solves)
+- [How it fits together](#how-it-fits-together)
+- [Make your own game](#make-your-own-game)
+- [Hooking it into other subgenres](#hooking-it-into-other-subgenres)
+- [For AI agents: automated setup](#for-ai-agents-automated-setup)
+- [Tests and the test harness](#tests-and-the-test-harness)
+- [Status and known limits](#status-and-known-limits)
+- [Project layout](#project-layout)
+
+---
+
+## Who this is for
+
+- **Players and the curious:** run the sample, try the firing range, the story hub, the arena
+  and the level editor.
+- **Game makers:** use it as the base of a new game. You add characters, weapons, enemies,
+  levels and story as rows in data tables and small hook scripts; the engine already handles
+  the systems underneath.
+- **AI agents:** the repository is built to be driven by a coding agent (Claude Code, Hermes
+  Agent or any agent that can edit files and run commands). There's a step-by-step procedure
+  below and a full interview-and-build guide in [`FORK_WITH_CLAUDE.md`](FORK_WITH_CLAUDE.md).
+
+You don't need to know Godot to play it or to make a game with an agent's help. To work on it by
+hand, basic Godot and GDScript help.
+
+---
+
+## Play the sample in five minutes
+
+1. **Install Godot 4.7** from [godotengine.org](https://godotengine.org/download). The standard
+   build is enough; the project is pure GDScript (no C#).
+2. **Get the code:**
+   ```
+   git clone https://github.com/OgBertCo/BertForge.git
+   ```
+3. **Run it:** open the folder in Godot and press Play (F5), or from a terminal:
+   ```
+   godot --path BertForge
+   ```
+   (`godot` is the Godot executable; on Windows it's named like `Godot_v4.7.2-stable_win64.exe`.)
+
+### What to try first
+
+| Menu tab | What you get |
+|---|---|
+| **Missions → Firing Range** | Every weapon on the racks, damage-number dummies, a parkour yard with a wall-kick shaft and a mantle ledge. The best place to learn the movement. |
+| **Missions → Containment Breach** | A mission using every objective type: keycards, an escort, a destroy target, hack-and-defend, radio dialogue, a boss and the exit. |
+| **Missions → Procedural contract** | A freshly generated facility (1 to 4 storeys) with a random job. Pick a template, size and seed. |
+| **Story → New game** | The third-person hub: talk to NPCs, shop, eat, sleep, take jobs from the board, follow the main quest into first-person missions and back. |
+| **Arena** | Free-for-all, team deathmatch or duel against bots, or host / join over a LAN or the internet (direct IP). |
+| **Create** | The level editor: paint levels in 3D, place enemies and props, set objectives, playtest with F5. |
+
+Pick an operator on the right of the menu first. **Nova** is the all-rounder; **Silas** is a
+stealthy blade user; **Pip** is a hammer brawler; **Juniper** is an engineer with a turret and a
+barrier.
+
+### Controls
+
+| | |
+|---|---|
+| Move / look | WASD, mouse |
+| Jump | Space (into a wall mid-air: wall kick; at an enemy: kick; hold as Pip: charged jump) |
+| Sprint | Shift (tap to latch) |
+| Crouch / slide | Ctrl (while sprinting: slide) |
+| Fire / aim | Left / right mouse (right mouse with a blade: block) |
+| Reload, interact, quick melee | R, E, F |
+| Abilities | 1 to 5 |
+| Weapons | Mouse wheel; Q cycles the left-hand gun (Q + 1-5 picks one) |
+| Camera | V first / third person, B swap shoulder |
+| Menus | Esc pause, Tab scoreboard, J quest log, I inventory |
+| Debug | F3 fps, F7 / F8 slow / fast time, F12 screenshot |
+
+**Reflex Time:** aim while sprinting, sliding or flying through the air and the world slows to
+30 % while you keep most of your speed. It runs on a gauge that refills when you stop.
+
+---
+
+## What the engine solves
+
+Each row is a system you don't have to build. The last column says how it's verified: an
+automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
+
+| System | What it does | Verified by |
+|---|---|---|
+| **Movement** | 8 m/s run, latched sprint, slides, slide-jump momentum, wall kicks with wall memory, kicking off enemies and doors, window hurdles, mantling, charged jump and dodge roll. Every speed and every move can be switched or tuned per game and per character. | `gameplay_test` |
+| **Reflex Time** | Bullet time from movement plus aiming, with a gauge, hitstop and screen effects. | `gameplay_test` |
+| **Cameras** | First person, an over-the-shoulder third person with collision push-in, a V toggle, and a slower exploration controller for hubs. Set per game, per character or per level. | manual |
+| **Weapons** | Hitscan from the camera (spread, bloom, recoil, pierce), projectiles (rockets that can be shot down, bouncing grenades, homing, plasma, bolts), dual wielding with separate magazines, magazine and shell reloads, first-person viewmodels. | `gameplay_test` |
+| **Melee** | Combos, charged finishers, blocking, quick melee, cleave, marks. | `gameplay_test` |
+| **Abilities** | Five slots per character: cooldowns, active timers, toggles, passives, charges, and hooks into kills, hits, damage taken, lethal hits, jumps and kicks. Seventeen sample abilities. | `gameplay_test` |
+| **Enemies and AI** | Sight cones, hearing that travels by room, chase to last seen, burst fire, marksman lasers, melee rushers, turrets, mortars that lob, bosses with health bars, armour, headshots, ragdolls, loot, optional elevator riding. | `gameplay_test`, `hazard_test` |
+| **Levels** | Text-grid levels with a JSON sidecar: storeys, ramps, elevators, swing / sliding / locked doors, windows, breakable walls, pixel-art surface themes, path and room graphs. | `hazard_test`, editor test |
+| **Hazards** | Fire that spreads through flammable props, oil that soaks and ignites, gas that hurts and blocks sight, steam, shock boxes, spike plates, caltrops, tripwires, explosive barrels. | `hazard_test` |
+| **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
+| **Missions** | Staged objectives (exterminate, boss, escort, defend / hack, hold a zone, unlock, destroy, collect, reach, survive, talk, interact, custom events), enemy waves, response squads, radio dialogue on events, triggers and timers. | `systems_test` |
+| **Story** | Flags, main and side quests advanced by game events, data-driven dialogue trees with conditions and actions. | `systems_test` |
+| **Life-sim** | Money, shops, inventory, needs (hunger, energy, mood), a day / night clock, sleep, relationships with tiers, buffs that carry into the next mission, a job board that launches missions, save and load. | `systems_test` |
+| **Arena multiplayer** | Free-for-all, team deathmatch and duel; bots with three skill levels; an ENet listen server with a lobby, scoreboard and respawns. | team rules in `gameplay_test`; online tested on one machine |
+| **Level editor** | 3D view of the real geometry and models, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
+| **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
+| **Audio** | Every sound effect and four music styles synthesised in code, music zones, combat music, beat-synced lights. Drop in recordings to replace any sound. | `hazard_test` (music) |
+
+---
+
+## How it fits together
+
+```
+forge/   the engine: generic systems, no game content, no setting
+game/    the game: data tables, hook scripts, models, levels, scenes
+```
+
+- **The engine never names game content.** It reads everything through a registry that loads the
+  tables listed in [`game/game_manifest.gd`](game/game_manifest.gd). Point the project setting
+  `bert_forge/game_manifest` at a different manifest and the engine runs a different game.
+- **Content is data.** A weapon, character, enemy, ability, prop, item, shop, NPC, dialogue,
+  quest, job or theme is a row in a table under [`game/defs/`](game/defs/). The editor palette,
+  HUD and menus pick up new rows automatically.
+- **Behaviour that data can't express is a small hook script.** An ability extends `AbilityBase`
+  and overrides the hooks it needs; a custom objective extends `ObjectiveBase`.
+- **One input path.** Players, bots and network players all drive the same body through an
+  `ActorInput`, so bots and tests exercise exactly what a human does.
+- **Levels are text.** A grid of characters per storey plus a JSON sidecar for options,
+  objectives, waves and radio. Diff-friendly, hand-editable, and what the editor and the
+  generator both write.
+
+The full reference is [`docs/ENGINE.md`](docs/ENGINE.md); code comments cite it as `BERT-FORGE §N`.
+
+---
 
 ## Make your own game
 
-This is a foundation. To turn it into your own game (any setting, your own characters, weapons,
-enemies, levels and story), open your copy in Claude Code and say:
+### Option A: with an AI agent (recommended)
+
+Open your copy of the repository in a coding agent and say:
 
 > Read FORK_WITH_CLAUDE.md and help me turn this into my own game.
 
-[`FORK_WITH_CLAUDE.md`](FORK_WITH_CLAUDE.md) has Claude interview you about the game, write a
-`GAME_DESIGN.md`, and reshape the foundation step by step. The engine reference is
-[`docs/ENGINE.md`](docs/ENGINE.md).
+The guide works with any capable agent, not only Claude. It has the agent interview you
+(genre, camera, pace, art style, characters, combat, enemies, world, modes, scope), record the
+answers in a `GAME_DESIGN.md`, then rebuild the sample into your game in small playable steps,
+running the checks and showing you screenshots after each one. It includes recipes for every
+kind of content and starting points for eight genres.
 
-## Running it
+### Option B: by hand
 
-Open the folder in Godot 4.7 and press Play, or run:
+Everything is a row in a table under `game/defs/`:
+
+| To add | Edit |
+|---|---|
+| A weapon | `weapons.gd` (type `hitscan`, `projectile` or `melee`), plus a pickup character in `level_chars.gd` |
+| A playable character | `characters.gd` (and its `ORDER`), plus a body model drawn to one of the two rigs |
+| An ability | `abilities.gd`, plus a script extending `AbilityBase` in `game/abilities/` |
+| An enemy | `enemies.gd`, plus a level character in `level_chars.gd` (or place it with the `role` cell option) |
+| A prop | `props.gd` and a model; an `interact` row makes beds, fridges and shops |
+| Quests, jobs, dialogue, NPCs, items, shops | `quests.gd`, `dialogue.gd`, `npcs.gd`, `items.gd` |
+| A level theme | `themes.gd` (surface patterns, colours, sky, fog, lights) |
+| A level | the editor (**Create**), or a `.txt` + `.json` pair in `game/levels/` |
+| An objective type | a script extending `ObjectiveBase`, referenced by `"script"` on the objective row |
+
+Models are painted from code (`game/tools/gen_characters.gd`, `gen_items.gd`); edit a spec and
+regenerate, or edit the `.vox` files in MagicaVoxel and stop regenerating them:
 
 ```
-godot --path .
+godot --headless --path . --script res://game/tools/gen_assets.gd     # regenerate models
+godot --headless --path . res://game/tools/gen_levels.tscn            # regenerate the sample levels
 ```
 
-## What's in it
+### Option C: start from the editor
 
-| Area | Where | Notes |
+Design levels in **Create**, set their objectives, waves and radio lines in the editor's dialogs,
+playtest with F5, and add them to the mission list in `game/defs/quests.gd`.
+
+---
+
+## Hooking it into other subgenres
+
+The same systems cover a wide range of games. These are the knobs that move it between them.
+
+### The main dials
+
+- **Camera** (`CAMERA` in the manifest, or `"camera"` per character or level): `"fp"`, `"tp"`,
+  `"toggle"`, or `""` to let the player choose.
+- **Movement** (`MOVEMENT` in the manifest, overridable per character): walk, sprint, aim speed,
+  jump, gravity, and switches for slide, wall kick, mantle, kicks, hurdles and Reflex Time.
+  ```gdscript
+  # a slow, grounded horror game: no parkour, no bullet time
+  const MOVEMENT := {"walk": 4.5, "sprint": 6.0, "jump": 5.0, "gravity": 22.0,
+  	"slide": false, "wall_kick": false, "mantle": false, "kick": false, "reflex": false}
+  ```
+- **Character profiles** (`characters.gd`): health, armour, speed, melee strength, kick power,
+  damage taken while meleeing, bonus against machines, flags such as `dodge_roll` and
+  `charge_jump`, a signature weapon, a starting kit and five ability slots.
+- **Ammo economy** (`MAX_RESERVE` in `weapons.gd`): generous for a shooter, scarce for survival.
+- **Bot difficulty** and **damage scaling**: any attacker's `damage_scale` multiplies what it
+  deals, for difficulty levels or handicaps.
+
+### Subgenre recipes
+
+| Subgenre | Start from | Turn up | Turn down |
+|---|---|---|---|
+| **Boomer shooter** | the sample as is | hitscan arsenal, rockets, wall kicks, Reflex Time, arenas | story |
+| **Arena shooter** | Arena mode, `arena_foundry` level | bots, team modes, jump pads, pickups with respawn | missions, life-sim |
+| **Horde survival** | `holdout` level | `survive` / `hold` objectives with `waves`, response squads | story |
+| **Third-person action adventure** | `CAMERA = "tp"`, the hub | melee combos, charged finishers, dodge roll, story quests | hitscan, wall kicks |
+| **Immersive-sim lite** | Containment Breach | keycards, terminals, alternate routes through ramps, stairwells and windows, hazards, cloak, dialogue | arena |
+| **Stealth** | Silas's kit | cloak, enemy sight cones and hearing, `fail_on_death`, melee takedowns | Reflex Time |
+| **Survival horror** | the horror movement above | scarce ammo, darkness via themes, gas and fire, radio dialogue | parkour, bot count |
+| **Mission-based life-sim** | Story mode | job board, needs, relationships, shops, buffs into missions | arena |
+| **Roguelite runs** | Procedural contract | procgen templates, seeds, storeys, a hub between runs | hand-made levels |
+| **Party / cartoon brawler** | the chibi rig | fists, hammers, knockback, bots, jump pads | realistic models |
+
+### Where the hooks are
+
+| Hook | Where | Use it for |
 |---|---|---|
-| Movement (§4) | `forge/actor/forge_player.gd` | 8 m/s run, latched sprint, slide, slide-jump momentum, wall kicks with wall memory, enemy / door kicks, window hurdles, mantle, charged jump and dodge-roll flags. Speeds and every parkour move are set in data (manifest `MOVEMENT`, per-character overrides) |
-| Reflex Time (§5) | same | Aim while sprinting / sliding / flying: world at 30 %, player boost, gauge, hitstop, desaturation |
-| Cameras (§12) | `forge/camera/` | First person, combat third person (shoulder cam with collision push-in and body dither), V toggles; `explore_player.gd` is the slower hub controller |
-| Weapons (§6) | `forge/actor/weapon_handler.gd`, `projectile.gd`, `viewmodel.gd` | Hitscan from the camera (cone spread, bloom, spiral recoil, pierce/beam), projectiles (rockets, grenades with bounces/fuse, plasma, homing staff, crossbow), dual wielding with per-hand mags, mag / shell reloads with dropped mags, melee combos with charged finishers and blocking, quick melee (F) |
-| Abilities (§8) | `forge/actor/ability_base.gd`, `character_kit.gd`, `game/abilities/` | Five slots, cooldown / active / toggle / passive, all player hooks (on_kill, on_damaged, on_lethal, on_enemy_kick, gauge_drain...) |
-| Enemies (§7) | `forge/enemies/enemy.gd` | Sight cones, hearing by room graph, chase to last-seen, bursts, marksman lasers, melee rushers, turrets, bosses with HUD bars, shields, headshots, machine plating, ragdolls, loot |
-| Levels (§10) | `forge/level/` | ASCII grid + JSON sidecar, storeys, ramps, elevators (`E` columns), doors (swing/slide/locked), windows, breakable walls, pixel-surface shader themes, path graph + room graph |
-| Hazards (§6.11) | `fire_system.gd`, `burning.gd`, `liquid_puddle.gd`, `hazard_cloud.gd`, `hazard_fixture.gd`, `trap.gd` | Props burn and spread fire (metal is a firebreak), oil soaks and ignites, burning people panic, gas clouds hurt and block sight, steam blinds and puts fires out, shock boxes arc, spike plates, caltrops, tripwire mines. One cell char `:` with the variant in `opts.hazard` |
-| Procedural levels (§10.7) | `forge/level/procgen.gd` | Seeded rooms + corridors + doors on 1-4 storeys linked by ramps and elevators, templates warehouse / rescue / hack_and_hold / sabotage, keycard locks, hazards; validated output, same files as hand-made levels. Menu, job board ("Freelance Contract") and editor "Generate" |
-| Music (§13.2) | `music_director.gd`, `forge/core/music_synth.gd` | Base track, rectangular music zones, trigger cells that switch tracks, combat music while hunted, synthesized loops (`synth:ambient` / `chill` / `tension` / `combat`), beat-synced lights (`l` with `beat`) |
-| Missions | `forge/missions/` | Staged objectives: exterminate, boss, escort, defend/hack terminal, hold zone, unlock, destroy, collect, reach, survive, talk, interact, custom events; waves; response timer; radio dialogue on events/triggers/timers |
-| Story & life-sim | `forge/story/`, `forge/life/`, `forge/ui/` | Flags, main quests and side quests advanced by events, data-driven dialogue trees with conditions/actions, money, shops, inventory, needs, day/night clock, sleep, relationships, buffs into the next mission, job board launching missions, save/load |
-| Arena multiplayer | `forge/match/`, `forge/net/` | FFA / TDM / duel, bots (`bot_brain.gd`), ENet listen server (host / join by IP), lobby, scoreboard, respawns |
-| Level editor (§11) | `forge/editor/` | 3D view of the real geometry and models, categorised palette (folders, search, favourites, recent) with rendered 3D thumbnails, turntable brush preview, inspector for cell options and props, objectives/waves/radio editor, validation, undo/redo, F5 playtest and back |
-| Voxel art (§9) | `forge/vox/`, `game/tools/` | MagicaVoxel loader / writer, rig-split procedural characters, model viewer, contact sheets |
+| Ability hooks | `forge/actor/ability_base.gd` | `use`, `release`, `tick`, `move_mult`, `damage_mult_vs`, `damage_taken_mult`, `on_kill`, `on_hit`, `on_damaged`, `on_lethal`, `on_enemy_kick`, `on_jump_pressed`, `gauge_drain`, `wants_reflex`, `hides_player`: new powers, passives, perks, stances |
+| Custom objectives | `forge/missions/objective_base.gd` | any mission goal: `start`, `tick`, `complete`, `fail` |
+| Story events | `Story.emit_event(name, data)` | anything can advance a quest step, fire a radio line or complete an objective |
+| Dialogue actions | `forge/story/dialogue_runner.gd` | conditions and actions in dialogue trees (flags, quests, money, items, affection, shops, jobs, sleep, heal, events, scene changes) |
+| Interact actions | `Life.do_action` | beds, fridges, shops, save points, custom events from props and spots |
+| Procedural templates | `TEMPLATES` in `forge/level/procgen.gd` | new generated mission types |
+| Arena modes | `MODES` in `forge/match/arena_match.gd` | new multiplayer rules |
+| Level characters | `game/defs/level_chars.gd` | map your own enemies, pickups and props onto grid characters |
+| Music | `forge/core/music_synth.gd`, `game/assets/sfx/` | new synth styles, or recorded tracks and sounds |
 
-### Sample content (`game/`)
+---
 
-- **Operators**: Nova Reyes (Vanguard) and Silas Crane (Phantom) in the realistic neon style
-  (`realistic.rig.json`, 36x66x20 @ 0.03 m); Pip Thistle (Striker) and Juniper Vale (Engineer)
-  in the big-head chibi style (`chibi.rig.json`, 34x64x22 @ 0.031 m). Each has a signature
-  weapon and a kit of abilities.
-- **Weapons**: fists, sidearm, SMG, shotgun, rifle, rail lance (hitscan); plasma caster, bolt
-  thrower, grenade launcher, rocket launcher, arc staff (projectile); monoblade and pile driver
-  (melee).
-- **Levels**: `range` (all weapons, dummies, parkour), `calibration` (short extermination),
-  `breach` (every objective type, dialogue, a boss), `holdout` (survival), `arena_foundry`
-  (multiplayer), `hub` (life-sim atrium with NPCs, shop, job board, bed), `refinery` (fire, oil, gas,
-  steam, shock boxes, traps, an elevator, music zones).
+## For AI agents: automated setup
 
-All models are painted from code: edit the specs and run the generator, or edit the `.vox` files
-in MagicaVoxel.
+This section is written for a coding agent (Claude Code, Hermes Agent or similar) asked to set
+the project up or start a new game from it. Follow it in order and report what you verified.
+
+**Context files.** Read [`AGENTS.md`](AGENTS.md) (project rules, also in `CLAUDE.md`), then this
+README, then [`docs/ENGINE.md`](docs/ENGINE.md). To build a new game, follow
+[`FORK_WITH_CLAUDE.md`](FORK_WITH_CLAUDE.md); despite the name, it's written for any agent.
+
+**Step 1: locate Godot.** You need Godot 4.7. Find the executable (it may not be called `godot`;
+check `PATH`, common install folders, or ask the user) and use it in place of `godot` below.
+
+**Step 2: import and verify the checkout.** Run these from the repository root. Each must exit
+with code 0, and its last summary line must report 0 failures.
 
 ```
-godot --headless --path . --script res://game/tools/gen_assets.gd     # models
-godot --headless --path . res://game/tools/gen_levels.tscn            # sample levels (overwrites them)
+godot --headless --path . --import
+godot --headless --path . res://forge/tools/check_scripts.tscn     # "Checked N scripts, 0 failed"
+godot --headless --path . res://forge/tools/procgen_test.tscn      # "procgen: N levels, 0 with problems"
+godot --path . res://forge/tools/hazard_test.tscn                  # "hazard test: N checks, 0 failed"
+godot --path . res://forge/tools/gameplay_test.tscn                # "gameplay test: N checks, 0 failed"
+godot --path . res://forge/tools/systems_test.tscn                 # "systems test: N checks, 0 failed"
+godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
-## Adding content
+The last four open a window (they render); the first three can run headless. A failing check
+prints `FAIL  <what>` lines above the summary.
 
-Everything is a row in a table under `game/defs/`; the editor palette and HUD pick new rows up
-automatically.
-
-- **Weapon**: add a row to `weapons.gd` (`type` hitscan / projectile / melee) and a pickup char in
-  `level_chars.gd`.
-- **Character**: a row in `characters.gd` (+ `ORDER`), a body model drawn to one of the rigs.
-- **Ability**: a row in `abilities.gd` and a script extending `AbilityBase` in `game/abilities/`.
-- **Enemy**: a row in `enemies.gd`; give it a level char in `level_chars.gd` or place it with the
-  `role` cell option.
-- **Prop**: a row in `props.gd` (+ a model). `interact` rows make beds, fridges, shops.
-- **Quest / job / dialogue / NPC / item / shop**: `quests.gd`, `dialogue.gd`, `npcs.gd`, `items.gd`.
-- **Objective type**: subclass `ObjectiveBase` and either add it to `Objectives.TYPES` or set
-  `"script": "res://..."` on the objective row.
-
-## Controls
-
-WASD move · Mouse look · Space jump (into walls: wall kick; at enemies: kick) · Shift sprint
-(latched) · Ctrl crouch / slide · LMB fire · RMB aim / block · R reload · E interact · F quick
-melee · Q cycle the left-hand gun (Q + 1-5 picks one) · 1-5 abilities · wheel weapons · V
-first / third person · B swap shoulder · Tab scoreboard · J quest log · I inventory · Esc pause ·
-F3 fps · F7 / F8 debug slow / fast · F12 screenshot. Editor controls: F1 in the editor.
-
-## Tests and tools (§14)
+**Step 3: see it running.** Capture screenshots and look at them:
 
 ```
-godot --headless --path . res://forge/tools/check_scripts.tscn         # compile every script
-godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/breach.txt --runner=pip --autoplay --autoshot=res://screenshots/t.png --wait=30
-godot --path . res://game/scenes/level_editor.tscn -- --editor-test     # paint / undo / save / reload round trip
-godot --path . res://forge/tools/contact_sheet.tscn -- --kind=characters
-godot --path . -- --host --bots=2                                       # host a match (second window: -- --join=127.0.0.1)
-godot --path . res://forge/tools/hazard_test.tscn                       # fire / gas / shock / traps / elevator / music checks
-godot --path . res://forge/tools/gameplay_test.tscn                     # movement, Reflex, weapons, melee, every ability and enemy, ragdolls
-godot --path . res://forge/tools/systems_test.tscn                      # data audit, story, dialogue, life-sim, shop, save, every objective type
-godot --headless --path . res://forge/tools/procgen_test.tscn          # generate and validate 120 levels
-godot --path . res://game/scenes/mission.tscn -- --procgen=rescue --seed=42
+godot --path . -- --autoshot=res://screenshots/menu.png --wait=3
+godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/range.txt --autoshot=res://screenshots/range.png --wait=3
+godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/breach.txt --autoplay --autoshot=res://screenshots/auto.png --wait=30
 ```
 
-Flags: `--level=`, `--runner=`, `--mode=`, `--bots=`, `--time-scale=`, `--autoplay` (a bot drives
-the player), `--weapon=<key>` (start holding a weapon), `--tab=<page>` (open a main menu page),
-`--at=x,y[,rot]` (start on a cell),
-`--autoshot=<png> --wait=<s> [--view=tp]`.
+`--autoplay` has a bot play the mission. `screenshots/` is ignored by git.
 
-## Known gaps
+**Step 4: start the user's game.** Don't start building yet. Run the interview in
+`FORK_WITH_CLAUDE.md` Part 2 (a few questions at a time, each with a recommended default),
+write `GAME_DESIGN.md`, agree a first milestone, then work in small playable steps. Safe first
+edits once the basics are decided:
 
-- Enemies don't ride elevators unless a level sets `"ai_elevators": true` (or the project setting
-  `bert_forge/ai_elevators`); then they call the car and ride it.
-- Editor walk mode playtests with enemies frozen; it doesn't place things from inside the level.
-- Online play is a baseline: each machine owns its own player's health, the host owns bots and
-  scores. Pickups aren't synchronised and there is no lag compensation. Tested on one machine
-  with one client.
-- All sound is synthesised (`forge/core/sfx.gd`); drop recordings in `game/assets/sfx/<key>.ogg`
-  to replace any of them.
+1. `game/game_manifest.gd`: `TITLE`, `SUBTITLE`, `CAMERA`, `MOVEMENT`.
+2. `game/defs/themes.gd`: a theme for the game's first place.
+3. `game/defs/characters.gd`: the first playable character (start from the closest sample profile).
+4. One level in the editor or as a `.txt` + `.json` pair, and a mission entry for it.
+
+After each step, rerun `check_scripts` and the relevant test, take a screenshot, and tell the
+user how to try it.
+
+**Rules that keep the project healthy:**
+
+- Game content goes in `game/`. Change `forge/` only for engine features or fixes, keep them
+  setting-free, and never hard-code a game path in it (add a registry table or manifest key).
+- Prefer a data row over code; use a hook script only when a row can't express it.
+- After adding a script with a new `class_name`, run the `--import` command once.
+- GDScript pitfalls: `:=` on a Variant (a dictionary lookup, `get()`) doesn't compile, so type it
+  (`var x: float = d["k"]`); don't wrap a possibly missing property in `bool()`, compare with
+  `== true`.
+- Create original names, models and text. Don't reproduce characters, art, music or levels from
+  existing games.
+- Ask before the first commit, before pushing, and before deleting sample content.
+- When you replace sample content, rewrite the sample-specific sections of `gameplay_test` and
+  `systems_test` for the new content rather than deleting them.
+
+**Harness flags** (after `--` on any scene):
+
+| Flag | Effect |
+|---|---|
+| `--autoshot=<png> --wait=<s>` | screenshot after `s` seconds, then quit |
+| `--autoplay` | a bot plays the mission |
+| `--level=<path>` / `--procgen=<template> --seed=<n> --size=<s> --storeys=<n>` | which level to load or generate |
+| `--runner=<id>` | which character to play |
+| `--weapon=<key>` | start holding a weapon |
+| `--at=x,y[,rot[,storey]]` | start on a grid cell, facing north / east / south / west |
+| `--view=tp` | third-person camera |
+| `--tab=<page>` | open a main menu page |
+| `--host [--bots=n]` / `--join=<ip>` | host or join an online match |
+| `--time-scale=<k>` | run faster or slower |
+| `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>` | editor self-test and screenshot helpers |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies) |
+
+---
+
+## Tests and the test harness
+
+| Check | What it covers |
+|---|---|
+| `check_scripts` | every script compiles |
+| `procgen_test` | 384 generated levels on 1 to 4 storeys validate, with every objective reachable |
+| `hazard_test` (25 checks) | oil, fire spread, burning, gas, shock, traps, elevators and enemies riding them, synth music, rockets, doors that never trap anyone, Bull Rush |
+| `gameplay_test` (50 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, team rules |
+| `systems_test` (37 checks) | a cross-reference audit of every data table, quests, dialogue trees, life-sim rules, the shop, save / load, a mission with all 11 objective types completed in order, mission failure |
+| editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, generation |
+
+Every check prints `PASS` / `FAIL` per item and exits non-zero on failure, so they can run in CI.
+
+---
+
+## Status and known limits
+
+**Solid:** everything in the *Verified by* column above that names an automated check. Those run
+on every change.
+
+**Works, lightly tested:** cameras, the third-person combat camera, gore effects, bot behaviour
+in long matches, the sample story beyond its first quest, and online play.
+
+**Known limits:**
+
+- **Online play is a baseline.** Each machine owns its own player's health; the host owns bots
+  and scores. Pickups aren't synchronised and there's no lag compensation. It has been tested on
+  one machine with one client.
+- **Enemies stay off elevators** unless a level sets `"ai_elevators": true` (or the project
+  setting `bert_forge/ai_elevators`).
+- **Editor walk mode** playtests with enemies frozen.
+- **Procedural templates and arena modes** are tables inside the engine (`forge/`) rather than
+  game data.
+- **All sound is synthesised.** Put recordings in `game/assets/sfx/<key>.ogg` to replace any
+  sound.
+- **No licence file yet.** The owner hasn't chosen a licence; ask before reusing the code.
+
+---
+
+## Project layout
+
+```
+forge/                engine
+  actor/              player, weapons, viewmodel, projectiles, abilities, NPCs, brains
+  camera/             third-person camera, hub explorer
+  core/               registry, game state, combat rules, sound and music synth, effects
+  editor/             level editor, palette catalogue, previews, validation
+  enemies/            enemy AI
+  level/              level format, mesher, doors, hazards, elevators, procedural generator
+  match/  net/        arena rules, bots, ENet networking
+  missions/           mission director and objective types
+  story/  life/       quests, dialogue, life-sim
+  ui/                 HUD, menus, shop, inventory, dialogue box, lobby
+  tools/              checks and art tools
+game/                 the sample game
+  game_manifest.gd    tells the engine where everything is
+  defs/               data tables (weapons, characters, enemies, abilities, props, items, quests...)
+  abilities/          ability hook scripts
+  levels/             .txt + .json level pairs
+  assets/             models (.vox) and rigs
+  scenes/             menu, mission, hub, arena, editor, viewer
+  tools/              model and level generators
+docs/ENGINE.md        engine reference
+FORK_WITH_CLAUDE.md   guide for turning this into your own game (any agent)
+AGENTS.md / CLAUDE.md project rules for coding agents
+```
