@@ -1,0 +1,519 @@
+extends Node3D
+## Scripted checks for movement, Reflex Time, weapons, melee, every ability, every enemy type and
+## ragdolls (BERT-FORGE §14 --<feature>-test). Players are driven through ActorInput by a script
+## brain, exactly like a human or a bot, so the checks exercise the real code paths.
+##   godot --path . res://forge/tools/gameplay_test.tscn
+## Prints PASS / FAIL per check and exits 1 if any failed.
+## Movement and weapons use the sample game's firing range and operators, and the ability checks
+## name the sample kits: a game built on the engine points those sections at its own content.
+## The enemy lanes and match rules are generic (every enemy in the registry is tested).
+
+const DT := 1.0 / 120.0
+
+var level: GridLevel
+var results := []
+
+
+## Holds buttons and a move vector; taps are one-tick presses.
+class ScriptBrain:
+	extends ActorBrain
+	var hold := {}
+	var move := Vector2.ZERO
+	var taps: Array = []
+
+	func think(input: ActorInput, _real: float) -> void:
+		for b in ActorInput.BUTTONS:
+			input.set_held(b, hold.get(b, false))
+		input.move = move
+		input.look = Vector2.ZERO
+		input.commit()
+		for t in taps:
+			input.tap(t)
+		taps.clear()
+
+
+func _ready() -> void:
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.position = Vector3(40, 40, 60)
+	cam.look_at(Vector3(40, 0, 30))
+	cam.current = true
+	var only := str(Game.args.get("only", ""))      # --only=movement|weapons|abilities|enemies
+	if only == "" or only == "movement" or only == "weapons":
+		await _movement()
+	if only == "" or only == "weapons":
+		await _weapons()
+	if only == "" or only == "abilities":
+		await _abilities()
+	if only == "" or only == "enemies":
+		await _enemies()
+	_rules()
+	for r in results:
+		print(("PASS  " if r[1] else "FAIL  ") + str(r[0]))
+	var fails := results.filter(func(r: Array) -> bool: return not r[1]).size()
+	print("gameplay test: %d checks, %d failed" % [results.size(), fails])
+	if not Game.args.has("autoshot"):
+		get_tree().quit(1 if fails > 0 else 0)
+
+
+func check(name: String, ok: bool) -> void:
+	results.append([name, ok])
+
+
+func secs(t: float) -> void:
+	await get_tree().create_timer(t, false, true).timeout
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _use_level(d: LevelData) -> void:
+	if level:
+		level.queue_free()
+		await frames(2)
+	level = GridLevel.create(d)
+	add_child(level)
+	await frames(2)
+
+
+func _flat(w: int, h: int) -> LevelData:
+	var d := LevelData.blank(w, h, 1)
+	d.meta = {"name": "test", "mode": "mission", "objectives": [{"type": "event", "event": "never"}]}
+	for y in range(1, h - 1):
+		for x in range(1, w - 1):
+			d.set_ch(x, y, 0, ",")
+	return d
+
+
+## A player of `id` at a world position, facing `yaw` (0 = north / -z), driven by a ScriptBrain.
+func _player(id: String, at: Vector3, yaw := 0.0) -> ForgePlayer:
+	var b := ScriptBrain.new()
+	var p := ForgePlayer.new()
+	p.setup(id, b, false)
+	p.reflex_enabled = true
+	p.position = at + Vector3.UP * 0.05
+	p.rotation.y = yaw
+	level.entities.add_child(p)
+	return p
+
+
+func _enemy(kind: String, at: Vector3, frozen := true, yaw := 0.0) -> Enemy:
+	var e := Enemy.create(kind)
+	e.frozen = frozen
+	e.rotation.y = yaw
+	level.entities.add_child(e)
+	e.global_position = at + Vector3.UP * 0.05
+	e.frozen = frozen
+	return e
+
+
+func _reset(p: ForgePlayer, at: Vector3, yaw: float) -> void:
+	p.global_position = at + Vector3.UP * 0.05
+	p.velocity = Vector3.ZERO
+	p.yaw = yaw
+	p.rotation.y = yaw
+	p.pitch = 0.0
+	p.sprinting = false
+	p.sliding = false
+	p.momentum = false
+	p.kicks = 0
+	(p.brain as ScriptBrain).hold = {}
+	(p.brain as ScriptBrain).move = Vector2.ZERO
+	await frames(3)
+
+
+## Pitch the head so the aim ray passes through `target`.
+func _aim_at(p: ForgePlayer, target: Vector3) -> void:
+	var to := target - p.head.global_position
+	p.yaw = atan2(-to.x, -to.z)
+	p.rotation.y = p.yaw
+	p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+	p.head.rotation.x = p.pitch
+
+
+# ================================================================== movement (§4)
+
+func _movement() -> void:
+	await _use_level(LevelData.load_file("res://game/levels/range.txt"))
+	var east := -PI / 2.0
+	var lane := LevelData.cell_center(2, 17, 0)
+	var p := _player("nova", lane, east)
+	var b := p.brain as ScriptBrain
+	await frames(4)
+	var walk_want := p.walk * float(p.profile.get("speed", 1.0))
+	# walk
+	b.move = Vector2(0, -1)
+	await secs(0.7)
+	check("walking reaches walk speed (%.1f of %.1f m/s)" % [p.hspeed(), walk_want], absf(p.hspeed() - walk_want) < 0.8)
+	# latched sprint: tap once, it stays on without holding
+	b.taps.append("sprint")
+	await secs(0.7)
+	var sprint_want := p.sprint * float(p.profile.get("speed", 1.0))
+	check("a sprint tap latches sprint (%.1f m/s, latched %s)" % [p.hspeed(), p.sprinting], p.sprinting and absf(p.hspeed() - sprint_want) < 0.9)
+	# slide from a sprint: faster than sprinting, then it ends on its own
+	b.taps.append("crouch")
+	await frames(3)
+	var slide_speed := p.hspeed()
+	check("crouching at a sprint slides, faster than sprinting (%.1f m/s)" % slide_speed, p.sliding and slide_speed > sprint_want)
+	await secs(2.0)
+	check("the slide ends by itself", not p.sliding)
+	# jump and land
+	await _reset(p, lane, east)
+	b.taps.append("jump")
+	await secs(0.2)
+	var up := p.global_position.y
+	await secs(1.2)
+	check("jumping leaves the floor and lands (peak %.2f m)" % up, up > 0.5 and p.is_on_floor())
+	# wall kick: flying at the shaft wall, Jump bounces off it
+	await _reset(p, Vector3(64.9, 1.6, 43.5), east)
+	p.velocity = Vector3(8.0, 1.5, 0.0)
+	b.taps.append("jump")
+	await frames(3)
+	check("jumping into a wall mid-air wall-kicks off it (kicks %d, vx %.1f)" % [p.kicks, p.velocity.x], p.kicks == 1 and p.velocity.x < -3.0)
+	# mantle: from the second kick of a chain, a ledge within reach pulls you up onto it
+	await _reset(p, Vector3(65.45, 2.6, 43.5), east)
+	p.kicks = 2
+	await secs(1.0)
+	check("a ledge in reach after two kicks is mantled (y %.2f, x %.2f)" % [p.global_position.y, p.global_position.x],
+		p.global_position.y > 4.3 and p.global_position.x > 66.0)
+	# enemy kick: Jump at an enemy hurts it and bounces you off
+	await _reset(p, LevelData.cell_center(7, 17, 0), east)
+	var e := _enemy("trooper", LevelData.cell_center(7, 17, 0) + Vector3(1.3, 0, 0))
+	e.hp = 1000.0
+	await frames(2)
+	p.global_position.y += 0.6
+	p.velocity = Vector3(5.0, 1.0, 0.0)
+	b.taps.append("jump")
+	await frames(3)
+	check("jumping at an enemy kicks it (hp %d, kicks %d)" % [int(e.hp), p.kicks], e.hp < 1000.0 and p.kicks == 1)
+	e.queue_free()
+	# Reflex Time: aiming while moving fast slows the world and drains the gauge
+	await _reset(p, lane, east)
+	b.move = Vector2(0, -1)
+	b.taps.append("sprint")
+	await secs(0.5)
+	var g0 := p.gauge
+	b.hold["aim"] = true
+	await secs(0.6)
+	check("aiming at speed starts Reflex Time (on %s, scale %.2f, gauge %d -> %d)" % [p.reflex_on, p.reflex_ts, int(g0), int(p.gauge)],
+		p.reflex_on and p.reflex_ts < 0.8 and p.gauge < g0)
+	b.hold = {}
+	b.move = Vector2.ZERO
+	await secs(0.6)
+	check("Reflex Time ends when you stop (scale %.2f)" % p.reflex_ts, not p.reflex_on and p.reflex_ts > 0.95)
+	p.queue_free()
+	# Pip's charged jump: hold Jump, release, launch the way you look
+	var lane2 := LevelData.cell_center(2, 14, 0)
+	var pip := _player("pip", lane2, east)
+	var pb := pip.brain as ScriptBrain
+	await frames(4)
+	await frames(20)
+	pb.hold["jump"] = true
+	await secs(1.0)
+	var charged := pip.charging
+	pb.hold["jump"] = false
+	var x0 := pip.global_position.x
+	await secs(0.7)
+	check("Pip's held jump charges and launches forward (%.1f m)" % (pip.global_position.x - x0), charged and pip.global_position.x - x0 > 6.0)
+	pip.queue_free()
+	# Silas's dodge roll: double-tap a direction from standing
+	var silas := _player("silas", lane2, east)
+	var sb := silas.brain as ScriptBrain
+	await frames(4)
+	var rolled := false
+	for m: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2.ZERO, Vector2(1, 0)]:
+		sb.move = m
+		await frames(3)
+		rolled = rolled or silas.rolling
+	check("Silas double-tapping a direction dodge-rolls", rolled)
+	silas.queue_free()
+	await frames(2)
+
+
+# ================================================================== weapons & melee (§6)
+
+func _weapons() -> void:
+	# range dummies at row 3; stand 6 m south of the one at (14, 3)
+	var dummy: TrainingDummy = null
+	for t in get_tree().get_nodes_in_group("damageable"):
+		if t is TrainingDummy and LevelData.world_to_cell((t as Node3D).global_position) == Vector3i(14, 3, 0):
+			dummy = t
+	check("the range has its training dummies", dummy != null)
+	if dummy == null:
+		return
+	var spot := dummy.global_position + Vector3(0, 0, 6.0)
+	var p := _player("nova", spot, 0.0)
+	var b := p.brain as ScriptBrain
+	var heads := [0]
+	p.hit_confirmed.connect(func(head: bool, _k: bool) -> void:
+		if head:
+			heads[0] += 1)
+	await frames(4)
+	b.hold["aim"] = true
+	await secs(0.35)
+	# body shot with the paired sidearms: both guns fire, the dummy takes it
+	_aim_at(p, dummy.global_position + Vector3.UP * 1.0)
+	var t0 := dummy._total
+	var mr := p.weapons.mag("r")
+	var ml := p.weapons.mag("l")
+	b.taps.append("fire")
+	await secs(0.25)
+	b.taps.append("fire")
+	await secs(0.3)
+	check("hitscan sidearm hits the dummy (%d damage)" % int(dummy._total - t0), dummy._total > t0)
+	check("twin sidearms fire both guns (mags %d|%d -> %d|%d)" % [mr, ml, p.weapons.mag("r"), p.weapons.mag("l")],
+		p.weapons.mag("r") < mr and p.weapons.mag("l") < ml)
+	# headshot
+	_aim_at(p, dummy.global_position + Vector3.UP * 1.65)
+	await frames(2)
+	b.taps.append("fire")
+	await secs(0.3)
+	check("a shot to the head registers a headshot", heads[0] > 0)
+	# reload refills the magazines from reserve
+	var reserve0 := int(p.weapons.reserve.get("bullets", 0))
+	b.taps.append("reload")
+	await secs(2.0)
+	check("reloading refills both magazines from reserve (%d|%d, reserve %d -> %d)" % [p.weapons.mag("r"), p.weapons.mag("l"), reserve0, int(p.weapons.reserve.get("bullets", 0))],
+		p.weapons.mag("r") == int(p.weapons.wr().get("mag", 0)) and p.weapons.mag("l") == int(p.weapons.wl().get("mag", 0)) and int(p.weapons.reserve.get("bullets", 0)) < reserve0)
+	# shotgun: several pellets land
+	p.weapons.give("shotgun")
+	p.weapons.add_ammo("shells", 20)
+	await secs(0.8)
+	_aim_at(p, dummy.global_position + Vector3.UP * 1.0)
+	t0 = dummy._total
+	b.taps.append("fire")
+	await secs(0.3)
+	var pellet := float(Registry.weapon("shotgun").get("damage", 11.0))
+	check("a shotgun blast lands several pellets (%d damage, pellet %d)" % [int(dummy._total - t0), int(pellet)], dummy._total - t0 > pellet * 2.5)
+	# a projectile weapon travels and hits
+	p.weapons.give("plasma")
+	p.weapons.add_ammo("cells", 100)
+	await secs(0.8)
+	_aim_at(p, dummy.global_position + Vector3.UP * 1.0)
+	t0 = dummy._total
+	b.taps.append("fire")
+	b.hold["fire"] = true
+	await secs(0.6)
+	b.hold["fire"] = false
+	check("a projectile weapon's shots fly and hit (%d damage)" % int(dummy._total - t0), dummy._total > t0)
+	b.hold = {}
+	p.queue_free()
+	await secs(3.2)                                   # let the dummy's tally reset
+	# melee combo with fists: three swings, the finisher hits hardest
+	var m := _player("nova", dummy.global_position + Vector3(0, 0, 1.6), 0.0)
+	var mb := m.brain as ScriptBrain
+	await frames(4)
+	m.weapons._switch_to("fists")
+	await secs(0.6)
+	_aim_at(m, dummy.global_position + Vector3.UP * 1.1)
+	var hits: Array = []
+	for i in 4:
+		var before := dummy._total
+		mb.taps.append("fire")
+		await secs(0.5)
+		hits.append(dummy._total - before)
+	check("a fist combo lands every swing (%s)" % str(hits.map(func(h: float) -> int: return int(h))), hits.slice(0, 4).all(func(h: float) -> bool: return h > 0.0))
+	check("the combo's fourth blow hits hardest", hits[3] > hits[0])
+	m.queue_free()
+	# blocking with the blade cuts a frontal hit
+	var s := _player("silas", spot, 0.0)
+	var sb := s.brain as ScriptBrain
+	await frames(4)
+	s.weapons._switch_to("blade")
+	await secs(0.6)
+	sb.hold["aim"] = true
+	await frames(3)
+	var foe := _enemy("trooper", spot + Vector3(0, 0, -5))
+	var r := s.take_damage({"amount": 40.0, "dir": Vector3(0, 0, 1), "source": foe, "point": s.global_position + Vector3.UP})
+	check("guarding with the blade cuts a frontal hit (40 -> %d)" % int(r.get("dealt", 40.0)), s.weapons.blocking and float(r.get("dealt", 40.0)) < 15.0)
+	foe.queue_free()
+	s.queue_free()
+	# ragdolls: a kill becomes physics bodies that fall and rest on the floor
+	var victim := _enemy("trooper", LevelData.cell_center(20, 10, 0))
+	await frames(3)
+	var before_rd := get_tree().current_scene.find_children("Ragdoll", "Node3D", false, false).size()
+	Combat.apply(victim, {"amount": 9999.0, "point": victim.global_position + Vector3.UP, "dir": Vector3.FORWARD, "launch": Vector3.FORWARD * 6.0})
+	await secs(2.0)
+	var rds := get_tree().current_scene.find_children("Ragdoll", "Node3D", false, false)
+	var bodies: Array = []
+	if rds.size() > before_rd:
+		bodies = (rds[rds.size() - 1] as Node).find_children("*", "RigidBody3D", true, false)
+	var resting := bodies.all(func(rb: Node) -> bool: return (rb as Node3D).global_position.y > -0.3)
+	check("a kill becomes a ragdoll that rests on the floor (%d bodies)" % bodies.size(), bodies.size() >= 6 and resting)
+	for rd in rds:
+		rd.queue_free()
+
+
+# ================================================================== abilities (§8)
+
+func _abilities() -> void:
+	await _use_level(_flat(20, 20))
+	var c := LevelData.cell_center(10, 14, 0)
+	# --- Nova
+	var p := _player("nova", c, 0.0)
+	var b := p.brain as ScriptBrain
+	await frames(4)
+	var e := _enemy("trooper", c + Vector3(0, 0, -20))   # frags are lobbed ~20 m
+	e.hp = 1000.0
+	b.taps.append("ability_1")
+	await secs(3.0)
+	check("Frag Grenade blasts an enemy ahead (hp %d)" % int(e.hp), e.hp < 1000.0)
+	await _reset(p, c, 0.0)
+	b.taps.append("ability_2")
+	await frames(3)
+	check("Burst Dash surges forward and spends a charge (%.1f m/s)" % p.hspeed(), p.hspeed() > 12.0 and int(p.kit.slots[1].charges) == 1)
+	await _reset(p, c, 0.0)
+	p.hp = 50.0
+	b.taps.append("ability_3")
+	await frames(2)
+	check("Adrenaline heals and speeds you up (hp %d, move x%.2f)" % [int(p.hp), p.kit.move_mult()], p.hp > 60.0 and p.kit.move_mult() > 1.1)
+	var puddles := get_tree().get_nodes_in_group("puddle").size()
+	b.taps.append("ability_4")
+	await secs(2.0)
+	check("Incendiary Flask leaves a fuel puddle", get_tree().get_nodes_in_group("puddle").size() > puddles)
+	p.gauge = 20.0
+	p.report_hit(e, {"killed": true, "headshot": true, "dealt": 50.0})
+	check("Overwatch refills gauge on a kill (20 -> %d)" % int(p.gauge), p.gauge > 30.0)
+	p.queue_free()
+	e.queue_free()
+	await frames(2)
+	# --- Silas
+	var s := _player("silas", c, 0.0)
+	var sb := s.brain as ScriptBrain
+	await frames(4)
+	e = _enemy("gunner", c + Vector3(0, 0, -8))
+	e.hp = 1000.0
+	await frames(2)
+	sb.taps.append("ability_1")
+	await secs(1.0)
+	check("Throwing Knives hit an enemy in the crosshair cone (hp %d)" % int(e.hp), e.hp < 1000.0)
+	sb.taps.append("ability_2")
+	await secs(0.5)
+	var g_cloak := s.gauge
+	check("Cloak hides you and drains gauge", s.kit.hides_player() and g_cloak < s.gauge_max)
+	s.gauge = 40.0
+	s.report_hit(e, {"killed": true, "dealt": 10.0})
+	check("Kill Streak refunds gauge for a kill while cloaked (40 -> %d)" % int(s.gauge), s.gauge > 44.0)
+	sb.taps.append("ability_2")
+	await frames(3)
+	check("Cloak toggles off", not s.kit.hides_player())
+	s.weapons._switch_to("blade")
+	await secs(0.6)
+	sb.hold["aim"] = true
+	s.gauge = s.gauge_max
+	await frames(3)
+	var r := s.take_damage({"amount": 30.0, "dir": Vector3(0, 0, 1), "source": e, "point": s.global_position + Vector3.UP})
+	check("Blade Ward deflects a frontal round while guarding (%d dealt)" % int(r.get("dealt", 30.0)), float(r.get("dealt", 30.0)) == 0.0)
+	s.queue_free()
+	e.queue_free()
+	await frames(2)
+	# --- Pip
+	var pip := _player("pip", c, 0.0)
+	var pb := pip.brain as ScriptBrain
+	await frames(4)
+	e = _enemy("trooper", c + Vector3(0, 0, -3))
+	e.hp = 1000.0
+	await frames(2)
+	pb.taps.append("ability_1")
+	await frames(4)
+	check("Ground Slam hurts enemies around you (hp %d)" % int(e.hp), e.hp < 1000.0)
+	pip.hp = 60.0
+	pip.weapons._switch_to("hammer")
+	await secs(0.6)
+	_aim_at(pip, e.global_position + Vector3.UP * 1.0)
+	pip.global_position = e.global_position + Vector3(0, 0, 1.8)
+	await frames(2)
+	_aim_at(pip, e.global_position + Vector3.UP * 1.0)
+	var hp0 := e.hp
+	pb.taps.append("fire")
+	await secs(0.5)
+	check("Bloodrush heals on a melee hit (hp 60 -> %d, enemy took %d)" % [int(pip.hp), int(hp0 - e.hp)], e.hp < hp0 and pip.hp > 60.0)
+	for a: AbilityBase in pip.kit.each():
+		if a.row.get("name", "") == "Instinct":
+			a.cooldown_left = 0.0                    # pulse now (its first pulse fired before the enemy existed)
+	await frames(3)
+	var marked := e.find_children("*", "Label3D", false, false).filter(func(l: Label3D) -> bool: return l.text == "<>").size()
+	check("Instinct marks nearby enemies through walls", marked > 0)
+	pip.queue_free()
+	e.queue_free()
+	await frames(2)
+	# --- Juniper
+	var j := _player("juniper", c, 0.0)
+	var jb := j.brain as ScriptBrain
+	await frames(4)
+	e = _enemy("trooper", c + Vector3(0, 0, -15))         # the EMP lands ~16 m out
+	e.hp = 1000.0
+	await frames(2)
+	jb.taps.append("ability_1")
+	await secs(3.0)
+	check("EMP Grenade shuts down a synthetic (stun %.1f s)" % e._stun, e._stun > 1.0)
+	e._stun = 0.0
+	var turrets := get_tree().get_nodes_in_group("damageable").filter(func(n: Node) -> bool: return n is DeployableTurret).size()
+	jb.taps.append("ability_2")
+	await frames(3)
+	check("Sentry Kit deploys a turret", get_tree().get_nodes_in_group("damageable").filter(func(n: Node) -> bool: return n is DeployableTurret).size() > turrets)
+	var walls := get_tree().get_nodes_in_group("damageable").filter(func(n: Node) -> bool: return n is ShieldWall).size()
+	jb.taps.append("ability_3")
+	await frames(3)
+	check("Barrier raises a shield wall", get_tree().get_nodes_in_group("damageable").filter(func(n: Node) -> bool: return n is ShieldWall).size() > walls)
+	for n in get_tree().get_nodes_in_group("damageable"):
+		if n is DeployableTurret or n is ShieldWall:
+			n.queue_free()
+	await frames(2)
+	j.global_position = e.global_position + Vector3(0, 0.6, 1.3)
+	j.velocity = Vector3(0, 1, -5)
+	hp0 = e.hp
+	jb.taps.append("jump")
+	await frames(3)
+	check("Haymaker replaces the jump-kick with a stun punch (hp -%d, stun %.1f)" % [int(hp0 - e.hp), e._stun], e.hp < hp0 and e._stun > 1.0)
+	j.queue_free()
+	e.queue_free()
+	await frames(2)
+
+
+# ================================================================== enemies (§7)
+
+## Each enemy type in its own walled lane with a target: it must find the target and hurt it.
+func _enemies() -> void:
+	var kinds: Array = Registry.enemies.keys().filter(func(k: String) -> bool: return not bool(Registry.enemies[k].get("boss", false)))
+	var d := LevelData.blank(16, kinds.size() * 3 + 2, 1)
+	d.meta = {"name": "lanes", "mode": "mission", "objectives": [{"type": "event", "event": "never"}]}
+	for i in kinds.size():
+		for x in range(1, 15):
+			d.set_ch(x, 1 + i * 3, 0, ",")
+			d.set_ch(x, 2 + i * 3, 0, ",")
+	await _use_level(d)
+	var pairs := []
+	for i in kinds.size():
+		var t := _player(str(Registry.character_order[0]), LevelData.cell_center(2, 1 + i * 3, 0) + Vector3(0, 0, 1.5), -PI / 2.0)
+		pairs.append([kinds[i], t])
+	await frames(4)
+	for i in kinds.size():
+		var t: ForgePlayer = pairs[i][1]
+		t.max_hp = 1e6
+		t.hp = 1e6
+		t.reflex_enabled = false
+		_enemy(str(kinds[i]), LevelData.cell_center(9, 1 + i * 3, 0) + Vector3(0, 0, 1.5), false, PI / 2.0)
+	await secs(10.0)
+	for pr in pairs:
+		var t: ForgePlayer = pr[1]
+		check("enemy '%s' finds and hurts its target (%d damage)" % [pr[0], int(1e6 - t.hp)], t.hp < 1e6)
+
+
+# ================================================================== match rules
+
+func _rules() -> void:
+	var pa := ForgePlayer.new()
+	var pb := ForgePlayer.new()
+	pa.team = 1
+	pb.team = 1
+	check("teammates can't hurt each other", not Combat.hostile(pa, pb))
+	pb.team = 2
+	check("opposing teams can", Combat.hostile(pa, pb))
+	pa.team = 100
+	pb.team = 101
+	check("free-for-all players (team ids 100+) are all hostile", Combat.hostile(pa, pb))
+	for x in [pa, pb]:
+		x.free()

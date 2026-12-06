@@ -52,7 +52,7 @@ const DIALOGUE := {
 		"start": {"text": "Oh! Hi! Are you an operator? Can I see your gun? No? Okay. Hey, do you ever shoot the security bots? Their servos are SO good.",
 			"choices": [
 				{"text": "I could bring you some servos.", "if": {"quest": ["side_parts", "inactive"]}, "do": [["quest_start", "side_parts"]], "next": "deal"},
-				{"text": "Here are your servos.", "if": {"step": ["side_parts", 1]}, "do": [["take_item", "servo", 3]], "next": "thanks"},
+				{"text": "Here are your servos.", "if": {"step": ["side_parts", 1], "item": "servo"}, "do": [["take_item", "servo", 3], ["event", "tink_servos"]], "next": "thanks"},
 				{"text": "What are you building?", "next": "build"},
 				{"text": "See you, Tink.", "next": ""},
 			]},

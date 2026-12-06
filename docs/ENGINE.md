@@ -51,7 +51,7 @@ res://
     ui/             hud.gd, menus, dialogue box, shop, job board, inventory, lobby
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface
-    tools/          check_scripts, contact_sheet, model_viewer, hazard_test, procgen_test
+    tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
     defs/           weapons, characters, abilities, enemies, themes, props, level_chars, items,
@@ -501,6 +501,8 @@ F3 fps, F7 / F8 debug speed, F12 screenshot, Esc pause, F5 editor ↔ playtest.
 godot --headless --path . res://forge/tools/check_scripts.tscn     # compile every script
 godot --headless --path . res://forge/tools/procgen_test.tscn      # generate + validate levels
 godot --path . res://forge/tools/hazard_test.tscn                  # fire, gas, shock, traps, elevator, music
+godot --path . res://forge/tools/gameplay_test.tscn                # movement, Reflex, weapons, melee, abilities, enemies, ragdolls
+godot --path . res://forge/tools/systems_test.tscn                 # data audit, story, dialogue, life-sim, shop, save, objectives
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```

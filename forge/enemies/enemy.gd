@@ -507,9 +507,12 @@ func _fire_once() -> void:
 	if body_model:
 		Fx.muzzle_flash(body_model, Color(weapon.get("flash", "#ffb060")), 0.2, true)
 	if weapon.get("type", "hitscan") == "projectile":
-		var lead: Vector3 = tp + (target.velocity if target is CharacterBody3D else Vector3.ZERO) * (muzzle.distance_to(tp) / float(weapon.get("projectile", {}).get("speed", 40.0))) * acc
+		var pr: Dictionary = weapon.get("projectile", {})
+		var lead: Vector3 = tp + (target.velocity if target is CharacterBody3D else Vector3.ZERO) * (muzzle.distance_to(tp) / float(pr.get("speed", 40.0))) * acc
 		var spread := (1.0 - acc) * 0.12
-		var dir: Vector3 = (lead - muzzle).normalized() + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))
+		# shells that fall need an arc to land on the target (a mortar lobs high)
+		var aim_dir := Projectile.ballistic_dir(muzzle, lead, float(pr.get("speed", 40.0)), float(pr.get("gravity", 0.0)), bool(pr.get("lob", false)))
+		var dir: Vector3 = aim_dir + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))
 		Projectile.spawn(self, muzzle, dir, weapon.get("projectile", {}), self, float(def.get("damage", 8.0)))
 		return
 	var pellets := int(weapon.get("pellets", 1))

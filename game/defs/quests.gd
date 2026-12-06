@@ -21,7 +21,7 @@ const QUESTS := {
 	]},
 	"side_parts": {"name": "Spare Parts", "type": "side", "steps": [
 		{"text": "Salvage servo actuators from security units", "on": {"event": "item_got", "item": "servo"}, "count": 3},
-		{"text": "Bring the servos to Tink", "on": {"event": "talked", "npc": "tink"}},
+		{"text": "Bring the servos to Tink", "on": {"event": "tink_servos"}},     # fired by handing them over in her dialogue
 	], "reward": {"money": 250, "affection": {"tink": 15}}},
 	"side_coffee": {"name": "Coffee Run", "type": "side", "steps": [
 		{"text": "Bring Dr. Osei a coffee", "on": {"event": "osei_coffee"}},

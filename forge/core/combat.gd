@@ -47,8 +47,13 @@ static func hostile(a: Node, b: Node) -> bool:
 static func apply(target: Node, info: Dictionary) -> Dictionary:
 	if target == null or not is_instance_valid(target) or not target.has_method("take_damage"):
 		return {}
-	var src: Node = info.get("source", null)
-	if src != null and is_instance_valid(src) and target != src and not hostile(src, target) and target.has_method("is_combatant"):
+	var src_v: Variant = info.get("source", null)
+	if info.has("source") and not is_instance_valid(src_v):   # freed == null in Godot 4: test validity
+		info = info.duplicate()                 # the attacker was freed (died, left): sourceless hit
+		info.erase("source")
+		src_v = null
+	var src: Node = src_v
+	if src != null and target != src and not hostile(src, target) and target.has_method("is_combatant"):
 		return {}
 	# an attacker's damage_scale (bot difficulty, handicaps) scales everything it deals to others
 	var ds: Variant = src.get("damage_scale") if src != null and is_instance_valid(src) and target != src else null

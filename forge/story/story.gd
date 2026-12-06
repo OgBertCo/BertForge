@@ -13,6 +13,7 @@ signal event_fired(name: String, data: Dictionary)
 signal notice(text: String, color: Color)
 
 const SAVE_PATH := "user://save.json"
+var save_path := SAVE_PATH      # tests point this elsewhere so they never touch the real save
 
 var flags := {}
 var quests := {}               # id -> {state: active|done|failed, step, count}
@@ -175,12 +176,12 @@ func new_game() -> void:
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(save_path)
 
 
 func save_game() -> void:
 	var d := {"flags": flags, "quests": quests, "life": Life.to_dict(), "chars": Game.char_state, "runner": Game.runner}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d, "  "))
 		f.close()
@@ -190,7 +191,7 @@ func save_game() -> void:
 func load_game() -> bool:
 	if not has_save():
 		return false
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var f := FileAccess.open(save_path, FileAccess.READ)
 	var d: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
 	if not d is Dictionary:

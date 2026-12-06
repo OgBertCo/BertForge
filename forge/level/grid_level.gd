@@ -423,7 +423,16 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var b := astar.get_closest_point(to)
 	if a < 0 or b < 0:
 		return PackedVector3Array()
-	return astar.get_point_path(a, b)
+	var path := astar.get_point_path(a, b)
+	# The path starts at the graph point nearest `from` (our cell's centre). If we're already past
+	# it toward the next point, drop it: walking back to it on every replan pinned slow walkers
+	# (brutes, escorts) inside their first cell.
+	if path.size() > 1:
+		var ab := Vector2(path[1].x - path[0].x, path[1].z - path[0].z)
+		var ap := Vector2(from.x - path[0].x, from.z - path[0].z)
+		if ab.dot(ap) > 0.0 and absf(from.y - path[0].y) < 1.5:
+			path.remove_at(0)
+	return path
 
 
 func reachable(from: Vector3, to: Vector3) -> bool:

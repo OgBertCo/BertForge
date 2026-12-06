@@ -99,6 +99,8 @@ godot --path . res://game/scenes/level_editor.tscn -- --editor-test     # paint 
 godot --path . res://forge/tools/contact_sheet.tscn -- --kind=characters
 godot --path . -- --host --bots=2                                       # host a match (second window: -- --join=127.0.0.1)
 godot --path . res://forge/tools/hazard_test.tscn                       # fire / gas / shock / traps / elevator / music checks
+godot --path . res://forge/tools/gameplay_test.tscn                     # movement, Reflex, weapons, melee, every ability and enemy, ragdolls
+godot --path . res://forge/tools/systems_test.tscn                      # data audit, story, dialogue, life-sim, shop, save, every objective type
 godot --headless --path . res://forge/tools/procgen_test.tscn          # generate and validate 120 levels
 godot --path . res://game/scenes/mission.tscn -- --procgen=rescue --seed=42
 ```

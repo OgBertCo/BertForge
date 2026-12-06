@@ -39,6 +39,22 @@ var _light: OmniLight3D
 var _armed := 0.0
 
 
+## Launch direction for a shot of `speed` under `g` gravity to land on `to`: the low arc, or the
+## high lob (mortars). Out of reach, a 45-degree throw (as far as it can go).
+static func ballistic_dir(from: Vector3, to: Vector3, speed: float, g: float, high := false) -> Vector3:
+	var flat := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	var x := flat.length()
+	if x < 0.01 or g <= 0.0:
+		return (to - from).normalized()
+	var y := to.y - from.y
+	var v2 := speed * speed
+	var disc := v2 * v2 - g * (g * x * x + 2.0 * y * v2)
+	var ang := PI / 4.0
+	if disc >= 0.0:
+		ang = atan((v2 + sqrt(disc)) / (g * x)) if high else atan((v2 - sqrt(disc)) / (g * x))
+	return (flat / x * cos(ang) + Vector3.UP * sin(ang)).normalized()
+
+
 static func spawn(world: Node, from: Vector3, dir: Vector3, def: Dictionary, src: Node, base_damage := 10.0) -> Projectile:
 	var p := Projectile.new()
 	p.source = src
@@ -126,6 +142,8 @@ func _physics_process(delta: float) -> void:
 		velocity *= maxf(1.0 - drag * delta, 0.0)
 	var from := global_position
 	var to := from + velocity * delta
+	if not is_instance_valid(source):       # (a freed object == null, so test validity, not null)
+		source = null                     # the shooter died or left while this was in flight
 	var excl: Array = [source] if _armed < 0.15 and source is CollisionObject3D else []
 	if _hitbox:
 		excl.append(_hitbox)

@@ -57,9 +57,15 @@ godot --path . res://forge/tools/contact_sheet.tscn -- --kind=characters [--only
 godot --headless --path . --script res://game/tools/gen_assets.gd     # regenerate code-painted models
 godot --headless --path . res://forge/tools/procgen_test.tscn
 godot --path . res://forge/tools/hazard_test.tscn
+godot --path . res://forge/tools/gameplay_test.tscn
+godot --path . res://forge/tools/systems_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
-Read screenshots to check your work. GDScript pitfalls that break compilation: `var x := dict["k"]`
+`gameplay_test` and `systems_test` each have generic parts (every enemy, every objective type, the
+data audit, life-sim rules, save/load) and parts that walk the sample content (the firing range,
+the sample operators' abilities, the sample quests and dialogue). When you replace that content,
+rewrite those sections to exercise the user's own characters, quests and levels rather than
+deleting them: they are how you know the game still works. Read screenshots to check your work. GDScript pitfalls that break compilation: `var x := dict["k"]`
 or `:=` on any Variant (type it: `var x: float = ...`), and `bool(node.get("missing"))` (compare
 with `== true` instead). Tool scripts that use the autoloads must run as scenes, not `--script`.
 

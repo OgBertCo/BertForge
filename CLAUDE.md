@@ -23,6 +23,8 @@ into my game"), read `FORK_WITH_CLAUDE.md` and follow it: interview first, recor
 godot --headless --path . res://forge/tools/check_scripts.tscn
 godot --headless --path . res://forge/tools/procgen_test.tscn
 godot --path . res://forge/tools/hazard_test.tscn
+godot --path . res://forge/tools/gameplay_test.tscn
+godot --path . res://forge/tools/systems_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
 Launch any scene with `-- --autoshot=res://screenshots/x.png --wait=5` to capture it, and

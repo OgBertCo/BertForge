@@ -113,7 +113,7 @@ const ENEMY_WEAPONS := {
 	"enemy_plasma": {"name": "Plasma", "type": "projectile", "rate": 0.25, "range": 80.0, "sound": "plasma", "model": "plasma",
 		"projectile": {"speed": 26.0, "color": "#ff50a0", "size": 0.18, "life": 4.0, "kind": "energy"}},
 	"enemy_mortar": {"name": "Mortar", "type": "projectile", "rate": 1.5, "range": 60.0, "sound": "grenade_launch", "model": "grenade_launcher",
-		"projectile": {"speed": 20.0, "gravity": 12.0, "radius": 4.0, "blast": 45.0, "bounces": 0, "color": "#ff7030", "size": 0.2, "kind": "blast"}},
+		"projectile": {"speed": 20.0, "gravity": 12.0, "radius": 4.0, "blast": 45.0, "bounces": 0, "color": "#ff7030", "size": 0.2, "kind": "blast", "lob": true}},
 	"turret_gun": {"name": "Turret gun", "type": "hitscan", "rate": 0.12, "range": 60.0, "sound": "turret", "tracer": "#ffd060"},
 	"enemy_claws": {"name": "Claws", "type": "melee"},
 }
