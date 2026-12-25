@@ -19,3 +19,4 @@ const MOVE_MASK := WORLD | ACTOR | SNAG | BARRIER
 const R_WORLD := 1
 const R_VIEWMODEL := 2
 const R_TP_BODY := 4
+const R_ACTOR := 8          # people and creatures: decals on the floor don't climb their legs

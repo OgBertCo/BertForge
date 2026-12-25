@@ -32,6 +32,10 @@ const HEAD := [[-0.232, 0.080, 0.090, 0, 0.022, 2.2], [-0.205, 0.140, 0.146, 0, 
 ## Skins that wrap the trunk: what belts, straps and badges can lie on.
 const TRUNK := ["body", "shirt", "hips", "skirt", "jacket", "belt"]
 
+## How far down the hair each row of its sheet sits, 0 the crown and 1 the edge: closest where it rolls in.
+const HAIR_ROWS: Array[float] = [0.0, 0.12, 0.24, 0.36, 0.47, 0.57, 0.66, 0.74, 0.81, 0.87, 0.92, 0.96, 1.0]
+const RIM_DEG := 0.0039            # metres round the head per degree
+
 static var _cache := {}
 
 var recipe := {}
@@ -40,6 +44,7 @@ var pivots := {}                   # part -> where it turns, in body space
 var sockets := {}                  # "hand_r" -> {part, pos}
 var skins := {}                    # name -> filled rings, for anything that lies on a surface
 var face := {}
+var hands_apart := false            # hands on bones of their own, for cutting arms out
 
 # proportions, worked out from "build"
 var hgt := 1.0
@@ -390,6 +395,9 @@ func _hands() -> void:
 	for sd in [["r", -1.0], ["l", 1.0]]:
 		var x: float = sd[1]
 		bind("forearm_" + sd[0])
+		if hands_apart:
+			var own := BONES.size() + (0 if sd[0] == "r" else 1)
+			s.weigh = func(_p: Vector3) -> Array: return [own, 1.0]
 		var at := Vector3(arm_x * x, wrist, 0)
 		var pt := func(ix: float, y: float, z: float) -> Vector3: return at + Vector3(-x * ix, y, z) * k     # ix > 0 = towards the body
 		pen(c)
@@ -1168,6 +1176,9 @@ func wear_line(o: Dictionary) -> void:
 ## alternates points and notches: that zigzag IS the haircut. "locks" are loose chunks: {from
 ## [degrees, height], to [x, y, z] (metres from the root), size [width, thickness], bend [x, y, z],
 ## color, sway}.
+## Hair is one thick sheet with an uneven edge. Where it lies on the skull it rolls down to the skin,
+## so there's no step to look under from any side, and a cord of ink is laid along the whole edge: the
+## outline of the sheet itself would sink into the head there and come out in pieces.
 func _hair(h: Dictionary) -> void:
 	var k := hs * hgt
 	var c: Variant = h.get("color", "hair")
@@ -1195,84 +1206,152 @@ func _hair(h: Dictionary) -> void:
 	var edge: Array = h.get("edge", [[0, 0.06], [30, 0.10], [60, 0.0], [90, 0.02], [180, -0.17], [270, 0.02], [300, 0.0], [330, 0.10]])
 	edge = edge.duplicate()
 	edge.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var angles: Array = []
-	for i in 72:
-		angles.append(i * 5.0)
-	for e: Array in edge:
-		angles = angles.filter(func(a: float) -> bool: return absf(a - float(e[0])) > 1.6)
-		angles.append(float(e[0]))
-	angles.sort()
+	var rim := _rim(edge)
+	var angles: Array = rim.map(func(e: Array) -> float: return e[0])
 	var long_from := float(h.get("sway_from", -0.02))
 	var sway := float(h.get("sway", 0.8))
 	s.swing = func(p: Vector3) -> Vector2: return Vector2(pow(clampf((long_from - (p.y - head_c.y) / k) / 0.45, 0.0, 1.0), 1.4) * sway, 0)
-	var rows := 12
 	var outer := []
 	var inner := []
-	for i in rows + 1:
-		var t := float(i) / rows
+	var inks := []
+	var cord := []
+	var cord_n := []
+	for i in HAIR_ROWS.size():
+		var t: float = HAIR_ROWS[i]
 		var a := PackedVector3Array()
 		var b := PackedVector3Array()
-		for deg: float in angles:
-			var e := _edge(edge, deg)
-			var y1 := head_c.y + float(e[0]) * k
+		var ink := PackedFloat32Array()
+		for j in rim.size():
+			var deg: float = rim[j][0]
+			var y1 := head_c.y + float(rim[j][1]) * k
 			var y := crown - (crown - y1) * (1.0 - cos(t * PI / 2.0) * (1.0 - t * 0.35)) if t < 1.0 else y1
-			var q := on("hair", deg, y)
-			var p: Vector3 = q.p
 			if i == 0:
-				p = Vector3(0, crown, head_c.z - 0.010 * k)
-			else:
-				# the dome closes over the top ring
-				var over: float = clampf((y - float(rings[-1][0])) / maxf(crown - float(rings[-1][0]), 0.001), 0.0, 1.0)
-				var ctr := Vector3(0, y, head_c.z - 0.010 * k)
-				p = ctr + (p - ctr) * sqrt(maxf(1.0 - over * over, 0.0))
-				p += (q.n as Vector3) * (float(e[1]) * k * pow(t, 4.0))
+				var pole := Vector3(0, crown, head_c.z - 0.010 * k)
+				a.append(pole)
+				b.append(pole - Vector3(0, 0.05 * k, 0))
+				ink.append(1.0)
+				continue
+			var rel := (y - head_c.y) / k
+			var q := on("hair", deg, y)
+			# the dome closes over the top ring
+			var over: float = clampf((y - float(rings[-1][0])) / maxf(crown - float(rings[-1][0]), 0.001), 0.0, 1.0)
+			var ctr := Vector3(0, y, head_c.z - 0.010 * k)
+			var p := ctr + ((q.p as Vector3) - ctr) * sqrt(maxf(1.0 - over * over, 0.0))
+			p += (q.n as Vector3) * (float(rim[j][2]) * k * pow(t, 4.0))
+			# rolling down to the skin over the last few centimetres, wherever there's skin to reach
+			var near := _rim_distance(rim, j, rel) if t < 1.0 else 0.0
+			var u := clampf(near / 0.042, 0.0, 1.0)
+			var lift := sqrt(1.0 - (1.0 - u) * (1.0 - u))
+			var hug := smoothstep(-0.19, -0.09, rel) * (1.0 - smoothstep(0.17, 0.24, rel))
+			p = p.lerp(on("head", deg, y, 0.007 * k).p, hug * (1.0 - lift))
 			a.append(p)
-			# the inside: hugs the skull while there's skull to hug, then a thin sheet
-			var thick := (0.014 + 0.018 * (1.0 - t)) * k
-			var in_y := maxf(y, head_c.y - 0.13 * k)
-			var hug: Vector3 = on("head", deg, minf(in_y, head_c.y + 0.20 * k), -0.003 * k).p
-			var thin: Vector3 = p - (q.n as Vector3) * thick
-			var on_skull := smoothstep(-0.20, -0.10, (y - head_c.y) / k) * (1.0 - smoothstep(0.12, 0.20, (y - head_c.y) / k))
-			b.append(thin.lerp(Vector3(hug.x, y, hug.z), on_skull * 0.92) if i > 0 else p - Vector3(0, 0.05 * k, 0))
+			# the inside: under the skin while there's skull behind it, further down a thin sheet
+			var deep: Vector3 = on("head", deg, minf(y, head_c.y + 0.20 * k), -0.030 * k).p
+			b.append((p - (q.n as Vector3) * lerpf(0.012, 0.024, u) * k).lerp(Vector3(deep.x, y, deep.z), smoothstep(0.55, 1.0, hug)))
+			ink.append(smoothstep(0.0, 0.016, near))
+			if t == 1.0:
+				cord.append(p - (q.n as Vector3) * lerpf(0.006, 0.004, hug) * k)
+				cord_n.append(q.n)
 		outer.append(a)
 		inner.append(b)
-	pen(c, 1.0, 0.0, 0.011 * hs)
-	s.sheet(outer, inner, true, {"pole": true})
-	# ink running up from the notches, the way a brush would split the locks
+		inks.append(ink)
+	pen(c)
+	s.sheet(outer, inner, true, {"pole": true, "ink": inks})
+	s.cord(cord, cord_n, 0.0074 * k, true)
+	# ink running up from the deep notches, the way a brush would split the locks
 	if h.get("lines", true) != false:
 		for i in edge.size():
 			var e: Array = edge[i]
 			var a: Array = edge[(i - 1 + edge.size()) % edge.size()]
 			var b: Array = edge[(i + 1) % edge.size()]
-			if float(e[1]) > float(a[1]) + 0.012 and float(e[1]) > float(b[1]) + 0.012:
-				var deep := minf(float(e[1]) - float(a[1]), float(e[1]) - float(b[1]))
-				if deep < maxf(float(e[1]) - float(a[1]), float(e[1]) - float(b[1])) * 0.25:
-					continue               # the fringe stepping down to the sides, not a split in it
-				var lean := 7.0 if i % 2 == 0 else -6.0
-				var up_to := 1.0 - clampf(0.24 + deep * 1.6, 0.24, 0.52)
-				var p := []
-				var n := []
-				for q in 11:
-					var u := q / 10.0
-					var at := _on_sheet(outer, angles, float(e[0]) + lean * u * u, lerpf(0.995, up_to, u))
-					p.append((at.p as Vector3) + (at.n as Vector3) * 0.010 * k * pow(1.0 - u, 2.0) - Vector3(0, 0.008 * k, 0) * pow(1.0 - u, 4.0))
-					n.append(at.n)
-				s.stroke(p, n, 0.0120 * k, Color(0, 0, 0, 0), true, true)
+			var deep := minf(float(e[1]) - float(a[1]), float(e[1]) - float(b[1]))
+			if deep < 0.034 or deep < maxf(float(e[1]) - float(a[1]), float(e[1]) - float(b[1])) * 0.3:
+				continue               # a ripple in the edge, or the fringe stepping down to the sides
+			var lean := 7.0 if i % 2 == 0 else -6.0
+			var up_to := 1.0 - clampf(0.24 + deep * 1.6, 0.24, 0.52)
+			var p := []
+			var n := []
+			for q in 13:
+				var u := q / 12.0
+				var at := _on_sheet(outer, angles, float(e[0]) + lean * u * u, lerpf(1.0, up_to, u))
+				p.append((at.p as Vector3) + (at.n as Vector3) * 0.002 * k)
+				n.append(at.n)
+			s.stroke(p, n, 0.0140 * k, Color(0, 0, 0, 0), true, true)
 	if h.has("streak_color"):
 		var st: Array = h.get("streak", [-38, 0.02, 0.17])
 		line("hair", [[st[0], head_c.y + float(st[1]) * k], [float(st[0]) * 0.75, head_c.y + (float(st[1]) + float(st[2])) * 0.5 * k], [float(st[0]) * 0.4, head_c.y + float(st[2]) * k]],
 			float(h.get("streak_width", 0.045)), pair(h.streak_color)[0], true, 0.002)
-	# rounded tufts, for curls and clouds of hair: [degrees, height, radius, how far out]
+	# rounded tufts, for curls and clouds of hair: [degrees, height, radius, how far out], or an egg
+	# placed by hand: {at [x, y, z] from the middle of the head, size [x, y, z], turn [degrees], lines}: ink combed
+	# across the front of it, each line a list of [x, y] from -1 to 1
 	pen(c)
 	s.swing = Callable()
-	for p: Array in h.get("puffs", []):
+	for p: Variant in h.get("puffs", []):
+		if p is Dictionary:
+			var at: Array = p.at
+			var sz: Array = p.size
+			var tr: Array = p.get("turn", [0, 0, 0])
+			var turn := Basis.from_euler(Vector3(tr[0], tr[1], tr[2]) * (PI / 180.0))
+			var mid := head_c + Vector3(at[0], at[1], at[2]) * k
+			var half := Vector3(sz[0], sz[1], sz[2]) * k
+			s.blob(mid, half, {"sides": 30, "rows": 14, "turn": turn})
+			for l: Array in p.get("lines", []):
+				var lp := []
+				var ln := []
+				for q in 13:
+					var f := q / 12.0 * (l.size() - 1)
+					var i := mini(int(f), l.size() - 2)
+					var g := func(m: int) -> Vector2: return Vector2(l[clampi(m, 0, l.size() - 1)][0], l[clampi(m, 0, l.size() - 1)][1])
+					var u: Vector2 = (g.call(i) as Vector2).cubic_interpolate(g.call(i + 1), g.call(i - 1), g.call(i + 2), f - i)
+					var d := Vector3(u.x, u.y, sqrt(maxf(1.0 - u.length_squared(), 0.0)))
+					lp.append(mid + turn * (d * half * 1.004))
+					ln.append((turn * (d / half)).normalized())
+				s.stroke(lp, ln, 0.0125 * k, Color(0, 0, 0, 0), true, true)
+			continue
 		var q := on("hair", p[0], head_c.y + float(p[1]) * k, float(p[3] if p.size() > 3 else 0.0) * k)
 		var r := float(p[2]) * k
-		s.blob(q.p, Vector3(r, r * 0.92, r), {"sides": 19, "rows": 8})
+		s.blob(q.p, Vector3(r, r * 0.92, r), {"sides": 24, "rows": 10})
 	for b: Dictionary in h.get("braids", []):
 		_braid(b, c)
 	for l: Dictionary in h.get("locks", []):
 		_lock(l, c)
+
+
+## The edge of the hair as [degrees, height, flare] all the way round: every 5 degrees, closer
+## together where it runs steeply down the side of the face.
+static func _rim(edge: Array) -> Array:
+	var angles: Array = range(0, 360, 5).map(func(d: int) -> float: return float(d))
+	for e: Array in edge:
+		angles = angles.filter(func(a: float) -> bool: return absf(a - float(e[0])) > 1.6)
+		angles.append(float(e[0]))
+	angles.sort()
+	var out := []
+	for i in angles.size():
+		var a: float = angles[i]
+		var b: float = angles[i + 1] if i + 1 < angles.size() else float(angles[0]) + 360.0
+		var steps := clampi(ceili(Vector2((b - a) * RIM_DEG, float(_edge(edge, b)[0]) - float(_edge(edge, a)[0])).length() / 0.021), 1, 8)
+		for q in steps:
+			var d := lerpf(a, b, float(q) / steps)
+			var e := _edge(edge, d)
+			out.append([d, e[0], e[1]])
+	return out
+
+
+## How far a point in column `j`, `rel` above the middle of the head, is from the edge, over the skin.
+static func _rim_distance(rim: Array, j: int, rel: float) -> float:
+	var n := rim.size()
+	var best := absf(rel - float(rim[j][1]))
+	var at := Vector2(0, rel)
+	for way: int in [-1, 1]:
+		var from := Vector2(0, rim[j][1])
+		for q in range(1, n / 2):
+			var e: Array = rim[posmod(j + way * q, n)]
+			var to := Vector2(wrapf(float(e[0]) - float(rim[j][0]), -180.0, 180.0) * RIM_DEG, e[1])
+			best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, to)))
+			if absf(to.x) > 0.045:
+				break
+			from = to
+	return best
 
 
 ## A point on the hair as it was built, and which way it faces: an angle, and 0 (crown) to 1 (edge).
@@ -1288,9 +1367,10 @@ static func _on_sheet(rows: Array, angles: Array, deg: float, t: float) -> Dicti
 	var j2 := (j + 1) % n
 	var wide := fposmod(float(angles[j2]) - float(angles[j]), 360.0)
 	var fx := clampf(fposmod(deg - float(angles[j]), 360.0) / maxf(wide, 0.001), 0.0, 1.0)
-	var r := clampf(t, 0.0, 1.0) * (rows.size() - 1)
-	var i0 := clampi(int(r), 1, rows.size() - 2)
-	var fy := clampf(r - i0, 0.0, 1.0)
+	var i0 := 1
+	while i0 < rows.size() - 2 and HAIR_ROWS[i0 + 1] <= t:
+		i0 += 1
+	var fy := clampf(inverse_lerp(HAIR_ROWS[i0], HAIR_ROWS[i0 + 1], t), 0.0, 1.0)
 	var a: Vector3 = rows[i0][j]
 	var b: Vector3 = rows[i0][j2]
 	var c: Vector3 = rows[i0 + 1][j]
@@ -1339,20 +1419,31 @@ func _lock(l: Dictionary, c: Variant) -> void:
 	var w := float(sz[0]) * k
 	var t := float(sz[1]) * k
 	var tip := float(l.get("tip", 0.12))
-	s.tube([a, a.lerp(mid, 0.6), mid.lerp(b, 0.35), b], [[w * 0.72, t * 0.9], [w, t], [w * 0.86, t * 0.9], [w * tip, t * tip]], {"up": l.up if l.has("up") else q.n, "sides": 14, "sub": 5, "dome": 0.5})
+	s.tube([a, a.lerp(mid, 0.6), mid.lerp(b, 0.35), b], [[w * 0.72, t * 0.9], [w, t], [w * 0.86, t * 0.9], [w * tip, t * tip]], {"up": l.up if l.has("up") else q.n, "sides": 24, "sub": 5, "dome": 0.5})
 
 
-## The two forearms as plain meshes turning at the elbow, for the first-person view.
+## The two forearms as plain meshes turning at the elbow, for the first-person view: fore_ is the arm
+## without its hand, down to wrist_; hand_color and hand_size are for sculpting a new one.
 static func arm_parts(id: String) -> Dictionary:
 	var key := id + ":arms"
 	if not _cache.has(key):
 		var b := AmericanoBody.new()
+		b.hands_apart = true
 		b.sculpt(Registry.body(id))
-		var out := {}
-		for side in ["r", "l"]:
+		var glove: Dictionary = {}
+		for w: Array in b.recipe.get("wear", []):
+			if str(w[0]) == "gloves" and w.size() > 1:
+				glove = w[1]
+		var out := {"hand_color": b.pair(glove.get("color", "skin")), "hand_size": b.hands / 1.26 * float(glove.get("size", 1.0)), "ink_color": b.s.ink_color}
+		for i in 2:
+			var side: String = ["r", "l"][i]
 			var piv: Vector3 = b.pivots["forearm_" + side]
-			out[side] = b.s.bone_mesh(bone("forearm_" + side), piv)
-			out["ink_" + side] = b.s.bone_mesh(bone("forearm_" + side), piv, true)
+			var fore := bone("forearm_" + side)
+			out[side] = b.s.bone_mesh([fore, BONES.size() + i], piv)
+			out["ink_" + side] = b.s.bone_mesh([fore, BONES.size() + i], piv, true)
+			out["fore_" + side] = b.s.bone_mesh([fore], piv)
+			out["fore_ink_" + side] = b.s.bone_mesh([fore], piv, true)
+			out["wrist_" + side] = Vector3(0, b.wrist - b.elbow, 0)
 			out["hand_" + side] = (b.sockets["hand_" + side].pos as Vector3) - piv
 		_cache[key] = out
 	return _cache[key]

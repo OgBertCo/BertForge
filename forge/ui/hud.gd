@@ -435,41 +435,85 @@ class Crosshair:
 class AbilitySlots:
 	extends Control
 	var hud: HUD
+	const S := 60.0
 
 	func _draw() -> void:
 		var p := hud.player
 		if p == null:
 			return
-		var font := get_theme_default_font()
+		var drawn := AbilityIcon.is_drawn(p.profile)
 		for i in 5:
-			var r := Rect2(i * 68, 0, 60, 60)
-			var inf: Dictionary = p.kit.info(i)
-			draw_rect(r, Color(0, 0, 0, 0.55))
-			if inf.is_empty():
-				draw_rect(r, Color(1, 1, 1, 0.08), false, 1.0)
-				draw_string(font, r.position + Vector2(4, 14), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.25))
-				continue
-			var row: Dictionary = Registry.ability(p.kit.slots[i].row.get("key", ""))
-			var col := Color(row.get("color", "#3de0ff"))
-			var ready: bool = inf.get("ready", false)
-			draw_rect(r.grow(-4), col.darkened(0.55) if not ready else col.darkened(0.25))
+			_slot(p, i, Rect2(i * 68, 0, S, S), drawn)
+
+	func _slot(p: ForgePlayer, i: int, r: Rect2, drawn: bool) -> void:
+		var font := get_theme_default_font()
+		var inf: Dictionary = p.kit.info(i)
+		if inf.is_empty():
+			AbilityIcon.card(self, r, Color.WHITE, drawn, true)
+			_text(font, r.position + Vector2(6, 16), str(i + 1), 12, Color(1, 1, 1, 0.4))
+			return
+		var id: String = p.kit.slots[i].row.get("key", "")
+		var row: Dictionary = Registry.ability(id)
+		var col := Color(row.get("color", "#3de0ff"))
+		var ready: bool = inf.get("ready", false)
+		var fill: float = clampf(inf.get("fill", 1.0), 0.0, 1.0)
+		var passive: bool = inf.get("passive", false)
+		AbilityIcon.card(self, r, col, drawn)
+		var icon := AbilityIcon.texture(id, drawn)
+		var at := r.grow(-5 if drawn else -6)
+		if icon == null:
 			var glyph: String = row.get("glyph", str(inf.get("name", "?")).substr(0, 2))
-			draw_string(font, r.position + Vector2(0, 40), glyph, HORIZONTAL_ALIGNMENT_CENTER, 60, 22, Color(1, 1, 1, 0.9 if ready else 0.45))
-			var fill: float = inf.get("fill", 1.0)
-			if fill < 1.0 and not inf.get("passive", false):
-				draw_rect(Rect2(r.position, Vector2(60, 60 * (1.0 - fill))), Color(0, 0, 0, 0.6))
-				draw_string(font, r.position + Vector2(0, 36), "%d" % ceili(float(inf.get("cooldown", 0.0))), HORIZONTAL_ALIGNMENT_CENTER, 60, 18, Color.WHITE)
-			if inf.get("on", false) or inf.get("active", false):
-				draw_rect(r, UiKit.ACCENT, false, 3.0)
-			elif inf.get("passive", false) and ready:
-				draw_rect(r, UiKit.GOLD, false, 2.0)
-			else:
-				draw_rect(r, Color(1, 1, 1, 0.2), false, 1.0)
-			if int(inf.get("stacks", 0)) > 0:
-				draw_string(font, r.position + Vector2(40, 56), str(inf.stacks), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiKit.GOLD)
-			if str(inf.get("label", "")) != "":
-				draw_string(font, r.position + Vector2(0, 74), str(inf.label), HORIZONTAL_ALIGNMENT_CENTER, 60, 11, UiKit.DIM)
-			draw_string(font, r.position + Vector2(4, 14), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.7))
+			draw_string(font, r.position + Vector2(0, 40), glyph, HORIZONTAL_ALIGNMENT_CENTER, S, 22, AbilityIcon.INK if drawn else Color(col, 1.0 if ready else 0.5))
+		elif passive and fill < 1.0:
+			# pale until it's ready, and the colour rises up it as it charges
+			draw_texture_rect(icon, at, false, Color(0.6, 0.6, 0.65, 0.35))
+			var ts := icon.get_size()
+			draw_texture_rect_region(icon, Rect2(at.position + Vector2(0, at.size.y * (1.0 - fill)), Vector2(at.size.x, at.size.y * fill)),
+				Rect2(0, ts.y * (1.0 - fill), ts.x, ts.y * fill))
+		else:
+			draw_texture_rect(icon, at, false, Color(1, 1, 1, 1.0 if ready or passive else 0.6))
+		if fill < 1.0 and not passive:
+			_sweep(r.grow(-2), 1.0 - fill, Color(AbilityIcon.INK, 0.62) if drawn else Color(0, 0, 0, 0.62))
+			var left := float(inf.get("cooldown", 0.0))
+			if left > 0.0:
+				var txt := str(ceili(left))
+				var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+				_text(font, r.get_center() + Vector2(-tw * 0.5, 9), txt, 24, Color.WHITE)
+		if inf.get("on", false) or inf.get("active", false):
+			_frame(r.grow(2), UiKit.ACCENT if not drawn else col, 4)
+		elif passive and ready and not drawn:
+			_frame(r, UiKit.GOLD, 2)
+		if int(inf.get("stacks", 0)) > 0:
+			var st := "x%d" % int(inf.stacks)
+			_text(font, r.end - Vector2(font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 5, 6), st, 16, UiKit.GOLD)
+		if str(inf.get("label", "")) != "":
+			draw_string(font, r.position + Vector2(0, 74), str(inf.label), HORIZONTAL_ALIGNMENT_CENTER, S, 11, UiKit.DIM)
+		_text(font, r.position + Vector2(6, 16), str(i + 1), 12, Color.WHITE)
+
+	func _text(font: Font, at: Vector2, t: String, px: int, c: Color) -> void:
+		draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0, 0, 0, 0.85 * c.a))
+		draw_string(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+
+	func _frame(r: Rect2, c: Color, w: int) -> void:
+		var b := StyleBoxFlat.new()
+		b.draw_center = false
+		b.border_color = c
+		b.set_border_width_all(w)
+		b.set_corner_radius_all(7)
+		draw_style_box(b, r)
+
+	## What's still cooling, as a shadow running out clockwise from the top.
+	func _sweep(r: Rect2, frac: float, c: Color) -> void:
+		var mid := r.get_center()
+		var half := r.size * 0.5
+		var pts := PackedVector2Array([mid])
+		for i in 33:
+			var a := -PI * 0.5 + TAU * (1.0 - frac) + TAU * frac * i / 32.0
+			var d := Vector2(cos(a), sin(a))
+			var t := minf(half.x / absf(d.x) if absf(d.x) > 0.001 else 1e9, half.y / absf(d.y) if absf(d.y) > 0.001 else 1e9)
+			pts.append(mid + d * t)
+		if frac > 0.01:
+			draw_colored_polygon(pts, c)
 
 
 class Overlay:

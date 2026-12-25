@@ -165,11 +165,20 @@ func _data_audit() -> void:
 		var s: String = Registry.abilities[aid].get("script", "")
 		if s != "" and not ResourceLoader.exists(s):
 			bad.append("ability %s: missing script '%s'" % [aid, s])
+		if Registry.ability_icons.has(aid) and (AbilityIcon.texture(aid) == null or AbilityIcon.texture(aid, true) == AbilityIcon.texture(aid)):
+			bad.append("ability %s: its icon isn't painted yet (forge/tools/gen_icons.tscn)" % aid)
+	for aid in Registry.ability_icons:
+		if Registry.ability(aid).is_empty():
+			bad.append("ability icon '%s' belongs to no ability" % aid)
 	for eid in Registry.enemies:
 		var e: Dictionary = Registry.enemies[eid]
 		var w := str(e.get("weapon", ""))
 		if w != "" and Registry.weapon(w).is_empty() and not Registry.enemy_weapons.has(w):
 			bad.append("enemy %s: missing weapon '%s'" % [eid, w])
+		if not Enemy.REACTION.has(str(e.get("rank", "minion"))):
+			bad.append("enemy %s: unknown rank '%s'" % [eid, e.rank])
+		if e.has("blood") and not Color.html_is_valid(str(e.blood)):
+			bad.append("enemy %s: blood '%s' isn't a colour" % [eid, e.blood])
 	var sq: String = Registry.manifest.get_script_constant_map().get("START_QUEST", "") if Registry.manifest else ""
 	if sq != "" and Registry.quest(sq).is_empty():
 		bad.append("manifest START_QUEST '%s' is missing" % sq)

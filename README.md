@@ -119,8 +119,9 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Cameras** | First person, an over-the-shoulder third person with collision push-in, a V toggle, and a slower exploration controller for hubs. Set per game, per character or per level. | manual |
 | **Weapons** | Hitscan from the camera (spread, bloom, recoil, pierce), projectiles (rockets that can be shot down, bouncing grenades, homing, plasma, bolts), dual wielding with separate magazines, magazine and shell reloads, first-person viewmodels. | `gameplay_test` |
 | **Melee** | Combos, charged finishers, blocking, quick melee, cleave, marks. | `gameplay_test` |
-| **Abilities** | Five slots per character: cooldowns, active timers, toggles, passives, charges, and hooks into kills, hits, damage taken, lethal hits, jumps and kicks. Seventeen sample abilities. | `gameplay_test` |
-| **Enemies and AI** | Sight cones, hearing that travels by room, chase to last seen, burst fire, marksman lasers, melee rushers, turrets, mortars that lob, bosses with health bars, armour, headshots, ragdolls, loot, optional elevator riding. | `gameplay_test`, `hazard_test` |
+| **Abilities** | Five slots per character: cooldowns, active timers, toggles, passives, charges, and hooks into kills, hits, damage taken, lethal hits, jumps and kicks. Seventeen sample abilities, each with an icon in pixel art and in ink. | `gameplay_test` |
+| **Enemies and AI** | Reaction times by rank (minions slowest, bosses about as quick as a good player), sight cones, hearing that travels by room, chase to last seen, burst fire, marksman lasers, melee rushers, turrets, mortars that lob, bosses with health bars, armour, headshots, ragdolls, loot, optional elevator riding. | `gameplay_test`, `hazard_test` |
+| **Blood** | Splats on walls and floors that depend on what did it, drops, pools under bodies, bodies that react to being hit again. Pixel art in voxel levels, ink in drawn ones, any colour per creature, and a switch in Settings (or none at all, set by the game). | `gameplay_test`, `americano_test` |
 | **Levels** | Text-grid levels with a JSON sidecar: storeys, ramps, elevators, swing / sliding / locked doors, windows, breakable walls, pixel-art surface themes, path and room graphs. | `hazard_test`, editor test |
 | **Hazards** | Fire that spreads through flammable props, oil that soaks and ignites, gas that hurts and blocks sight, steam, shock boxes, spike plates, caltrops, tripwires, explosive barrels. | `hazard_test` |
 | **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
@@ -183,7 +184,7 @@ Everything is a row in a table under `game/defs/`:
 |---|---|
 | A weapon | `weapons.gd` (type `hitscan`, `projectile` or `melee`), plus a pickup character in `level_chars.gd` |
 | A playable character | `characters.gd` (and its `ORDER`), plus a body model drawn to one of the two rigs |
-| An ability | `abilities.gd`, plus a script extending `AbilityBase` in `game/abilities/` |
+| An ability | `abilities.gd`, plus a script extending `AbilityBase` in `game/abilities/`, and a recipe for its icon in `ability_icons.gd` |
 | An enemy | `enemies.gd`, plus a level character in `level_chars.gd` (or place it with the `role` cell option) |
 | A prop | `props.gd` and a model; an `interact` row makes beds, fridges and shops |
 | Quests, jobs, dialogue, NPCs, items, shops | `quests.gd`, `dialogue.gd`, `npcs.gd`, `items.gd` |
@@ -224,6 +225,8 @@ The same systems cover a wide range of games. These are the knobs that move it b
 - **Character profiles** (`characters.gd`): health, armour, speed, melee strength, kick power,
   damage taken while meleeing, bonus against machines, flags such as `dodge_roll` and
   `charge_jump`, a signature weapon, a starting kit and five ability slots.
+- **Blood** (`BLOOD` in the manifest): `true` gives the player a switch in Settings, `false` leaves it out.
+- **Enemy reactions** (`rank` and `reaction` in `enemies.gd`): how long you have before they shoot.
 - **Ammo economy** (`MAX_RESERVE` in `weapons.gd`): generous for a shooter, scarce for survival.
 - **Bot difficulty** and **damage scaling**: any attacker's `damage_scale` multiplies what it
   deals, for difficulty levels or handicaps.
@@ -345,9 +348,9 @@ user how to try it.
 | `--time-scale=<k>` | run faster or slower |
 | `--cutscene=<id>` with `--sheet[=<s>]`, `--no-cutscenes` | on `game/scenes/cutscene.tscn`: play a scene, or save a contact sheet of it; on missions: start without scenes |
 | `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `head`, `lineup`) |
-| `--only=<guns> --runner=<id> --level=<path>` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed |
+| `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
 | `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies) or `cutscene_test` (play, cameras) |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood) or `cutscene_test` (play, cameras) |
 
 ---
 
@@ -358,10 +361,10 @@ user how to try it.
 | `check_scripts` | every script compiles |
 | `procgen_test` | 384 generated levels on 1 to 4 storeys validate, with every objective reachable |
 | `hazard_test` (25 checks) | oil, fire spread, burning, gas, shock, traps, elevators and enemies riding them, synth music, rockets, doors that never trap anyone, Bull Rush |
-| `gameplay_test` (60 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, a clear view when aiming every gun, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, team rules |
+| `gameplay_test` (79 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, a clear view when aiming every gun, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, reaction times by rank, blood and switching it off, team rules |
 | `systems_test` (41 checks) | a cross-reference audit of every data table, quests, dialogue trees, life-sim rules, the shop, save / load, a mission with all 11 objective types completed in order, mission failure |
 | `cutscene_test` (59 checks) | every scene's steps, marks, actors and moods; every scene played through with no camera going through a wall; opening a level from black; cameras, walking, talking, choices, skipping, replays and handing control back, in the hub and in first person |
-| `americano_test` (34 checks) | every body, prop and gun recipe builds; heights, soles, arms and grips; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off |
+| `americano_test` (40 checks) | every body, prop and gun recipe builds; heights, soles, arms and grips; first-person hands closing on every gun; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off, and blood showing on it |
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, generation |
 
 Every check prints `PASS` / `FAIL` per item and exits non-zero on failure, so they can run in CI.
@@ -373,7 +376,7 @@ Every check prints `PASS` / `FAIL` per item and exits non-zero on failure, so th
 **Solid:** everything in the *Verified by* column above that names an automated check. Those run
 on every change.
 
-**Works, lightly tested:** cameras, the third-person combat camera, gore effects, bot behaviour
+**Works, lightly tested:** cameras, the third-person combat camera, bot behaviour
 in long matches, the sample story beyond its first quest, and online play.
 
 **Known limits:**
@@ -387,7 +390,7 @@ in long matches, the sample story beyond its first quest, and online play.
 - **Procedural templates and arena modes** are tables inside the engine (`forge/`) rather than
   game data.
 - **Chibi no Americano bodies are heavier than voxel ones** (22,000 to 33,000 triangles each) and
-  have no distance versions yet. First-person weapons stay voxel. Ink on walls needs the Forward+
+  have no distance versions yet. Ink on walls needs the Forward+
   renderer (the default).
 - **All sound is synthesised.** Put recordings in `game/assets/sfx/<key>.ogg` to replace any
   sound.
@@ -401,7 +404,7 @@ forge/                engine
   americano/          the Chibi no Americano style: bodies, props, level look
   actor/              player, weapons, viewmodel, projectiles, abilities, NPCs, brains
   camera/             third-person camera, hub explorer
-  core/               registry, game state, combat rules, sound and music synth, effects
+  core/               registry, game state, combat rules, sound and music synth, effects, blood
   editor/             level editor, palette catalogue, previews, validation
   enemies/            enemy AI
   level/              level format, mesher, doors, hazards, elevators, procedural generator
@@ -415,7 +418,7 @@ game/                 the sample game
   defs/               data tables (weapons, characters, enemies, abilities, props, items, quests...)
   abilities/          ability hook scripts
   levels/             .txt + .json level pairs
-  assets/             models (.vox) and rigs
+  assets/             models (.vox), rigs and ability icons
   scenes/             menu, mission, hub, arena, editor, viewer, cutscene
   tools/              model and level generators
 docs/ENGINE.md        engine reference

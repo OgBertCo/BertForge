@@ -2,8 +2,8 @@ extends Node3D
 ## Photographs every gun in first person, held at the hip and aimed, onto one sheet: the quickest
 ## way to see that a new gun's sights line up and nothing covers the crosshair (BERT-FORGE §6.5).
 ##   godot --path . res://forge/tools/gun_sheet.tscn -- [--level=res://game/levels/x.txt] [--runner=id] [--only=a,b]
-## Also --at=x,y,z and --yaw=degrees. Saves screenshots/guns_<level>.png and quits. Two pictures a
-## gun: hip, then aimed; up to three guns come out large.
+## Also --at=x,y,z, --yaw=degrees and --close (just the hands). Saves screenshots/guns_<level>.png and
+## quits. Two pictures a gun: hip, then aimed; up to three guns come out large.
 
 const PAIRS := 3                   # guns to a row
 
@@ -45,7 +45,7 @@ func _ready() -> void:
 	var only := str(Game.args.get("only", "")).split(",", false)
 	var ids := Registry.weapons.keys().filter(func(k: String) -> bool:
 		var w: Dictionary = Registry.weapon(k)
-		return w.has("hip_r") and (only.is_empty() or only.has(k)))
+		return only.has(k) if not only.is_empty() else w.has("hip_r"))
 	var shots: Array[Image] = []
 	var wide := 480 if ids.size() > 3 else 960
 	for id: String in ids:
@@ -67,6 +67,8 @@ func _ready() -> void:
 				if absi(k) > 4:
 					img.fill_rect(Rect2i(mid + Vector2i(k, -1), Vector2i(1, 2)), Color.GREEN)
 					img.fill_rect(Rect2i(mid + Vector2i(-1, k), Vector2i(2, 1)), Color.GREEN)
+			if Game.args.has("close"):
+				img = img.get_region(Rect2i(img.get_width() * 3 / 8, img.get_height() / 2, img.get_width() / 2, img.get_height() / 2))
 			img.resize(wide, wide * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
 			shots.append(img)
 	var s := shots[0].get_size()

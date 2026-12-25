@@ -1,7 +1,8 @@
 class_name Enemy
 extends CharacterBody3D
 ## Boomer-shooter AI (BERT-FORGE §7): idle / patrol -> alert (sees or hears) -> chase along the
-## level graph -> stop and shoot in bursts -> search -> calm down. Hearing travels by room, chases
+## level graph -> stop and shoot in bursts -> search -> calm down. Nobody shoots on sight:
+## whoever comes into view gets a moment first, a long one from minions, a short one from bosses. Hearing travels by room, chases
 ## go to where the target was last seen (no cheating), marksmen telegraph with a laser, melee
 ## rushers close in, turrets traverse slowly. Damage follows §6.8 (shields, headshots, marks,
 ## armour, machine plating), deaths become ragdolls.
@@ -14,6 +15,10 @@ const LEASH := 16.0
 const CALM_TIME := 10.0
 const SEARCH_TIME := 14.0
 const HEAD_H := 1.5
+## Seconds between seeing somebody and doing something about it, by rank; "reaction" in a row overrides
+## it. A boss is as quick as a good player, everyone else gives you the first move (§7.3).
+const REACTION := {"minion": 0.80, "miniboss": 0.50, "boss": 0.28}
+const BLINK := 0.25                 # out of sight for less than this doesn't count
 
 var kind := ""
 var def := {}
@@ -63,12 +68,16 @@ var _strafe := 1.0
 var _strafe_t := 0.0
 var _yaw := 0.0
 var body_model: VoxelCharacter
+var _muzzle: Node3D                # the end of the gun in their hand
 var _model_root: Node3D
 var _boss_bar_shown := false
 var _slow_t := 0.0
 var _slow_k := 1.0
 var _panic_t := 0.0
 var _panic_goal := Vector3.ZERO
+var _react_t := 0.0                 # still taking in what it sees
+var _unseen := 99.0                 # seconds since the target was last in view
+var _startled := false              # was minding its own business a moment ago
 
 
 static func create(id: String, o := {}) -> Enemy:
@@ -156,7 +165,11 @@ func _build_model() -> void:
 			body_model.call_deferred("set_tint", Color(def.tint))
 		if not weapon.is_empty() and weapon.get("type", "") != "melee":
 			var holder := Node3D.new()
-			holder.add_child(BodyUtil.gun_for(body_model, weapon))
+			var gun := BodyUtil.gun_for(body_model, weapon)
+			holder.add_child(gun)
+			_muzzle = Node3D.new()
+			_muzzle.position = gun.position + (BodyUtil.gun_points(gun, weapon).muzzle as Vector3)
+			holder.add_child(_muzzle)
 			body_model.call_deferred("attach", "hand_r", holder)
 	else:
 		_model_root.add_child(BodyUtil.placeholder(Color(def.get("color", "#a04040")), float(def.get("height", 1.8))))
@@ -211,6 +224,7 @@ func _timers(delta: float) -> void:
 	_flinch = maxf(_flinch - delta, 0.0)
 	_slow_t = maxf(_slow_t - delta, 0.0)
 	_panic_t = maxf(_panic_t - delta, 0.0)
+	_unseen += delta
 	_repath -= delta
 	if _mark_t > 0.0:
 		_mark_t -= delta
@@ -218,6 +232,8 @@ func _timers(delta: float) -> void:
 			_mark_mult = 1.0
 	if _bleed_t > 0.0:
 		_bleed_t -= delta
+		if int(_bleed_t * 3.0) != int((_bleed_t + delta) * 3.0):       # a trail behind them
+			Blood.splatter(self, aim_point(), Vector3.DOWN, 0.1, "fists", blood_color())
 		_apply_raw(_bleed_dps * delta, _bleed_src, Vector3.ZERO)
 
 
@@ -301,6 +317,7 @@ func _become_alert() -> void:
 	_calm = CALM_TIME
 	_repath = 0.0
 	if was == "idle" or was == "patrol" or was == "return":
+		_startled = true
 		Sfx.play_at("enemy_alert", eye(), -2.0)
 		alerted.emit(self)
 		if level:
@@ -334,6 +351,45 @@ func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
 
 # ------------------------------------------------------------------ behaviour
 
+func rank() -> String:
+	return "boss" if boss else str(def.get("rank", "minion"))
+
+
+## How long this one takes to react to somebody coming into view.
+func reaction_time() -> float:
+	return float(def.get("reaction", REACTION.get(rank(), REACTION.minion)))
+
+
+## Called every frame of a chase. True once it has had its moment: seen the target, turned to it, and
+## taken it in. Round a corner or through a door it starts again, sooner over if it was only a glimpse.
+func _ready_for(seeing: bool, delta: float) -> bool:
+	if not seeing:
+		return false
+	if _unseen > BLINK:
+		_react_t = reaction_time() * lerpf(0.5, 1.0, clampf(_unseen / 2.0, 0.0, 1.0)) * randf_range(0.9, 1.1)
+		_burst_left = 0
+		_laser_t = 0.0
+	_unseen = 0.0
+	if _react_t > 0.0 and _facing_target() > 0.6:
+		_react_t -= delta
+	if _react_t > 0.0:
+		return false
+	_startled = false
+	return true
+
+
+## 1 = looking straight at the target, 0 = side on, -1 = back turned.
+func _facing_target() -> float:
+	var to := target.global_position - global_position
+	to.y = 0.0
+	return 1.0 if to.length() < 0.3 else (-global_basis.z).dot(to.normalized())
+
+
+func _stand(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0, 25.0 * delta)
+	velocity.z = move_toward(velocity.z, 0, 25.0 * delta)
+
+
 func _idle(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, 0, 20.0 * delta)
@@ -348,14 +404,18 @@ func _idle(delta: float) -> void:
 func _chase(delta: float) -> void:
 	_calm -= delta
 	var seeing := target != null and is_instance_valid(target) and _sight_t <= 0.12 and _can_see_cached()
+	var ready := _ready_for(seeing, delta)
 	var speed := _spd()
 	if bool(def.get("melee", false)):
-		_melee_behaviour(delta, speed)
+		_melee_behaviour(delta, speed, seeing, ready)
 		return
 	if seeing:
 		var tp := target.global_position
 		var d := tp.distance_to(global_position)
 		_face(tp, delta, 8.0)
+		if _startled:
+			_stand(delta)          # taken by surprise: it stops and looks before anything else
+			return
 		var rng := float(def.get("range", 24.0))
 		if d <= rng:
 			# in range: strafe a little and shoot in bursts
@@ -368,7 +428,10 @@ func _chase(delta: float) -> void:
 				side += (global_position - tp).normalized() * speed * 0.4
 			velocity.x = move_toward(velocity.x, side.x, 20.0 * delta)
 			velocity.z = move_toward(velocity.z, side.z, 20.0 * delta)
-			_shoot_logic(delta)
+			if ready and _facing_target() > 0.9:
+				_shoot_logic(delta)
+			else:
+				_laser.visible = false
 		else:
 			_set_path_throttled(tp)
 			_follow_path(speed, delta)
@@ -410,7 +473,7 @@ func _go_home(delta: float) -> void:
 		velocity = Vector3.ZERO
 
 
-func _melee_behaviour(delta: float, speed: float) -> void:
+func _melee_behaviour(delta: float, speed: float, seeing: bool, ready: bool) -> void:
 	if target == null or not is_instance_valid(target):
 		state = "search"
 		return
@@ -424,7 +487,11 @@ func _melee_behaviour(delta: float, speed: float) -> void:
 		if _melee_t <= 0.0:
 			_melee_strike()
 		return
-	if d <= reach and _cool <= 0.0:
+	if _startled and seeing:
+		_face(tp, delta, 10.0)
+		_stand(delta)
+		return
+	if d <= reach and _cool <= 0.0 and ready:
 		_melee_t = float(def.get("windup", 0.35))
 		_face(tp, delta, 30.0)
 		if body_model:
@@ -504,8 +571,8 @@ func _fire_once() -> void:
 	if target.get("kit") != null and target.kit.hides_player():
 		acc *= 0.12
 	Sfx.play_at(weapon.get("sound", "pistol"), muzzle, -2.0, 80.0)
-	if body_model:
-		Fx.muzzle_flash(body_model, Color(weapon.get("flash", "#ffb060")), 0.2, true)
+	if is_instance_valid(_muzzle):
+		Fx.muzzle_flash(_muzzle, Color(weapon.get("flash", "#ffb060")), 0.2, true)
 	if weapon.get("type", "hitscan") == "projectile":
 		var pr: Dictionary = weapon.get("projectile", {})
 		var lead: Vector3 = tp + (target.velocity if target is CharacterBody3D else Vector3.ZERO) * (muzzle.distance_to(tp) / float(pr.get("speed", 40.0))) * acc
@@ -626,7 +693,7 @@ func _animate(delta: float) -> void:
 		return
 	body_model.move_speed = Vector2(velocity.x, velocity.z).length()
 	body_model.airborne = not is_on_floor()
-	body_model.aiming = state == "chase" and not bool(def.get("melee", false)) and target != null and _seen_cache
+	body_model.aiming = state == "chase" and not bool(def.get("melee", false)) and target != null and _seen_cache and _react_t < reaction_time() * 0.6     # the gun coming up is the warning
 	body_model.combat = bool(def.get("melee", false)) and state == "chase"
 
 
@@ -677,7 +744,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 		_bleed_t = 5.0
 		_bleed_dps = float(info.bleed)
 		_bleed_src = src
-	_react(p, dir, amt, head)
+	_react(p, dir, amt, head, info)
 	if src != null and is_instance_valid(src) and src is Node3D and Combat.hostile(self, src) and src.has_method("is_alive"):
 		target = src
 		last_seen = (src as Node3D).global_position
@@ -704,7 +771,7 @@ func _apply_raw(amt: float, src: Node, launch: Vector3) -> bool:
 	return false
 
 
-func _react(p: Vector3, dir: Vector3, amt: float, head: bool) -> void:
+func _react(p: Vector3, dir: Vector3, amt: float, head: bool, info := {}) -> void:
 	_flinch = 0.25
 	if body_model:
 		body_model.flash()
@@ -712,14 +779,23 @@ func _react(p: Vector3, dir: Vector3, amt: float, head: bool) -> void:
 			body_model.flinch()
 	match material:
 		"organic":
-			Fx.blood(self, p, dir, amt >= 18.0 or head)
+			Blood.hit(self, info, amt, amt >= 18.0 or head or amt >= hp, blood_color())
 			Sfx.play_at("hit_flesh", p, -2.0)
 		"synthetic":
 			Fx.coolant(self, p, dir, amt >= 18.0 or head)
+			if Blood.on():
+				Blood.hit(self, info, amt, amt >= 18.0 or head or amt >= hp, blood_color())
 			Sfx.play_at("hit_metal", p, -4.0)
 		_:
 			Fx.sparks(self, p, -dir)
 			Sfx.play_at("hit_metal", p, -2.0)
+
+
+## What comes out of this one: "blood" in its row, or red for the living and coolant for machines.
+func blood_color() -> Color:
+	if def.has("blood"):
+		return Color(def.blood)
+	return Blood.RED if material == "organic" else Blood.COOLANT
 
 
 func _die(killer: Node, launch: Vector3) -> void:
@@ -730,7 +806,11 @@ func _die(killer: Node, launch: Vector3) -> void:
 	Sfx.play_at("robot_die" if material != "organic" else "death", eye(), 0.0)
 	var vel := velocity + launch.limit_length(16.0) * 0.8
 	if body_model:
-		body_model.make_ragdoll(vel, 3.0)
+		var rag := body_model.make_ragdoll(vel, 3.0)
+		if material == "machine":
+			Blood.fallen(rag, blood_color(), 0.0, 0)      # shoved about, but dry
+		else:
+			Blood.fallen(rag, blood_color(), randf_range(1.4, 2.0) * float(def.get("scale", 1.0)))
 	elif material == "machine":
 		Fx.explosion(self, global_position + Vector3.UP, 2.5)
 	if randf() < float(def.get("drop_chance", 0.35)) and not weapon.is_empty() and Registry.weapons.has(weapon.key):

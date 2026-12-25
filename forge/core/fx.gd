@@ -8,6 +8,8 @@ static var _decals: Array = []
 static var _unshaded := {}
 static var _splat_tex: Array[Texture2D] = []
 static var _cube: BoxMesh
+static var _drop: SphereMesh
+static var _stars := {}
 
 
 static func _mat(color: Color, glow := 2.0) -> StandardMaterial3D:
@@ -65,10 +67,21 @@ static func muzzle_flash(parent: Node3D, color := Color(1, 0.75, 0.35), size := 
 	if parent == null or not parent.is_inside_tree():
 		return
 	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(size, size)
-	mi.mesh = q
-	var m := _mat(color, 4.0).duplicate() as StandardMaterial3D
+	var m: StandardMaterial3D
+	if AmericanoLook.active:
+		mi.mesh = _star(color)
+		mi.scale = Vector3.ONE * size
+		m = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.billboard_keep_scale = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	else:
+		var q := QuadMesh.new()
+		q.size = Vector2(size, size)
+		mi.mesh = q
+		m = _mat(color, 4.0).duplicate() as StandardMaterial3D
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mi.material_override = m
@@ -89,6 +102,28 @@ static func muzzle_flash(parent: Node3D, color := Color(1, 0.75, 0.35), size := 
 		var tl := l.create_tween()
 		tl.tween_property(l, "light_energy", 0.0, 0.06)
 		tl.tween_callback(l.queue_free)
+
+
+## A drawn flash: an inked star with a pale middle, 1 m across.
+static func _star(color: Color) -> ArrayMesh:
+	if _stars.has(color):
+		return _stars[color]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var layers := [[0.58, 0.30, Color("#1d1216")], [0.50, 0.23, color], [0.28, 0.13, color.lerp(Color.WHITE, 0.75)]]
+	for l in layers.size():
+		st.set_color(layers[l][2])
+		var pts := []
+		for i in 14:
+			var a := TAU * i / 14.0
+			var far: float = layers[l][0] * (1.0 if i % 4 == 0 else 0.78) if i % 2 == 0 else layers[l][1]
+			pts.append(Vector3(cos(a) * far, sin(a) * far, l * 0.02))
+		for i in 14:
+			st.add_vertex(Vector3(0, 0, l * 0.02))
+			st.add_vertex(pts[i])
+			st.add_vertex(pts[(i + 1) % 14])
+	_stars[color] = st.commit()
+	return _stars[color]
 
 
 ## Voxel particles. Call restart() after emitting = true, or one-shot particles never draw.
@@ -137,10 +172,55 @@ static func dust(world: Node, pos: Vector3, normal: Vector3, color := Color(0.55
 	burst(world, pos, normal, color, 6, 2.5, 0.05, 0.0, 6.0, 0.5)
 
 
-static func blood(world: Node, pos: Vector3, dir: Vector3, heavy := false, color := Color(0.55, 0.03, 0.05)) -> void:
-	burst(world, pos, dir.normalized() + Vector3.UP * 0.3, color, 18 if heavy else 8, 5.0 if heavy else 3.0, 0.06, 0.0, 16.0, 0.7)
-	if heavy:
-		_spray_decals(world, pos, dir, color, 5)
+static func blood(world: Node, pos: Vector3, dir: Vector3, heavy := false, color := Blood.RED) -> void:
+	Blood.spray(world as Node3D, pos, dir, heavy, color)
+
+
+## Round drops with an ink line, for levels drawn in Chibi no Americano.
+static func droplets(world: Node, pos: Vector3, dir: Vector3, color: Color, amount := 8, speed := 4.0, size := 0.08) -> void:
+	var root := _scene(world)
+	if root == null:
+		return
+	if _drop == null:
+		_drop = SphereMesh.new()
+		_drop.radius = 0.5
+		_drop.height = 1.0
+		_drop.radial_segments = 10
+		_drop.rings = 5
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = amount
+	p.lifetime = 0.8
+	p.mesh = _drop
+	p.scale_amount_min = size * 0.5
+	p.scale_amount_max = size * 1.5
+	p.direction = dir if dir.length() > 0.1 else Vector3.UP
+	p.spread = 55.0
+	p.initial_velocity_min = speed * 0.4
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0, -14.0, 0)
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(0.7, 0.9))
+	shrink.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = shrink
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var ink := StandardMaterial3D.new()
+	ink.albedo_color = Color("#1d1216")
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.cull_mode = BaseMaterial3D.CULL_FRONT
+	ink.grow = true
+	ink.grow_amount = 0.11
+	m.next_pass = ink
+	p.material_override = m
+	root.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	p.restart()
+	root.get_tree().create_timer(1.1, false).timeout.connect(p.queue_free)
 
 
 ## Coolant / oil for synthetic targets.
@@ -267,7 +347,7 @@ static func splat(world: Node, pos: Vector3, normal: Vector3, color: Color, size
 	dec.texture_albedo = texs[randi() % texs.size()]
 	dec.modulate = color
 	dec.size = Vector3(size, 0.4, size)
-	dec.cull_mask = 1
+	dec.cull_mask = Layers.R_WORLD
 	root.add_child(dec)
 	dec.global_position = pos
 	var up := normal.normalized()
@@ -278,18 +358,6 @@ static func splat(world: Node, pos: Vector3, normal: Vector3, color: Color, size
 		dec.global_basis = Basis.looking_at(Vector3.FORWARD.slide(up).normalized(), up)
 	dec.rotate_object_local(Vector3.UP, randf() * TAU)
 	_decals.append(dec)
-
-
-static func _spray_decals(world: Node, pos: Vector3, dir: Vector3, color: Color, count: int) -> void:
-	var space := (world as Node3D).get_world_3d().direct_space_state if world is Node3D else null
-	if space == null:
-		return
-	for i in count:
-		var d := (dir.normalized() + Vector3(randf_range(-0.5, 0.5), randf_range(-0.8, 0.2), randf_range(-0.5, 0.5))).normalized()
-		var q := PhysicsRayQueryParameters3D.create(pos, pos + d * 4.0, Layers.WORLD)
-		var hit := space.intersect_ray(q)
-		if hit:
-			splat(world, hit.position, hit.normal, color, randf_range(0.3, 0.8))
 
 
 static func _scorch(world: Node, pos: Vector3, radius: float) -> void:
@@ -303,4 +371,5 @@ static func _scorch(world: Node, pos: Vector3, radius: float) -> void:
 
 
 static func clear_decals() -> void:
+	Blood.clear()
 	_decals.clear()

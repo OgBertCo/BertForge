@@ -11,6 +11,8 @@ const DRAWN_SHADER := preload("res://forge/shaders/americano_viewmodel.gdshader"
 const VM_FOV := 68.0
 const ARM_SCALE := 0.8
 const ARM_THICK := 0.18          # forearm depth (m) the first-person arms are normalised to
+## Which way a drawn arm leaves the hand: down, back and out to its own side.
+const ELBOW := {"r": Vector3(0.34, -0.55, 0.76), "l": Vector3(-0.40, -0.60, 0.69)}
 
 var handler: WeaponHandler
 var player: ForgePlayer
@@ -27,6 +29,7 @@ var muzzles := {}
 var guns := {}
 var aim_at := {}                # "r" / "l" -> where the grip goes to put the sights on the crosshair
 var _arms := {}                 # {"r": Mesh, "l": Mesh, "hand_r": Vector3, "hand_l": Vector3}
+var _hold_l := Vector3.INF        # where on the gun a drawn left hand has hold, INF = it goes its own way
 var _arm_scale := Vector3.ONE * ARM_SCALE
 var _kick := {"r": 0.0, "l": 0.0}
 var _sway := Vector2.ZERO
@@ -106,23 +109,26 @@ func rebuild() -> void:
 	guns.clear()
 	aim_at.clear()
 	muzzles.clear()
+	_hold_l = Vector3.INF
 	var r_key := handler.right
 	var l_key := handler.left
 	var rd := handler.def_of(r_key)
 	_build_hand("r", rd)
 	if l_key != "":
 		_build_hand("l", handler.def_of(l_key))
+	elif _arms.has("hand_color") and guns.has("r") and rd.get("type", "") != "melee" and rd.get("no_support", false) != true:
+		var hold := _hold(rd, "support")
+		_hold_l = AmericanoHands.place(hold, _hang(guns.r))
+		_build_drawn_arm("l", hold, _hang(guns.r))
 	else:
 		_build_arm("l")
-		if rd.get("type", "") != "melee" or r_key == "fists":
-			pass
 
 
 func _build_hand(h: String, d: Dictionary) -> void:
-	_build_arm(h)
 	var drawn := AmericanoLook.active or _arms.has("ink_r")          # a drawn character carries drawn guns
 	var has_model: bool = d.get("model", "") != "" and (FileAccess.file_exists(Registry.vox("weapons", d.get("model", ""))) or drawn and AmericanoProp.has("gun_" + str(d.model)))
 	if d.get("type", "") == "melee" and not has_model:
+		_build_arm(h)
 		return
 	var gun := BodyUtil.weapon_model(d, 0.012, drawn)
 	gun.rotation.y = PI
@@ -133,6 +139,10 @@ func _build_hand(h: String, d: Dictionary) -> void:
 		if g is GeometryInstance3D:
 			_make_vm(g, gun.has_meta("recipe"))
 	guns[h] = gun
+	if _arms.has("hand_color"):
+		_build_drawn_arm(h, _hold(d, "grip"), _hang(gun))
+	else:
+		_build_arm(h)
 	var mz := Node3D.new()
 	mz.name = "Muzzle"
 	var pts := BodyUtil.gun_points(gun, d)
@@ -148,7 +158,51 @@ func _build_hand(h: String, d: Dictionary) -> void:
 	muzzles[h] = mz
 
 
+## How a gun hangs from the hand, without its scale.
+static func _hang(gun: Node3D) -> Transform3D:
+	return Transform3D(Basis.from_euler(gun.rotation), gun.position)
+
+
+## How a drawn hand takes a weapon: what its drawn recipe says, else where the usual gun has its grip
+## and fore-end. A row's "support" is the same point for both kinds of character.
+func _hold(d: Dictionary, which: String) -> Dictionary:
+	var r: Dictionary = Registry.sculpt("gun_" + str(d.get("model", "")))
+	if r.has(which):
+		return r[which]
+	if which == "grip":
+		return {"kind": "bar", "half": [0.0165, 0.05, 0.0165]} if d.get("type", "") == "melee" else AmericanoHands.GRIP
+	var hold := AmericanoHands.UNDER.duplicate()
+	if d.has("support"):
+		var at: Vector3 = d.support
+		hold["at"] = [-at.x, at.y, -at.z]
+	return hold
+
+
+func _build_drawn_arm(h: String, hold: Dictionary, gun: Transform3D) -> void:
+	var a := AmericanoHands.arm(str(player.profile.get("body", player.char_id)), h, hold, gun, ELBOW[h], float(player.profile.get("fp_arm_scale", 1.0)))
+	var arm := MeshInstance3D.new()
+	arm.name = "Arm"
+	arm.mesh = a.mesh
+	var fore := MeshInstance3D.new()
+	fore.name = "Sleeve"
+	fore.mesh = a.fore
+	fore.transform = a.fore_at
+	arm.add_child(fore)
+	for p: Array in [[arm, a.ink], [fore, a.fore_ink]]:
+		_make_vm(p[0], true)
+		var ink := MeshInstance3D.new()
+		ink.name = "Ink"
+		ink.mesh = p[1]
+		ink.material_override = AmericanoCharacter.ink_material(0.35)
+		(p[0] as Node3D).add_child(ink)
+		_make_vm(ink, true)
+	anchors[h].add_child(arm)
+
+
 func _build_arm(h: String) -> void:
+	if _arms.has("hand_color"):
+		_build_drawn_arm(h, AmericanoHands.FIST, Transform3D())
+		return
 	var mesh: Mesh = _arms.get(h)
 	var arm: MeshInstance3D = MeshInstance3D.new()
 	if mesh:
@@ -164,17 +218,8 @@ func _build_arm(h: String) -> void:
 	var want := Vector3(-0.28 * side, 0.62, -0.72).normalized()
 	var rot := Basis(Quaternion(hand.normalized(), want)) * Basis.from_scale(_arm_scale)
 	arm.transform = Transform3D(rot, -(rot * hand))
-	if _arms.has("ink_" + h):
-		arm.position += Vector3(0.0, -0.030, 0.012)          # drawn fists are round: sit them on the grip, not in the gun
 	arm.name = "Arm"
-	_make_vm(arm, _arms.has("ink_" + h))
-	if _arms.has("ink_" + h):
-		var ink := MeshInstance3D.new()
-		ink.name = "Ink"
-		ink.mesh = _arms["ink_" + h]
-		ink.material_override = AmericanoCharacter.ink_material(0.35)
-		arm.add_child(ink)
-		_make_vm(ink, true)
+	_make_vm(arm)
 	anchors[h].add_child(arm)
 
 
@@ -308,6 +353,8 @@ func _process(delta: float) -> void:
 	var bob := Vector3(cos(player.bob_t) * 0.012, absf(sin(player.bob_t)) * 0.014, 0) * bob_k
 	var sprint_k := 1.0 if player.sprint_on() and player.hspeed() > 6.0 and not player.aiming and not handler.recently_fired() and not melee else 0.0
 	var raise := handler._switch_t / WeaponHandler.SWITCH_TIME if handler._switch_t > 0.0 else 0.0
+	var gun_pos := Vector3.ZERO
+	var gun_rot := Vector3.ZERO
 	for h in ["r", "l"]:
 		var a: Node3D = anchors[h]
 		var key := handler.right if h == "r" else handler.left
@@ -327,6 +374,13 @@ func _process(delta: float) -> void:
 			_melee_offsets(h, pos, rot)
 			pos = _mpos
 			rot = _mrot
+		elif key == "" and h == "l" and _hold_l != Vector3.INF:
+			# a drawn hand has hold of the gun itself and goes wherever it goes
+			pos = gun_pos
+			rot = gun_rot
+			if handler.hands.r.reloading:
+				var f := handler.reload_frac("r")
+				pos += Vector3(-0.03, -0.20 * sin(f * PI), 0.10 * sin(f * PI))
 		elif key == "" and h == "l":
 			# support hand on a two-handed gun
 			var rg: Dictionary = handler.wr()
@@ -360,12 +414,19 @@ func _process(delta: float) -> void:
 				rot += Vector3(-0.3 * s, 0.0, 0.55 * s * side)
 			if handler.hands[h].pump > 0.0:
 				pos.z += 0.05
-		pos += bob * (1.0 if h == "r" else -1.0) * Vector3(1, 1, 1) + Vector3(-_sway.x, _sway.y, 0) * (1.0 - ads * 0.7)
+		var together: bool = h == "r" or key == "" and _hold_l != Vector3.INF and not melee
+		if h == "l" and melee and _hold_l != Vector3.INF:
+			pos -= Basis.from_euler(rot) * _hold_l          # it's a hand on its own for the moment
+		if h == "r":
+			gun_pos = pos
+			gun_rot = rot
+		pos += bob * (1.0 if together else -1.0) + Vector3(-_sway.x, _sway.y, 0) * (1.0 - ads * 0.7)
 		pos.y -= raise * 0.35
 		rot.x -= raise * 0.6
-		if sprint_k > 0.0 and key != "":
-			pos += Vector3(-0.04 * side, -0.06, 0.04)
-			rot += Vector3(-0.35, 0.55 * side, 0.15 * side)
+		if sprint_k > 0.0 and (key != "" or together):
+			var lean := side if key != "" else 1.0
+			pos += Vector3(-0.04 * lean, -0.06, 0.04)
+			rot += Vector3(-0.35, 0.55 * lean, 0.15 * lean)
 		a.position = a.position.lerp(pos, minf(delta * 24.0, 1.0))
 		a.rotation = a.rotation.lerp(rot, minf(delta * 20.0, 1.0))
 

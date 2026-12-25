@@ -73,6 +73,14 @@ static func settings_widgets() -> Control:
 		Game.settings.reflex = on
 		Game.save_settings())
 	g.add_child(rf)
+	if Registry.blood:
+		g.add_child(UiKit.label("Blood", 15))
+		var bl := CheckBox.new()
+		bl.button_pressed = Blood.on()
+		bl.toggled.connect(func(on: bool) -> void:
+			Blood.set_on(on)
+			Game.save_settings())
+		g.add_child(bl)
 	return g
 
 

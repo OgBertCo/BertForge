@@ -16,6 +16,7 @@ var settings := {
 	"music_db": -8.0,
 	"sfx_db": 0.0,
 	"reflex": true,              # Reflex Time in single-player missions
+	"blood": true,               # splats, pools and spray (§6.9); a game can leave it out: BLOOD in the manifest
 	"show_fps": false,
 	"player_name": "Player",
 	"bot_difficulty": 1,         # 0 easy, 1 normal, 2 hard
@@ -68,6 +69,8 @@ const INPUTS := {
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# text and icons are drawn at whatever size the window is: hard pixels would drop rows out of letters
+	get_tree().root.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_setup_inputs()
 	_parse_args()
 	load_settings()

@@ -182,13 +182,13 @@ func take_damage(info: Dictionary) -> Dictionary:
 	var amt := float(info.get("amount", 0.0))
 	hp -= amt
 	_cower = 2.0
-	Fx.blood(self, info.get("point", aim_point()), info.get("dir", Vector3.FORWARD), amt > 15.0)
+	Blood.hit(self, info, amt, amt > 15.0 or hp <= 0.0, blood_color())
 	if body_model:
 		body_model.flash()
 	if hp <= 0.0:
 		dead = true
 		if body_model:
-			body_model.make_ragdoll(velocity + Vector3.UP)
+			Blood.fallen(body_model.make_ragdoll(velocity + Vector3.UP), blood_color(), 1.6)
 		npc_died.emit(self)
 		Story.emit_event("npc_died", {"id": npc_id})
 		remove_from_group("interactable")
@@ -196,6 +196,10 @@ func take_damage(info: Dictionary) -> Dictionary:
 		get_tree().create_timer(0.1, false).timeout.connect(queue_free)
 		return {"killed": true, "dealt": amt}
 	return {"dealt": amt}
+
+
+func blood_color() -> Color:
+	return Color(def.get("blood", Blood.RED))
 
 
 func interact_prompt(actor: Node) -> String:

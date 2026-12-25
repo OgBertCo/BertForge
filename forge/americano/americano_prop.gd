@@ -15,6 +15,9 @@ extends RefCounted
 ## Any options dictionary can hold "ink": how thick that part's outline is (1 = normal, 0 = none).
 ## A gun is a sculpt called "gun_" + the weapon's model name, barrel towards +z with the grip at the
 ## origin; it adds "muzzle": [x, y, z] and "sight": the height the eye looks along when aiming.
+## "support" says how the left hand takes hold of it, and "grip" the right one if it isn't a pistol grip:
+##   {"kind": "under", "at": [x, y, z], "half": [half x, half y, half z]}    a fore-end, from below
+##   "post" and "grip" an upright handle, "cup" round the other hand, "bar" a round handle (AmericanoHands)
 
 const KINDS := ["box", "pillow", "loft", "tube", "line", "text", "row"]
 
@@ -131,6 +134,11 @@ static func problems(r: Dictionary) -> Array:
 	if not r.get("parts", null) is Array or r.parts.is_empty():
 		return ["no parts"]
 	_check(r, r.parts, out)
+	for k: String in ["grip", "support"]:
+		if r.has(k):
+			var wrong := AmericanoHands.problem(r[k])
+			if wrong != "":
+				out.append("%s: %s" % [k, wrong])
 	return out
 
 

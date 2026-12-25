@@ -18,6 +18,7 @@ func _ready() -> void:
 	_recipes()
 	_kit()
 	await _bodies()
+	_hands()
 	_springs()
 	await _ragdoll()
 	await _look()
@@ -194,6 +195,33 @@ func _bodies() -> void:
 	a.queue_free()
 
 
+## First-person hands are sculpted round whatever they hold: they reach it, close on it, and leave the
+## sights alone.
+func _hands() -> void:
+	var off := []
+	var open := []
+	for id: String in Registry.sculpts:
+		if not id.begins_with("gun_"):
+			continue
+		var r: Dictionary = Registry.sculpt(id)
+		for side in ["r", "l"]:
+			if side == "l" and not r.has("support"):
+				continue
+			var hold: Dictionary = r.get("grip", AmericanoHands.GRIP) if side == "r" else r.support
+			var a := AmericanoHands.arm("mox", side, hold, Transform3D(), Vector3(0.1 if side == "r" else -0.1, -0.3, 0.4), 1.0)
+			var box := (a.mesh as ArrayMesh).get_aabb()
+			var at: Array = hold.get("at", [0, 0, 0])
+			if (a.ink as Mesh).get_surface_count() == 0 or (a.fore as Mesh).get_surface_count() == 0:
+				open.append("%s %s" % [id, side])
+			# a hand is about 9 cm across: the middle of what it holds is well inside it
+			if not box.grow(-0.012).has_point(Vector3(at[0], at[1], at[2])) or box.get_longest_axis_size() > 0.24:
+				off.append("%s %s %s" % [id, side, box])
+	check("hands close round every gun's grip and fore-end" + names(off), off.is_empty())
+	check("and come with an outline and a sleeve" + names(open), open.is_empty())
+	var bad := AmericanoProp.problems({"parts": [["box", "", [0, 0, 0], [1, 1, 1]]], "support": {"kind": "wrongly"}})
+	check("a hold that can't be made is reported", bad.any(func(p: String) -> bool: return p.begins_with("support")))
+
+
 ## Hair and cloth end up in the same place whatever the frame rate.
 func _springs() -> void:
 	var ends := []
@@ -273,6 +301,29 @@ func _look() -> void:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(Vector3(12, 1, 12), Vector3(12, 1, -40), Layers.SNAG)
 	check("the fence stops people but not bullets", not space.intersect_ray(q).is_empty() and Layers.SHOT_MASK & Layers.SNAG == 0)
+	# decals have to show on drawn walls and floors, in the light as well as in shadow
+	var was: bool = Game.settings.get("blood", true)
+	Blood.set_on(true)
+	var spot := LevelData.cell_center(2, 2, 0)
+	var cam := get_viewport().get_camera_3d()
+	var cam_was := cam.global_transform
+	cam.global_position = spot + Vector3(0, 3.0, 0.4)
+	cam.look_at(spot)
+	await _drawn()
+	var before := _pixel(cam, spot)
+	check("blood in a drawn level is drawn", Blood.style() == "drawn")
+	var pool := Blood.pool(g, spot + Vector3.UP * 0.3, 2.0)
+	if pool:
+		(pool.texture_albedo as ImageTexture).get_size()
+		await get_tree().create_timer(1.6).timeout
+	var after := _pixel(cam, spot)
+	check("and shows on a drawn floor (%s, then %s)" % [before.to_html(false), after.to_html(false)], after.r > after.g * 2.2 and after.r > after.b * 2.0 and after.r > 0.3)
+	Blood.set_on(false)
+	await _drawn()
+	var gone := _pixel(cam, spot)
+	check("switched off, it's gone from the floor", absf(gone.r - before.r) + absf(gone.g - before.g) + absf(gone.b - before.b) < 0.06)
+	Blood.set_on(was)
+	cam.global_transform = cam_was
 	g.queue_free()
 	await frames(2)
 	g = GridLevel.create(_small())
@@ -287,6 +338,17 @@ func _look() -> void:
 	check("no sky shows above a window", not space.intersect_ray(q).is_empty())
 	g.queue_free()
 	await frames(2)
+
+
+func _drawn() -> void:
+	for i in 4:
+		await RenderingServer.frame_post_draw
+
+
+func _pixel(cam: Camera3D, at: Vector3) -> Color:
+	var img := get_viewport().get_texture().get_image()
+	var p := cam.unproject_position(at) * Vector2(img.get_size()) / get_viewport().get_visible_rect().size
+	return img.get_pixel(clampi(int(p.x), 0, img.get_width() - 1), clampi(int(p.y), 0, img.get_height() - 1))
 
 
 ## Third person opens looking the way the start faces, whichever way that is.

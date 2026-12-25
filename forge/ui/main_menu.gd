@@ -7,6 +7,7 @@ var _preview_root: Node3D
 var _preview_body: Node3D
 var _char_label: Label
 var _char_desc: Label
+var _char_icons: AbilityIcon.Row
 var _mission_level := ""
 var _arena := {"mode": "ffa", "bots": 5, "difficulty": 1, "map": "", "score": 15, "time": 300}
 var _status: Label
@@ -139,10 +140,10 @@ func _build_preview() -> void:
 	cam.fov = 34
 	cam.current = true
 	_preview_root.add_child(cam)
-	cam.look_at(Vector3(0, 0.95, 0))
+	cam.look_at(Vector3(0, 0.76, 0))
 	var info := UiKit.vbox(6)
 	info.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	info.position = Vector2(-760, -230)
+	info.position = Vector2(-760, -272)
 	info.custom_minimum_size = Vector2(700, 0)
 	add_child(info)
 	var row := UiKit.hbox(6)
@@ -159,6 +160,8 @@ func _build_preview() -> void:
 	_char_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_char_desc.custom_minimum_size.x = 700
 	info.add_child(_char_desc)
+	_char_icons = AbilityIcon.Row.new()
+	info.add_child(_char_icons)
 
 
 func _select_char(id: String) -> void:
@@ -180,11 +183,8 @@ func _select_char(id: String) -> void:
 		body.combat = w.get("type", "") == "melee"
 	_char_label.text = "%s  ·  %s" % [p.get("name", id), p.get("role", "")]
 	_char_label.add_theme_color_override("font_color", Color(p.get("color", "#ffffff")))
-	var abil := []
-	for a in p.get("abilities", []):
-		if str(a) != "":
-			abil.append(Registry.ability(a).get("name", a))
-	_char_desc.text = "%s\nSignature: %s    Abilities: %s" % [p.get("desc", ""), Registry.weapon(p.get("signature", "")).get("name", "-"), ", ".join(abil)]
+	_char_icons.show_for(p)
+	_char_desc.text = "%s\nSignature: %s" % [p.get("desc", ""), Registry.weapon(p.get("signature", "")).get("name", "-")]
 	Sfx.ui()
 
 

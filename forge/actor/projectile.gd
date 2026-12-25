@@ -188,6 +188,9 @@ func _impact(hit: Dictionary) -> void:
 			return
 		queue_free()
 		return
+	if bounces <= 0 and Blood.corpse_hit(hit.collider, pos, velocity.normalized(), "bullet", 3.0):
+		queue_free()
+		return
 	if bounces > 0:
 		bounces -= 1
 		velocity = velocity.bounce(n) * 0.55

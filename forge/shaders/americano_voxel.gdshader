@@ -39,8 +39,10 @@ void light() {
 		f *= smoothstep(0.25, 0.75, ATTENUATION);
 		reach = 1.0;
 	}
-	vec3 total = DIFFUSE_LIGHT * ALBEDO + v_lit * f * reach * gain * LIGHT_COLOR / PI;
+	vec3 here = ALBEDO / shade;             // with any decal on it (see americano_surface.gdshader)
+	vec3 total = DIFFUSE_LIGHT * ALBEDO + here * f * reach * gain * LIGHT_COLOR / PI;
 	float top = max(total.r, max(total.g, total.b));
 	total *= min(1.0, 0.93 / max(top, 0.001));
+	if (LIGHT_IS_DIRECTIONAL) total += (ALBEDO - max(v_lit * shade, vec3(0.002))) * 0.18;
 	DIFFUSE_LIGHT = total / ALBEDO;
 }

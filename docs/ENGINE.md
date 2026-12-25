@@ -35,7 +35,7 @@ or both:
 res://
   forge/            the engine: never put game content here
     core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), music_synth.gd,
-                    fx.gd, combat.gd, layers.gd
+                    fx.gd, blood.gd, combat.gd, layers.gd
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
                     ability_base.gd, character_kit.gd, brains, forge_npc.gd, turret, shield wall
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
@@ -52,11 +52,12 @@ res://
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
-                    cutscene_test, americano_test, turnaround, gun_sheet
+                    cutscene_test, americano_test, turnaround, gun_sheet, gen_icons, gen_blood
+    fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
-    defs/           weapons, characters, abilities, enemies, themes, props, level_chars, items,
+    defs/           weapons, characters, abilities, ability_icons, enemies, themes, props, level_chars, items,
                     npcs, dialogue, quests, cutscenes, bodies, sculpts
     abilities/      AbilityBase scripts
     assets/vox/     characters/ (+ rigs), weapons/, props/
@@ -250,8 +251,25 @@ marks → armour → machine plating (×0.25 bullets, ×2.4 blasts) → react �
 profile armour × ability multipliers → block → `on_damaged` → armour points → `on_lethal` saves.
 
 ### 6.9 Feedback (`Fx`)
-`tracer`, `beam`, `muzzle_flash`, `burst` (voxel particles), `sparks`, `blood`, `coolant`,
+`tracer`, `beam`, `muzzle_flash` (an inked star in drawn levels), `burst` (voxel particles), `sparks`, `blood`, `coolant`,
 `explosion`, `ring`, `damage_number`, persistent `splat` decals (budget 2400).
+
+**Blood** (`forge/core/blood.gd`) sticks to whatever is behind and under whoever was hit, and what hit
+them decides how: a bullet sprays along the shot, a shotgun leaves its pattern on the wall, a blade or
+a hammer flings curved swipes, a blast covers everything nearby, fists leave a few drops. Drops land
+where the flying ones come down. A body bleeds out into a pool, and three more times if it's hit again;
+blood on a crate or a door rides along with it. Decals never climb the legs of people walking through
+(bodies are on render layer `Layers.R_ACTOR`).
+- *Switching it off.* The player has **Blood** in Settings (`Game.settings.blood`); off, hits puff
+  instead and what is already on the walls goes too. `BLOOD = false` in the manifest leaves it out of
+  the game altogether, option and all.
+- *Two styles*, chosen by the level: square pixels in voxel levels, ink and flat colour in Chibi no
+  Americano ones. Both sheets are in `forge/fx/`, painted by `forge/tools/gen_blood.tscn`.
+- *Who bleeds what.* `organic` enemies, NPCs and players bleed red, `synthetic` ones leak coolant,
+  `machine`s only spark. `"blood": "#5fae3a"` in an enemy, NPC or character row changes the colour.
+- *Using it.* `Blood.hit(self, info, amount, heavy, color)` in a `take_damage()` does everything;
+  `splatter`, `spray` and `pool` are there for scenes. `info.blood` picks a pattern by name (`fists,
+  bullet, shotgun, swing, blast`, or `""` for none).
 
 ### 6.10 Ragdolls
 Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns become pickups.
@@ -280,7 +298,8 @@ Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns
 `name, group (editor folder), model, rig, tint, scale, height, radius, hp, speed, weapon, damage,
 cooldown, burst, accuracy, range, material (organic | synthetic | machine)`. Flags: `melee`,
 `marksman` (+ `telegraph`), `turret` (+ `traverse`), `boss`, `armored`, `dazable`, `patrol`,
-`shield_hp`, `armor`, `drop_chance`, `loot [{item, chance, quest}]`.
+`shield_hp`, `armor`, `drop_chance`, `loot [{item, chance, quest}]`, `rank` (`minion`, the default, or
+`miniboss`; `boss: true` is its own), `reaction` (seconds, instead of the rank's), `blood` (colour).
 
 ### 7.2 Roles
 Build factions from: grunt, skirmisher, marksman, heavy, melee rusher, turret, boss.
@@ -291,6 +310,12 @@ graph → strafe and shoot in bursts → search the last known position → retu
 travels by **room** (doors, ramps and holes split rooms): the same room or the next one hears a
 shot, not the whole building. Enemies who see a body drop come looking. Impairments: `stun`,
 `blind`, `emp`, `slow`, `panic`, bleed, marks.
+
+**Reactions.** Nobody shoots on sight. When a target comes into view an enemy has to turn to it and
+take it in before the first shot, laser or swing: about 0.8 s for a minion, 0.5 s for a mini-boss and
+0.28 s, a good player's reaction, for a boss (`Enemy.REACTION`). Its gun comes up a moment before it
+fires. Losing sight for more than a quarter of a second, behind a door or round a corner, starts it
+again, sooner over if it was only a glimpse. One caught off guard stops where it is while it reacts.
 
 ### 7.4 Objectives and the mission director
 Sidecar `objectives` run in **stages** (same stage = together; next stage when the required ones
@@ -323,7 +348,8 @@ overrides (§4.1), flags `charge_jump, dodge_roll, kick_push, melee_armor, synth
 Each character keeps its own state (`Game.state_for(id)`).
 
 ### 8.2 Ability rows (`game/defs/abilities.gd`)
-`name, glyph, color, cooldown, active, toggle, passive, cost, charges, script`.
+`name, glyph, color, cooldown, active, toggle, passive, cost, charges, script`. Its picture is a recipe
+in `ability_icons.gd` (§13.1); `glyph` letters stand in until there is one.
 
 ### 8.3 Hooks (`AbilityBase`)
 `use()`, `release()`, `tick(real)`, `info()`; overrides `move_mult`, `damage_mult_vs`,
@@ -400,7 +426,7 @@ modelling tool, no add-on, no textures.
 | `build` | `height, head, shoulders, girth, legs, hands, feet`, all 1.0 |
 | `colors` | name -> `"#lit"` or `["#lit", "#shade"]` |
 | `face` | `eye_x/y/w/h, brow_len/thick/gap/tilt, mouth_x/y/w/thick, lash, blush, stubble, freckles` |
-| `hair` | `color, volume, top, edge` (hairline, `[[degrees, height, point]...]`), `locks`, `puffs`, `braids`, `hang`, `sway` |
+| `hair` | `color, volume, top, edge` (hairline, `[[degrees, height, point]...]`), `locks`, `puffs` (balls `[degrees, height, radius, how far out]`, or eggs with combed lines `{at, size, turn, lines}`), `braids`, `hang`, `sway` |
 | `wear` | `[[piece, {options}]...]` from the inside out |
 | `ink, sway, arm_out, moods` | optional: outline colour, how much cloth trails, arm rest angle, changed expressions |
 
@@ -427,11 +453,19 @@ for drawn characters and in drawn levels: in first person, in hands, in scenes a
 the barrel along +z with the grip at the origin, and add `"muzzle": [x, y, z]` and, for sights to
 look along or through, `"sight": height` in metres. A weapon without one keeps its voxel model.
 
+**First-person hands** are sculpted round what they hold (`americano_hands.gd`), so tell them its shape:
+`"support": {"kind", "at": [x, y, z], "half": [half x, half y, half z], "pitch"}` for the left hand, and
+`"grip"` for the right if it isn't an ordinary pistol grip. Kinds: `under` a fore-end from below, `post`
+or `grip` an upright handle, `cup` round the other hand (pistols), `bar` a round handle, `fist`. A gun
+without `support` is held in one hand. Look with `gun_sheet.tscn -- --only=<id> --close`.
+
 **Filling in.** Ink sits just behind what it outlines. Where something rests on a surface (hair on a
 skull, a moustache, a belt) the ink would sink into it and leave a bare strip, so a garment function
 passes `pen(color, ink, glow, lies)` a small `lies` distance to bring its ink forward. Sleeves never
 end on the elbow, where the arm would poke out of the cuff: 0.40 and under is short, 0.72 and over is
-long, and anything between goes to the nearer one.
+long, and anything between goes to the nearer one. Hair rolls down to the skin along its whole edge
+and carries its own line there (`AmericanoSculpt.cord`), so keep `edge` clear of the ears, and give it
+points of at least 3.5 cm or none.
 
 **The look for a level.** `"look": "americano"` in a theme or a level's sidecar draws the whole
 level this way: flat two-tone walls, ink on every edge, a banded sky with flat clouds. Levels
@@ -450,7 +484,10 @@ Check new work with `turnaround.tscn` (§9.8). Sample: theme `roadside`, level `
 - **Turnaround** (`turnaround.tscn`): `--body=<name> --show=turn | poses | moods | walk | game | close | head`,
   or `--body=a,b,c --show=lineup`; `--dark` for night.
 - **Gun sheet** (`gun_sheet.tscn`): every gun in first person, at the hip and aimed, with a cross on the
-  aim point: `--level=<path> --runner=<id> --only=a,b --at=x,y,z --yaw=<degrees>`.
+  aim point: `--level=<path> --runner=<id> --only=a,b --at=x,y,z --yaw=<degrees>`; `--close` crops to the
+  hands.
+- **Icons** (`gen_icons.tscn`, §13.1) and **blood** (`gen_blood.tscn`, §6.9) paint their pictures again after
+  a change; run `--import` afterwards.
 - `gen_assets.gd` paints the sample `.vox` files.
 
 ---
@@ -579,6 +616,15 @@ Portrait, health / armour / gauge / meter, ammo per hand and loadout, ability sl
 crosshair with hit markers, damage arcs, interact prompt, objectives and timer, boss bars, toasts,
 subtitles, story lead line, hub clock / money / needs, minimap, end screen. Colours in `UiKit`.
 
+**Ability icons** are recipes too: `game/defs/ability_icons.gd` holds a short list of shapes and colours
+per ability, and `godot --headless --path . res://forge/tools/gen_icons.tscn` paints each one twice, into
+`ICON_DIR`. `<ability>.png` is 48-pixel art for voxel characters; `<ability>_drawn.png` is ink and flat
+colour, shown on a paper card when the character is a Chibi no Americano one. The HUD and character
+select pick by the character's body. To use your own art, save it under those names and leave the
+recipe out. `-- --sheet` writes them all to `screenshots/icons.png` to look over. Cooldowns run out
+clockwise with the seconds left, charging passives fill with colour from the bottom, active ones get a
+bright frame.
+
 ### 13.2 Audio and music
 `Sfx.play(key)`, `Sfx.play_at(key, pos)`: every key has a synthesized recipe; a file at
 `game/assets/sfx/<key>.ogg|wav` replaces it. Buses World / Voice / Music / UI; `Sfx.muffle()`.
@@ -598,10 +644,10 @@ F3 fps, F7 / F8 debug speed, F12 screenshot, Esc pause, F5 editor ↔ playtest.
 godot --headless --path . res://forge/tools/check_scripts.tscn     # compile every script
 godot --headless --path . res://forge/tools/procgen_test.tscn      # generate + validate levels
 godot --path . res://forge/tools/hazard_test.tscn                  # fire, gas, shock, traps, elevator, music
-godot --path . res://forge/tools/gameplay_test.tscn                # movement, Reflex, weapons, melee, abilities, enemies, ragdolls
+godot --path . res://forge/tools/gameplay_test.tscn                # movement, Reflex, weapons, melee, abilities, enemies, reactions, blood, ragdolls
 godot --path . res://forge/tools/systems_test.tscn                 # data audit, story, dialogue, life-sim, shop, save, objectives
 godot --path . res://forge/tools/cutscene_test.tscn                # every scene is sound; playing, skipping, replaying
-godot --path . res://forge/tools/americano_test.tscn               # every body and sculpt builds; moods, feet, hair, the level look
+godot --path . res://forge/tools/americano_test.tscn               # every body and sculpt builds; moods, feet, hair, hands, the level look
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```

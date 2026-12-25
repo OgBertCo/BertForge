@@ -116,8 +116,9 @@ question notes what it changes, so you can explain why you're asking.
 3. **Ammo:** scarce or plentiful? Which ammo types? → `MAX_RESERVE`.
 4. **Dual wielding?** Which weapons pair? → `no_pair`.
 5. **Melee depth:** basic punches, combo weapons with charged finishers and blocking?
-6. **Damage and gore:** blood colour, how much gore, what non-living targets spray (sparks,
-   ichor, light)? → `Fx` colours, enemy `material`.
+6. **Damage and gore:** blood or none at all, and may the player switch it off? What colour, and what
+   do non-living targets spray (sparks, ichor, light)? → `BLOOD` in the manifest, enemy `material` and
+   `blood` (§6.9).
 7. **Environmental hazards** to keep or add: fire spreading, oil, gas, steam, shock, traps,
    explosive barrels, breakable walls?
 
@@ -127,7 +128,8 @@ question notes what it changes, so you can explain why you're asking.
    weapon or attack, material (flesh, synthetic, machine), health, speed, special behaviour.
 3. **Bosses:** how many, what phases or gimmicks? (Phases need an ability-style script or an
    `Enemy` subclass; ask if wanted.)
-4. **AI difficulty and density**; should enemies use elevators? (off by default, `ai_elevators`)
+4. **AI difficulty and density:** how long should each kind take to react to seeing you (→ `rank`,
+   `reaction`, §7.3)? And should enemies use elevators? (off by default, `ai_elevators`)
 
 ### Round 6: World and levels
 1. **Places** the game visits (each becomes a theme): materials, colours, light, sky, weather.
@@ -224,7 +226,8 @@ enemies (`"model": "<name>"`).
    grip voxel. Tune `hip_r` (where the grip sits on screen). Aiming lines itself up from the model's
    shape; for a sight you look through, leave it open and give its height as `"sight"`. Check with
    `forge/tools/gun_sheet.tscn -- --only=<id>`. In the Chibi no Americano style the model is a sculpt
-   called `gun_<model>` in `game/defs/sculpts.gd` (§9.7).
+   called `gun_<model>` in `game/defs/sculpts.gd` (§9.7); give it `"support"` so the left hand knows what
+   to hold, and check with `--close`.
 3. Pickup char in `game/defs/level_chars.gd` `PICKUP_FOR` (not a core char, §10.2), position in
    `ORDER`, ammo cap in `MAX_RESERVE`.
 4. Magic as weapons: a staff or wand is a `projectile` row (colour, homing, splash via `radius` /
@@ -232,7 +235,7 @@ enemies (`"model": "<name>"`).
 
 ### 4.3 An enemy
 1. Row in `game/defs/enemies.gd` (§7.1): `group` sets its editor folder; `material` sets what it
-   bleeds and how armour works; give it a weapon from `WEAPONS` or `ENEMY_WEAPONS`, or `melee`.
+   bleeds and how armour works; `rank` sets how fast it reacts; give it a weapon from `WEAPONS` or `ENEMY_WEAPONS`, or `melee`.
 2. Model: characters folder with a rig (humanoids), or `props` folder with `"turret": true`.
    Recolour variants with `tint`, size with `scale` + `height` + `radius`.
 3. Level char in `ENEMY_FOR`, or place it in the editor with the `role` option.
@@ -240,7 +243,8 @@ enemies (`"model": "<name>"`).
 
 ### 4.4 An ability
 1. Row in `game/defs/abilities.gd` (§8.2): cooldown / active / toggle / passive / cost, `glyph`
-   and `color` for the HUD.
+   and `color` for the HUD. For its picture, add a recipe to `game/defs/ability_icons.gd` and run
+   `forge/tools/gen_icons.tscn -- --only=<id> --sheet` (§13.1), then look at `screenshots/icons.png`.
 2. Script in `game/abilities/` extending `AbilityBase` (§8.3). Copy the nearest sample:
    projectiles (`frag_grenade.gd`), movement (`dash.gd`), buffs (`adrenaline.gd`), toggles that
    drain the gauge (`cloak.gd`), passives (`bloodrush.gd`), area attacks (`ground_slam.gd`),
@@ -322,7 +326,7 @@ Remove only what has been replaced. Sample content by file:
 | NPCs | `game/defs/npcs.gd`, `{director,osei,bram,tink}.vox` |
 | Enemies | `game/defs/enemies.gd`, `{trooper,brute,skitter}.vox`, `props/turret.vox` |
 | Weapons | `game/defs/weapons.gd`, `game/assets/vox/weapons/*` |
-| Abilities | `game/defs/abilities.gd`, `game/abilities/*` |
+| Abilities | `game/defs/abilities.gd`, `ability_icons.gd`, `game/abilities/*`, `game/assets/ui/abilities/*` |
 | Props and themes | `game/defs/props.gd`, `themes.gd`, `sculpts.gd`, `game/assets/vox/props/*` |
 | Levels | `game/levels/*` (and builders in `gen_levels.gd`), `PATHS` in the manifest |
 | Story | `game/defs/quests.gd`, `dialogue.gd`, `items.gd`, `cutscenes.gd` |

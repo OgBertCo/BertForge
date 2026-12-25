@@ -109,6 +109,7 @@ func build() -> void:
 			_rest[p.name] = pivot.position
 			var mi := MeshInstance3D.new()
 			mi.mesh = part_meshes[p.name]
+			mi.layers = Layers.R_ACTOR
 			pivot.add_child(mi)
 			meshes.append(mi)
 			part_mesh[p.name] = mi

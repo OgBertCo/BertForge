@@ -62,6 +62,7 @@ func build() -> void:
 	_spawn_props()
 	_auto_lights()
 	_spawn_elevators()
+	Blood.warm(self)
 	if AmericanoLook.active:
 		AmericanoLook.dress(entities)
 	build_graph()

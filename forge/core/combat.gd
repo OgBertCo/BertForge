@@ -98,6 +98,10 @@ static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, sou
 	q.collide_with_areas = false
 	var seen := {}
 	for r in space.intersect_shape(q, 64):
+		if is_instance_valid(r.collider) and r.collider.has_meta("corpse"):
+			var bits: Vector3 = (r.collider as Node3D).global_position
+			Blood.corpse_hit(r.collider, bits, bits - pos + Vector3.UP * 0.4, "blast", 9.0 * clampf(1.0 - pos.distance_to(bits) / radius, 0.1, 1.0))
+			continue
 		var t := damageable_of(r.collider)
 		if t == null or seen.has(t):
 			continue

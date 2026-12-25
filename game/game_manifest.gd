@@ -9,6 +9,7 @@ const DEFS := {
 	"weapons": "res://game/defs/weapons.gd",
 	"characters": "res://game/defs/characters.gd",
 	"abilities": "res://game/defs/abilities.gd",
+	"ability_icons": "res://game/defs/ability_icons.gd",
 	"enemies": "res://game/defs/enemies.gd",
 	"themes": "res://game/defs/themes.gd",
 	"props": "res://game/defs/props.gd",
@@ -46,6 +47,10 @@ const PATHS := {
 ## Camera for the whole game: "fp", "tp" or "toggle" (V switches). "" lets the player choose in
 ## Settings. Character profiles and level sidecars can override it with "camera".
 const CAMERA := ""
+
+## Blood when people are hit. true: the player can switch it off in Settings. false: this game has none,
+## and no switch for it either.
+const BLOOD := true
 
 ## Default movement for every character (each profile can override any key). Remove a key to
 ## keep the engine default. Speeds in m/s, gravity in m/s². Toggles switch parkour moves off

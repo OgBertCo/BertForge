@@ -1074,7 +1074,10 @@ func damage_taken_mult() -> float:
 func take_damage(info: Dictionary) -> Dictionary:
 	if puppet:
 		# a network copy: the owner's machine decides (ArenaMatch routes the hit there)
-		return ArenaMatch.current.route_damage(self, info) if ArenaMatch.current else {}
+		var sent: Dictionary = ArenaMatch.current.route_damage(self, info) if ArenaMatch.current else {}
+		if float(sent.get("dealt", 0.0)) > 0.0:
+			_bleed(info, float(sent.dealt))
+		return sent
 	if dead or iframe_t > 0.0 or Cutscene.active():
 		return {}
 	var src: Node = info.get("source", null)
@@ -1104,6 +1107,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 		stun(float(info.stun))
 	hurt_flash = minf(hurt_flash + amt / 40.0, 1.0)
 	damaged.emit(amt, from)
+	_bleed(info, amt)
 	if body_model:
 		body_model.flash()
 		body_model.flinch()
@@ -1114,6 +1118,16 @@ func take_damage(info: Dictionary) -> Dictionary:
 		die(src)
 		return {"killed": true, "dealt": amt}
 	return {"killed": false, "dealt": amt}
+
+
+func blood_color() -> Color:
+	return Color(profile.get("blood", Blood.RED))
+
+
+## Everyone sees it but the player looking out of these eyes: they have the red edges of the screen.
+func _bleed(info: Dictionary, amt: float) -> void:
+	if not is_local or camera_mode == "tp":
+		Blood.hit(self, info, amt, amt >= 25.0 or hp <= 0.0, blood_color())
 
 
 func heal(amount: float, over_max := false) -> bool:
@@ -1137,7 +1151,7 @@ func die(killer: Node = null) -> void:
 		Game.set_reflex_scale(1.0)
 		AudioServer.playback_speed_scale = 1.0
 	if body_model and (camera_mode == "tp" or not is_local):
-		body_model.make_ragdoll(velocity * 0.5 + Vector3.UP * 2.0)
+		Blood.fallen(body_model.make_ragdoll(velocity * 0.5 + Vector3.UP * 2.0), blood_color(), 1.6)
 		body_model.visible = false
 	if weapons:
 		weapons.on_death()

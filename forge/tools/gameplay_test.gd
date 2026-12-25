@@ -38,7 +38,7 @@ func _ready() -> void:
 	cam.position = Vector3(40, 40, 60)
 	cam.look_at(Vector3(40, 0, 30))
 	cam.current = true
-	var only := str(Game.args.get("only", ""))      # --only=movement|weapons|abilities|enemies
+	var only := str(Game.args.get("only", ""))      # --only=movement|weapons|abilities|enemies|reactions|blood
 	if only == "" or only == "movement" or only == "weapons":
 		await _movement()
 	if only == "" or only == "weapons":
@@ -47,6 +47,10 @@ func _ready() -> void:
 		await _abilities()
 	if only == "" or only == "enemies":
 		await _enemies()
+	if only == "" or only == "enemies" or only == "reactions":
+		await _reactions()
+	if only == "" or only == "enemies" or only == "blood":
+		await _blood()
 	_rules()
 	for r in results:
 		print(("PASS  " if r[1] else "FAIL  ") + str(r[0]))
@@ -534,6 +538,159 @@ func _abilities() -> void:
 # ================================================================== enemies (§7)
 
 ## Each enemy type in its own walled lane with a target: it must find the target and hurt it.
+## What each kind of hit leaves behind, pools under bodies, and the player's switch for all of it.
+func _blood() -> void:
+	var was: bool = Game.settings.get("blood", true)
+	Blood.set_on(true)
+	await _use_level(_flat(20, 8))
+	var at := LevelData.cell_center(4, 2, 0)
+	var left := {}
+	for how: Array in [["bullet", {"kind": "bullet", "amount": 20.0}], ["shotgun", {"kind": "pellet", "amount": 20.0}],
+			["hammer", {"kind": "melee", "weapon": "hammer", "amount": 30.0}], ["fists", {"kind": "melee", "weapon": "fists", "amount": 15.0}],
+			["blast", {"kind": "blast", "amount": 40.0}], ["fire", {"kind": "fire", "amount": 10.0}]]:
+		var e := _enemy("repo_man", at)
+		e.hp = 1e5
+		await frames(2)
+		Blood.clear()
+		var info: Dictionary = (how[1] as Dictionary).duplicate()
+		info.merge({"dir": Vector3(0, -0.1, -1).normalized(), "point": e.global_position + Vector3.UP * 1.1})
+		e.take_damage(info)
+		left[how[0]] = Blood.count()
+		e.queue_free()
+		await frames(1)
+	check("bullets, shells, hammers and blasts leave splats (%s)" % left, left.bullet >= 3 and left.shotgun >= 8 and left.hammer >= 8 and left.blast >= 8)
+	check("fists leave a few drops, fire none", left.fists >= 1 and left.fists <= 4 and left.fire == 0)
+	check("voxel levels get pixel blood", Blood.style() == "pixel")
+	# one blast of eight pellets is one wound
+	var p := _enemy("repo_man", at)
+	p.hp = 1e5
+	await frames(2)
+	Blood.clear()
+	for i in 8:
+		p.take_damage({"kind": "pellet", "amount": 8.0, "dir": Vector3.FORWARD, "point": p.global_position + Vector3.UP * 1.1})
+	check("eight pellets bleed once (%d splats)" % Blood.count(), Blood.count() <= int(left.shotgun) + 12)
+	# robots leak their own colour, turrets nothing
+	Blood.clear()
+	var bot := _enemy("trooper", at + Vector3(4, 0, 0))
+	bot.hp = 1e5
+	await frames(2)
+	bot.take_damage({"kind": "bullet", "amount": 20.0, "dir": Vector3.FORWARD, "point": bot.global_position + Vector3.UP * 1.1})
+	var tint: Color = (Blood._live[0] as Decal).modulate if Blood.count() > 0 else Color.RED
+	check("robots leak coolant, not blood", Blood.count() > 0 and tint.g > tint.r)
+	await secs(1.2)                               # let the last drops land
+	Blood.clear()
+	var gun := _enemy("sentry", at + Vector3(8, 0, 0))
+	await frames(2)
+	gun.take_damage({"kind": "bullet", "amount": 5.0, "dir": Vector3.FORWARD, "point": gun.global_position + Vector3.UP * 1.0})
+	check("machines don't bleed", Blood.count() == 0)
+	# a body bleeds out where it lies, and a little more when it's hit again
+	for e: Enemy in [p, bot, gun]:
+		e.queue_free()
+	var dead := _enemy("repo_man", at)
+	await frames(2)
+	dead.take_damage({"kind": "bullet", "amount": 500.0, "dir": Vector3.FORWARD, "point": dead.global_position + Vector3.UP * 1.1})
+	await secs(2.0)
+	var pools := Blood._live.filter(func(d: Variant) -> bool: return is_instance_valid(d) and (d as Decal).size.x > 0.3 and Blood._textures("pixel")["pool"].has((d as Decal).texture_albedo))
+	check("a pool spreads under a body", pools.size() == 1)
+	var limb: RigidBody3D = null
+	for b in get_tree().current_scene.get_node("Ragdoll").get_children():
+		if b is RigidBody3D and b.has_meta("corpse"):
+			limb = b
+	var bled := 0
+	for i in 5:
+		Blood.clear()
+		await frames(2)
+		var there := Blood.count()                # drops from the last one may still be landing
+		if Blood.corpse_hit(limb, limb.global_position, Vector3(0, -0.5, -1).normalized()) and Blood.count() > there:
+			bled += 1
+	await frames(2)
+	check("shot again, it bleeds three more times and then no more (%d)" % bled, bled == Blood.CORPSE_BLEEDS)
+	check("and the body moves", limb.linear_velocity.length() > 0.2)
+	# switched off
+	var e2 := _enemy("repo_man", at)
+	e2.hp = 1e5
+	await frames(2)
+	e2.take_damage({"kind": "blast", "amount": 40.0, "dir": Vector3.FORWARD, "point": e2.global_position + Vector3.UP * 1.1})
+	var had := Blood.count()
+	Blood.set_on(false)
+	var hp := e2.hp
+	await frames(2)
+	check("switching blood off clears what is there", had > 0 and Blood.count() == 0)
+	e2.take_damage({"kind": "blast", "amount": 40.0, "dir": Vector3.FORWARD, "point": e2.global_position + Vector3.UP * 1.1})
+	await secs(0.8)
+	check("and hits still hurt, without any", e2.hp < hp and Blood.count() == 0)
+	Blood.set_on(was)
+
+
+## Coming into view: every rank takes its moment before the first shot, minions the longest, and takes
+## it again when a door opens on you. Nobody fires over their shoulder.
+func _reactions() -> void:
+	var kinds := ["trooper", "brute", "warden"]
+	await _use_level(_flat(16, 16))
+	var p := _player(str(Registry.character_order[0]), LevelData.cell_center(8, 8, 0))
+	p.max_hp = 1e6
+	p.hp = 1e6
+	await frames(4)
+	var es := []
+	for i in kinds.size():
+		var way := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 3.0)
+		es.append(_enemy(kinds[i], p.global_position + way * 9.0, false, atan2(way.x, way.z)))
+	var first: Array = await _first_shots(es, p)
+	for i in kinds.size():
+		var want: float = (es[i] as Enemy).reaction_time()
+		check("a %s takes %.2f s to react (it should be about %.2f)" % [(es[i] as Enemy).rank(), first[i].t, want], first[i].t > want * 0.88 and first[i].t < want * 1.1 + 0.45)
+	check("minions react slowest, then mini-bosses, then bosses", first[0].t > first[1].t and first[1].t > first[2].t)
+	# a door shuts between them, then opens
+	var doors := []
+	for i in 4:
+		var wall := StaticBody3D.new()
+		wall.collision_layer = Layers.WORLD
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(3.4, 6.0, 0.2)
+		cs.shape = box
+		wall.add_child(cs)
+		level.add_child(wall)
+		wall.rotation.y = i * PI / 2.0
+		wall.global_position = p.global_position + Vector3(0, 1, 1.6).rotated(Vector3.UP, i * PI / 2.0)
+		doors.append(wall)
+	await secs(2.4)
+	for w: Node in doors:
+		w.queue_free()
+	var again: Array = await _first_shots(es, p)
+	for i in kinds.size():
+		var want: float = (es[i] as Enemy).reaction_time()
+		check("and again when a door opens (%s: %.2f s)" % [(es[i] as Enemy).rank(), again[i].t], again[i].t > want * 0.88 and again[i].t < want * 1.1 + 0.8)
+	# hunting already, but looking the other way
+	for i in kinds.size():
+		var e: Enemy = es[i]
+		var to := p.global_position - e.global_position
+		e.set_facing(atan2(to.x, to.z))
+	var turned: Array = await _first_shots(es, p)
+	check("nobody shoots before they've turned round (%.2f, %.2f, %.2f)" % [turned[0].facing, turned[1].facing, turned[2].facing],
+		turned.all(func(s: Dictionary) -> bool: return s.facing > 0.85))          # they strafe a little in the same frame
+
+
+## Seconds until each enemy fires, and how squarely it faces its target when it does.
+func _first_shots(es: Array, p: Node3D) -> Array:
+	var out := []
+	for e: Enemy in es:
+		e._cool = 0.0
+		e._burst_left = 0
+		out.append({"t": INF, "facing": -1.0})
+	var t := 0.0
+	while t < 4.0 and out.any(func(s: Dictionary) -> bool: return s.t == INF):
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		for i in es.size():
+			var e: Enemy = es[i]
+			if out[i].t == INF and (e._burst_left > 0 or e._cool > 0.0):
+				var to: Vector3 = p.global_position - e.global_position
+				to.y = 0
+				out[i] = {"t": t, "facing": (-e.global_basis.z).dot(to.normalized())}
+	return out
+
+
 func _enemies() -> void:
 	var kinds: Array = Registry.enemies.keys().filter(func(k: String) -> bool: return not bool(Registry.enemies[k].get("boss", false)))
 	var d := LevelData.blank(16, kinds.size() * 3 + 2, 1)

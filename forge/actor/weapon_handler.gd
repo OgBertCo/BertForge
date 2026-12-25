@@ -535,6 +535,8 @@ func _hitscan(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, d
 			excl.append(hit.collider)
 			if pierce <= 0:
 				break
+		elif Blood.corpse_hit(hit.collider, hit.position, dir, "shotgun" if pellets > 1 else "bullet", float(d.get("push", 1.5))):
+			break
 		else:
 			Fx.sparks(player, hit.position, hit.normal)
 			FireSystem.on_impact(player, hit.position, d.get("kind", "bullet"), player)
@@ -688,6 +690,7 @@ func _melee_hit(d: Dictionary, mv: Dictionary) -> void:
 			var info := {"amount": dmg * m * player.damage_mult_vs(t), "point": (t as Node3D).global_position + Vector3.UP * 1.2,
 				"dir": dir, "source": player, "kind": "heavy" if charged and bool(d.get("heavy", false)) else "melee",
 				"weapon": d.get("key", ""), "headshot_ok": false, "launch": launch}
+			info["swing"] = _swing_way(mv.get("anim", "jab"))
 			if mv.has("stun"):
 				info["stun"] = mv.stun
 			if d.has("mark"):
@@ -701,12 +704,21 @@ func _melee_hit(d: Dictionary, mv: Dictionary) -> void:
 			Game.hitstop(0.06 if charged else 0.04)
 			Game.shake(0.3 if charged else 0.15)
 	else:
-		var hit := Combat.ray(player.get_world_3d().direct_space_state, origin, origin + dir * reach, [player], Layers.WORLD)
-		if not hit.is_empty():
+		var hit := Combat.ray(player.get_world_3d().direct_space_state, origin, origin + dir * reach, [player], Layers.WORLD | Layers.CORPSE)
+		if not hit.is_empty() and Blood.corpse_hit(hit.collider, hit.position, dir, Blood.style_of({"kind": "melee", "weapon": d.get("key", "")}), 3.0):
+			Sfx.play_at(d.get("hit_sound", "punch"), hit.position, -2.0)
+		elif not hit.is_empty():
 			Fx.sparks(player, hit.position, hit.normal)
 			Sfx.play_at("impact", hit.position, -2.0)
 	if player.level:
 		player.level.alert_near(origin, 8.0, player)
+
+
+## Which way the weapon travels in a move, for what it flings off.
+func _swing_way(anim: String) -> Vector3:
+	if anim == "backhand":
+		return player.global_basis.x
+	return Vector3.DOWN if anim in ["overhead", "slam", "uppercut"] else -player.global_basis.x
 
 
 ## Melee guard (§6.7) and blade blocking: reduces hits from the front.

@@ -238,7 +238,8 @@ func box(at: Vector3, half: Vector3, bevel := 0.02, turn := Basis()) -> void:
 
 ## A thick sheet between two grids of points of the same size: `outer` is the side you see, `inner`
 ## the back. wrap: the columns run all the way round (a hair cap, a cape). opts.pole: the first row
-## is a single point (the crown of the head).
+## is a single point (the crown of the head). opts.ink: rows of 0..1, how much of the outline each
+## point of the outer side gets (all of it, back included, when left out).
 func sheet(outer: Array, inner: Array, wrap := false, opts := {}) -> void:
 	var rows_n := outer.size()
 	var cols: int = outer[0].size()
@@ -268,7 +269,37 @@ func sheet(outer: Array, inner: Array, wrap := false, opts := {}) -> void:
 			var b := (r + 1) * cols
 			_quad(rims, a, b, off + b, off + a)
 			_quad(rims, b + cols - 1, a + cols - 1, off + a + cols - 1, off + b + cols - 1)
-	_add(verts, [front, rest, rims])
+	var inks := PackedFloat32Array()
+	if opts.has("ink"):
+		for row: PackedFloat32Array in opts.ink:
+			inks.append_array(row)
+		inks.resize(verts.size())         # none on the back
+	_add(verts, [front, rest, rims], inks)
+
+
+## A line of solid ink with some body to it, laid along points that have normals: the same thickness
+## from every side, where an outline would be half buried. closed joins the ends.
+func cord(pts: Array, normals: Array, radius: float, closed := false) -> void:
+	var n := pts.size()
+	var rows := []
+	for i in n + (1 if closed else 0):
+		var q := i % n
+		var before: Vector3 = pts[(q - 1 + n) % n] if closed else pts[maxi(q - 1, 0)]
+		var after: Vector3 = pts[(q + 1) % n] if closed else pts[mini(q + 1, n - 1)]
+		var dir := (after - before).normalized()
+		var side := dir.cross(normals[q]).normalized()
+		var out := side.cross(dir)
+		var row := PackedVector3Array()
+		for c in 7:
+			var a := TAU * c / 7.0
+			row.append((pts[q] as Vector3) + (side * cos(a) + out * sin(a)) * radius)
+		rows.append(row)
+	var was := [lit, shade, glow, ink]
+	paint(ink_color, ink_color)
+	ink = 0.0
+	_solid(rows, true, {"cap0": "none", "cap1": "none"} if closed else {})
+	paint(was[0], was[1], was[2])
+	ink = was[3]
 
 
 ## A strap: a flat band along points with the normals of what it lies on. closed joins the ends.
@@ -394,7 +425,7 @@ func _solid(rows: Array, _wrap: bool, opts: Dictionary) -> void:
 
 ## Adds a solid given as groups of triangles over shared corners. Each group shades smoothly by
 ## itself, so edges between groups stay crisp; the ink hull is smooth over all of them.
-func _add(verts: PackedVector3Array, groups: Array) -> void:
+func _add(verts: PackedVector3Array, groups: Array, inks := PackedFloat32Array()) -> void:
 	for i in verts.size():
 		verts[i] = xform * verts[i]
 	# which way round is outside? the signed volume says
@@ -445,7 +476,7 @@ func _add(verts: PackedVector3Array, groups: Array) -> void:
 	for q in verts.size():
 		_hv.append(verts[q])
 		_hn.append(hull[weld[q]].normalized() if hull[weld[q]].length_squared() > 0.0 else Vector3.UP)
-		_hc.append(Color(ink_color, clampf(ink * 0.5, 0.0, 1.0)))
+		_hc.append(Color(ink_color, clampf(ink * 0.5 * (inks[q] if inks.size() > q else 1.0), 0.0, 1.0)))
 		_huv.append(Vector2(lies, 0.0))
 		_bind(verts[q], _huv2, _hb, _hw)
 
@@ -519,9 +550,9 @@ func ink_mesh(skinned := true) -> ArrayMesh:
 	return m
 
 
-## Just what one bone carries, moved so `pivot` is the origin: a plain rigid mesh for the first-person
+## Just what some bones carry, moved so `pivot` is the origin: a plain rigid mesh for the first-person
 ## arms. ink: its outline instead.
-func bone_mesh(bone: int, pivot: Vector3, ink_hull := false) -> ArrayMesh:
+func bone_mesh(which: Array, pivot: Vector3, ink_hull := false) -> ArrayMesh:
 	var index := _hi if ink_hull else _i
 	var bones := _hb if ink_hull else _b
 	var weights := _hw if ink_hull else _w
@@ -536,7 +567,7 @@ func bone_mesh(bone: int, pivot: Vector3, ink_hull := false) -> ArrayMesh:
 	for t in range(0, index.size(), 3):
 		var mine := 0
 		for q in 3:
-			if _heaviest(index[t + q], bones, weights) == bone:
+			if which.has(_heaviest(index[t + q], bones, weights)):
 				mine += 1
 		if mine < 2:
 			continue

@@ -180,8 +180,12 @@ void light() {
 		float st = floor(k);
 		reach = (st + smoothstep(0.36, 0.64, k - st)) * 0.5;
 	}
-	vec3 total = DIFFUSE_LIGHT * ALBEDO + v_lit * f * reach * gain * LIGHT_COLOR / PI;
+	// decals (blood, bullet holes) have changed ALBEDO by now: light what is there, not what was
+	vec3 here = ALBEDO / shade;
+	vec3 total = DIFFUSE_LIGHT * ALBEDO + here * f * reach * gain * LIGHT_COLOR / PI;
 	float top = max(total.r, max(total.g, total.b));
 	total *= min(1.0, 0.93 / max(top, 0.001));
+	// and take back the glow the bare surface gave off where one covers it
+	if (LIGHT_IS_DIRECTIONAL) total += (ALBEDO - max(v_lit * shade, vec3(0.002))) * 0.18;
 	DIFFUSE_LIGHT = total / ALBEDO;
 }

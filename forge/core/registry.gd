@@ -16,6 +16,7 @@ var characters := {}
 var character_order: Array = []
 var abilities := {}
 var ability_icon_dir := ""
+var ability_icons := {}        # ability -> recipe for its picture (forge/tools/gen_icons.tscn)
 var enemies := {}
 var enemy_groups: Array = []
 var themes := {}
@@ -41,6 +42,7 @@ var cutscene_starts := {}    # Story event -> [ids of the scenes that start on i
 var vox_dirs := {}
 var movement := {}            # manifest MOVEMENT: default movement tuning / toggles
 var camera_mode := ""         # manifest CAMERA: fp | tp | toggle ("" = the player's setting)
+var blood := true              # manifest BLOOD: false = this game never shows any, and has no option for it
 var paths := {}              # named scenes / levels the engine can jump to
 
 
@@ -59,6 +61,7 @@ func load_all() -> void:
 	vox_dirs = c.get("VOX", {})
 	movement = c.get("MOVEMENT", {})
 	camera_mode = c.get("CAMERA", "")
+	blood = c.get("BLOOD", true) == true
 	paths = c.get("PATHS", {})
 	var defs: Dictionary = c.get("DEFS", {})
 	_defs = defs
@@ -73,6 +76,7 @@ func load_all() -> void:
 	var ab := _consts(defs, "abilities")
 	abilities = ab.get("ABILITIES", {})
 	ability_icon_dir = ab.get("ICON_DIR", "")
+	ability_icons = _consts(defs, "ability_icons").get("ICONS", {})
 	var en := _consts(defs, "enemies")
 	enemies = en.get("KINDS", {})
 	enemy_groups = en.get("GROUPS", [])

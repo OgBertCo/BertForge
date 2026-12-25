@@ -98,6 +98,7 @@ func build() -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Body" if k == "mesh" else "Ink"
 		mi.mesh = info[k]
+		mi.layers = Layers.R_ACTOR
 		mi.skin = skin
 		mi.material_override = material(info) if k == "mesh" else ink_material(float(r.get("ink_width", 1.0)))
 		if k == "ink":
