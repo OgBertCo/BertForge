@@ -23,6 +23,7 @@ var _top: ColorRect
 var _bot: ColorRect
 var _fade: ColorRect
 var _flash: ColorRect
+var _cover: ColorRect
 var _name: Label
 var _line: Label
 var _more: Label
@@ -52,6 +53,8 @@ func _ready() -> void:
 	_flash = _rect(Color(1, 1, 1, 0))
 	_top = _rect(Color.BLACK)
 	_bot = _rect(Color.BLACK)
+	_cover = _rect(Color.BLACK)
+	_cover.visible = false
 	_name = _text(17, HORIZONTAL_ALIGNMENT_CENTER)
 	_line = _text(24, HORIZONTAL_ALIGNMENT_CENTER)
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -99,7 +102,8 @@ func show_bars(on: bool, instant := false) -> void:
 		bars = _bars_to
 
 
-## Fades the whole picture: a = 1 is fully covered.
+## Fades the whole picture: a = 1 is fully covered. With no time it happens at once, so a fade in on
+## the same frame starts from full black.
 func fade_to(a: float, time: float, col := Color.BLACK) -> void:
 	_fade_from = fade_a
 	_fade_to = a
@@ -107,6 +111,23 @@ func fade_to(a: float, time: float, col := Color.BLACK) -> void:
 	_fade_t = 0.0
 	if a > 0.0:
 		_fade.color = Color(col, fade_a)
+	if time <= 0.0:
+		finish_fade(a)
+
+
+## Ends a fade to `a` exactly there. A timed fade is still a frame short when its step is over, and
+## whatever comes next would show through. Does nothing if another fade has taken over.
+func finish_fade(a: float) -> void:
+	if not is_equal_approx(a, _fade_to):
+		return
+	_fade_t = _fade_len
+	fade_a = a
+	_fade.color.a = a
+
+
+## Black over everything until the scene has set up its first shot.
+func cover(on: bool) -> void:
+	_cover.visible = on
 
 
 func flash(col := Color.WHITE, time := 0.3) -> void:

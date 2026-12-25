@@ -83,7 +83,7 @@ const CUTSCENES := {
 			["pose", "player", "nod"],
 			["wait", 1.1],
 			["pose", "player", ""],
-			["cut", "cam_rooster", {"follow": "rooster"}],
+			["cut", "cam_rooster", {"look": "rooster"}],
 			["mood", "rooster", "surprised"],
 			["emote", "rooster", "!"],
 			["run", "rooster", "rooster_window"],

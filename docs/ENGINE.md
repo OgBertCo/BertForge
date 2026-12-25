@@ -631,6 +631,10 @@ is handed back. Esc skips, and skipping still runs every story step.
   people `walk, run, place, face, gaze, pose, anim, mood, emote, hold, drop, show, hide, spawn,
   remove`; screen and sound `fade, flash, sound, music`; flow `wait, together, if, do, script,
   mission, goto, end`. Arguments are in the header of `forge/story/cutscene.gd`.
+- **Camera on the move:** `look` on a cut turns the camera to keep someone in the picture; `follow`
+  carries it along with them, through walls if they're in the way, so give it a clear run.
+- **Opening a place:** a scene that starts as its level loads (`"on": {"event": "entered", ...}`)
+  holds the screen black until its first shot is ready, so the level never flashes up first.
 - **Marks** are named spots and cameras in a level (`marks` in the sidecar). Place them from
   the editor's palette; a camera mark shows its picture and can be looked through. The Cutscenes
   button lists, edits and plays the scenes, including a level's own (`cutscenes` in the sidecar).

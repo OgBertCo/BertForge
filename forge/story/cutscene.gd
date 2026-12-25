@@ -22,6 +22,8 @@ extends Node
 ##
 ## Steps are arrays, [verb, arguments..., {options}]:
 ##   ["cut", VIEW, {to, time, push, fov, look, follow, after}]   ["move", VIEW, seconds, {wait}]
+##       look turns the camera to keep someone in the picture; follow carries it along with them,
+##       walls or not, so give it a clear run
 ##   ["zoom", fov, seconds]  ["look", ACTOR]  ["shake", amount]  ["bars", on]
 ##   ["say", who, text, {time, voice, mood, wait}]  ["caption", text, seconds]  ["title", text, sub, seconds]
 ##   ["walk", ACTOR, PLACE, {speed, wait, direct}]  ["run", ...]  ["place", ACTOR, PLACE]
@@ -52,6 +54,9 @@ const VERBS := {"cut": 1, "move": 2, "zoom": 2, "look": 1, "shake": 1, "bars": 1
 ## Shot sizes: how many metres of picture height they show ("close" goes by the head instead), fov.
 const SIZES := {"close": [0.0, 32.0], "medium": [1.15, 34.0], "full": [2.4, 38.0], "wide": [5.2, 44.0]}
 const DEFAULT_FOV := 42.0
+## The longest step a scene takes in one frame, in seconds: a hitch (a first load compiling its
+## shaders) holds the picture for a moment instead of swallowing a fade or a line.
+const MAX_STEP := 0.1
 
 static var current: Cutscene
 static var _queue: Array = []
@@ -159,6 +164,11 @@ static func play_data(d: Dictionary, params := {}) -> Cutscene:
 	if root == null:
 		root = (Engine.get_main_loop() as SceneTree).root
 	root.add_child(c)
+	# a scene that opens a place starts a frame later than the place does: don't let that frame show
+	var lv := level_now()
+	if params.get("covered", false) == true or (lv and lv.built_on == Engine.get_frames_drawn()):
+		c._make_overlay()
+		c.overlay.cover(true)
 	return c
 
 
@@ -216,6 +226,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	delta = minf(delta, MAX_STEP * maxf(Engine.time_scale, 1.0))
 	dt = delta
 	if _over:
 		overlay.advance(delta)
@@ -225,6 +236,7 @@ func _process(delta: float) -> void:
 	if not _begun:
 		_begun = true
 		_perform()
+		overlay.cover(false)          # the first steps have run: the shot, the places, a black start
 		return
 	clock += delta
 	if _skip_t >= 0.0:
@@ -287,11 +299,16 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _make_overlay() -> void:
+	if overlay == null:
+		overlay = CutsceneOverlay.new()
+		add_child(overlay)
+
+
 func _enter() -> void:
 	level = level_now()
 	Game.set_reflex_scale(1.0)
-	overlay = CutsceneOverlay.new()
-	add_child(overlay)
+	_make_overlay()
 	overlay.show_bars(def.get("bars", true) != false)
 	overlay.hint(def.get("skip", true) != false)
 	_handheld = float(def.get("handheld", 0.0))
@@ -505,10 +522,14 @@ func _step(s: Array) -> void:
 				a.node.queue_free()
 				actors.erase(str(s[1]))
 		"fade":
-			var time := float(_arg(s, 2, 0.6))
-			overlay.fade_to(1.0 if str(s[1]) == "out" else 0.0, 0.0 if _skip else time, Color(str(_arg(s, 3, "#000000"))))
-			if o.get("wait", true) != false:
-				await wait(time)
+			if not _skip:                  # skipping has its own dip to black, and _leave eases out of it
+				var time := float(_arg(s, 2, 0.6))
+				var a := 1.0 if str(s[1]) == "out" else 0.0
+				overlay.fade_to(a, time, Color(str(_arg(s, 3, "#000000"))))
+				if o.get("wait", true) != false:
+					await wait(time)
+					if not _skip and not _over:
+						overlay.finish_fade(a)
 		"flash":
 			if not _skip:
 				overlay.flash(Color(str(_arg(s, 2, "#ffffff"))), float(_arg(s, 1, 0.3)))

@@ -129,7 +129,7 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Cutscenes** | Scenes as a list of steps, played with the real level and characters: cuts and camera moves, shots framed on people, walking, poses, moods, spoken lines with subtitles, fades, sound, choices and story actions. Triggered by story events, dialogue or missions, or placed with camera and actor marks in the editor. Skippable, replayable, and checked for mistakes. | `cutscene_test` |
 | **Life-sim** | Money, shops, inventory, needs (hunger, energy, mood), a day / night clock, sleep, relationships with tiers, buffs that carry into the next mission, a job board that launches missions, save and load. | `systems_test` |
 | **Arena multiplayer** | Free-for-all, team deathmatch and duel; bots with three skill levels; an ENet listen server with a lobby, scoreboard and respawns. | team rules in `gameplay_test`; online tested on one machine |
-| **Level editor** | 3D view of the real geometry and models, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | `cutscene_test` (48 checks) | every scene's steps, marks, actors and moods; cameras, walking, talking, choices, skipping, replays and handing control back, in the hub and in first person |
+| **Level editor** | 3D view of the real geometry and models, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | `cutscene_test` (59 checks) | every scene's steps, marks, actors and moods; every scene played through with no camera going through a wall; opening a level from black; cameras, walking, talking, choices, skipping, replays and handing control back, in the hub and in first person |
 | `americano_test` (31 checks) | every body and prop recipe builds; heights, soles, arms and grips; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off |
 | editor self-test |
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
@@ -348,7 +348,7 @@ user how to try it.
 | `--cutscene=<id>` with `--sheet[=<s>]`, `--no-cutscenes` | on `game/scenes/cutscene.tscn`: play a scene, or save a contact sheet of it; on missions: start without scenes |
 | `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `lineup`) |
 | `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies) |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies) or `cutscene_test` (play, cameras) |
 
 ---
 

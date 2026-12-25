@@ -27,6 +27,7 @@ var _broken := {}
 ## "ai_elevators": true or the project setting bert_forge/ai_elevators is true.
 var ai_elevators := false
 var elevators := {}            # Vector2i cell -> Elevator
+var built_on := -1                  # frames drawn when it was built: still the same = nobody has seen it yet
 
 
 static func create(d: LevelData, preview_mode := false) -> GridLevel:
@@ -38,6 +39,7 @@ static func create(d: LevelData, preview_mode := false) -> GridLevel:
 
 
 func _ready() -> void:
+	built_on = Engine.get_frames_drawn()
 	add_to_group("level")
 	if data:
 		build()

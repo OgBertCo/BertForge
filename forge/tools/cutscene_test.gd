@@ -2,7 +2,7 @@ extends Node3D
 ## Scripted checks for cutscenes (BERT-FORGE §15.1): every scene in the game and its levels is sound,
 ## then a small level runs the player through starting, walking, talking, skipping, choices and
 ## getting control back, in third person (hub) and first person (missions).
-##   godot --path . res://forge/tools/cutscene_test.tscn
+##   godot --path . res://forge/tools/cutscene_test.tscn [-- --only=play | cameras]
 ## Prints PASS / FAIL per check and exits 1 if any failed. Uses its own save file.
 
 const TEST_SAVE := "user://cutscene_test_save.json"
@@ -15,10 +15,15 @@ var hud: HUD
 func _ready() -> void:
 	Story.save_path = TEST_SAVE
 	Story.new_game()
-	_audit()
-	_checker()
-	for first_person in [false, true]:
-		await _with_player(first_person)
+	var only := str(Game.args.get("only", ""))
+	if only in ["", "play"]:
+		_audit()
+		_checker()
+		await _opening()
+		for first_person in [false, true]:
+			await _with_player(first_person)
+	if only in ["", "cameras"]:
+		await _cameras()
 	if FileAccess.file_exists(TEST_SAVE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 	for r in results:
@@ -98,6 +103,102 @@ func _level_data() -> LevelData:
 
 
 # ================================================================== playing
+
+## What the screen shows while a scene opens a level. The level is built the moment a real scene change
+## would build it: after the frame's _process, just before the frame is drawn.
+func _opening() -> void:
+	var c := await _open_level([["fade", "out", 0.0], ["cut", "cam"], ["fade", "in", 1.0, {"wait": false}], ["wait", 1.2]])
+	var first := await _light()
+	var second := await _light()
+	check("opening a level: black from the first frame (%.3f, %.3f)" % [first, second], first < 0.01 and second < 0.04)
+	c._process(2.0)
+	check("a two-second hitch doesn't swallow the fade in (%.2f)" % c.overlay.fade_a, c.overlay.fade_a > 0.8)
+	await secs(1.0)
+	var lit := await _light()
+	check("then the picture comes up (%.2f)" % lit, lit > 0.15)
+	await over(3.0)
+	# the place has been seen now, so a scene cuts straight in
+	c = Cutscene.play_data({"key": "o2", "steps": [["wait", 0.1], ["fade", "out", 0.15], ["wait", 0.0], ["fade", "in", 0.4]]})
+	check("a scene in the middle of play doesn't flash black", await _light() > 0.15)
+	var most := 0.0
+	while Cutscene.active() and not c._over:
+		most = maxf(most, c.overlay.fade_a)
+		await get_tree().process_frame
+	check("a timed fade out gets all the way to black (%.2f)" % most, most > 0.99)
+	level.queue_free()
+	await secs(0.1)
+	c = await _open_level([["cut", "cam"], ["wait", 0.3]])
+	first = await _light()
+	second = await _light()
+	check("without a fade, the first picture is the first shot (%.2f, %.2f)" % [first, second], first < 0.01 and second > 0.15
+		and get_viewport().get_camera_3d() == c.camera and c.camera.global_position.distance_to(Vector3(12, 3, 26)) < 0.3)
+	await over(3.0)
+	level.queue_free()
+	await secs(0.1)
+
+
+func _open_level(steps: Array) -> Cutscene:
+	await get_tree().create_timer(0.0).timeout         # timers and scene changes both come after _process
+	level = GridLevel.create(_level_data())
+	add_child(level)
+	return Cutscene.play_data({"key": "o1", "steps": steps})
+
+
+## How bright the next drawn frame is, 0 to 1.
+func _light() -> float:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
+	img.resize(32, 18, Image.INTERPOLATE_BILINEAR)
+	var sum := 0.0
+	for y in 18:
+		for x in 32:
+			sum += img.get_pixel(x, y).get_luminance()
+	return sum / 576.0
+
+
+## Films every scene in the game, sped up, and fails any whose camera goes through a wall.
+func _cameras() -> void:
+	Game.speed = 5.0
+	for id: String in Registry.cutscenes:
+		var def := Registry.cutscene(id)
+		var d := LevelData.load_file(str(def.get("level", Registry.path("hub_level", ""))))
+		if d == null or str(def.steps).contains("\"goto\"") or str(def.steps).contains("\"mission\""):
+			continue
+		level = GridLevel.create(d)
+		add_child(level)
+		var start: Dictionary = level.spawn_points("S")[0]
+		var player := ExplorePlayer.new()
+		player.setup(str(def.get("runner", Registry.character_order[0])))
+		player.position = (start.pos as Vector3) + Vector3.UP * 0.1
+		add_child(player)
+		for i in 4:
+			await get_tree().physics_frame
+		var c := Cutscene.play(id, {"here": true, "replay": true})
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var through := ""
+		var at := c.camera.global_position
+		var cam_t := 0.0
+		var limit := 150.0
+		while is_instance_valid(c) and not c._over and limit > 0.0:
+			var now := c.camera.global_position
+			if c._cam_t >= cam_t and now.distance_to(at) > 0.001 and through == "":        # a cut starts the clock again
+				var hit := Combat.ray(get_world_3d().direct_space_state, at, now, [], Layers.WORLD)
+				if not hit.is_empty():
+					through = ", at %.1f s near %s" % [c.clock, now.snappedf(0.1)]
+			cam_t = c._cam_t
+			at = now
+			limit -= get_process_delta_time()
+			await get_tree().process_frame
+		check("%s: plays to the end and no camera goes through a wall%s" % [id, through], through == "" and limit > 0.0)
+		while Cutscene.active():
+			await get_tree().process_frame
+		player.queue_free()
+		level.queue_free()
+		await get_tree().process_frame
+	Game.speed = 1.0
+
 
 func _with_player(first_person: bool) -> void:
 	var who := "first person: " if first_person else "hub: "

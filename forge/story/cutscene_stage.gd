@@ -55,16 +55,21 @@ func _ready() -> void:
 
 
 func _begin() -> void:
-	# a couple of frames so every body is built and standing on the floor
+	# a couple of frames, in the dark, so every body is built and standing on the floor
+	var dark := CutsceneOverlay.new()
+	add_child(dark)
+	dark.cover(true)
 	for i in 4:
 		await get_tree().physics_frame
-	var c := Cutscene.play(scene_id, {"here": true, "replay": Game.params.get("replay", Game.args.has("cutscene"))})
+	var c := Cutscene.play(scene_id, {"here": true, "covered": true, "replay": Game.params.get("replay", Game.args.has("cutscene"))})
+	dark.cover(false)
 	if c and Game.args.has("sheet"):
 		await _sheet(c)
 		return
 	if c:
 		var state := {"done": false, "going": ""}
 		c.finished.connect(func(_s: bool) -> void:
+			dark.cover(true)           # the walk-about camera is back: nothing to see before we go
 			state.done = true
 			state.going = c.going)
 		while not state.done:
