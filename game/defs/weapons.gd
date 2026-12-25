@@ -1,7 +1,8 @@
 extends RefCounted
 ## Weapon rows (BERT-FORGE §6.1). "type": hitscan | projectile | melee.
 ## Positions: hip_r / ads_r are the grip point in camera space; model_origin is the grip in voxels
-## (0.012 m each); the ADS height puts the sights on the crosshair.
+## (0.012 m each). "sight" is the height, in voxels, the eye looks along when aiming; leave it out and
+## the gun drops until its top is just under the crosshair.
 
 const MAX_RESERVE := {"bullets": 300, "shells": 48, "rockets": 12, "cells": 200}
 
@@ -37,13 +38,13 @@ const WEAPONS := {
 	"rifle": {"name": "Lancer Rifle", "slot": 4, "type": "hitscan", "ammo": "bullets", "mag": 30,
 		"damage": 19.0, "rate": 0.1, "auto": true, "spread": 2.6, "ads_spread": 0.3, "reload": 2.0,
 		"range": 110.0, "kick": 0.045, "bloom": 0.5, "sound": "rifle", "model": "rifle",
-		"model_origin": Vector3(3, 6, 12), "hip_r": Vector3(0.2, -0.22, -0.44),
+		"model_origin": Vector3(3, 6, 12), "sight": 18.5, "hip_r": Vector3(0.2, -0.22, -0.44),
 		"ads_r": Vector3(0.0, -0.11, -0.34), "ads_fov": 50.0, "reload_style": "mag", "long": true,
 		"spiral": true, "no_pair": true, "tracer": "#fff0b0"},
 	"rail": {"name": "Rail Lance", "slot": 5, "type": "hitscan", "kind": "energy", "ammo": "cells",
 		"mag": 5, "damage": 75.0, "rate": 1.1, "auto": false, "spread": 1.5, "ads_spread": 0.05,
 		"reload": 2.6, "range": 160.0, "kick": 0.14, "pierce": 3, "beam": true, "beam_width": 0.07,
-		"sound": "rail", "model": "rail", "model_origin": Vector3(3, 6, 12),
+		"sound": "rail", "model": "rail", "model_origin": Vector3(3, 6, 12), "sight": 18.5,
 		"hip_r": Vector3(0.21, -0.22, -0.44), "ads_r": Vector3(0.0, -0.11, -0.32), "ads_fov": 40.0,
 		"reload_style": "mag", "long": true, "no_pair": true, "tracer": "#7af0ff", "flash": "#7af0ff"},
 

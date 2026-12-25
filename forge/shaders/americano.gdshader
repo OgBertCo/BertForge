@@ -80,7 +80,8 @@ void draw_face(vec2 p, inout vec3 lit, inout vec3 shade) {
 	vec2 look = eyes_now.zw * vec2(0.014, 0.010);
 
 	if (stubble > 0.0) {
-		float jaw = p.y - (-0.055 - 0.05 * cos(p.x * 14.0)) ;
+		// along the jaw, low on the cheeks and climbing towards the ears
+		float jaw = p.y - mix(-0.122, -0.050, smoothstep(0.07, 0.215, abs(p.x)));
 		float st = cover(jaw, aa * 2.0) * (1.0 - cover(ellipse(p - vec2(mouth.x, mouth.y + 0.004), vec2(0.045, 0.022)), aa * 2.0));
 		lit = mix(lit, lit * vec3(0.72, 0.70, 0.72), st * stubble);
 		shade = mix(shade, shade * vec3(0.74, 0.72, 0.76), st * stubble);

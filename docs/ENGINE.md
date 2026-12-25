@@ -52,7 +52,7 @@ res://
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
-                    cutscene_test, americano_test, turnaround
+                    cutscene_test, americano_test, turnaround, gun_sheet
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
@@ -196,7 +196,7 @@ online matches, per level (`"reflex": false`), per game (`MOVEMENT.reflex`) or i
 	"range": 40.0, "kick": 0.11, "push": 3.0, "sound": "shotgun", "model": "shotgun",
 	"model_origin": Vector3(3, 6, 10),         # grip point in voxels (0.012 m)
 	"hip_r": Vector3(0.2, -0.22, -0.42),       # grip position in camera space, hip
-	"ads_r": Vector3(0.0, -0.105, -0.34),      # aimed: sights on the crosshair
+	"ads_r": Vector3(0.0, -0.105, -0.34),      # the same when aimed; see below
 	"long": true}                               # one-handed spread penalty
 ```
 Optional: `pierce`, `beam`, `spiral`, `no_pair`, `pair_name`, `ads_fov`, `bloom`, `tracer`,
@@ -206,6 +206,13 @@ life, kind, shootable}`. Melee weapons add `combo` (steps with `damage, reach, w
 recover, launch, lift, stun, anim`), `charge {time, mult}`, `block`, `block_mult`, `organic`,
 `synthetic`, `cleave`, `heavy`, `mark`. `MAX_RESERVE` caps ammo; `ORDER` is the wheel order;
 `ENEMY_WEAPONS` holds enemy-only guns.
+
+**Aiming.** Nothing on a gun may cover the crosshair, so the engine works out the aimed position from
+the model itself: it centres the gun and lowers it until its top is just under the crosshair,
+whatever `ads_r.y` says (a lower `ads_r.y` is kept, and an `ads_r.x` other than 0 keeps the gun off
+to the side, for a rocket tube). For a sight you look *through*, give its height as `"sight"`, in
+voxels, and leave that part of the model open. `gun_sheet.tscn` (§9.8) photographs every gun at the
+hip and aimed, and says so if one is in the way.
 
 ### 6.2 Sample arsenal
 Fists, sidearm, SMG, shotgun, rifle (spiral recoil), rail lance (piercing beam), plasma caster,
@@ -324,6 +331,9 @@ Each character keeps its own state (`Game.state_for(id)`).
 `on_jump_pressed`, `gauge_drain`, `wants_reflex`, `hides_player`, `pose_fp`, `pose_tp`;
 helpers `ready_to_use`, `pay`, `start_cooldown`, `start_active`.
 
+`Sensed.mark(who, seconds, color)` shows somebody through walls as a coloured figure: only while
+they're out of sight, never in a cutscene. The sample's Instinct uses it.
+
 ### 8.4 Sample roster
 Vanguard (twin sidearms, frag, dash, adrenaline, incendiary flask, overwatch), Phantom (blade,
 knives, cloak, deflection, dodge roll), Striker (hammer, charged jump, ground slam, bloodrush,
@@ -412,6 +422,17 @@ scared, hurt, tired, asleep, bored`, or `""`. Cutscenes use `["mood", ACTOR, nam
 line, text, row`; listed in `americano_prop.gd`). A `props.gd` row with the same name makes it
 placeable.
 
+**Guns** are sculpts too. One called `gun_` + a weapon's `model` is that weapon's drawn version, used
+for drawn characters and in drawn levels: in first person, in hands, in scenes and as pickups. Point
+the barrel along +z with the grip at the origin, and add `"muzzle": [x, y, z]` and, for sights to
+look along or through, `"sight": height` in metres. A weapon without one keeps its voxel model.
+
+**Filling in.** Ink sits just behind what it outlines. Where something rests on a surface (hair on a
+skull, a moustache, a belt) the ink would sink into it and leave a bare strip, so a garment function
+passes `pen(color, ink, glow, lies)` a small `lies` distance to bring its ink forward. Sleeves never
+end on the elbow, where the arm would poke out of the cuff: 0.40 and under is short, 0.72 and over is
+long, and anything between goes to the nearer one.
+
 **The look for a level.** `"look": "americano"` in a theme or a level's sidecar draws the whole
 level this way: flat two-tone walls, ink on every edge, a banded sky with flat clouds. Levels
 that don't ask for it are untouched. Voxel models inside a drawn level are toned to match. The edge
@@ -426,8 +447,10 @@ Check new work with `turnaround.tscn` (§9.8). Sample: theme `roadside`, level `
   moods; F5 reloads files and tables. `--show=<name>` opens on a body or sculpt.
 - **Contact sheets** (`contact_sheet.tscn`): `--kind=characters | weapons | props | bodies | sculpts`,
   `--only=a,b`, `--turn=<degrees>`.
-- **Turnaround** (`turnaround.tscn`): `--body=<name> --show=turn | poses | moods | walk | game | close`,
+- **Turnaround** (`turnaround.tscn`): `--body=<name> --show=turn | poses | moods | walk | game | close | head`,
   or `--body=a,b,c --show=lineup`; `--dark` for night.
+- **Gun sheet** (`gun_sheet.tscn`): every gun in first person, at the hip and aimed, with a cross on the
+  aim point: `--level=<path> --runner=<id> --only=a,b --at=x,y,z --yaw=<degrees>`.
 - `gen_assets.gd` paints the sample `.vox` files.
 
 ---

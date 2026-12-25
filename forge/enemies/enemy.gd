@@ -156,7 +156,7 @@ func _build_model() -> void:
 			body_model.call_deferred("set_tint", Color(def.tint))
 		if not weapon.is_empty() and weapon.get("type", "") != "melee":
 			var holder := Node3D.new()
-			holder.add_child(BodyUtil.weapon_model(weapon, 0.012))
+			holder.add_child(BodyUtil.gun_for(body_model, weapon))
 			body_model.call_deferred("attach", "hand_r", holder)
 	else:
 		_model_root.add_child(BodyUtil.placeholder(Color(def.get("color", "#a04040")), float(def.get("height", 1.8))))

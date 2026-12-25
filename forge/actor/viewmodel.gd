@@ -7,8 +7,8 @@ extends Node3D
 ## recoil, reload dips and mag drops, weapon raise, sprint cant, punch and slash combos.
 
 const VM_SHADER := preload("res://forge/shaders/voxel_viewmodel.gdshader")
+const DRAWN_SHADER := preload("res://forge/shaders/americano_viewmodel.gdshader")
 const VM_FOV := 68.0
-const GUN_VOXEL := 0.012
 const ARM_SCALE := 0.8
 const ARM_THICK := 0.18          # forearm depth (m) the first-person arms are normalised to
 
@@ -21,9 +21,11 @@ var _vcam: Camera3D
 var _rect: TextureRect
 var _layer: CanvasLayer
 var _mat: ShaderMaterial
+var _drawn_mat: ShaderMaterial
 var anchors := {}               # "r" / "l" -> Node3D (the grip point)
 var muzzles := {}
 var guns := {}
+var aim_at := {}                # "r" / "l" -> where the grip goes to put the sights on the crosshair
 var _arms := {}                 # {"r": Mesh, "l": Mesh, "hand_r": Vector3, "hand_l": Vector3}
 var _arm_scale := Vector3.ONE * ARM_SCALE
 var _kick := {"r": 0.0, "l": 0.0}
@@ -37,6 +39,8 @@ func _ready() -> void:
 	top_level = true
 	_mat = ShaderMaterial.new()
 	_mat.shader = VM_SHADER
+	_drawn_mat = ShaderMaterial.new()
+	_drawn_mat.shader = DRAWN_SHADER
 	_layer = CanvasLayer.new()
 	_layer.layer = 1
 	add_child(_layer)
@@ -85,11 +89,11 @@ func _load_arms() -> void:
 		_arm_scale = Vector3(k, lerpf(1.0, k, 0.5), k) * ARM_SCALE * float(player.profile.get("fp_arm_scale", 1.0))
 
 
-func _make_vm(mi: GeometryInstance3D) -> void:
+func _make_vm(mi: GeometryInstance3D, drawn := false) -> void:
 	mi.layers = Layers.R_VIEWMODEL
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if mi is MeshInstance3D:
-		mi.material_override = _mat
+	if mi is MeshInstance3D and mi.name != "Ink":
+		mi.material_override = _drawn_mat if drawn else _mat
 
 
 ## Rebuilds arms and guns for the current loadout.
@@ -100,6 +104,7 @@ func rebuild() -> void:
 		for c in (anchors[h] as Node3D).get_children():
 			c.queue_free()
 	guns.clear()
+	aim_at.clear()
 	muzzles.clear()
 	var r_key := handler.right
 	var l_key := handler.left
@@ -115,23 +120,30 @@ func rebuild() -> void:
 
 func _build_hand(h: String, d: Dictionary) -> void:
 	_build_arm(h)
-	var has_model: bool = d.get("model", "") != "" and FileAccess.file_exists(Registry.vox("weapons", d.get("model", "")))
+	var drawn := AmericanoLook.active or _arms.has("ink_r")          # a drawn character carries drawn guns
+	var has_model: bool = d.get("model", "") != "" and (FileAccess.file_exists(Registry.vox("weapons", d.get("model", ""))) or drawn and AmericanoProp.has("gun_" + str(d.model)))
 	if d.get("type", "") == "melee" and not has_model:
 		return
-	var gun := BodyUtil.weapon_model(d, GUN_VOXEL)
+	var gun := BodyUtil.weapon_model(d, 0.012, drawn)
 	gun.rotation.y = PI
 	if d.get("type", "") == "melee":
 		gun.rotation = Vector3(-1.1, PI, 0.0)
 	anchors[h].add_child(gun)
 	for g in [gun] + gun.find_children("*", "GeometryInstance3D", true, false):
 		if g is GeometryInstance3D:
-			_make_vm(g)
+			_make_vm(g, gun.has_meta("recipe"))
 	guns[h] = gun
 	var mz := Node3D.new()
 	mz.name = "Muzzle"
-	if gun is MeshInstance3D and (gun as MeshInstance3D).mesh:
-		var aabb := (gun as MeshInstance3D).mesh.get_aabb()
-		mz.position = Vector3(aabb.get_center().x, aabb.position.y + aabb.size.y * 0.72, aabb.end.z)
+	var pts := BodyUtil.gun_points(gun, d)
+	mz.position = pts.muzzle
+	# aimed: whatever the row says, the sight line goes through the crosshair and nothing above it is
+	# left standing in the way (the gun is turned round to face away, so its x is our -x)
+	var at: Vector3 = d.get("ads_r", Vector3(0.0, -0.15, -0.34))
+	if at.x == 0.0:
+		at.x = pts.sight.x
+	at.y = -float(pts.sight.y) if pts.exact else minf(at.y, -float(pts.sight.y))
+	aim_at[h] = at
 	gun.add_child(mz)
 	muzzles[h] = mz
 
@@ -152,8 +164,17 @@ func _build_arm(h: String) -> void:
 	var want := Vector3(-0.28 * side, 0.62, -0.72).normalized()
 	var rot := Basis(Quaternion(hand.normalized(), want)) * Basis.from_scale(_arm_scale)
 	arm.transform = Transform3D(rot, -(rot * hand))
+	if _arms.has("ink_" + h):
+		arm.position += Vector3(0.0, -0.030, 0.012)          # drawn fists are round: sit them on the grip, not in the gun
 	arm.name = "Arm"
-	_make_vm(arm)
+	_make_vm(arm, _arms.has("ink_" + h))
+	if _arms.has("ink_" + h):
+		var ink := MeshInstance3D.new()
+		ink.name = "Ink"
+		ink.mesh = _arms["ink_" + h]
+		ink.material_override = AmericanoCharacter.ink_material(0.35)
+		arm.add_child(ink)
+		_make_vm(ink, true)
 	anchors[h].add_child(arm)
 
 
@@ -219,6 +240,40 @@ func muzzle_pos(h: String) -> Vector3:
 	var t := player.aim_transform()
 	return t.origin + t.basis * Vector3(0.2 if h == "r" else -0.2, -0.2, -0.6)
 
+## What covers the crosshair while aiming: "" for a clear view, else the name of the arm or gun part
+## in the way. Looks straight ahead and a third of a degree to the sides and up; a front sight may
+## come right up to the point from below. For tests and forge/tools/gun_sheet.tscn.
+func blocks_aim() -> String:
+	var was := handler.ads_t
+	var stood := {}
+	for h: String in anchors:
+		stood[h] = (anchors[h] as Node3D).transform
+	handler.ads_t = 1.0
+	_process(1.0)                  # long enough for the hands to get all the way there
+	handler.ads_t = was
+	var out := ""
+	var rays: Array[Vector3] = []
+	for a: Vector2 in [Vector2.ZERO, Vector2(0.006, 0), Vector2(-0.006, 0), Vector2(0, 0.006)]:
+		rays.append(Vector3(a.x, a.y, -1.0))
+	for h: String in anchors:
+		for top: Node in (anchors[h] as Node3D).get_children():
+			if top.is_queued_for_deletion():
+				continue
+			for n: Node in [top] + top.find_children("*", "MeshInstance3D", true, false):
+				var mi := n as MeshInstance3D
+				if mi == null or mi.mesh == null or mi.name == "Ink":
+					continue
+				var v := (_vcam.global_transform.affine_inverse() * mi.global_transform) * mi.mesh.get_faces()
+				for i in range(0, v.size(), 3):
+					if minf(v[i].x, minf(v[i + 1].x, v[i + 2].x)) > 0.03 or maxf(v[i].x, maxf(v[i + 1].x, v[i + 2].x)) < -0.03 or maxf(v[i].y, maxf(v[i + 1].y, v[i + 2].y)) < -0.001:
+						continue
+					for r in rays:
+						if Geometry3D.ray_intersects_triangle(Vector3.ZERO, r, v[i], v[i + 1], v[i + 2]) != null:
+							out = "the %s (%s hand)" % ["gun" if top == guns.get(h) else "arm", "right" if h == "r" else "left"]
+	for h: String in anchors:
+		(anchors[h] as Node3D).transform = stood[h]
+	return out
+
 
 # ------------------------------------------------------------------ per frame
 
@@ -276,7 +331,7 @@ func _process(delta: float) -> void:
 			# support hand on a two-handed gun
 			var rg: Dictionary = handler.wr()
 			var hip: Vector3 = rg.get("hip_r", Vector3(0.19, -0.22, -0.42))
-			var adsp: Vector3 = rg.get("ads_r", Vector3(0.0, -0.15, -0.34))
+			var adsp: Vector3 = aim_at.get("r", Vector3(0.0, -0.15, -0.34))
 			var base := hip.lerp(adsp, ads)
 			var sup: Vector3 = rg.get("support", Vector3(-0.05, -0.03, -0.2))
 			pos = base + sup
@@ -288,7 +343,7 @@ func _process(delta: float) -> void:
 				pos = Vector3(-0.3, -0.45, -0.3)
 		else:
 			var hip: Vector3 = hd.get("hip_r", Vector3(0.19, -0.22, -0.42))
-			var adsp: Vector3 = hd.get("ads_r", Vector3(0.0, -0.15, -0.34))
+			var adsp: Vector3 = aim_at.get(h, Vector3(0.0, -0.15, -0.34))
 			if handler.left != "":
 				hip = Vector3(absf(hip.x) * side, hip.y, hip.z)
 				adsp = Vector3(0.11 * side, adsp.y - 0.02, adsp.z - 0.04)

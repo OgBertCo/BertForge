@@ -3,7 +3,11 @@ render_mode unshaded, cull_front, shadows_disabled;
 // The ink line around Chibi no Americano models (BERT-FORGE §9.7): the back of a slightly bigger
 // copy of the model. Up close the line has a fixed thickness in the world, like a pen on a figure;
 // far away it stops thinning, so the drawing still holds together.
-// COLOR = ink (sRGB, alpha: half the thickness), UV2 = sway, as in americano.gdshader.
+// The line is drawn as far forward as it can go without covering its own model. Left where the hull
+// puts it, the part next to the model sinks into whatever the model rests on: a moustache would get
+// a strip of bare lip between its hair and its outline.
+// COLOR = ink (sRGB, alpha: half the thickness), UV.x = metres further forward still, for things
+// that lie on a surface, UV2 = sway, as in americano.gdshader.
 
 uniform float width = 0.0130;           // metres
 uniform float min_px = 1.35;
@@ -26,6 +30,15 @@ void vertex() {
 	float px = 2.0 * depth / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float w = clamp(width * size, min_px * px, max_px * px) * COLOR.a * 2.0;
 	VERTEX += normalize(NORMAL) * w / size;
+	// straight towards the eye, so nothing moves on screen
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	float near = w * 0.9 + UV.x * size;
+	if (PROJECTION_MATRIX[3][3] > 0.5) {
+		v.z += near;
+	} else {
+		v.xyz *= 1.0 - min(near / length(v.xyz), 0.5);
+	}
+	POSITION = PROJECTION_MATRIX * v;
 }
 
 void fragment() {

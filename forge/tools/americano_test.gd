@@ -56,6 +56,23 @@ func _recipes() -> void:
 		for p in AmericanoProp.problems(Registry.sculpt(id)):
 			bad.append("%s: %s" % [id, p])
 	check("every sculpt recipe is sound" + names(bad), bad.is_empty())
+	bad = []
+	for id: String in Registry.sculpts:
+		if id.begins_with("gun_") and not Registry.weapons.values().any(func(w: Dictionary) -> bool: return "gun_" + str(w.get("model", "")) == id):
+			bad.append(id)
+	check("every drawn gun belongs to a weapon" + names(bad), bad.is_empty())
+	bad = []
+	for id: String in Registry.weapons:
+		var w := Registry.weapon(id)
+		var g := BodyUtil.weapon_model(w, 0.012, true)
+		if str(w.get("model", "")) != "" and not g.has_meta("recipe"):
+			bad.append(id)
+		g.free()
+	check("every weapon has a drawn version" + names(bad), bad.is_empty())
+	var odd := [0.0, 0.3, 0.5, 0.6, 0.69, 0.9].filter(func(x: float) -> bool:
+		var l := AmericanoBody.sleeve_length(x)
+		return l > 0.40 and l < 0.72)
+	check("no sleeve ends on the elbow", odd.is_empty())
 	check("a misspelt garment is reported", not AmericanoBody.problems({"wear": [["trowsers", {}]]}).is_empty())
 	check("a missing colour is reported", not AmericanoProp.problems({"colors": {}, "parts": [["box", "red", [0, 0, 0], [1, 1, 1]]]}).is_empty())
 	bad = []
@@ -108,7 +125,7 @@ func _bodies() -> void:
 		if int(c.info.tris) > MAX_TRIANGLES:
 			heavy.append("%s %d" % [id, c.info.tris])
 		var arms := BodyUtil.arm_parts(id)
-		if arms.is_empty() or (arms.r as Mesh).get_surface_count() == 0 or (arms.l as Mesh).get_surface_count() == 0:
+		if arms.is_empty() or (arms.r as Mesh).get_surface_count() == 0 or (arms.l as Mesh).get_surface_count() == 0 or (arms.ink_r as Mesh).get_surface_count() == 0 or (arms.ink_l as Mesh).get_surface_count() == 0:
 			armless.append(id)
 		var gun := Node3D.new()
 		c.attach("hand_r", gun)
@@ -118,7 +135,7 @@ func _bodies() -> void:
 	check("bodies stand 1.4 to 2.4 m tall" + names(tall), tall.is_empty())
 	check("soles are on the floor" + names(floating), floating.is_empty())
 	check("no body is over %d triangles" % MAX_TRIANGLES + names(heavy), heavy.is_empty())
-	check("every body has first-person arms" + names(armless), armless.is_empty())
+	check("every body has first-person arms, ink and all" + names(armless), armless.is_empty())
 	check("every body can hold something in its right hand" + names(unheld), unheld.is_empty())
 
 	var first: String = Registry.bodies.keys()[0]

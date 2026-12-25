@@ -766,14 +766,12 @@ func _refresh_models() -> void:
 			_body_holders.append(null)
 			continue
 		var holder := Node3D.new()
-		var model := BodyUtil.weapon_model(d, 0.012)
+		var model := BodyUtil.gun_for(bm, d)
 		model.rotation.y = 0.0
 		holder.add_child(model)
 		var mz := Node3D.new()
 		mz.name = "Muzzle"
-		if model is MeshInstance3D and (model as MeshInstance3D).mesh:
-			var aabb := (model as MeshInstance3D).mesh.get_aabb()
-			mz.position = model.position + Vector3(aabb.get_center().x, aabb.get_center().y, aabb.end.z)
+		mz.position = model.position + (BodyUtil.gun_points(model, d).muzzle as Vector3)
 		holder.add_child(mz)
 		bm.attach("hand_r" if h == "r" else "hand_l", holder)
 		_body_holders.append(holder)

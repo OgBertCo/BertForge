@@ -39,7 +39,7 @@ static func make_body(kind: String, model: String, rig := "") -> VoxelCharacter:
 
 
 ## The forearms on their own for the first-person view: {r, l: Mesh, hand_r, hand_l: where the hand
-## is from the elbow}. Empty when there's no such body.
+## is from the elbow}, and for drawn bodies their outlines, ink_r and ink_l. Empty when there's no such body.
 static func arm_parts(model: String, rig := "") -> Dictionary:
 	if Registry.bodies.has(model):
 		return AmericanoBody.arm_parts(model)
@@ -79,8 +79,15 @@ static func placeholder(color := Color(0.6, 0.6, 0.65), height := 1.8) -> MeshIn
 	return mi
 
 
-## Weapon model node for a weapon row (voxel), or a box stand-in.
-static func weapon_model(w: Dictionary, voxel := 0.012) -> Node3D:
+## A weapon's model, barrel towards +z with the grip at the origin. Where `drawn` asks for it that's a
+## Chibi no Americano sculpt called "gun_" + the model's name, if the game has one; else the voxel
+## file; else a plain box.
+static func weapon_model(w: Dictionary, voxel := 0.012, drawn := AmericanoLook.active) -> Node3D:
+	var sculpt := "gun_" + str(w.get("model", w.get("key", "")))
+	if drawn and AmericanoProp.has(sculpt):
+		var g := AmericanoProp.make(sculpt)
+		g.scale = Vector3.ONE * voxel / 0.012
+		return g
 	var path := Registry.vox("weapons", w.get("model", w.get("key", "")))
 	if FileAccess.file_exists(path):
 		var origin: Variant = w.get("model_origin", null)
@@ -91,3 +98,31 @@ static func weapon_model(w: Dictionary, voxel := 0.012) -> Node3D:
 	mi.mesh = bm
 	mi.position.z = -0.15
 	return mi
+
+
+## The gun a body should hold: a drawn character carries drawn guns wherever they go.
+static func gun_for(body: Node, w: Dictionary) -> Node3D:
+	return weapon_model(w, 0.012, AmericanoLook.active or body is AmericanoCharacter)
+
+
+## Where a weapon model's shots leave it, and the point the eye looks along to aim it: {muzzle:
+## Vector3, sight: Vector2 (x, y), exact: bool}, in the model's own space. A gun says where its sight
+## is with "sight" (in voxels on the weapon row, in metres in a sculpt). Without one the eye goes just
+## over the top of the model, whatever its shape, so nothing can block the view.
+static func gun_points(model: Node3D, w: Dictionary) -> Dictionary:
+	var box := AABB()
+	if model is MeshInstance3D and (model as MeshInstance3D).mesh:
+		box = (model as MeshInstance3D).mesh.get_aabb()
+	var mid := box.get_center().x
+	var out := {"muzzle": Vector3(mid, box.position.y + box.size.y * 0.72, box.end.z), "sight": Vector2(mid, box.end.y + 0.008), "exact": false}
+	var r: Dictionary = model.get_meta("recipe", {})
+	if r.has("muzzle"):
+		out.muzzle = Vector3(r.muzzle[0], r.muzzle[1], r.muzzle[2])
+	if r.has("sight"):
+		out.sight = Vector2(0.0, float(r.sight))
+		out.exact = true
+	elif r.is_empty() and w.has("sight"):
+		var grip: Vector3 = w.get("model_origin", Vector3.ZERO)
+		out.sight.y = (float(w.sight) - grip.y) * 0.012
+		out.exact = true
+	return out

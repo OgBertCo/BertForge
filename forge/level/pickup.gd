@@ -41,6 +41,13 @@ func _build_model() -> void:
 		col = Door.LOCK_COLORS.get(id, Color.WHITE)
 	if kind == "weapon":
 		var w: Dictionary = Registry.weapon(id)
+		if AmericanoLook.active and AmericanoProp.has("gun_" + str(w.get("model", id))):
+			var g := BodyUtil.weapon_model(w, 0.02)
+			model_root.add_child(g)
+			g.rotation.y = PI / 2.0
+			g.position.y = 0.05
+			_glow_base(col)
+			return
 		var path := Registry.vox("weapons", w.get("model", id))
 		if FileAccess.file_exists(path):
 			var vm := VoxModel.make(path, 0.02, null)

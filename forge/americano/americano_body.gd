@@ -188,10 +188,13 @@ func pair(c: Variant) -> Array:
 	return [l, AmericanoSculpt.auto_shade(l)]
 
 
-func pen(c: Variant, ink := 1.0, glow := 0.0) -> void:
+## lies: for things that rest on a surface, how far (on a 1.0 build) their ink comes forward so the
+## surface can't swallow it. Keep it under the thickness of the thing itself.
+func pen(c: Variant, ink := 1.0, glow := 0.0, lies := 0.0) -> void:
 	var p := pair(c)
 	s.paint(p[0], p[1], glow)
 	s.ink = ink
+	s.lies = lies * hgt
 
 
 # ================================================================== binding
@@ -419,6 +422,12 @@ func wear_gloves(o: Dictionary) -> void:
 
 # ================================================================== the wardrobe
 
+## Short sleeves stop above the elbow and long ones well below it: a hem on the joint itself would
+## fold over the bare arm when the elbow bends.
+static func sleeve_length(sl: float) -> float:
+	return sl if sl <= 0.40 or sl >= 0.72 else (0.40 if sl < 0.65 else 0.72)
+
+
 ## shirt: color, hem (height), out, flare, sleeve (0 none .. 1 wrist), sleeve_width, sleeve_end (1 =
 ## straight, above flares, below tucks in), sleeve_color, puff, cuff_color, cuff (width), folds
 func wear_shirt(o: Dictionary) -> void:
@@ -429,7 +438,7 @@ func wear_shirt(o: Dictionary) -> void:
 	bind("torso")
 	pen(c)
 	_loft_skin("shirt", _cut("body", hem, neck - 0.012 * hgt, func(t: float) -> float: return out * (1.0 - smoothstep(0.75, 1.0, t)) + flare * pow(1.0 - t, 3.0), 10), {"cap0": "flat", "cap1": "round", "dome": 0.2, "sides": 28})
-	var sl := float(o.get("sleeve", 1.0))
+	var sl := sleeve_length(float(o.get("sleeve", 1.0)))
 	if sl > 0.0:
 		var end := lerpf(shoulder - 0.05 * hgt, wrist + 0.012 * hgt, sl)
 		_sleeves("sleeve", o.get("sleeve_color", c), end, float(o.get("sleeve_width", 0.012)) * hgt, float(o.get("sleeve_end", 1.0)), float(o.get("puff", 0.0)))
@@ -437,10 +446,10 @@ func wear_shirt(o: Dictionary) -> void:
 			var cw := float(o.get("cuff", 0.035)) * hgt
 			for sd in ["r", "l"]:
 				bind("forearm_" + sd) if sl > 0.62 else bind("arm_" + sd)
-				pen(o.cuff_color)
+				pen(o.cuff_color, 1.0, 0.0, 0.006)
 				s.loft(_cut("sleeve_" + sd, end - 0.006 * hgt, end + cw, 0.007 * hgt, 2), {"cap0": "flat", "cap1": "flat", "hem": 0.01, "sides": 20})
 	if sl < 0.98:
-		var top := lerpf(shoulder, wrist, sl) + 0.05 * hgt if sl > 0.0 else shoulder + 0.0
+		var top := lerpf(shoulder, wrist, sl) + 0.022 * hgt if sl > 0.0 else shoulder + 0.0
 		_each_arm(func(sd: String, x: float) -> void:
 			pen("skin")
 			var r := _shift(_arm_rings(minf(top, shoulder - 0.050 * hgt), wrist, 0.0), arm_x * x)
@@ -674,14 +683,14 @@ func wear_jacket(o: Dictionary) -> void:
 			hp.append((outer[0] as PackedVector3Array)[k] + Vector3.UP * 0.012 * hgt)
 			hn.append(on("jacket", lerpf(_curve(open, hem), 360.0 - _curve(open, hem), float(k) / cols), hem + 0.01).n)
 		s.ribbon(hp, hn, 0.015 * hgt, 0.009 * hgt)
-	var sl := float(o.get("sleeve", 1.0))
+	var sl := sleeve_length(float(o.get("sleeve", 1.0)))
 	if sl > 0.0:
 		var end := lerpf(shoulder - 0.05 * hgt, wrist + 0.012 * hgt, sl)
 		_sleeves("jsleeve", c, end, float(o.get("sleeve_width", 0.024)) * hgt, float(o.get("sleeve_end", 1.05)), float(o.get("puff", 0.0)))
 		if o.has("cuff_color"):
 			for sd in ["r", "l"]:
 				bind("forearm_" + sd) if sl > 0.62 else bind("arm_" + sd)
-				pen(o.cuff_color)
+				pen(o.cuff_color, 1.0, 0.0, 0.006)
 				s.loft(_cut("jsleeve_" + sd, end - 0.006 * hgt, end + float(o.get("cuff", 0.04)) * hgt, 0.008 * hgt, 2), {"cap0": "flat", "cap1": "flat", "hem": 0.012, "sides": 22})
 	bind("torso")
 	wear_collar({"kind": o.get("collar", "fold"), "color": o.get("collar_color", c), "open": _curve(open, top), "size": o.get("collar_size", 1.0)})
@@ -747,13 +756,14 @@ func wear_collar(o: Dictionary) -> void:
 func wear_belt(o: Dictionary) -> void:
 	var y := up(float(o.get("at", 0.80)))
 	var w := float(o.get("width", 0.05)) * hgt * 0.5
+	var out := float(o.get("out", 0.009)) * hgt
 	bind("torso")
-	pen(o.get("color", "belt"))
+	pen(o.get("color", "belt"), 1.0, 0.0, 0.006)
 	var rings := []
 	for q in [-w, w]:
-		var side: Dictionary = on("", 90, y + q, 0.009 * hgt)
-		var front: Dictionary = on("", 0, y + q, 0.009 * hgt)
-		var back: Dictionary = on("", 180, y + q, 0.009 * hgt)
+		var side: Dictionary = on("", 90, y + q, out)
+		var front: Dictionary = on("", 0, y + q, out)
+		var back: Dictionary = on("", 180, y + q, out)
 		rings.append([y + q, absf(side.p.x), (front.p.z - back.p.z) * 0.5, 0.0, (front.p.z + back.p.z) * 0.5, 2.4])
 	_loft_skin("belt", rings, {"cap0": "flat", "cap1": "flat", "sides": 28})
 	if str(o.get("buckle_color", "")) != "":
@@ -796,7 +806,7 @@ func wear_panel(o: Dictionary) -> void:
 				edge[0 if k == 0 else 1].append([q.p, q.n])
 		outer.append(a)
 		inner.append(b)
-	pen(o.get("color", "apron"))
+	pen(o.get("color", "apron"), 1.0, 0.0, minf(0.008, float(o.get("thick", 0.010)) * 0.8))
 	s.sheet(outer, inner)
 	if o.has("trim_color"):
 		pen(o.trim_color, 0.6)
@@ -818,7 +828,7 @@ func wear_strap(o: Dictionary) -> void:
 	var path: Array = o.get("path", [[-140, 1.150], [-90, 1.200], [-42, 1.140], [10, 0.99], [56, 0.84], [90, 0.79], [140, 0.85], [185, 1.02]])
 	var closed: bool = o.get("closed", true) == true
 	bind("torso")
-	pen(o.get("color", "strap"))
+	pen(o.get("color", "strap"), 1.0, 0.0, 0.008)
 	var p := []
 	var n := []
 	var segs := path.size() if closed else path.size() - 1
@@ -885,7 +895,7 @@ func wear_scarf(o: Dictionary) -> void:
 ## buttons: color, count, from, to (heights), turn (degrees), size
 func wear_buttons(o: Dictionary) -> void:
 	bind("torso")
-	pen(o.get("color", "button"), 0.55)
+	pen(o.get("color", "button"), 0.55, 0.0, 0.004)
 	var n := int(o.get("count", 3))
 	for i in n:
 		var q := on("", float(o.get("turn", 0.0)), up(lerpf(float(o.get("from", 0.86)), float(o.get("to", 1.06)), float(i) / maxi(n - 1, 1))), 0.004 * hgt)
@@ -900,7 +910,7 @@ func wear_badge(o: Dictionary) -> void:
 	var at: Array = o.get("at", [32, 1.05])
 	var sz: Array = o.get("size", [0.055, 0.026])
 	bind("torso")
-	pen(o.get("color", "badge"), 0.6)
+	pen(o.get("color", "badge"), 0.6, 0.0, 0.005)
 	var q := on("", at[0], up(at[1]), 0.004 * hgt)
 	var b := Basis.looking_at(-(q.n as Vector3), Vector3.UP)
 	if int(o.get("star", 0)) > 0:
@@ -945,7 +955,7 @@ func wear_bow(o: Dictionary) -> void:
 ## tie: color, length (to this height), width
 func wear_tie(o: Dictionary) -> void:
 	bind("torso")
-	pen(o.get("color", "tie"))
+	pen(o.get("color", "tie"), 1.0, 0.0, 0.006)
 	var y0 := up(float(o.get("to", 0.88)))
 	var w := float(o.get("width", 0.030)) * hgt
 	var p := []
@@ -1094,20 +1104,23 @@ func wear_glasses(o: Dictionary) -> void:
 func wear_moustache(o: Dictionary) -> void:
 	var k := hs * hgt * float(o.get("size", 1.0))
 	bind("head")
-	pen(o.get("color", "hair"), 0.8)
+	pen(o.get("color", "hair"), 0.8, 0.0, 0.007 * hs * float(o.get("size", 1.0)))
 	var my := head_c.y + (FACE.mouth_y + 0.026) * hs * hgt
-	for x: float in [-1.0, 1.0]:
-		var a: Vector3 = on("head", x * 1.0, my + 0.004 * k, 0.010 * k).p
-		var b: Vector3 = on("head", x * 10.0, my + 0.002 * k, 0.014 * k).p
-		var c: Vector3 = on("head", x * 19.0, my - 0.020 * k, 0.008 * k).p
-		s.tube([a, b, c], [0.013 * k, 0.017 * k, 0.005 * k], {"sides": 10})
+	var wide := float(o.get("size", 1.0)) / 1.25
+	var p := []
+	var r := []
+	for q: Array in [[-20.5, -0.025, 0.006, 0.003, 0.004], [-13.0, -0.002, 0.013, 0.016, 0.014], [-6.0, 0.007, 0.013, 0.019, 0.017], [0.0, 0.002, 0.010, 0.0135, 0.014],
+			[6.0, 0.007, 0.013, 0.019, 0.017], [13.0, -0.002, 0.013, 0.016, 0.014], [20.5, -0.025, 0.006, 0.003, 0.004]]:
+		p.append(on("head", float(q[0]) * wide, my + float(q[1]) * k, float(q[2]) * k).p)
+		r.append([float(q[3]) * k, float(q[4]) * k])
+	s.tube(p, r, {"sides": 18, "sub": 6, "up": Vector3(0, 0, 1)})
 
 
 ## beard: color, length
 func wear_beard(o: Dictionary) -> void:
 	var k := hs * hgt
 	bind("head")
-	pen(o.get("color", "hair"))
+	pen(o.get("color", "hair"), 1.0, 0.0, 0.010 * hs)
 	var outer := []
 	var inner := []
 	var l := float(o.get("length", 0.05))
@@ -1215,15 +1228,15 @@ func _hair(h: Dictionary) -> void:
 				p += (q.n as Vector3) * (float(e[1]) * k * pow(t, 4.0))
 			a.append(p)
 			# the inside: hugs the skull while there's skull to hug, then a thin sheet
-			var thick := (0.012 + 0.020 * (1.0 - t)) * k
+			var thick := (0.014 + 0.018 * (1.0 - t)) * k
 			var in_y := maxf(y, head_c.y - 0.13 * k)
-			var hug: Vector3 = on("head", deg, minf(in_y, head_c.y + 0.20 * k), -0.006 * k).p
+			var hug: Vector3 = on("head", deg, minf(in_y, head_c.y + 0.20 * k), -0.003 * k).p
 			var thin: Vector3 = p - (q.n as Vector3) * thick
 			var on_skull := smoothstep(-0.20, -0.10, (y - head_c.y) / k) * (1.0 - smoothstep(0.12, 0.20, (y - head_c.y) / k))
 			b.append(thin.lerp(Vector3(hug.x, y, hug.z), on_skull * 0.92) if i > 0 else p - Vector3(0, 0.05 * k, 0))
 		outer.append(a)
 		inner.append(b)
-	pen(c)
+	pen(c, 1.0, 0.0, 0.011 * hs)
 	s.sheet(outer, inner, true, {"pole": true})
 	# ink running up from the notches, the way a brush would split the locks
 	if h.get("lines", true) != false:
@@ -1233,9 +1246,18 @@ func _hair(h: Dictionary) -> void:
 			var b: Array = edge[(i + 1) % edge.size()]
 			if float(e[1]) > float(a[1]) + 0.012 and float(e[1]) > float(b[1]) + 0.012:
 				var deep := minf(float(e[1]) - float(a[1]), float(e[1]) - float(b[1]))
-				var y := head_c.y + float(e[1]) * k
-				var lean := 5.0 if i % 2 == 0 else -4.0
-				line("hair", [[e[0], y - 0.004], [e[0] + lean, minf(y + (0.05 + deep * 0.5) * k, crown - 0.09 * k)]], 0.0095, Color(0, 0, 0, 0), true, 0.001)
+				if deep < maxf(float(e[1]) - float(a[1]), float(e[1]) - float(b[1])) * 0.25:
+					continue               # the fringe stepping down to the sides, not a split in it
+				var lean := 7.0 if i % 2 == 0 else -6.0
+				var up_to := 1.0 - clampf(0.24 + deep * 1.6, 0.24, 0.52)
+				var p := []
+				var n := []
+				for q in 11:
+					var u := q / 10.0
+					var at := _on_sheet(outer, angles, float(e[0]) + lean * u * u, lerpf(0.995, up_to, u))
+					p.append((at.p as Vector3) + (at.n as Vector3) * 0.010 * k * pow(1.0 - u, 2.0) - Vector3(0, 0.008 * k, 0) * pow(1.0 - u, 4.0))
+					n.append(at.n)
+				s.stroke(p, n, 0.0120 * k, Color(0, 0, 0, 0), true, true)
 	if h.has("streak_color"):
 		var st: Array = h.get("streak", [-38, 0.02, 0.17])
 		line("hair", [[st[0], head_c.y + float(st[1]) * k], [float(st[0]) * 0.75, head_c.y + (float(st[1]) + float(st[2])) * 0.5 * k], [float(st[0]) * 0.4, head_c.y + float(st[2]) * k]],
@@ -1251,6 +1273,33 @@ func _hair(h: Dictionary) -> void:
 		_braid(b, c)
 	for l: Dictionary in h.get("locks", []):
 		_lock(l, c)
+
+
+## A point on the hair as it was built, and which way it faces: an angle, and 0 (crown) to 1 (edge).
+static func _on_sheet(rows: Array, angles: Array, deg: float, t: float) -> Dictionary:
+	var n := angles.size()
+	deg = fposmod(deg, 360.0)
+	var j := n - 1
+	for i in n:
+		if float(angles[i]) > deg:
+			j = i - 1
+			break
+	j = posmod(j, n)
+	var j2 := (j + 1) % n
+	var wide := fposmod(float(angles[j2]) - float(angles[j]), 360.0)
+	var fx := clampf(fposmod(deg - float(angles[j]), 360.0) / maxf(wide, 0.001), 0.0, 1.0)
+	var r := clampf(t, 0.0, 1.0) * (rows.size() - 1)
+	var i0 := clampi(int(r), 1, rows.size() - 2)
+	var fy := clampf(r - i0, 0.0, 1.0)
+	var a: Vector3 = rows[i0][j]
+	var b: Vector3 = rows[i0][j2]
+	var c: Vector3 = rows[i0 + 1][j]
+	var d: Vector3 = rows[i0 + 1][j2]
+	var p := a.lerp(b, fx).lerp(c.lerp(d, fx), fy)
+	var nn := (b - a + d - c).cross(a - c + b - d).normalized()
+	if nn.dot(Vector3(p.x, 0, p.z)) < 0.0:
+		nn = -nn
+	return {"p": p, "n": nn}
 
 
 ## Height and flare of the hair's edge at an angle: points stay fat, notches are cut sharp.
@@ -1278,7 +1327,7 @@ func _lock(l: Dictionary, c: Variant) -> void:
 	var to: Array = l.get("to", [0, -0.2, -0.05])
 	var sz: Array = l.get("size", [0.06, 0.035])
 	var bend: Array = l.get("bend", [0, 0, 0])
-	var q := on("hair", from[0], head_c.y + float(from[1]) * k, -0.020 * k)
+	var q := on("hair", from[0], head_c.y + float(from[1]) * k, -0.034 * k)
 	var a: Vector3 = q.p
 	var b := a + Vector3(to[0], to[1], to[2]) * k
 	var mid := (a + b) * 0.5 + Vector3(bend[0], bend[1], bend[2]) * k
@@ -1286,7 +1335,7 @@ func _lock(l: Dictionary, c: Variant) -> void:
 	var sway := float(l.get("sway", 1.0))
 	bind("head")
 	s.swing = func(p: Vector3) -> Vector2: return Vector2(pow(clampf(p.distance_to(a) / maxf(reach, 0.01), 0.0, 1.0), 1.5) * sway * clampf(reach / 0.25, 0.15, 1.6), 0)
-	pen(l.get("color", c))
+	pen(l.get("color", c), 1.0, 0.0, float(sz[1]) * 0.35)
 	var w := float(sz[0]) * k
 	var t := float(sz[1]) * k
 	var tip := float(l.get("tip", 0.12))
@@ -1303,6 +1352,7 @@ static func arm_parts(id: String) -> Dictionary:
 		for side in ["r", "l"]:
 			var piv: Vector3 = b.pivots["forearm_" + side]
 			out[side] = b.s.bone_mesh(bone("forearm_" + side), piv)
+			out["ink_" + side] = b.s.bone_mesh(bone("forearm_" + side), piv, true)
 			out["hand_" + side] = (b.sockets["hand_" + side].pos as Vector3) - piv
 		_cache[key] = out
 	return _cache[key]

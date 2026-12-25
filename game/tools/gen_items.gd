@@ -17,6 +17,14 @@ static func _gun_colors(w: VoxWriter, body := "#2a2d34", accent := "#3de0ff") ->
 		"metal": w.col("#9aa0aa", 0, 0.25, 0.95), "acc": w.col(accent, 1.4, 0.3), "dark": w.col("#0c0c0e", 0, 0.5)}
 
 
+## A square tube along the barrel, open down the middle and with its corners cut.
+static func _frame(w: VoxWriter, x0: int, y0: int, x1: int, y1: int, z0: int, z1: int, c: int) -> void:
+	w.box(x0 + 1, y0, z0, x1 - 1, y0, z1, c)
+	w.box(x0 + 1, y1, z0, x1 - 1, y1, z1, c)
+	w.box(x0, y0 + 1, z0, x0, y1 - 1, z1, c)
+	w.box(x1, y0 + 1, z0, x1, y1 - 1, z1, c)
+
+
 static func w_pistol() -> VoxWriter:
 	var w := VoxWriter.new(7, 14, 22)
 	var c := _gun_colors(w)
@@ -61,7 +69,7 @@ static func w_shotgun() -> VoxWriter:
 
 
 static func w_rifle() -> VoxWriter:
-	var w := VoxWriter.new(7, 18, 56)
+	var w := VoxWriter.new(7, 22, 56)
 	var c := _gun_colors(w, "#3a4048", "#ffd060")
 	w.box(2, 0, 9, 4, 7, 14, c.grip)
 	w.box(1, 4, 0, 5, 11, 8, c.d)                          # stock
@@ -70,14 +78,14 @@ static func w_rifle() -> VoxWriter:
 	w.box(2, 0, 22, 4, 2, 23, c.d)
 	w.box(2, 9, 38, 4, 12, 55, c.metal)
 	w.box(1, 8, 38, 5, 13, 46, c.b)                        # handguard
-	w.box(2, 15, 14, 4, 17, 28, c.dark)                    # scope
-	w.box(3, 16, 28, 3, 16, 28, c.acc)
-	w.box(3, 16, 13, 3, 16, 13, c.acc)
+	w.box(2, 15, 13, 4, 15, 23, c.dark)                    # sight: a mount and an open frame to look through
+	_frame(w, 0, 15, 6, 21, 18, 20, c.dark)
+	w.box(3, 15, 17, 3, 15, 17, c.acc)
 	return w
 
 
 static func w_rail() -> VoxWriter:
-	var w := VoxWriter.new(7, 18, 58)
+	var w := VoxWriter.new(7, 22, 58)
 	var c := _gun_colors(w, "#e0e4ea", "#3de0ff")
 	w.box(2, 0, 9, 4, 7, 14, c.grip)
 	w.box(1, 4, 0, 5, 12, 8, c.b)
@@ -85,8 +93,8 @@ static func w_rail() -> VoxWriter:
 	w.box(2, 10, 30, 4, 12, 57, c.metal)
 	for z in range(32, 56, 4):
 		w.box(1, 9, z, 5, 13, z + 1, c.acc)                # glowing coils
-	w.box(2, 15, 12, 4, 17, 26, c.dark)
-	w.box(3, 16, 26, 3, 16, 26, c.acc)
+	_frame(w, 0, 15, 6, 21, 12, 22, c.dark)                # scope: a hollow tube with a lit rim
+	_frame(w, 0, 15, 6, 21, 23, 23, c.acc)
 	return w
 
 

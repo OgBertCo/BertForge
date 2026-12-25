@@ -13,6 +13,8 @@ extends RefCounted
 ##   ["text", c, "WORDS", [x, y, z], height, {yaw, pitch, outline}]
 ##   ["row", count, [step x, y, z], [part, part, ...]]        the same parts, several times over
 ## Any options dictionary can hold "ink": how thick that part's outline is (1 = normal, 0 = none).
+## A gun is a sculpt called "gun_" + the weapon's model name, barrel towards +z with the grip at the
+## origin; it adds "muzzle": [x, y, z] and "sight": the height the eye looks along when aiming.
 
 const KINDS := ["box", "pillow", "loft", "tube", "line", "text", "row"]
 
@@ -39,6 +41,7 @@ static func make(id: String, recipe := {}) -> MeshInstance3D:
 			_cache[id] = built
 	var mi := MeshInstance3D.new()
 	mi.mesh = built.mesh
+	mi.set_meta("recipe", r)
 	mi.material_override = _material()
 	var ink := MeshInstance3D.new()
 	ink.name = "Ink"

@@ -2,8 +2,8 @@ extends Node3D
 ## Photographs a character from every side onto one sheet, the way a model gets checked before it
 ## goes in the game (BERT-FORGE §9.7). Works for any body: Chibi no Americano recipes and voxels.
 ##   godot --path . res://forge/tools/turnaround.tscn -- --body=mox --show=turn
-## --show: turn (five views), poses, moods (the face), walk (one step, frame by frame), game (as
-## small as it looks in play), all bodies side by side with --body=a,b,c --show=lineup
+## --show: turn (five views), poses, moods (the face), head (hair and hats close up), close, walk (one
+## step, frame by frame), game (as small as it looks in play), all bodies side by side with --body=a,b,c --show=lineup
 ## Saves screenshots/turn_<body>_<show>.png and quits. --dark tries it at night.
 
 const W := 420
@@ -171,6 +171,16 @@ func _shoot(id: String, show: String, ids: PackedStringArray) -> void:
 				_cam.position = Vector3(sin(a) * d[1], 2.0, cos(a) * d[1])
 				_cam.look_at(Vector3(0, 1.0, 0))
 				await _settle(0.1)
+				await _snap()
+		"head":
+			# hair, hats and faces from all round, as near as a cutscene gets
+			_vp.size = Vector2i(W + 200, H)
+			var mid := 1.5
+			if b is AmericanoCharacter:
+				mid = ((b as AmericanoCharacter).info.head_center as Vector3).y + 0.03
+			for d: float in [0.0, 25.0, -40.0, 65.0, 130.0, 180.0]:
+				_aim(d, mid, 0.78, 0.10 if absf(d) > 60.0 else 0.0)
+				await _settle(0.12)
 				await _snap()
 		"close":
 			_vp.size = Vector2i(W + 200, H)

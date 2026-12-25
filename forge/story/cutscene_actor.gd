@@ -283,7 +283,7 @@ func hold(o: Dictionary, socket := "hand_r") -> void:
 		return
 	var m: Node3D
 	if o.has("weapon"):
-		m = BodyUtil.weapon_model(Registry.weapon(str(o.weapon)), 0.012)
+		m = BodyUtil.gun_for(body, Registry.weapon(str(o.weapon)))
 	elif o.has("prop"):
 		m = Prop.build_model(Registry.prop(str(o.prop)))
 		m.scale = Vector3.ONE * float(o.get("scale", 0.3))

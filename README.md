@@ -16,8 +16,8 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 | Main menu, six playable characters in three art styles | Third-person hub: shop, NPCs, needs, day clock | Arena vs bots, free-for-all / teams / duel |
 | ![Level editor with facing arrows](docs/images/editor.jpg) | ![Fire spreading across oil and crates](docs/images/hazards.jpg) | ![The Americano, a level drawn in ink and flat colour](docs/images/americano.jpg) |
 | 3D level editor with live models and facing arrows | Systemic hazards: oil, fire, gas, shock, traps | Chibi no Americano: ink lines, flat colour, faces that act |
-| ![Six Chibi no Americano characters side by side](docs/images/americano_cast.jpg) | ![A cutscene close-up with subtitles](docs/images/cutscene.jpg) | |
-| The sample cast, built from recipes in a data table | In-engine cutscenes from a list of steps | |
+| ![Six Chibi no Americano characters side by side](docs/images/americano_cast.jpg) | ![A cutscene close-up with subtitles](docs/images/cutscene.jpg) | ![Holding a drawn tommy gun outside the diner](docs/images/americano_fp.jpg) |
+| The sample cast, built from recipes in a data table | In-engine cutscenes from a list of steps | Guns drawn in the style, in first person |
 
 ---
 
@@ -131,7 +131,7 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Arena multiplayer** | Free-for-all, team deathmatch and duel; bots with three skill levels; an ENet listen server with a lobby, scoreboard and respawns. | team rules in `gameplay_test`; online tested on one machine |
 | **Level editor** | 3D view of the real geometry and models, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
-| **Chibi no Americano** | A third art style with no model files: big-headed characters with ink outlines, two flat tones, expressive faces, and hair and cloth that trail, built from recipes in a data table (proportions, colours, hair, a wardrobe of clothes). Props work the same way, and a level can be drawn in the style too. Mixes freely with voxel characters. | `americano_test` |
+| **Chibi no Americano** | A third art style with no model files: big-headed characters with ink outlines, two flat tones, expressive faces, and hair and cloth that trail, built from recipes in a data table (proportions, colours, hair, a wardrobe of clothes). Props and guns work the same way, and a level can be drawn in the style too. Mixes freely with voxel characters. | `americano_test` |
 | **Audio** | Every sound effect and four music styles synthesised in code, music zones, combat music, beat-synced lights. Drop in recordings to replace any sound. | `hazard_test` (music) |
 
 ---
@@ -344,7 +344,8 @@ user how to try it.
 | `--host [--bots=n]` / `--join=<ip>` | host or join an online match |
 | `--time-scale=<k>` | run faster or slower |
 | `--cutscene=<id>` with `--sheet[=<s>]`, `--no-cutscenes` | on `game/scenes/cutscene.tscn`: play a scene, or save a contact sheet of it; on missions: start without scenes |
-| `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `lineup`) |
+| `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `head`, `lineup`) |
+| `--only=<guns> --runner=<id> --level=<path>` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed |
 | `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>` | editor self-test and screenshot helpers |
 | `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies) or `cutscene_test` (play, cameras) |
 
@@ -357,10 +358,10 @@ user how to try it.
 | `check_scripts` | every script compiles |
 | `procgen_test` | 384 generated levels on 1 to 4 storeys validate, with every objective reachable |
 | `hazard_test` (25 checks) | oil, fire spread, burning, gas, shock, traps, elevators and enemies riding them, synth music, rockets, doors that never trap anyone, Bull Rush |
-| `gameplay_test` (74 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, team rules |
+| `gameplay_test` (60 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, a clear view when aiming every gun, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, team rules |
 | `systems_test` (41 checks) | a cross-reference audit of every data table, quests, dialogue trees, life-sim rules, the shop, save / load, a mission with all 11 objective types completed in order, mission failure |
 | `cutscene_test` (59 checks) | every scene's steps, marks, actors and moods; every scene played through with no camera going through a wall; opening a level from black; cameras, walking, talking, choices, skipping, replays and handing control back, in the hub and in first person |
-| `americano_test` (31 checks) | every body and prop recipe builds; heights, soles, arms and grips; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off |
+| `americano_test` (34 checks) | every body, prop and gun recipe builds; heights, soles, arms and grips; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off |
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, generation |
 
 Every check prints `PASS` / `FAIL` per item and exits non-zero on failure, so they can run in CI.

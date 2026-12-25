@@ -17,6 +17,7 @@ var lit := Color.WHITE             # the pen: the two tones, how much it glows, 
 var shade := Color.GRAY
 var glow := 0.0
 var ink := 1.0
+var lies := 0.0                    # metres its ink may come forward: for shapes that rest on a surface
 var ink_color := Color("#2b1d1f")
 var xform := Transform3D.IDENTITY  # applied to every shape as it's added
 var weigh := Callable()            # (Vector3) -> [bone, weight, bone, weight...]; none = bone 0
@@ -37,6 +38,7 @@ var _i := PackedInt32Array()
 var _hv := PackedVector3Array()
 var _hn := PackedVector3Array()
 var _hc := PackedColorArray()
+var _huv := PackedVector2Array()
 var _huv2 := PackedVector2Array()
 var _hb := PackedInt32Array()
 var _hw := PackedFloat32Array()
@@ -289,7 +291,8 @@ func ribbon(pts: Array, normals: Array, half_width: float, thick: float, closed 
 
 ## A drawn line: a thin strip that swells in the middle and dies away at both ends, lying on the
 ## points given with their normals. This is how folds, seams and stitches get inked.
-func stroke(pts: Array, normals: Array, width: float, col := Color(0, 0, 0, 0), taper := true) -> void:
+## tail: full width at the first point, dying away towards the last.
+func stroke(pts: Array, normals: Array, width: float, col := Color(0, 0, 0, 0), taper := true, tail := false) -> void:
 	var n := pts.size()
 	if n < 2:
 		return
@@ -301,7 +304,7 @@ func stroke(pts: Array, normals: Array, width: float, col := Color(0, 0, 0, 0), 
 		var d := (xform.basis * ((pts[mini(i + 1, n - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3))).normalized()
 		var side := d.cross(nn).normalized()
 		var t := float(i) / (n - 1)
-		var w := width * 0.5 * (pow(sin(PI * clampf(t, 0.02, 0.98)), 0.6) if taper else 1.0)
+		var w := width * 0.5 * (pow(1.0 - t * 0.97, 0.8) if tail else pow(sin(PI * clampf(t, 0.02, 0.98)), 0.6) if taper else 1.0)
 		for q in [-1.0, 1.0]:
 			_v.append(p + side * w * q + nn * 0.0025)
 			_n.append(nn)
@@ -443,6 +446,7 @@ func _add(verts: PackedVector3Array, groups: Array) -> void:
 		_hv.append(verts[q])
 		_hn.append(hull[weld[q]].normalized() if hull[weld[q]].length_squared() > 0.0 else Vector3.UP)
 		_hc.append(Color(ink_color, clampf(ink * 0.5, 0.0, 1.0)))
+		_huv.append(Vector2(lies, 0.0))
 		_bind(verts[q], _huv2, _hb, _hw)
 
 
@@ -495,7 +499,7 @@ func mesh(skinned := true) -> ArrayMesh:
 	return m
 
 
-## The ink hull. COLOR = ink (alpha: half its thickness, so 0.5 is normal).
+## The ink hull. COLOR = ink (alpha: half its thickness, so 0.5 is normal), UV.x = how far forward.
 func ink_mesh(skinned := true) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	if _hv.is_empty():
@@ -505,6 +509,7 @@ func ink_mesh(skinned := true) -> ArrayMesh:
 	a[Mesh.ARRAY_VERTEX] = _hv
 	a[Mesh.ARRAY_NORMAL] = _hn
 	a[Mesh.ARRAY_COLOR] = _hc
+	a[Mesh.ARRAY_TEX_UV] = _huv
 	a[Mesh.ARRAY_TEX_UV2] = _huv2
 	a[Mesh.ARRAY_INDEX] = _hi
 	if skinned:
@@ -514,34 +519,45 @@ func ink_mesh(skinned := true) -> ArrayMesh:
 	return m
 
 
-## Just what one bone carries, moved so `pivot` is the origin, laid out for the voxel shaders (the
-## first-person arms and anything else that wants a plain rigid mesh).
-func bone_mesh(bone: int, pivot: Vector3) -> ArrayMesh:
-	var keep := PackedInt32Array()
-	for t in range(0, _i.size(), 3):
-		var n := 0
-		for q in 3:
-			if _heaviest(_i[t + q]) == bone:
-				n += 1
-		if n >= 2:
-			keep.append_array(PackedInt32Array([_i[t], _i[t + 1], _i[t + 2]]))
+## Just what one bone carries, moved so `pivot` is the origin: a plain rigid mesh for the first-person
+## arms. ink: its outline instead.
+func bone_mesh(bone: int, pivot: Vector3, ink_hull := false) -> ArrayMesh:
+	var index := _hi if ink_hull else _i
+	var bones := _hb if ink_hull else _b
+	var weights := _hw if ink_hull else _w
 	var m := ArrayMesh.new()
-	if keep.is_empty():
-		return m
 	var at := {}
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
+	var sh := PackedByteArray()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
-	for q in keep:
-		if not at.has(q):
-			at[q] = v.size()
-			v.append(_v[q] - pivot)
-			n.append(_n[q])
-			c.append(Color(_c[q], 1.0))
-			uv.append(Vector2(_c[q].a, 0.85))
-		idx.append(at[q])
+	for t in range(0, index.size(), 3):
+		var mine := 0
+		for q in 3:
+			if _heaviest(index[t + q], bones, weights) == bone:
+				mine += 1
+		if mine < 2:
+			continue
+		for k in 3:
+			var q := index[t + k]
+			if not at.has(q):
+				at[q] = v.size()
+				if ink_hull:
+					v.append(_hv[q] - pivot)
+					n.append(_hn[q])
+					c.append(_hc[q])
+					uv.append(_huv[q])
+				else:
+					v.append(_v[q] - pivot)
+					n.append(_n[q])
+					c.append(_c[q])
+					uv.append(Vector2(FAR_UV, FAR_UV))
+					sh.append_array(_s.slice(q * 4, q * 4 + 4))
+			idx.append(at[q])
+	if idx.is_empty():
+		return m
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v
@@ -549,23 +565,27 @@ func bone_mesh(bone: int, pivot: Vector3) -> ArrayMesh:
 	a[Mesh.ARRAY_COLOR] = c
 	a[Mesh.ARRAY_TEX_UV] = uv
 	a[Mesh.ARRAY_INDEX] = idx
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	if ink_hull:
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	else:
+		a[Mesh.ARRAY_CUSTOM0] = sh
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return m
 
 
-func _heaviest(q: int) -> int:
+func _heaviest(q: int, bones: PackedInt32Array, weights: PackedFloat32Array) -> int:
 	var best := 0
 	for k in range(1, 4):
-		if _w[q * 4 + k] > _w[q * 4 + best]:
+		if weights[q * 4 + k] > weights[q * 4 + best]:
 			best = k
-	return _b[q * 4 + best]
+	return bones[q * 4 + best]
 
 
 ## The box each bone's share of the model fills, in body space: bone -> AABB.
 func bone_boxes() -> Dictionary:
 	var out := {}
 	for q in _v.size():
-		var b := _heaviest(q)
+		var b := _heaviest(q, _b, _w)
 		out[b] = (out[b] as AABB).expand(_v[q]) if out.has(b) else AABB(_v[q], Vector3.ZERO)
 	return out
 

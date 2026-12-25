@@ -175,7 +175,7 @@ func _select_char(id: String) -> void:
 		var w: Dictionary = Registry.weapon(p.get("signature", ""))
 		if not w.is_empty() and w.has("model"):
 			var holder := Node3D.new()
-			holder.add_child(BodyUtil.weapon_model(w, 0.012))
+			holder.add_child(BodyUtil.weapon_model(w, 0.012, body is AmericanoCharacter))
 			body.call_deferred("attach", "hand_r", holder)
 		body.combat = w.get("type", "") == "melee"
 	_char_label.text = "%s  ·  %s" % [p.get("name", id), p.get("role", "")]

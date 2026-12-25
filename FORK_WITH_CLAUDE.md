@@ -221,8 +221,10 @@ enemies (`"model": "<name>"`).
 1. Row in `game/defs/weapons.gd` (§6.1). Start from the closest sample row.
 2. Model: paint a `.vox` along +Z (barrel forward), or add a `w_<id>()` painter to
    `game/tools/gen_items.gd` and its name to the list in `weapons()`. Set `model_origin` to the
-   grip voxel. Tune `hip_r` (where the grip sits on screen) and `ads_r` (y ≈ −(sight height above
-   the grip in voxels × 0.012)) by screenshots of the range with the weapon raised.
+   grip voxel. Tune `hip_r` (where the grip sits on screen). Aiming lines itself up from the model's
+   shape; for a sight you look through, leave it open and give its height as `"sight"`. Check with
+   `forge/tools/gun_sheet.tscn -- --only=<id>`. In the Chibi no Americano style the model is a sculpt
+   called `gun_<model>` in `game/defs/sculpts.gd` (§9.7).
 3. Pickup char in `game/defs/level_chars.gd` `PICKUP_FOR` (not a core char, §10.2), position in
    `ORDER`, ammo cap in `MAX_RESERVE`.
 4. Magic as weapons: a staff or wand is a `projectile` row (colour, homing, splash via `radius` /

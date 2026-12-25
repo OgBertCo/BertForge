@@ -330,6 +330,7 @@ func _weapons() -> void:
 	check("guarding with the blade cuts a frontal hit (40 -> %d)" % int(r.get("dealt", 40.0)), s.weapons.blocking and float(r.get("dealt", 40.0)) < 15.0)
 	foe.queue_free()
 	s.queue_free()
+	await _sights(spot)
 	# ragdolls: a kill becomes physics bodies that fall and rest on the floor
 	var victim := _enemy("trooper", LevelData.cell_center(20, 10, 0))
 	await frames(3)
@@ -344,6 +345,61 @@ func _weapons() -> void:
 	check("a kill becomes a ragdoll that rests on the floor (%d bodies)" % bodies.size(), bodies.size() >= 6 and resting)
 	for rd in rds:
 		rd.queue_free()
+
+
+## Every gun, plain and drawn: aim it and nothing but its own sights may be near the crosshair.
+func _sights(spot: Vector3) -> void:
+	for id: String in ["nova", "ida"]:
+		var p := ForgePlayer.new()
+		p.setup(id, ScriptBrain.new(), true)
+		p.position = spot + Vector3.UP * 0.05
+		level.entities.add_child(p)
+		await frames(3)
+		var bad: Array[String] = []
+		var n := 0
+		for w: String in Registry.weapons:
+			if not (Registry.weapon(w) as Dictionary).has("hip_r"):
+				continue
+			n += 1
+			p.weapons.owned[w] = 1
+			p.weapons.right = w
+			p.weapons.left = ""
+			p.weapons._refresh_models()
+			var by := p.weapons.viewmodel.blocks_aim()
+			if by != "":
+				bad.append("%s: %s" % [w, by])
+		check("aiming any of %d guns leaves %s a clear view%s" % [n, id, ": " + ", ".join(bad) if not bad.is_empty() else ""], bad.is_empty() and n > 0)
+		p.queue_free()
+		await frames(2)
+
+
+## A sensed enemy shows only while something hides them, and never during a cutscene.
+func _sensed(e: Enemy, mark: Sensed) -> void:
+	await secs(0.6)
+	check("a sensed enemy in plain view isn't painted", not mark.showing())
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(6, 0.2, 6)
+	cs.shape = box
+	wall.add_child(cs)
+	level.add_child(wall)
+	wall.global_position = e.global_position + Vector3.UP * 3.0          # the camera looks down from above
+	await secs(0.6)
+	check("one behind a wall shows through it", mark.showing())
+	var left := mark.left
+	Cutscene.current = Cutscene.new()
+	await secs(0.3)
+	check("a cutscene hides the mark, and it keeps its time", not mark.showing() and is_equal_approx(mark.left, left))
+	Cutscene.current.free()
+	Cutscene.current = null
+	await secs(0.6)
+	check("it's back after the scene", mark.showing())
+	wall.queue_free()
+	mark.left = 0.0
+	await secs(0.6)
+	check("and it ends by itself", Sensed.on(e) == null and e.find_children("*", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return m.material_overlay == null))
 
 
 # ================================================================== abilities (§8)
@@ -434,8 +490,10 @@ func _abilities() -> void:
 		if a.row.get("name", "") == "Instinct":
 			a.cooldown_left = 0.0                    # pulse now (its first pulse fired before the enemy existed)
 	await frames(3)
-	var marked := e.find_children("*", "Label3D", false, false).filter(func(l: Label3D) -> bool: return l.text == "<>").size()
-	check("Instinct marks nearby enemies through walls", marked > 0)
+	var mark := Sensed.on(e)
+	check("Instinct marks nearby enemies", mark != null)
+	if mark:
+		await _sensed(e, mark)
 	pip.queue_free()
 	e.queue_free()
 	await frames(2)
