@@ -73,6 +73,7 @@ hand, basic Godot and GDScript help.
 |---|---|
 | **Missions → Firing Range** | Every weapon on the racks, damage-number dummies, a parkour yard with a wall-kick shaft and a mantle ledge. The best place to learn the movement. |
 | **Missions → Containment Breach** | A mission using every objective type: keycards, an escort, a destroy target, hack-and-defend, radio dialogue, a boss and the exit. |
+| **Missions → Night Freight** | The long one: a freight depot at night in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch. Also the last mission of the **Facility 7** campaign, which starts at the top of the same page. |
 | **Missions → The Americano** | A diner, a sunset and a repo crew, drawn in the *Chibi no Americano* style: opening and closing cutscenes, a stand-off in the lot, waves and a boss. Play it as **Mox**. |
 | **Missions → Procedural contract** | A freshly generated facility (1 to 4 storeys) with a random job. Pick a template, size and seed. |
 | **Story → New game** | The third-person hub: talk to NPCs, shop, eat, sleep, take jobs from the board, follow the main quest into first-person missions and back. |
@@ -124,13 +125,15 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Blood** | Splats on walls and floors that depend on what did it, drops, pools under bodies, bodies that react to being hit again. Pixel art in voxel levels, ink in drawn ones, any colour per creature, and a switch in Settings (or none at all, set by the game). | `gameplay_test`, `americano_test` |
 | **Levels** | Text-grid levels with a JSON sidecar: storeys, ramps, elevators, swing / sliding / locked doors, windows, breakable walls, pixel-art surface themes, path and room graphs. | `hazard_test`, editor test |
 | **Hazards** | Fire that spreads through flammable props, oil that soaks and ignites, gas that hurts and blocks sight, steam, shock boxes, spike plates, caltrops, tripwires, explosive barrels. | `hazard_test` |
-| **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
+| **Long levels** | Named areas whose enemies wait until you arrive, fights behind locked doors, checkpoints that remember the whole level, campaigns that carry your weapons along and save progress, and a report that measures a mission's route, rough play time and empty stretches. | `longlevel_test` |
+| **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, in five sizes up to six linked sections, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
 | **Missions** | Staged objectives (exterminate, boss, escort, defend / hack, hold a zone, unlock, destroy, collect, reach, survive, talk, interact, custom events), enemy waves, response squads, radio dialogue on events, triggers and timers. | `systems_test` |
 | **Story** | Flags, main and side quests advanced by game events, data-driven dialogue trees with conditions and actions. | `systems_test` |
 | **Cutscenes** | Scenes as a list of steps, played with the real level and characters: cuts and camera moves, shots framed on people, walking, poses, moods, spoken lines with subtitles, fades, sound, choices and story actions. Triggered by story events, dialogue or missions, or placed with camera and actor marks in the editor. Skippable, replayable, and checked for mistakes. | `cutscene_test` |
 | **Life-sim** | Money, shops, inventory, needs (hunger, energy, mood), a day / night clock, sleep, relationships with tiers, buffs that carry into the next mission, a job board that launches missions, save and load. | `systems_test` |
 | **Arena multiplayer** | Free-for-all, team deathmatch and duel; bots with three skill levels; an ENet listen server with a lobby, scoreboard and respawns. | team rules in `gameplay_test`; online tested on one machine |
-| **Level editor** | 3D view of the real geometry and models, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
+| **Level editor** | 3D view of the real geometry and models, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | `longlevel_test` (59 checks) | areas and sealed doors, sleeping enemies, checkpoints put back piece by piece, campaigns, the level report; four long missions walked from start to finish, one of them again from a checkpoint |
+| editor self-test |
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
 | **Chibi no Americano** | A third art style with no model files: big-headed characters with ink outlines, two flat tones, expressive faces, and hair and cloth that trail, built from recipes in a data table (proportions, colours, hair, a wardrobe of clothes). Props and guns work the same way, and a level can be drawn in the style too. Mixes freely with voxel characters. | `americano_test` |
 | **Audio** | Every sound effect and four music styles synthesised in code, music zones, combat music, beat-synced lights. Drop in recordings to replace any sound. | `hazard_test` (music) |
@@ -288,6 +291,7 @@ godot --path . res://forge/tools/gameplay_test.tscn                # "gameplay t
 godot --path . res://forge/tools/systems_test.tscn                 # "systems test: N checks, 0 failed"
 godot --path . res://forge/tools/cutscene_test.tscn                # "cutscene test: N checks, 0 failed"
 godot --path . res://forge/tools/americano_test.tscn               # "americano test: N checks, 0 failed"
+godot --path . res://forge/tools/longlevel_test.tscn               # "long level test: N checks, 0 failed"
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
@@ -312,7 +316,9 @@ edits once the basics are decided:
 1. `game/game_manifest.gd`: `TITLE`, `SUBTITLE`, `CAMERA`, `MOVEMENT`.
 2. `game/defs/themes.gd`: a theme for the game's first place.
 3. `game/defs/characters.gd`: the first playable character (start from the closest sample profile).
-4. One level in the editor or as a `.txt` + `.json` pair, and a mission entry for it.
+4. One level in the editor or as a `.txt` + `.json` pair, and a mission entry for it. Measure it with
+   `level_report` (below): levels made by agents tend to come out far too short. The pacing guide is in
+   `FORK_WITH_CLAUDE.md` §4.6.
 
 After each step, rerun `check_scripts` and the relevant test, take a screenshot, and tell the
 user how to try it.
@@ -349,8 +355,9 @@ user how to try it.
 | `--cutscene=<id>` with `--sheet[=<s>]`, `--no-cutscenes` | on `game/scenes/cutscene.tscn`: play a scene, or save a contact sheet of it; on missions: start without scenes |
 | `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `head`, `lineup`) |
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
-| `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood) or `cutscene_test` (play, cameras) |
+| `--level=<id or path>`, `--procgen=<template> --size=<s> --seed=<n>`, `--min-seconds=<n>` | on `forge/tools/level_report.tscn` (headless): how long a mission is and where nothing happens; with the last one it fails if it's shorter |
+| `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>`, `--storey=<n>` | editor self-test and screenshot helpers |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras) or `longlevel_test` (areas, checkpoints, campaigns, report, walk) |
 
 ---
 
@@ -359,13 +366,13 @@ user how to try it.
 | Check | What it covers |
 |---|---|
 | `check_scripts` | every script compiles |
-| `procgen_test` | 384 generated levels on 1 to 4 storeys validate, with every objective reachable |
-| `hazard_test` (25 checks) | oil, fire spread, burning, gas, shock, traps, elevators and enemies riding them, synth music, rockets, doors that never trap anyone, Bull Rush |
+| `procgen_test` | 448 generated levels in five sizes on 1 to 4 storeys validate, with every objective reachable and every keycard before its door |
+| `hazard_test` (27 checks) | oil, fire spread, burning, gas, shock, traps, elevators and enemies riding them, synth music, rockets, doors that never trap anyone and locked ones that hold, Bull Rush |
 | `gameplay_test` (79 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, a clear view when aiming every gun, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, reaction times by rank, blood and switching it off, team rules |
 | `systems_test` (41 checks) | a cross-reference audit of every data table, quests, dialogue trees, life-sim rules, the shop, save / load, a mission with all 11 objective types completed in order, mission failure |
 | `cutscene_test` (59 checks) | every scene's steps, marks, actors and moods; every scene played through with no camera going through a wall; opening a level from black; cameras, walking, talking, choices, skipping, replays and handing control back, in the hub and in first person |
 | `americano_test` (40 checks) | every body, prop and gun recipe builds; heights, soles, arms and grips; first-person hands closing on every gun; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off, and blood showing on it |
-| editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, generation |
+| editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, areas and music zones, the report, generation |
 
 Every check prints `PASS` / `FAIL` per item and exits non-zero on failure, so they can run in CI.
 

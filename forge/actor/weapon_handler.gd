@@ -104,6 +104,25 @@ func reset_for_respawn(profile: Dictionary) -> void:
 	give_start_kit(profile)
 
 
+func save_state() -> Dictionary:
+	return {"owned": owned.duplicate(), "right": right, "left": left, "partner": partner.duplicate(), "mags": mags.duplicate(), "reserve": reserve.duplicate()}
+
+
+func load_state(d: Dictionary) -> void:
+	if d.is_empty():
+		return
+	owned = (d.owned as Dictionary).duplicate()
+	partner = (d.partner as Dictionary).duplicate()
+	mags = (d.mags as Dictionary).duplicate()
+	reserve = (d.reserve as Dictionary).duplicate()
+	right = str(d.right)
+	left = str(d.left)
+	_switch_t = 0.0
+	_refresh_models()
+	weapon_changed.emit(right, left)
+	ammo_changed.emit()
+
+
 func _add_owned(key: String) -> void:
 	var d := def_of(key)
 	if d.is_empty():

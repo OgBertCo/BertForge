@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -17,6 +17,7 @@ func _ready() -> void:
 	_hub().save(DIR + "/hub.txt")
 	_refinery().save(DIR + "/refinery.txt")
 	_americano().save(DIR + "/americano.txt")
+	_freight().save(DIR + "/night_freight.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -654,4 +655,293 @@ static func _americano() -> LevelData:
 	mark(d, "cam_big", 49.4, 0.8, 34.6, 170.0, 6.0, 34.0)
 	mark(d, "cam_sunset", 40.0, 1.5, 47.0, 340.0, 7.0, 46.0)
 	mark(d, "cam_sunset_up", 40.0, 9.0, 56.0, 342.0, -4.0, 46.0)
+	return d
+
+
+# ------------------------------------------------------------------ night freight (the long one)
+
+## A long mission to copy from: nine areas, each with one idea of its own, in an order that goes up and
+## down. Quiet yard, busy hall, a card with an ambush on it, a fight behind locked doors, a floor to take
+## apart at your own pace, oil and barrels to play with, long lanes with a marksman at the end, a stand at
+## a terminal, a boss under the open sky, a short walk out. It loops, so you hardly ever walk back. Its numbers: level_report.tscn -- --level=night_freight
+static func _freight() -> LevelData:
+	var d := LevelData.blank(64, 44, 2)
+	fill(d, 0, 0, 63, 43, 0, "#")
+	d.meta = {"name": "Night Freight", "id": "night_freight", "mode": "mission", "themes": ["warehouse", "facility"],
+		"reward": 2500, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "synth:ambient", "combat_music": "synth:combat",
+		"env": {"sky_top": "#070b18", "sky_horizon": "#24304e", "ground": "#0c0e14", "ambient": "#7c8cb8", "ambient_energy": 0.78, "sun": "#a8c0ff", "sun_energy": 0.5,
+			"sun_angle": [-42, 60], "fog": "#1a2238", "fog_density": 0.004},
+		"areas": [
+			{"id": "yard", "name": "The Yard", "rect": [1, 1, 20, 14], "storey": -1},
+			{"id": "hall", "name": "Loading Hall", "rect": [22, 1, 42, 14], "storey": -1},
+			{"id": "cold", "name": "Cold Store", "rect": [22, 16, 42, 28], "storey": 0, "seal": true, "wave": "cold"},
+			{"id": "power", "name": "Power House", "rect": [1, 16, 20, 30], "storey": 0},
+			{"id": "shops", "name": "Workshops", "rect": [1, 32, 20, 42], "storey": 0},
+			{"id": "sorting", "name": "Sorting Floor", "rect": [22, 30, 42, 42], "storey": 0},
+			{"id": "offices", "name": "Upstairs", "rect": [1, 15, 43, 42], "storey": 1},
+			{"id": "sidings", "name": "The Sidings", "rect": [45, 20, 62, 42], "storey": -1, "seal": true, "wave": "sidings"},
+			{"id": "platform", "name": "Platform Two", "rect": [45, 1, 62, 18], "storey": -1},
+		],
+		"music_zones": [{"rect": [22, 16, 42, 28], "storey": 0, "track": "synth:tension"}, {"rect": [45, 20, 62, 42], "storey": -1, "track": "synth:tension"}],
+		"objectives": [
+			{"type": "unlock", "id": "cold", "color": "red", "text": "Get into the Cold Store", "stage": 0},
+			{"type": "collect", "id": "tapes", "item": "tape", "count": 3, "text": "Find the dispatcher's tapes", "stage": 0, "optional": true},
+			{"type": "destroy", "id": "gens", "tag": "gen", "text": "Shut down the generators", "stage": 1},
+			{"type": "unlock", "id": "stairs", "color": "blue", "text": "Find a way up to the offices", "stage": 2},
+			{"type": "hack", "id": "manifest", "tag": "manifest", "time": 40.0, "text": "Pull the shipping manifest", "stage": 3,
+				"wave_on_start": "upload_a", "waves": ["upload_b", "upload_a"], "wave_every": 14.0, "max_waves": 2},
+			{"type": "boss", "id": "warden", "tag": "warden", "text": "Get past the Warden", "stage": 4},
+			{"type": "reach", "id": "out", "text": "Catch the freight on Platform Two", "stage": 5},
+		],
+		"waves": {
+			"card": {"count": 4, "kinds": ["trooper", "gunner"], "interval": 1.0},
+			"lanes": {"count": 5, "kinds": ["trooper", "skitter", "gunner"], "interval": 1.0},
+			"cold": {"count": 4, "kinds": ["skitter", "trooper"], "interval": 1.2},
+			"upload_a": {"count": 3, "kinds": ["trooper", "gunner"], "interval": 0.8},
+			"upload_b": {"count": 4, "kinds": ["skitter", "gunner", "trooper", "brute"], "interval": 0.8},
+			"sidings": {"count": 4, "kinds": ["gunner", "trooper"], "interval": 2.5},
+		},
+		"radio": [
+			{"on": "start", "lines": [["Control", "The depot went quiet at midnight. Freight's still moving through it, so somebody's running the place."],
+				["Control", "In by the yard, out by the train. Everything between is yours."]]},
+			{"on": "area:hall", "lines": [["Control", "Loading hall. The Cold Store's on a red lock: the foreman keeps the card upstairs."]]},
+			{"on": "trigger:red_card", "wave": "card", "lines": [["Control", "That's the card, and that's the alarm. Company below."]]},
+			{"on": "area:cold", "lines": [["Control", "The doors just shut behind you. Keep moving, you'll freeze or worse."]]},
+			{"on": "cleared:cold", "lines": [["Control", "Locks are off. West door, Power House."]]},
+			{"on": "stage:1", "lines": [["Control", "Three generators run the upstairs shutters. Any order you like."]]},
+			{"on": "objective:gens", "lines": [["Control", "Lights out. The stairs are round the back: south through the workshops, then the sorting floor."]]},
+			{"on": "area:shops", "lines": [["Control", "They've spilled oil all over that floor. It burns."]]},
+			{"on": "area:sorting", "lines": [["Control", "Long lanes, and someone with a scope at the end of them. The blue card's in the far corner."]]},
+			{"on": "trigger:blue_card", "wave": "lanes", "lines": [["Control", "They heard that. The stairs are back across the floor, north side."]]},
+			{"on": "area:offices", "lines": [["Control", "Desks, glass and long corridors. The records terminal is in the server room at the back."]]},
+			{"on": "hack_start", "lines": [["Control", "Copying. Stay by it, and mind both doors."]]},
+			{"on": "objective:manifest", "lines": [["Control", "Got it. That unlocked the bridge to the sidings."]]},
+			{"on": "area:sidings", "lines": [["Control", "Something big is parked between those wagons."]]},
+			{"on": "objective:warden", "lines": [["Control", "It's down. Your train's on Platform Two, go north."]]},
+		]}
+	# --- the yard: open sky, containers to work round, a quiet start
+	fill(d, 1, 1, 20, 14, 0, ",")
+	for c: Array in [[6, 3, 8, 4], [6, 10, 8, 11], [12, 1, 13, 4], [12, 8, 14, 9], [17, 4, 18, 6]]:
+		fill(d, c[0], c[1], c[2], c[3], 0, "#")
+	fill(d, 5, 1, 5, 9, 0, "#")                          # nobody sees you until you come round this
+	put(d, 2, 4, 0, "S", {}, 2)
+	put(d, 3, 10, 0, "M")
+	put(d, 2, 2, 0, "b")
+	put(d, 7, 12, 0, "L", {"item": "tape"})
+	for e: Array in [[10, 6, "e", 3], [10, 12, "e", 0], [15, 3, "g", 2], [16, 11, "e", 3], [19, 8, "g", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	for b: Vector2i in [Vector2i(9, 3), Vector2i(11, 9), Vector2i(15, 12), Vector2i(17, 13)]:
+		put(d, b.x, b.y, 0, "b")
+	put(d, 11, 6, 0, "x")
+	put(d, 16, 8, 0, "=", {}, 1)
+	put(d, 7, 7, 0, "=", {}, 1)
+	put(d, 15, 6, 0, "a")
+	put(d, 19, 13, 0, "h")
+	prop(d, "forklift", 28.0, 24.0, 40.0)
+	prop(d, "light_post", 13.5, 8.0)
+	prop(d, "light_post", 48.0, 22.0)
+	prop(d, "cone", 58.0, 20.0)
+	prop(d, "cone", 59.5, 24.5)
+	put(d, 21, 7, 0, "D")
+	# --- the loading hall: rows of racks, sight lines down the aisles; the foreman's office above
+	fill(d, 22, 1, 42, 14, 0, ".")
+	for x in [26, 30, 34]:
+		for y in [3, 4, 5, 9, 10, 11]:
+			put(d, x, y, 0, "0" if y != 4 else "b")
+	for e: Array in [[24, 3, "e", 2], [28, 7, "g", 3], [32, 4, "e", 2], [36, 7, "u", 3], [40, 4, "e", 3], [32, 12, "g", 0], [40, 10, "m", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 23, 13, 0, "h")
+	put(d, 28, 2, 0, "s")
+	put(d, 42, 1, 0, "G")
+	put(d, 28, 13, 0, "x")
+	put(d, 23, 1, 0, "W")
+	put(d, 41, 7, 0, "W")
+	put(d, 24, 10, 0, "W")
+	ramp_x(d, 36, 13, 0, ".")
+	room(d, 35, 8, 43, 14, 1)
+	d.set_ch(36, 13, 1, "_")
+	d.set_ch(37, 13, 1, "_")
+	put(d, 41, 10, 1, "!")
+	put(d, 41, 11, 1, ";", {"trigger": "red_card", "w": 3, "d": 3, "checkpoint": true})
+	put(d, 38, 10, 1, "g", {}, 2)
+	put(d, 40, 12, 1, "+")
+	put(d, 37, 9, 1, "d", {}, 2)
+	put(d, 39, 9, 1, "r", {}, 2)
+	put(d, 32, 15, 0, "1")
+	# --- the cold store: pillars, steam, and the doors lock behind you
+	fill(d, 22, 16, 42, 28, 0, ".")
+	for c: Vector2i in [Vector2i(26, 19), Vector2i(26, 25), Vector2i(32, 22), Vector2i(38, 19), Vector2i(38, 25)]:
+		fill(d, c.x, c.y, c.x + 1, c.y, 0, "#")
+	for c: Vector2i in [Vector2i(29, 20), Vector2i(35, 24), Vector2i(29, 25), Vector2i(36, 20)]:
+		put(d, c.x, c.y, 0, "=", {}, (c.x + c.y) % 2)
+	for e: Array in [[24, 22, "e", 1], [30, 26, "k", 0], [35, 26, "k", 0], [40, 22, "g", 3], [33, 24, "u", 0]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	for c: Vector2i in [Vector2i(23, 17), Vector2i(41, 17), Vector2i(23, 27), Vector2i(41, 27)]:
+		put(d, c.x, c.y, 0, "W")
+	hz(d, 42, 20, 0, "steam_valve", 3)
+	hz(d, 30, 28, 0, "steam_valve", 0)
+	put(d, 24, 28, 0, "h")
+	put(d, 40, 28, 0, "+")
+	put(d, 33, 28, 0, "Q")
+	put(d, 35, 18, 0, "f", {}, 2)
+	put(d, 29, 17, 0, "f", {}, 2)
+	put(d, 21, 22, 0, "D")
+	# --- the power house: three bays, a generator in each, in any order you like
+	fill(d, 1, 16, 20, 30, 0, ".")
+	fill(d, 11, 16, 11, 19, 0, "#")
+	fill(d, 1, 23, 7, 23, 0, "#")
+	fill(d, 11, 25, 11, 30, 0, "#")
+	put(d, 15, 17, 0, "K", {"tag": "gen", "hp": 260})
+	put(d, 4, 18, 0, "K", {"tag": "gen", "hp": 260})
+	put(d, 4, 27, 0, "K", {"tag": "gen", "hp": 260})
+	put(d, 2, 29, 0, "s")
+	for e: Array in [[18, 19, "e", 2], [13, 21, "g", 1], [7, 17, "e", 1], [3, 21, "u", 1], [9, 21, "t", 1], [8, 26, "k", 1], [7, 29, "e", 0]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	hz(d, 20, 18, 0, "shock_box", 3)
+	hz(d, 9, 16, 0, "gas_pipe", 2)
+	hz(d, 1, 25, 0, "gas_pipe", 1)
+	put(d, 7, 20, 0, "x")
+	put(d, 17, 21, 0, "=", {}, 1)
+	put(d, 6, 25, 0, "=")
+	put(d, 19, 16, 0, "*")
+	put(d, 1, 16, 0, "h")
+	put(d, 9, 30, 0, "a")
+	put(d, 10, 28, 0, "F")
+	put(d, 5, 31, 0, "D")
+	room(d, 14, 24, 21, 31, 0)                           # the stairs, reached from the sorting floor
+	put(d, 21, 30, 0, "2")
+	put(d, 18, 26, 0, "h")
+	put(d, 19, 25, 0, "+")
+	ramp_x(d, 17, 29, 0, ".")
+	# --- the workshops: oil, barrels and pipes, and people standing in the wrong places
+	fill(d, 1, 32, 20, 42, 0, ".")
+	fill(d, 9, 32, 9, 35, 0, "#")
+	fill(d, 9, 39, 9, 42, 0, "#")
+	for c: Vector2i in [Vector2i(5, 37), Vector2i(6, 37), Vector2i(6, 38), Vector2i(13, 36), Vector2i(14, 36), Vector2i(14, 37), Vector2i(17, 40)]:
+		hz(d, c.x, c.y, 0, "oil")
+	for c: Vector2i in [Vector2i(7, 39), Vector2i(13, 34), Vector2i(18, 41)]:
+		put(d, c.x, c.y, 0, "x")
+	hz(d, 12, 42, 0, "gas_pipe", 0)
+	hz(d, 20, 34, 0, "shock_box", 3)
+	for c: Vector2i in [Vector2i(3, 36), Vector2i(11, 38), Vector2i(12, 38), Vector2i(16, 34)]:
+		put(d, c.x, c.y, 0, "b")
+	for e: Array in [[4, 39, "e", 0], [7, 37, "e", 0], [12, 36, "g", 3], [15, 37, "e", 3], [16, 41, "k", 3], [19, 38, "u", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 1, 42, 0, "C")
+	put(d, 2, 33, 0, "h")
+	put(d, 18, 33, 0, "c")
+	put(d, 11, 33, 0, "a")
+	prop(d, "forklift", 34.0, 123.0, 110.0)
+	put(d, 21, 37, 0, "D")
+	# --- the sorting floor: three long lanes, a marksman at the end, the card in the far corner
+	fill(d, 22, 30, 42, 42, 0, ".")
+	for y in [33, 37]:
+		for x0 in [25, 32, 38]:
+			fill(d, x0, y, x0 + 3, y, 0, "0")
+	fill(d, 25, 40, 27, 40, 0, "=")
+	fill(d, 33, 40, 35, 40, 0, "=")
+	fill(d, 30, 31, 31, 31, 0, "=")
+	for e: Array in [[27, 38, "e", 3], [33, 38, "g", 3], [41, 35, "m", 3], [36, 35, "e", 3], [30, 41, "k", 3], [41, 41, "e", 3], [28, 35, "t", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	hz(d, 30, 39, 0, "tripwire", 1)
+	hz(d, 36, 38, 0, "caltrops")
+	put(d, 38, 42, 0, "@")
+	put(d, 38, 41, 0, ";", {"trigger": "blue_card", "w": 3, "d": 3, "checkpoint": true})
+	put(d, 42, 42, 0, "h")
+	put(d, 42, 30, 0, "Y")
+	put(d, 41, 30, 0, "a")
+	put(d, 23, 42, 0, "+")
+	for c: Vector2i in [Vector2i(24, 31), Vector2i(40, 31), Vector2i(24, 35)]:
+		put(d, c.x, c.y, 0, "W")
+	# --- upstairs: a landing, meeting rooms, open-plan desks, the server room at the back
+	room(d, 14, 24, 21, 31, 1)
+	d.set_ch(17, 29, 1, "_")
+	d.set_ch(18, 29, 1, "_")
+	put(d, 16, 26, 1, "o")
+	room(d, 21, 23, 36, 33, 1)
+	room(d, 21, 33, 36, 42, 1)
+	room(d, 21, 15, 36, 23, 1)
+	put(d, 21, 27, 1, "D")
+	put(d, 28, 23, 1, "D")
+	put(d, 26, 33, 1, "D")
+	put(d, 33, 33, 1, "D")
+	for c: Vector2i in [Vector2i(24, 25), Vector2i(27, 25), Vector2i(30, 25), Vector2i(24, 29), Vector2i(27, 29), Vector2i(30, 29), Vector2i(33, 27)]:
+		put(d, c.x, c.y, 1, "d", {}, 2)
+	put(d, 35, 31, 1, "v", {}, 3)
+	for e: Array in [[26, 27, "e", 3], [31, 27, "g", 3], [34, 25, "e", 3], [34, 30, "m", 3], [23, 31, "k", 0]]:
+		put(d, e[0], e[1], 1, e[2], {}, e[3])
+	for e: Array in [[25, 18, "e", 2], [32, 19, "g", 2]]:  # the meeting rooms: a detour with a reason
+		put(d, e[0], e[1], 1, e[2], {}, e[3])
+	fill(d, 29, 16, 29, 20, 1, "#")
+	put(d, 33, 17, 1, "L", {"item": "tape"})
+	put(d, 23, 17, 1, "A")
+	put(d, 24, 21, 1, "z")
+	put(d, 32, 21, 1, "z")
+	put(d, 35, 21, 1, "c")
+	put(d, 28, 37, 1, "%", {"tag": "manifest", "unlocks": "gold"}, 2)
+	for c: Vector2i in [Vector2i(24, 36), Vector2i(24, 37), Vector2i(24, 39), Vector2i(32, 36), Vector2i(32, 38), Vector2i(32, 39)]:
+		put(d, c.x, c.y, 1, "q", {}, 1)
+	put(d, 26, 39, 1, "=")
+	put(d, 30, 35, 1, "=")
+	put(d, 22, 41, 1, "h")
+	put(d, 35, 41, 1, "+")
+	put(d, 29, 41, 1, "a")
+	put(d, 30, 40, 1, "u", {}, 0)
+	put(d, 25, 41, 1, "e", {}, 0)
+	put(d, 23, 25, 1, "W")
+	put(d, 35, 26, 1, "W")
+	put(d, 22, 35, 1, "W")
+	for y in [37, 40]:
+		put(d, 21, y, 1, "[")
+	# --- the bridge, once the terminal has opened it
+	put(d, 36, 38, 1, "3")
+	fill(d, 37, 37, 43, 39, 1, ",")
+	put(d, 40, 37, 1, "=", {}, 0)
+	put(d, 41, 39, 1, "s")
+	put(d, 42, 37, 1, "h")
+	fill(d, 44, 34, 44, 42, 1, "#")
+	put(d, 44, 38, 1, "D")
+	# --- the sidings: down from the gallery into rows of wagons, and the Warden between them
+	fill(d, 45, 20, 62, 42, 0, ",")
+	fill(d, 45, 35, 48, 41, 1, ".")
+	put(d, 50, 40, 0, "<")
+	put(d, 49, 40, 0, "<")
+	d.set_ch(49, 40, 1, "_")
+	d.set_ch(50, 40, 1, "_")
+	put(d, 46, 36, 1, "U")
+	put(d, 45, 41, 1, "+")
+	for c: Array in [[50, 23, 51, 28], [50, 32, 51, 37], [56, 21, 57, 25], [56, 30, 57, 36], [61, 26, 61, 32]]:
+		fill(d, c[0], c[1], c[2], c[3], 0, "#")
+	put(d, 54, 29, 0, "w", {"tag": "warden"}, 1)
+	for e: Array in [[48, 25, "e", 2], [60, 38, "g", 3], [59, 24, "e", 3], [54, 38, "e", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	for c: Vector2i in [Vector2i(46, 21), Vector2i(61, 21), Vector2i(61, 41)]:
+		put(d, c.x, c.y, 0, "W")
+	for h: Vector2i in [Vector2i(47, 30), Vector2i(60, 34), Vector2i(54, 22)]:
+		put(d, h.x, h.y, 0, "h")
+	put(d, 54, 34, 0, "=")
+	put(d, 47, 27, 0, "=", {}, 1)
+	put(d, 59, 28, 0, "=", {}, 1)
+	put(d, 58, 41, 0, "*")
+	put(d, 47, 22, 0, "a")
+	put(d, 53, 41, 0, "x")
+	put(d, 59, 21, 0, "x")
+	put(d, 62, 36, 0, "L", {"item": "tape"})
+	prop(d, "light_post", 144.0, 90.0)
+	prop(d, "light_post", 175.0, 112.0)
+	put(d, 53, 19, 0, "D")
+	# --- platform two: a last handful, and the train
+	fill(d, 45, 1, 62, 18, 0, ",")
+	fill(d, 45, 1, 62, 3, 0, "#")
+	fill(d, 45, 7, 49, 8, 0, "#")
+	fill(d, 57, 10, 58, 14, 0, "#")
+	for e: Array in [[48, 12, "e", 2], [53, 9, "g", 2], [60, 12, "e", 3], [55, 6, "k", 2]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 51, 14, 0, "=")
+	put(d, 55, 13, 0, "b")
+	put(d, 54, 13, 0, "b")
+	put(d, 46, 17, 0, "h")
+	put(d, 60, 5, 0, "X")
+	prop(d, "light_post", 160.0, 40.0)
+	prop(d, "light_post", 178.0, 14.0)
 	return d

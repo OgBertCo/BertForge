@@ -68,6 +68,7 @@ static func settings(ed: LevelEditor) -> void:
 	f.reflex = _row(g, "Reflex Time allowed", _check(bool(d.meta.get("reflex", true))))
 	f.sequential = _row(g, "Objectives without a stage run in order", _check(bool(d.meta.get("sequential", true))))
 	f.fail_on_death = _row(g, "Mission fails when the player dies", _check(bool(d.meta.get("fail_on_death", true))))
+	f.checkpoints = _row(g, "Dying goes back to the last checkpoint", _check(d.meta.get("checkpoints", true) == true))
 	f.drop_weapons = _row(g, "Arena: dead players drop their gun", _check(bool(d.meta.get("drop_weapons", false))))
 	f.roof_default = _row(g, "Cells between roofed and open default to roofed", _check(bool(d.meta.get("roof_default", d.mode() == "mission"))))
 	var row := UiKit.hbox(6)
@@ -88,6 +89,10 @@ static func settings(ed: LevelEditor) -> void:
 		else:
 			d.meta.camera = cam
 		d.meta.reward = int((f.reward as LineEdit).text)
+		if (f.checkpoints as CheckBox).button_pressed:
+			d.meta.erase("checkpoints")
+		else:
+			d.meta.checkpoints = false
 		d.meta.response_eta = float((f.response_eta as LineEdit).text)
 		d.meta.response = (f.response as LineEdit).text
 		d.meta.pickup_respawn = float((f.pickup_respawn as LineEdit).text)
@@ -228,6 +233,31 @@ static func validation(ed: LevelEditor, issues: Array, then: Callable = Callable
 	row.add_child(UiKit.button("Close", m.close))
 
 
+## How long the level is, and what's wrong with its pacing (LevelReport).
+static func report(ed: LevelEditor) -> void:
+	var r := LevelReport.make(ed.data)
+	var m := _panel("Level report", 760)
+	var t := UiKit.label(LevelReport.text(r), 15)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 720
+	m.body.add_child(t)
+	var row := UiKit.hbox(6)
+	m.body.add_child(row)
+	if not (r.route as Array).is_empty():
+		row.add_child(UiKit.button("Draw the route", func() -> void:
+			ed.zones.show_route(r.route)
+			m.close()))
+	for i in mini((r.stretches as Array).size(), 3):
+		var c: Vector3i = r.stretches[i].from
+		row.add_child(UiKit.button("Go to empty stretch %d" % (i + 1), func() -> void:
+			ed.zones.show_route(r.route)
+			ed.focus_cell(c)
+			m.close()))
+	row.add_child(UiKit.button("Close", func() -> void:
+		ed.zones.show_route([])
+		m.close()))
+
+
 # ------------------------------------------------------------------ resize / new
 
 static func resize(ed: LevelEditor) -> void:
@@ -309,7 +339,7 @@ static func generate(ed: LevelEditor) -> void:
 	m.body.add_child(g)
 	var tpls: Array = ProcGen.TEMPLATES.keys()
 	var tpl := _option(tpls, tpls[0])
-	var size := _option(["small", "medium", "large"], "medium")
+	var size := _option(ProcGen.SIZES.keys(), "medium")
 	var seed := _line(str(randi() % 100000))
 	var storeys := _option(["1", "2", "3", "4"], "1")
 	var diff := _option(["0", "1", "2"], "1")
@@ -331,7 +361,7 @@ static func generate(ed: LevelEditor) -> void:
 	var row := UiKit.hbox(6)
 	m.body.add_child(row)
 	row.add_child(UiKit.button("Generate", func() -> void:
-		var d := ProcGen.generate(tpls[tpl.selected], int(seed.text), ["small", "medium", "large"][size.selected],
+		var d := ProcGen.generate(tpls[tpl.selected], int(seed.text), ProcGen.SIZES.keys()[size.selected],
 			{"difficulty": diff.selected, "hazards": haz.value, "storeys": storeys.selected + 1})
 		ed.load_data(d, "")
 		ed.mark_dirty(true)

@@ -53,6 +53,12 @@ class Exterminate:
 		elif left == 0 and director.waves_pending() == 0:
 			complete()
 
+	func save_state() -> Dictionary:
+		return {"killed": killed}
+
+	func load_state(d: Dictionary) -> void:
+		killed = int(d.killed)
+
 	func progress_text() -> String:
 		var left := tagged("enemy").size()
 		if def.has("count"):
@@ -176,6 +182,12 @@ class HoldZone:
 		if held >= float(def.get("time", 30.0)):
 			complete()
 
+	func save_state() -> Dictionary:
+		return {"held": held}
+
+	func load_state(d: Dictionary) -> void:
+		held = float(d.held)
+
 	func progress_text() -> String:
 		return "%s (%d/%ds)" % [text, int(held), int(def.get("time", 30.0))]
 
@@ -243,6 +255,13 @@ class Collect:
 		if got >= total:
 			complete()
 
+	func save_state() -> Dictionary:
+		return {"got": got, "total": total}
+
+	func load_state(d: Dictionary) -> void:
+		got = int(d.got)
+		total = int(d.total)
+
 	func progress_text() -> String:
 		return "%s (%d/%d)" % [text, got, total]
 
@@ -297,6 +316,12 @@ class Survive:
 			director.hud_timer(-1.0)
 			complete()
 
+	func save_state() -> Dictionary:
+		return {"left": left}
+
+	func load_state(d: Dictionary) -> void:
+		left = float(d.left)
+
 	func progress_text() -> String:
 		return "%s (%ds)" % [text, ceili(maxf(left, 0.0))]
 
@@ -345,3 +370,9 @@ class EventObjective:
 		got += 1
 		if got >= int(def.get("count", 1)):
 			complete()
+
+	func save_state() -> Dictionary:
+		return {"got": got}
+
+	func load_state(d: Dictionary) -> void:
+		got = int(d.got)

@@ -64,6 +64,16 @@ func fail(reason := "") -> void:
 	director.on_objective_failed(self, reason)
 
 
+## What a checkpoint has to remember beyond done / not done: counters and clocks. load_state() is called
+## straight after start().
+func save_state() -> Dictionary:
+	return {}
+
+
+func load_state(_d: Dictionary) -> void:
+	pass
+
+
 func level() -> GridLevel:
 	return director.level
 

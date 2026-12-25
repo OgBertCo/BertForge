@@ -17,7 +17,9 @@ record decisions in `GAME_DESIGN.md`, then build in small playable steps.
   and flat colour, built from recipes in `game/defs/bodies.gd` and `sculpts.gd`; follow the style
   rules in §9.7 and check new bodies with `forge/tools/turnaround.tscn`).
 - Cutscenes are step lists in `game/defs/cutscenes.gd` (§15.1).
-- Level files are `game/levels/*.txt` + `*.json` (format in `docs/ENGINE.md` §10).
+- Level files are `game/levels/*.txt` + `*.json` (format in `docs/ENGINE.md` §10). Measure a new one with
+  `forge/tools/level_report.tscn -- --level=<id>`: levels tend to come out far too short (pacing guide:
+  `FORK_WITH_CLAUDE.md` §4.6). Bigger ones need `areas` (§10.8).
 - GDScript is statically typed where it can be. `:=` on a Variant (dictionary lookups, `get()`)
   fails to compile: write `var x: float = d["k"]`. Don't wrap a possibly-missing property in
   `bool()`; compare with `== true`.
@@ -34,6 +36,7 @@ godot --path . res://forge/tools/gameplay_test.tscn
 godot --path . res://forge/tools/systems_test.tscn
 godot --path . res://forge/tools/cutscene_test.tscn
 godot --path . res://forge/tools/americano_test.tscn
+godot --path . res://forge/tools/longlevel_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
 `godot` stands for the Godot 4.7 executable, whatever it's called on this machine. Launch any

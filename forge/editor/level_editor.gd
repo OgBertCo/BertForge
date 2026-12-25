@@ -36,6 +36,8 @@ var _hover := Vector3i(-1, -1, -1)
 var _hover_point := Vector3.ZERO
 var _hover_prop := -1
 var _hover_mark := -1
+var _hover_zone := {}
+var zones: EditorZones
 var _stroke := false
 var _stroke_erase := false
 var _rect_from := Vector3i(-1, -1, -1)
@@ -116,7 +118,8 @@ func _ready() -> void:
 		load_data(d, "")
 	select_brush(EditorCatalog.by_id("core:#"))
 	# screenshot helpers: --top (top-down, north up), --brush=<catalog id>, --rot=<0..3>,
-	# --look=<camera mark>, --scenes[=<id>] (the Cutscenes dialog), --select-mark=<name>
+	# --look=<camera mark>, --scenes[=<id>] (the Cutscenes dialog), --select-mark=<name>,
+	# --report (the report dialog), --storey=<n>
 	top_down = Game.flag("top")
 	if Game.args.has("brush"):
 		select_brush(EditorCatalog.by_id(str(Game.args.brush)))
@@ -124,8 +127,9 @@ func _ready() -> void:
 	_refresh_dial()
 	if Game.args.has("procgen"):
 		load_data(ProcGen.generate(str(Game.args.procgen), int(Game.args.get("seed", 1)), str(Game.args.get("size", "medium")), {"storeys": int(Game.args.get("storeys", 1))}), "")
-		set_storey(int(Game.args.get("storey", 0)))
 		show_upper = Game.flag("upper")
+	if Game.args.has("storey"):
+		set_storey(int(Game.args.storey))
 	if Game.args.has("look") or Game.args.has("select-mark"):
 		for i in marks.list().size():
 			if marks.list()[i].name == str(Game.args.get("look", Game.args.get("select-mark", ""))):
@@ -136,6 +140,8 @@ func _ready() -> void:
 				cam_dist = 16.0
 				if Game.args.has("look"):
 					marks.look(i)
+	if Game.flag("report"):
+		EditorDialogs.report.call_deferred(self)
 	if Game.args.has("scenes"):
 		EditorDialogs.cutscenes.call_deferred(self, str(Game.args.scenes) if Game.args.scenes is String else "")
 	if Game.flag("editor-test"):
@@ -184,11 +190,61 @@ func _self_test() -> void:
 	load_data(gen, "")
 	var gen_errors := LevelValidator.check(data).filter(func(i: Dictionary) -> bool: return i.level == "error")
 	ok = ok and gen_errors.is_empty() and data.find_all("H").size() > 0
+	ok = _zones_test() and ok
 	print("editor self-test: %s  (%d validation notes)" % ["PASS" if ok else "FAIL", issues.size()])
 	for i: Dictionary in issues:
 		print("   ", i.level, ": ", i.text)
 	if not Game.args.has("autoshot"):
 		get_tree().quit(0 if ok else 1)
+
+
+## Areas and music zones: draw, pick, redraw, delete, undo, save, checks and the report.
+func _zones_test() -> bool:
+	var ok := true
+	var d := LevelData.blank(24, 10, 2)
+	d.set_ch(2, 2, 0, "S")
+	d.set_ch(21, 7, 0, "X")
+	for y in range(1, 9):
+		d.set_ch(12, y, 0, "#")
+	d.set_ch(12, 5, 0, "1")
+	d.set_ch(4, 8, 0, "!")
+	d.set_ch(16, 4, 0, Registry.char_for("enemy", Registry.enemies.keys()[0]))
+	load_data(d, "user://editor_selftest.txt")
+	select_brush(EditorCatalog.by_id("zone:areas"))
+	_draw_zone(Vector3i(11, 8, 0), Vector3i(1, 1, 0))
+	ok = ok and zones.list("areas").size() == 1 and selection.get("type", "") == "zone" and zones.list("areas")[0].rect == [1, 1, 11, 8]
+	_draw_zone(Vector3i(13, 1, 0), Vector3i(22, 8, 0))
+	select_brush(EditorCatalog.by_id("zone:music_zones"))
+	_draw_zone(Vector3i(13, 1, 0), Vector3i(22, 8, 0))
+	_rebuild_now()
+	ok = ok and zones.list("areas").size() == 2 and zones.list("music_zones").size() == 1 and zones._flags.size() == 3
+	var flag: Vector3 = zones._flags[1].at
+	ok = ok and zones.pick(flag + Vector3(0, 0, 10), Vector3(0, 0, -1)).get("index", -1) == 1 and zones.pick(flag + Vector3(5, 0, 10), Vector3(0, 0, -1)).is_empty()
+	zones.redraw = {"table": "areas", "index": 1}
+	select_brush(EditorCatalog.by_id("zone:areas"))
+	_draw_zone(Vector3i(13, 1, 0), Vector3i(22, 6, 0))
+	ok = ok and zones.list("areas").size() == 2 and zones.list("areas")[1].rect == [13, 1, 22, 6]
+	undo()
+	ok = ok and zones.list("areas")[1].rect == [13, 1, 22, 8]
+	selection = {"type": "zone", "table": "music_zones", "index": 0}
+	_delete_selection()
+	ok = ok and zones.list("music_zones").is_empty()
+	zones.list("areas")[1]["seal"] = true
+	ok = ok and LevelValidator.check(data).filter(func(i: Dictionary) -> bool: return str(i.text).contains("rea")).is_empty()
+	zones.list("areas")[1]["wave"] = "nobody"
+	zones.list("areas")[1]["id"] = "area_1"
+	ok = ok and LevelValidator.check(data).filter(func(i: Dictionary) -> bool: return str(i.text).contains("area")).size() == 2
+	_write()
+	ok = ok and (LevelData.load_file(data.path).meta.get("areas", []) as Array).size() == 2
+	# the way out is behind a red door, so the route goes by the key: down to it, back up, through, across
+	var rep := LevelReport.make(data)
+	ok = ok and (rep.route as Array).has(Vector3i(4, 8, 0)) and (rep.route as Array).has(Vector3i(12, 5, 0)) and rep.route[-1] == Vector3i(21, 7, 0) and is_equal_approx(rep.metres, 90.0)
+	zones.show_route(rep.route)
+	data.set_ch(4, 8, 0, ".")
+	ok = ok and LevelReport.text(LevelReport.make(data)).contains("can't be reached")
+	zones.show_route([])
+	print("   areas and report: %s" % ("ok" if ok else "FAILED"))
+	return ok
 
 
 ## Marks: place, name, turn, move, look through (keep and cancel), undo, save, scenes and validation.
@@ -317,6 +373,9 @@ func _build_scene() -> void:
 	marks = EditorMarks.new()
 	marks.ed = self
 	add_child(marks)
+	zones = EditorZones.new()
+	zones.ed = self
+	add_child(zones)
 	_grid = MeshInstance3D.new()
 	add_child(_grid)
 	_cursor = MeshInstance3D.new()
@@ -363,6 +422,7 @@ func _rebuild_now() -> void:
 	_rebuild_markers()
 	_rebuild_props()
 	marks.rebuild()
+	zones.rebuild()
 	_rebuild_grid()
 	_update_selection_box()
 
@@ -556,6 +616,7 @@ func _pick() -> void:
 	_hover = Vector3i(-1, -1, -1)
 	_hover_prop = _pick_prop(o, d)
 	_hover_mark = marks.pick(o, d)
+	_hover_zone = zones.pick(o, d)
 	if absf(d.y) < 0.0001:
 		return
 	var t := (plane_y - o.y) / d.y
@@ -771,6 +832,8 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 					_eyedrop()
 				elif tool == "select":
 					_select_under_cursor()
+				elif brush.get("kind", "") == "zone" and tool != "erase":
+					_rect_from = _hover
 				elif tool == "erase":
 					_begin_erase()
 				elif mb.shift_pressed or tool == "rect":
@@ -779,9 +842,11 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 				else:
 					_begin_paint()
 			else:
-				if _rect_from.x >= 0:
+				if _rect_from.x >= 0 and brush.get("kind", "") == "zone" and tool != "erase":
+					_draw_zone(_rect_from, _hover)
+				elif _rect_from.x >= 0:
 					_fill_rect(_rect_from, _hover, tool == "erase")
-					_rect_from = Vector3i(-1, -1, -1)
+				_rect_from = Vector3i(-1, -1, -1)
 				_end_stroke()
 
 
@@ -895,8 +960,20 @@ func _rotate(dir: int, big: bool) -> void:
 
 # ================================================================== editing
 
+## The zone brush: a dragged rectangle becomes an area or a music zone.
+func _draw_zone(a: Vector3i, b: Vector3i) -> void:
+	if b.x < 0:
+		return
+	snapshot()
+	selection = zones.add(brush.table, a, b)
+	mark_dirty(false)
+	_refresh_inspector()
+
+
 func _begin_paint() -> void:
 	var kind: String = brush.get("kind", "")
+	if kind == "zone":
+		return
 	if kind == "prop":
 		if _hover_point == Vector3.ZERO:
 			return
@@ -933,6 +1010,10 @@ func _begin_paint() -> void:
 
 
 func _begin_erase() -> void:
+	if not _hover_zone.is_empty():
+		selection = _hover_zone
+		_delete_selection()
+		return
 	if _hover_mark >= 0:
 		snapshot()
 		data.meta.marks.remove_at(_hover_mark)
@@ -1055,7 +1136,9 @@ func _eyedrop() -> void:
 
 
 func _select_under_cursor() -> void:
-	if _hover_mark >= 0:
+	if not _hover_zone.is_empty():
+		selection = _hover_zone.duplicate()
+	elif _hover_mark >= 0:
 		selection = {"type": "mark", "index": _hover_mark}
 	elif _hover_prop >= 0:
 		selection = {"type": "prop", "index": _hover_prop}
@@ -1063,6 +1146,7 @@ func _select_under_cursor() -> void:
 		selection = {"type": "cell", "cell": _hover}
 	else:
 		selection = {}
+	zones.rebuild()
 	_refresh_inspector()
 	_update_selection_box()
 
@@ -1127,6 +1211,12 @@ func _move_selected_prop_to_cursor() -> void:
 
 func _delete_selection() -> void:
 	match selection.get("type", ""):
+		"zone":
+			snapshot()
+			data.meta[selection.table].remove_at(int(selection.index))
+			if (data.meta[selection.table] as Array).is_empty():
+				data.meta.erase(selection.table)
+			mark_dirty(false)
 		"mark":
 			snapshot()
 			data.meta.marks.remove_at(selection.index)
@@ -1286,7 +1376,7 @@ func _build_left() -> void:
 	for b in [["New", func() -> void: EditorDialogs.new_level(self)], ["Open", open_dialog], ["Save", save], ["Save as", save_as],
 			["Settings", func() -> void: EditorDialogs.settings(self)], ["Objectives", func() -> void: EditorDialogs.objectives(self)],
 			["Validate", func() -> void: EditorDialogs.validation(self, LevelValidator.check(data))], ["Resize", func() -> void: EditorDialogs.resize(self)],
-				["Generate", func() -> void: EditorDialogs.generate(self)], ["Cutscenes", func() -> void: EditorDialogs.cutscenes(self)], ["Playtest F5", func() -> void: playtest(false)], ["Walk F", func() -> void: playtest(true)], ["Help F1", _toggle_help], ["Menu", _exit]]:
+				["Report", func() -> void: EditorDialogs.report(self)], ["Generate", func() -> void: EditorDialogs.generate(self)], ["Cutscenes", func() -> void: EditorDialogs.cutscenes(self)], ["Playtest F5", func() -> void: playtest(false)], ["Walk F", func() -> void: playtest(true)], ["Help F1", _toggle_help], ["Menu", _exit]]:
 		var btn := UiKit.button(b[0], b[1])
 		btn.custom_minimum_size = Vector2(84, 28)
 		btn.add_theme_font_size_override("font_size", 13)
@@ -1548,6 +1638,8 @@ func select_brush(e: Dictionary) -> void:
 		how = "LMB place · Z/X turn 15 (Shift 90) · [ ] height · G snap · RMB on a prop deletes"
 	elif e.get("kind", "") == "mark":
 		how = "LMB place · Z/X turn 15 (Shift 90) · [ ] height · RMB on a mark deletes"
+	elif e.get("kind", "") == "zone":
+		how = "Drag a rectangle over the floor · Select tool: click a flag to edit · RMB on a flag deletes"
 	elif e.get("kind", "") == "light":
 		how = "LMB place a light 2.6 m up · [ ] height · RMB on it deletes"
 	elif LevelData.is_ramp(e.get("char", "")):
@@ -1629,6 +1721,8 @@ func _refresh_inspector() -> void:
 			_inspect_prop(int(selection.index))
 		"mark":
 			marks.inspect(int(selection.index), _inspector)
+		"zone":
+			zones.inspect(selection, _inspector)
 		_:
 			var t := UiKit.label("Select tool (Q): click a cell or prop to edit its options. Alt+click picks up its brush.", 13, UiKit.DIM)
 			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1702,7 +1796,7 @@ func _fields_for(ch: String) -> Array:
 	match ch:
 		"D": return [["door", "choice", ["swing", "slide"]]]
 		"N", "H": return [["npc", "choice", [""] + Registry.npcs.keys()], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["name", "text"], ["pose", "choice", ["", "sit"]]]
-		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
+		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool"], ["checkpoint", "bool"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
 		"Z": return [["zone", "text"], ["w", "number"], ["d", "number"]]
 		"?": return [["prompt", "text"], ["action", "text"], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["spot", "text"]]
 		"%": return [["tag", "text"], ["unlocks", "choice", ["", "red", "blue", "gold"]], ["dialogue", "choice", [""] + Registry.dialogues.keys()]]

@@ -33,6 +33,7 @@ var dialogues := {}
 var quests := {}
 var jobs := {}
 var missions := {}
+var campaigns := {}                # missions in a row (Campaign)
 var bodies := {}                   # Chibi no Americano recipes (AmericanoBody)
 var sculpts := {}                  # Chibi no Americano props (AmericanoProp)
 var _defs := {}                    # table name -> script path, from the manifest
@@ -99,6 +100,7 @@ func load_all() -> void:
 	quests = q.get("QUESTS", {})
 	jobs = q.get("JOBS", {})
 	missions = q.get("MISSIONS", {})
+	campaigns = q.get("CAMPAIGNS", {})
 	bodies = _consts(defs, "bodies").get("BODIES", {})
 	sculpts = _consts(defs, "sculpts").get("SCULPTS", {})
 	var cs := _consts(defs, "cutscenes")
@@ -198,6 +200,10 @@ func job(id: String) -> Dictionary:
 
 func mission(id: String) -> Dictionary:
 	return _copy(missions, id)
+
+
+func campaign(id: String) -> Dictionary:
+	return _copy(campaigns, id)
 
 
 func cutscene(id: String) -> Dictionary:

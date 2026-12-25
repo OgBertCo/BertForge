@@ -9,14 +9,19 @@ extends Node
 ##   response: wave name used for the response squad
 ##   radio: [{on, cutscene, lines [[speaker, text, seconds?]], dialogue, wave, flag, event, once}]
 ##       on: "start" | "objective:<id>" | "stage:<n>" | "trigger:<id>" | "time:<s>" |
+##           "area:<id>" (first visit) | "cleared:<id>" (everyone in it is dead) |
 ##           "enemies_left:<n>" | "alarm" | "hack_start" | "complete" | "fail" | any radio_event()
 ##       a cutscene plays first; the rest of its row (and other radio lines) wait until it ends
 ##   fail_on_death: true (default)
+##   checkpoints: true (default)   -> dying goes back to the last one: each new stage, area (§10.8) and
+##       trigger cell with "checkpoint": true saves one
 ## When there are no objectives: "reach" the exit if there is one, otherwise "exterminate".
 
 signal mission_complete
 signal mission_failed(reason: String)
 signal objectives_changed
+## Somewhere worth going back to. `area` is the one just walked into, if that's what it is.
+signal checkpoint_reached(label: String, area: String)
 
 var level: GridLevel
 var player: ForgePlayer
@@ -27,8 +32,7 @@ var finished := false
 var elapsed := 0.0
 var _radio: Array = []
 var _fired_radio := {}
-var _pending_waves: Array = []
-var _spawning := 0
+var _queue: Array = []          # wave enemies still to come: {t, kind, tag, pos, area}
 var _response_t := -1.0
 var _alarm := false
 var _timer := -1.0
@@ -56,7 +60,13 @@ func setup(lv: GridLevel, p: ForgePlayer) -> void:
 		objectives.append(o)
 		i += 1
 	_radio = (meta.get("radio", []) as Array).duplicate(true)
-	TriggerZone.get_bus().fired.connect(func(id: String, _b: Node, _z: TriggerZone) -> void: radio_event("trigger:" + id))
+	TriggerZone.get_bus().fired.connect(func(id: String, _b: Node, z: TriggerZone) -> void:
+		if z.checkpoint:
+			checkpoint_reached.emit("", "")
+		radio_event("trigger:" + id))
+	if level.areas:
+		level.areas.entered.connect(_on_area)
+		level.areas.cleared.connect(func(a: Dictionary) -> void: radio_event("cleared:" + str(a.id)))
 	if player:
 		player.fired.connect(_on_player_fired)
 		player.died.connect(func(_p: ForgePlayer, _k: Node) -> void:
@@ -74,6 +84,51 @@ func begin() -> void:
 	_push_hud()
 
 
+## Picks the mission up from a checkpoint instead of begin().
+func resume(s: Dictionary) -> void:
+	elapsed = float(s.elapsed)
+	_alarm = s.alarm == true
+	_response_t = float(s.response)
+	_fired_radio = (s.radio as Dictionary).duplicate()
+	_queue = (s.queue as Array).duplicate(true)
+	stage = int(s.stage)
+	for o: ObjectiveBase in objectives:
+		var was: Dictionary = s.objectives.get(o.id, {})
+		o.done = was.get("done", false) == true
+		o.failed = was.get("failed", false) == true
+	for o: ObjectiveBase in objectives:
+		var was: Dictionary = s.objectives.get(o.id, {})
+		if was.get("active", false) == true:
+			o.start()
+			if o.active and was.has("state"):
+				o.load_state(was.state)
+	_push_hud()
+
+
+func save_state() -> Dictionary:
+	var objs := {}
+	for o: ObjectiveBase in objectives:
+		objs[o.id] = {"done": o.done, "failed": o.failed, "active": o.active}
+		if o.active:
+			objs[o.id]["state"] = o.save_state()
+	return {"stage": stage, "elapsed": elapsed, "alarm": _alarm, "response": _response_t, "radio": _fired_radio.duplicate(),
+		"queue": _queue.duplicate(true), "objectives": objs}
+
+
+## Walking into an area: the checkpoint comes first, so going back to it plays everything after again.
+func _on_area(a: Dictionary) -> void:
+	if finished:
+		return
+	var id := str(a.id)
+	if str(a.get("name", "")) != "":
+		HUD.toast(str(a.name), UiKit.ACCENT, 3.5)
+	if a.get("checkpoint", true) == true:
+		checkpoint_reached.emit(str(a.get("name", "")), id)
+	if str(a.get("wave", "")) != "":
+		spawn_wave(str(a.wave))
+	radio_event("area:" + id)
+
+
 func _first_stage() -> int:
 	var s := 9999
 	for o: ObjectiveBase in objectives:
@@ -87,6 +142,8 @@ func _start_stage(s: int) -> void:
 		if o.stage == s and not o.active and not o.done:
 			o.start()
 	radio_event("stage:%d" % s)
+	if s != _first_stage():
+		checkpoint_reached.emit("", "")
 
 
 func _process(delta: float) -> void:
@@ -94,6 +151,7 @@ func _process(delta: float) -> void:
 		return
 	var real := Game.real_delta(delta) * Game.speed
 	elapsed += real
+	_send_waves(delta)
 	for o: ObjectiveBase in objectives:
 		if o.active:
 			o.tick(real)
@@ -241,10 +299,11 @@ func _on_player_fired(_pos: Vector3) -> void:
 
 
 func waves_pending() -> int:
-	return _spawning
+	return _queue.size()
 
 
-## Spawns a wave by name from the sidecar "waves" table at W markers (furthest from the player).
+## Spawns a wave by name from the sidecar "waves" table: at the W markers of the area the player is in if
+## it has any, otherwise at the ones furthest away. "at": "P" uses the response squad's markers.
 func spawn_wave(name: Variant, at := "") -> void:
 	var waves: Dictionary = level.data.meta.get("waves", {})
 	var w: Dictionary = waves.get(str(name), {}) if name is String else name
@@ -257,23 +316,58 @@ func spawn_wave(name: Variant, at := "") -> void:
 	if points.is_empty():
 		return
 	var ppos := player.global_position if player else Vector3.ZERO
+	points = _near_the_action(points, ppos)
 	points.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.pos as Vector3).distance_to(ppos) > (b.pos as Vector3).distance_to(ppos))
 	var kinds: Array = w.get("kinds", ["grunt"])
-	var count := int(w.get("count", 4))
 	var interval := float(w.get("interval", 0.8))
-	_spawning += count
-	for i in count:
+	for i in int(w.get("count", 4)):
 		var pt: Dictionary = points[i % mini(points.size(), int(w.get("spread", 3)))]
-		var kind: String = kinds[i % kinds.size()]
-		get_tree().create_timer(interval * i, false).timeout.connect(func() -> void:
-			_spawning -= 1
-			if finished:
-				return
-			var e := Enemy.create(kind, {"tag": w.get("tag", "")})
-			e.wave = true
-			level.entities.add_child(e)
-			e.global_position = (pt.pos as Vector3) + Vector3(randf_range(-0.8, 0.8), 0.1, randf_range(-0.8, 0.8))
-			if player:
-				e.alert_to(player.global_position)
-			Fx.burst(e, e.global_position + Vector3.UP, Vector3.UP, Color(0.7, 0.4, 1.0), 14, 3.0, 0.06, 3.0, 0.0, 0.5)
-			Sfx.play_at("spawn", e.global_position))
+		_queue.append({"t": interval * i, "kind": kinds[i % kinds.size()], "tag": w.get("tag", ""), "pos": pt.pos,
+			"area": str(LevelAreas.of(level.data, pt.cell).get("id", ""))})
+	_expect()
+
+
+## A wave that has to cross a long level to reach you is no wave: once a level has areas, the one you're
+## in comes first, and failing that whatever is close by.
+func _near_the_action(points: Array, ppos: Vector3) -> Array:
+	var here := LevelAreas.of(level.data, LevelData.world_to_cell(ppos))
+	if not here.is_empty():
+		var inside := points.filter(func(p: Dictionary) -> bool: return LevelAreas.holds(here, p.cell))
+		if not inside.is_empty():
+			return inside
+	if level.areas == null or level.areas.list.is_empty():
+		return points
+	var close := points.filter(func(p: Dictionary) -> bool: return (p.pos as Vector3).distance_to(ppos) < 60.0)
+	if not close.is_empty():
+		return close
+	var by_distance := points.duplicate()
+	by_distance.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.pos as Vector3).distance_to(ppos) < (b.pos as Vector3).distance_to(ppos))
+	return by_distance.slice(0, 3)
+
+
+## A sealed area stays shut while part of its wave is still to come.
+func _expect() -> void:
+	if level.areas == null:
+		return
+	for a: Dictionary in level.areas.list:
+		var id := str(a.id)
+		level.areas.expect(id, _queue.any(func(q: Dictionary) -> bool: return q.area == id))
+
+
+func _send_waves(delta: float) -> void:
+	if _queue.is_empty():
+		return
+	for q: Dictionary in _queue:
+		q.t = float(q.t) - delta
+	for q: Dictionary in _queue.filter(func(q: Dictionary) -> bool: return q.t <= 0.0):
+		_queue.erase(q)
+		var e := Enemy.create(q.kind, {"tag": q.tag})
+		e.wave = true
+		e.area = q.area
+		level.entities.add_child(e)
+		e.global_position = (q.pos as Vector3) + Vector3(randf_range(-0.8, 0.8), 0.1, randf_range(-0.8, 0.8))
+		if player:
+			e.alert_to(player.global_position)
+		Fx.burst(e, e.global_position + Vector3.UP, Vector3.UP, Color(0.7, 0.4, 1.0), 14, 3.0, 0.06, 3.0, 0.0, 0.5)
+		Sfx.play_at("spawn", e.global_position)
+	_expect()

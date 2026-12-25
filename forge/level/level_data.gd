@@ -376,6 +376,13 @@ func remove_storey(f: int) -> void:
 				continue
 			nt[key(c.z - 1 if c.z > f else c.z, c.x, c.y)] = meta[table][k]
 		meta[table] = nt
+	for table in ["areas", "music_zones"]:
+		if not meta.has(table):
+			continue
+		meta[table] = (meta[table] as Array).filter(func(z: Dictionary) -> bool: return int(z.get("storey", -1)) != f)
+		for z: Dictionary in meta[table]:
+			if int(z.get("storey", -1)) > f:
+				z["storey"] = int(z.storey) - 1
 
 
 func mode() -> String:

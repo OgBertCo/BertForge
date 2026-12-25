@@ -141,7 +141,10 @@ question notes what it changes, so you can explain why you're asking.
 4. **Level structure:** hand-built missions, generated contracts, a hub, an open-ish district,
    arenas? How many storeys? Which procedural templates fit, and which new ones (heist, purge,
    race, retrieval)?
-5. **First level to build together** (a small one).
+5. **How long should a mission last?** Two minutes, five, fifteen? One long level, or several in a row
+   (a campaign, §7.9)? Agents tend to build levels that are far too small, so settle this in minutes
+   and check it with the level report (§4.6 below).
+6. **First level to build together:** small, to try the look and the feel. The next one is full size.
 
 ### Round 7: Modes and systems
 1. **Story campaign?** Premise, protagonist arc, acts, how missions are chosen.
@@ -162,7 +165,8 @@ question notes what it changes, so you can explain why you're asking.
 
 ### Round 9: Scope
 1. **First playable milestone** (recommend: one character, three weapons, two enemies, one theme,
-   one small level, in the chosen camera).
+   one small level, in the chosen camera). The milestone after it: one level at the length agreed in
+   round 6.
 2. **What to cut** from the foundation (life-sim, multiplayer, editor exposure to players...).
 3. **Keep the sample content around as reference,** or remove it once replaced?
 
@@ -274,7 +278,47 @@ enemies (`"model": "<name>"`).
   `TEMPLATES` and a `match` branch in `_build` that places the objective cells and fills
   `objectives` / `radio` / `waves`. Run `procgen_test.tscn` afterwards; it must report 0 problems.
 - **Mission list / jobs:** `game/defs/quests.gd` `MISSIONS` (main menu) and `JOBS` (job board;
-  `"procgen": {...}` makes a generated contract).
+  `"procgen": {...}` makes a generated contract). `CAMPAIGNS` puts missions in a row (§7.9).
+
+**Making them long enough.** The usual mistake is a level that looks big in a text file and is over in
+a minute. A cell is only 3 m and the player runs 8 m/s, so 20 cells pass in under eight seconds.
+Don't judge by eye, measure:
+
+```
+godot --headless --path . res://forge/tools/level_report.tscn -- --level=<mission id>
+godot --headless --path . res://forge/tools/level_report.tscn -- --level=<mission id> --min-seconds=300
+```
+
+It walks the mission's route (keycards, objectives, exit) and reports metres, a rough play time,
+enemies, checkpoints and the stretches where nothing happens. The second form fails if the mission is
+shorter than five minutes. In the editor it's the Report button. The time is an estimate for a first
+visit, not a measurement: play it too.
+
+| Aim | Route | Enemies, waves included | Areas | Sample to look at |
+|---|---|---|---|---|
+| A skirmish, under 2 min | 150 m | 5 to 10 | 1 or 2 | `calibration` (26 x 16) |
+| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys) |
+| A full mission, 5 to 10 min | 600 to 1000 m | 40 to 80 | 5 to 9 | `night_freight` (64 x 44, 2 storeys) |
+| Longer | 1200 m and up | 60 and up | 6 and up | ProcGen size `huge`, or a campaign |
+
+How to get there, in the order that works:
+1. **List the areas before drawing anything.** Five to nine names, each with one idea nobody else has: a
+   quiet yard, a hall with long sight lines, a fight behind locked doors, a floor full of oil, a stand
+   at a terminal, the boss under open sky. If two have the same idea, cut one.
+2. **Order them as waves of effort:** quiet, busy, a breather, busy, the hardest thing, a short way out.
+   Start the player where nobody can see them.
+3. **Draw the rooms, put the areas on top** (§10.8). That gives you checkpoints, names on screen and
+   enemies that wait for the player, which is also what keeps a level with a hundred of them fast.
+4. **Make it loop.** A keycard deep in a side room makes one area twice as long, but the way back has to
+   have something new in it: a wave set off by taking the card, a shortcut, another door.
+5. **Fill it, then read the report again.** Rules of thumb it checks: nothing happening for more than
+   45 m is a corridor to cut or fill; no more than three minutes between checkpoints; about one health
+   or armour pickup for every six enemies; no more than a dozen enemies at once (hold some back as a
+   wave). One or two sealed fights per mission are plenty.
+6. **Prove it can be finished:** add the level to `WALKS` in `forge/tools/longlevel_test.gd`; it walks the
+   whole route, opens every door the honest way and wins every fight.
+
+`night_freight` is built this way; its builder in `game/tools/gen_levels.gd` is commented area by area.
 
 ### 4.7 Story, quests, dialogue, NPCs, items, shops
 - Quests: `QUESTS` in `game/defs/quests.gd` (steps complete on events, §15); first quest:

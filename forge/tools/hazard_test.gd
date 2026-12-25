@@ -172,12 +172,42 @@ func _run() -> void:
 	door.close()
 	await get_tree().create_timer(1.5).timeout
 	check("the door is solid again once it's shut and clear", door.solid and not door.is_open)
+	# a locked one holds however hard you lean on it, and so does one an area has sealed
+	for how: String in ["a locked door", "a sealed door"]:
+		var shut := Door.new()
+		if how == "a locked door":
+			shut.lock_color = "red"
+		level.entities.add_child(shut)
+		shut.global_position = LevelData.cell_center(10, 5, 0)
+		if how == "a sealed door":
+			shut.seal(true)
+		var pusher := CharacterBody3D.new()
+		pusher.collision_layer = Layers.PLAYER
+		pusher.collision_mask = Layers.WORLD
+		pusher.add_to_group("player")
+		var pcs := CollisionShape3D.new()
+		var pcap := CapsuleShape3D.new()
+		pcap.radius = 0.35
+		pcap.height = 1.75
+		pcs.shape = pcap
+		pcs.position.y = 0.95
+		pusher.add_child(pcs)
+		level.entities.add_child(pusher)
+		pusher.global_position = shut.global_position + Vector3(0, 0.05, 1.5)
+		for i in 90:
+			await get_tree().physics_frame
+			pusher.velocity = Vector3(0, 0, -8.0)
+			pusher.move_and_slide()
+		check("%s holds against someone pushing on it (%.2f m short)" % [how, pusher.global_position.z - shut.global_position.z], pusher.global_position.z - shut.global_position.z > 0.3)
+		pusher.queue_free()
+		shut.queue_free()
+		await get_tree().physics_frame
 	# 11. Pip's Bull Rush charges forward and hurls what it hits
 	var pip := ForgePlayer.new()
 	pip.setup("pip", null, false)
 	pip.position = LevelData.cell_center(3, 3, 0) + Vector3.UP * 0.1
 	level.entities.add_child(pip)
-	pip.rotation.y = -PI / 2.0                 # face +x
+	pip.set_facing(-PI / 2.0)                  # face +x
 	var bull := _enemy(LevelData.cell_center(5, 3, 0) + Vector3.UP * 0.1)
 	bull.hp = 1000.0
 	var bull_hp := bull.hp

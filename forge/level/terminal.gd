@@ -113,6 +113,16 @@ func _complete() -> void:
 	_refresh()
 
 
+## An upload that was still running starts over: only a finished one is worth remembering.
+func save_state() -> Dictionary:
+	return {"done": true} if state == "done" else {}
+
+
+func load_state(_d: Dictionary) -> void:
+	state = "done"
+	_refresh()
+
+
 func _refresh() -> void:
 	match state:
 		"idle": _label.text = "TERMINAL"

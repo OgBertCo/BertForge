@@ -2,10 +2,11 @@ class_name Enemy
 extends CharacterBody3D
 ## Boomer-shooter AI (BERT-FORGE §7): idle / patrol -> alert (sees or hears) -> chase along the
 ## level graph -> stop and shoot in bursts -> search -> calm down. Nobody shoots on sight:
-## whoever comes into view gets a moment first, a long one from minions, a short one from bosses. Hearing travels by room, chases
-## go to where the target was last seen (no cheating), marksmen telegraph with a laser, melee
-## rushers close in, turrets traverse slowly. Damage follows §6.8 (shields, headshots, marks,
-## armour, machine plating), deaths become ragdolls.
+## whoever comes into view gets a moment first, a long one from minions, a short one from bosses.
+## Hearing travels by room, chases go to where the target was last seen (no cheating), marksmen
+## telegraph with a laser, melee rushers close in, turrets traverse slowly. Damage follows §6.8
+## (shields, headshots, marks, armour, machine plating), deaths become ragdolls. Those with nothing
+## to do sleep: far from every player, or in an area nobody has reached yet (§10.8).
 
 signal died(enemy: Enemy, killer: Node)
 signal alerted(enemy: Enemy)
@@ -19,6 +20,7 @@ const HEAD_H := 1.5
 ## it. A boss is as quick as a good player, everyone else gives you the first move (§7.3).
 const REACTION := {"minion": 0.80, "miniboss": 0.50, "boss": 0.28}
 const BLINK := 0.25                 # out of sight for less than this doesn't count
+const FAR := 60.0                   # metres from every player before an idle enemy goes to sleep
 
 var kind := ""
 var def := {}
@@ -39,6 +41,9 @@ var weapon := {}
 var frozen := false
 var wave := false
 var boss := false
+var placed := Vector3i(-1, -1, -1)  # the cell of the level it was placed in, if it was
+var area := ""                      # the level area it was placed in (§10.8)
+var asleep := false                 # not thinking or moving; hurting it, or waking its area, ends that
 
 var _path := PackedVector3Array()
 var _path_i := 0
@@ -78,6 +83,10 @@ var _panic_goal := Vector3.ZERO
 var _react_t := 0.0                 # still taking in what it sees
 var _unseen := 99.0                 # seconds since the target was last in view
 var _startled := false              # was minding its own business a moment ago
+var _nap_t := 0.0
+
+static var _hunted: Array = []      # everyone an enemy may go after, gathered once a tick for all of them
+static var _hunted_at := -1
 
 
 static func create(id: String, o := {}) -> Enemy:
@@ -188,6 +197,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	_timers(delta)
+	if _sleeping(delta):
+		return
 	if _stun > 0.0:
 		velocity.x = move_toward(velocity.x, 0, 12.0 * delta)
 		velocity.z = move_toward(velocity.z, 0, 12.0 * delta)
@@ -215,6 +226,42 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_unstick(delta)
 	_animate(delta)
+
+
+## A level can hold hundreds of enemies because only the ones near the action cost anything. Checked a
+## few times a second, each on its own beat.
+func _sleeping(delta: float) -> bool:
+	if (state != "idle" and state != "patrol") or _stun > 0.0 or _panic_t > 0.0 or _bleed_t > 0.0:
+		if asleep:
+			_nap(false, false)
+		return false
+	_nap_t -= delta
+	if _nap_t > 0.0:
+		return asleep
+	_nap_t = randf_range(0.2, 0.3)
+	if not is_on_floor() and not asleep:
+		return false
+	var d := INF
+	for p in _all_hunted():
+		if is_instance_valid(p):
+			d = minf(d, (p as Node3D).global_position.distance_to(global_position))
+	var far := d != INF and d > maxf(FAR, float(def.get("sight", 42.0)) + 10.0)
+	_nap(far or not _area_awake(), far)
+	return asleep
+
+
+func _nap(yes: bool, far: bool) -> void:
+	asleep = yes
+	if yes:
+		velocity = Vector3.ZERO
+		if body_model:
+			body_model.move_speed = 0.0
+	if body_model:                   # too far to see it breathe
+		body_model.process_mode = Node.PROCESS_MODE_DISABLED if yes and far else Node.PROCESS_MODE_INHERIT
+
+
+func _area_awake() -> bool:
+	return area == "" or level == null or level.areas == null or level.areas.awake(area)
 
 
 func _timers(delta: float) -> void:
@@ -256,14 +303,19 @@ func eye() -> Vector3:
 # ------------------------------------------------------------------ perception
 
 func _targets() -> Array:
-	var out := []
-	for p in get_tree().get_nodes_in_group("combatant"):
-		if p != self and p.has_method("is_alive") and p.is_alive() and Combat.hostile(self, p) and not p.is_in_group("enemy"):
-			out.append(p)
-	for n in get_tree().get_nodes_in_group("npc"):
-		if n.get("escort") and n.get("following") and n.is_alive():
-			out.append(n)
-	return out
+	return _all_hunted().filter(func(p: Variant) -> bool:
+		return is_instance_valid(p) and p.is_alive() and (p.is_in_group("npc") or Combat.hostile(self, p)))
+
+
+func _all_hunted() -> Array:
+	var now := Engine.get_physics_frames()
+	if _hunted_at != now:
+		_hunted_at = now
+		_hunted = get_tree().get_nodes_in_group("combatant").filter(func(p: Node) -> bool: return p.has_method("is_alive") and not p.is_in_group("enemy"))
+		for n in get_tree().get_nodes_in_group("npc"):
+			if n.get("escort") and n.get("following"):
+				_hunted.append(n)
+	return _hunted
 
 
 func _can_see(t: Node3D) -> bool:
@@ -290,9 +342,9 @@ func _can_see(t: Node3D) -> bool:
 
 func _perceive(delta: float) -> void:
 	_sight_t -= delta
-	if _sight_t > 0.0 and target != null:
+	if _sight_t > 0.0:
 		return
-	_sight_t = 0.12
+	_sight_t = 0.12 if target != null else randf_range(0.10, 0.14)      # not all on the same tick
 	var best: Node3D = null
 	var bd := INF
 	for t in _targets():
@@ -314,6 +366,8 @@ func _perceive(delta: float) -> void:
 func _become_alert() -> void:
 	var was := state
 	state = "chase"
+	if area != "" and level and level.areas:
+		level.areas.wake(area)
 	_calm = CALM_TIME
 	_repath = 0.0
 	if was == "idle" or was == "patrol" or was == "return":
@@ -328,7 +382,7 @@ func _become_alert() -> void:
 
 
 func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
-	if state == "dead" or state == "chase" or frozen:
+	if state == "dead" or state == "chase" or frozen or not _area_awake():
 		return
 	if source == self or (source != null and source.is_in_group("enemy") and source != null and source.get("state") != "chase"):
 		return

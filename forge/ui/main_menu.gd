@@ -230,19 +230,31 @@ func _missions_page() -> Control:
 	var v := _page()
 	v.add_child(UiKit.label("Missions", 24, UiKit.GOLD))
 	v.add_child(UiKit.label("First person by default (V toggles third person). Pick an operator on the right.", 14, UiKit.DIM))
-	var missions: Dictionary = Registry.missions
-	for id in missions:
-		var m: Dictionary = missions[id]
-		var lvl: String = m.get("level", "")
+	if Campaign.has_saved():
+		var on := UiKit.button("Continue  ·  %s" % Campaign.saved_name(), Campaign.resume)
+		on.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		on.add_theme_color_override("font_color", UiKit.OK)
+		v.add_child(on)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(620, 350 if Campaign.has_saved() else 390)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var list := UiKit.vbox(8)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for id: String in Registry.campaigns:
+		list.add_child(_campaign_card(id))
+	if not Registry.campaigns.is_empty():
+		list.add_child(UiKit.label("Single missions", 18, UiKit.ACCENT))
+	for id: String in Registry.missions:
+		var m: Dictionary = Registry.missions[id]
+		var best := Campaign.best(id)
 		var card := UiKit.vbox(2)
-		var b := UiKit.button(m.get("name", id), func() -> void: _play_mission(lvl))
+		var b := UiKit.button(m.get("name", id) + ("   ·  best %s" % _clock(best.time) if not best.is_empty() else ""), func() -> void: Campaign.play(id))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.add_child(b)
-		var d := UiKit.label(m.get("desc", ""), 13, UiKit.DIM)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.custom_minimum_size.x = 480
-		card.add_child(d)
-		v.add_child(card)
+		card.add_child(_blurb(m.get("desc", "")))
+		list.add_child(card)
 	v.add_child(UiKit.button("Open a level file...", func() -> void: _pick_file(func(p: String) -> void: _play_mission(p))))
 	v.add_child(UiKit.label("Procedural contract", 18, UiKit.ACCENT))
 	var row := UiKit.hbox(6)
@@ -253,7 +265,7 @@ func _missions_page() -> Control:
 		tpl.add_item(str(t).capitalize())
 	row.add_child(tpl)
 	var sz := OptionButton.new()
-	for s in ["small", "medium", "large"]:
+	for s: String in ProcGen.SIZES:
 		sz.add_item(s.capitalize())
 	sz.selected = 1
 	row.add_child(sz)
@@ -268,7 +280,52 @@ func _missions_page() -> Control:
 	row.add_child(UiKit.button("Play", func() -> void:
 		var sd := int(seed_edit.text) if seed_edit.text.is_valid_int() else randi() % 100000
 		Game.goto(Registry.path("mission_scene", "res://game/scenes/mission.tscn"), {"runner": Game.runner,
-			"procgen": {"template": tpls[tpl.selected], "seed": sd, "size": ["small", "medium", "large"][sz.selected], "storeys": floors.selected + 1, "hazards": 0.3}})))
+			"procgen": {"template": tpls[tpl.selected], "seed": sd, "size": ProcGen.SIZES.keys()[sz.selected], "storeys": floors.selected + 1, "hazards": 0.3}})))
+	return v
+
+
+func _blurb(text: String) -> Label:
+	var d := UiKit.label(text, 13, UiKit.DIM)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 480
+	return d
+
+
+static func _clock(sec: float) -> String:
+	return "%d:%02d" % [int(sec) / 60, int(sec) % 60]
+
+
+## A campaign: how far you are, the next mission, and every one you've opened so far.
+func _campaign_card(id: String) -> Control:
+	var c := Registry.campaign(id)
+	var ids: Array = c.get("missions", [])
+	var done := ids.filter(func(m: String) -> bool: return Campaign.is_done(id, m)).size()
+	var v := UiKit.vbox(4)
+	v.add_child(UiKit.label("%s   %d / %d" % [c.get("name", id), done, ids.size()], 18, UiKit.ACCENT))
+	if str(c.get("desc", "")) != "":
+		v.add_child(_blurb(c.desc))
+	var up := Campaign.upcoming(id)
+	var row := UiKit.hbox(6)
+	v.add_child(row)
+	if up != "":
+		row.add_child(UiKit.button(("Start: %s" if done == 0 else "Next: %s") % Registry.mission(up).get("name", up), func() -> void: Campaign.play(up, id)))
+	if done > 0:
+		row.add_child(UiKit.button("Start over", func() -> void:
+			Campaign.reset(id)
+			_pages.missions.queue_free()
+			var fresh := _missions_page()
+			_pages.missions.get_parent().add_child(fresh)
+			_pages.missions = fresh))
+	var picks := HFlowContainer.new()
+	v.add_child(picks)
+	for i in ids.size():
+		var mid: String = ids[i]
+		var b := UiKit.button("%d. %s" % [i + 1, Registry.mission(mid).get("name", mid)], func() -> void: Campaign.play(mid, id))
+		b.add_theme_font_size_override("font_size", 13)
+		b.disabled = not Campaign.is_open(id, mid)
+		if Campaign.is_done(id, mid):
+			b.add_theme_color_override("font_color", UiKit.OK)
+		picks.add_child(b)
 	return v
 
 

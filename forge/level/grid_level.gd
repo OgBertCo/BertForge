@@ -16,7 +16,9 @@ var markers := {}              # char -> Array of {cell, pos, rot, opts}
 var astar := AStar3D.new()
 var room_of := {}              # point id -> room index
 var room_links := {}           # room -> {room: true}
+var placed := {}               # "f:x:y", or "prop:<n>" for the sidecar's -> the node made for it
 var doors := {}                # "f:x:y" -> Door
+var areas: LevelAreas          # the level's areas (§10.8); null in the editor's walk mode
 var preview := false           # editor walk mode: no AI, no pickups respawn logic
 var geometry: Node3D
 var entities: Node3D
@@ -71,6 +73,10 @@ func build() -> void:
 		md.name = "Music"
 		add_child(md)
 		md.setup(self)
+		areas = LevelAreas.new()
+		areas.name = "Areas"
+		add_child(areas)
+		areas.setup(self)
 
 
 func _build_geometry() -> void:
@@ -91,7 +97,7 @@ func rebuild_geometry() -> void:
 
 func _build_environment() -> void:
 	var th: Dictionary = Registry.theme(data.meta.get("env_theme", data.theme_for(0)))
-	var e: Dictionary = th.get("env", {})
+	var e: Dictionary = (th.get("env", {}) as Dictionary).merged(data.meta.get("env", {}), true)      # a level can change the light
 	env = WorldEnvironment.new()
 	var en := Environment.new()
 	var sky := Sky.new()
@@ -179,6 +185,7 @@ func _build_surroundings() -> void:
 func _scan_and_spawn() -> void:
 	markers.clear()
 	doors.clear()
+	placed.clear()
 	for f in data.floors():
 		for y in data.height:
 			for x in data.width:
@@ -247,6 +254,8 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 		"%":
 			var term := Terminal.new()
 			term.tag = o.get("tag", "")
+			term.unlocks = o.get("unlocks", "")
+			term.dialogue = o.get("dialogue", "")
 			node = term
 		"T":
 			node = TrainingDummy.new()
@@ -256,6 +265,7 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 			tr.size = Vector3(float(o.get("w", 1)) * C, H, float(o.get("d", 1)) * C)
 			tr.once = bool(o.get("once", true))
 			tr.cutscene = o.get("cutscene", "")
+			tr.checkpoint = o.get("checkpoint", false) == true
 			node = tr
 		"Z":
 			var z := TriggerZone.new()
@@ -300,6 +310,7 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 	node.position = pos
 	node.rotation.y = -info.rot * PI / 2.0
 	node.set_meta("cell", cell)
+	placed[LevelData.key(cell.z, cell.x, cell.y)] = node
 	entities.add_child(node)
 
 
@@ -342,7 +353,9 @@ func _hanging_light(info: Dictionary) -> Node3D:
 
 ## Free-placed decor and lights from the sidecar (§10.4). Free decor never blocks the path graph.
 func _spawn_props() -> void:
+	var n := -1
 	for p: Dictionary in data.meta.get("props", []):
+		n += 1
 		var pos: Array = p.get("pos", [0, 0, 0])
 		var node: Node3D
 		if p.has("light"):
@@ -359,6 +372,7 @@ func _spawn_props() -> void:
 			continue
 		node.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
 		node.rotation.y = deg_to_rad(float(p.get("yaw", 0.0)))
+		placed["prop:%d" % n] = node
 		entities.add_child(node)
 
 
@@ -490,6 +504,12 @@ func reachable(from: Vector3, to: Vector3) -> bool:
 	if a < 0 or b < 0:
 		return false
 	return a == b or astar.get_id_path(a, b).size() > 0
+
+
+## The middle of the nearest cell somebody could stand in.
+func nearest_floor(pos: Vector3) -> Vector3:
+	var id := astar.get_closest_point(pos)
+	return astar.get_point_position(id) if id >= 0 else pos
 
 
 func random_point_near(pos: Vector3, radius: float) -> Vector3:

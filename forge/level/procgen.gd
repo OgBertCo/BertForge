@@ -15,20 +15,31 @@ extends RefCounted
 ##            that storey by a corridor that starts beside the landing, never across the holes.
 ##   elevator an "E" cell inside a room on storey f and the same cell on f + 1 (an existing column
 ##            is extended when it can be), with a corridor from a cell beside the shaft.
+## The long sizes are made of sections (SECTIONS): each has its own rooms, one door leads to the next,
+## and some of those are locked with the keycard deep in the section before. So the way through visits
+## every one, in order, and each is an area (§10.8) with its own checkpoint.
+##
 ## Every level is checked with LevelValidator and the reachability flood before it's returned.
 
 const TEMPLATES := {
 	"warehouse": {"name": "Warehouse Sweep", "theme": "warehouse", "yards": 0.35, "crates": 4,
-		"enemies": ["trooper", "gunner", "brute", "skitter", "marksman"]},
+		"enemies": ["trooper", "gunner", "brute", "skitter", "marksman"], "boss": "warden",
+		"places": ["Goods In", "The Racks", "Cold Store", "Sorting Floor", "Repair Bay", "Dispatch"]},
 	"rescue": {"name": "Rescue", "theme": "facility", "yards": 0.1, "crates": 2,
-		"enemies": ["trooper", "gunner", "skitter", "marksman"]},
+		"enemies": ["trooper", "gunner", "skitter", "marksman"],
+		"places": ["Reception", "Offices", "The Ward", "Records", "Observation", "Ambulance Bay"]},
 	"hack_and_hold": {"name": "Hack and Hold", "theme": "facility", "yards": 0.15, "crates": 2,
-		"enemies": ["trooper", "gunner", "brute"]},
+		"enemies": ["trooper", "gunner", "brute"],
+		"places": ["Front Desk", "Server Hall", "Workshops", "Switch Room", "The Uplink", "Service Exit"]},
 	"sabotage": {"name": "Sabotage", "theme": "warehouse", "yards": 0.25, "crates": 3,
-		"enemies": ["trooper", "gunner", "marksman", "sentry", "brute"]},
+		"enemies": ["trooper", "gunner", "marksman", "sentry", "brute"], "boss": "warden",
+		"places": ["The Yard", "Turbine Hall", "Pump Room", "Fuel Store", "Control Room", "The Stacks"]},
 }
-const SIZES := {"small": Vector2i(24, 18), "medium": Vector2i(32, 24), "large": Vector2i(42, 30)}
-const ROOMS := {"small": 6, "medium": 9, "large": 13}
+const SIZES := {"small": Vector2i(24, 18), "medium": Vector2i(32, 24), "large": Vector2i(42, 30), "long": Vector2i(50, 42), "huge": Vector2i(75, 42)}
+const ROOMS := {"small": 6, "medium": 9, "large": 13, "long": 5, "huge": 5}       # a section's worth, for the long ones
+const SECTIONS := {"long": Vector2i(2, 2), "huge": Vector2i(3, 2)}
+const REWARDS := {"small": 500, "medium": 800, "large": 1200, "long": 2000, "huge": 3000}
+const KEEP := ["S", "X", "H", "%", "K", "!", "@", "$", "W", ";", "E", "_"]       # what a mission can't do without
 const MAX_STOREYS := 4
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const RAMP_FOR := {Vector2i(1, 0): ">", Vector2i(-1, 0): "<", Vector2i(0, 1): "V", Vector2i(0, -1): "^"}
@@ -60,13 +71,17 @@ static func problems(d: LevelData) -> Array:
 	if starts.is_empty():
 		return out
 	var reach := LevelValidator._flood(d, starts[0])
-	for c in ["X", "H", "%", "K", "!", "W"]:
+	for c in ["X", "H", "%", "K", "!", "@", "$", "W"]:
 		for cell in d.find_all(c):
 			var near := reach.has(cell)
 			for dv in DIRS:
 				near = near or reach.has(Vector3i(cell.x + dv.x, cell.y + dv.y, cell.z))
 			if not near:
 				out.append({"level": "error", "text": "'%s' can't be reached from the start." % c, "cell": cell})
+	if out.is_empty():                # and in order, each card before its door
+		for n: String in LevelReport.make(d).notes:
+			if n.contains("can't be reached"):
+				out.append({"level": "error", "text": n, "cell": starts[0]})
 	return out
 
 
@@ -87,34 +102,51 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	var rooms: Array = []
 	var yards: Array = []
 	var want := int(ROOMS[size])
+	var sections := _sections(size, dim)
+	var part: Array = []              # storey -> [the section each room is in]
 	for f in storeys:
-		var rs: Array[Rect2i] = _place_rooms(dim, want if f == 0 else maxi(want - 2 - f, 3))
+		var rs: Array[Rect2i] = []
 		var yd := {}
-		for i in rs.size():
-			var yard := f == storeys - 1 and i > 0 and _rng.randf() < float(tp.yards)
-			yd[i] = yard
-			_carve_room(d, rs[i], f, "," if yard else ".")
+		var pt := []
+		for si in sections.size():
+			var own := _place_rooms(sections[si], want if f == 0 else maxi(want - 2 - f, 3))
+			for i in own.size():
+				var yard := f == storeys - 1 and i > 0 and _rng.randf() < float(tp.yards)
+				yd[rs.size()] = yard
+				_carve_room(d, own[i], f, "," if yard else ".")
+				rs.append(own[i])
+				pt.append(si)
+			_connect(d, own, f)
 		rooms.append(rs)
 		yards.append(yd)
-		_connect(d, rs, f)
+		part.append(pt)
+	var gates := _gates(d, sections, rooms[0], part[0])
+	var own_rooms := func(f: int, si: int) -> Array:
+		return range((rooms[f] as Array).size()).filter(func(i: int) -> bool: return part[f][i] == si).map(func(i: int) -> Rect2i: return rooms[f][i])
 	# --- links between storeys
 	var used := {}
-	var columns: Array[Vector2i] = []
-	for f in storeys - 1:
-		var linked := false
-		var prefer_ramp := _rng.randf() < 0.55
-		for pass_i in 2:
-			if linked:
-				break
-			if prefer_ramp == (pass_i == 0):
-				linked = _link_ramp(d, rooms[f], rooms[f + 1], f, used)
-			else:
-				linked = _link_elevator(d, rooms[f], rooms[f + 1], f, used, columns)
-		if linked and _rng.randf() < 0.35:
-			if prefer_ramp:
-				_link_elevator(d, rooms[f], rooms[f + 1], f, used, columns)
-			else:
-				_link_ramp(d, rooms[f], rooms[f + 1], f, used)
+	for g: Dictionary in gates:
+		for s in 3:
+			used[Vector3i(g.cell.x + (s - 1) * g.dir.x, g.cell.y + (s - 1) * g.dir.y, 0)] = true
+	for si in sections.size():
+		var columns: Array[Vector2i] = []
+		for f in storeys - 1:
+			var lower: Array = own_rooms.call(f, si)
+			var upper: Array = own_rooms.call(f + 1, si)
+			var linked := false
+			var prefer_ramp := _rng.randf() < 0.55
+			for pass_i in 2:
+				if linked:
+					break
+				if prefer_ramp == (pass_i == 0):
+					linked = _link_ramp(d, lower, upper, f, used)
+				else:
+					linked = _link_elevator(d, lower, upper, f, used, columns)
+			if linked and _rng.randf() < 0.35:
+				if prefer_ramp:
+					_link_elevator(d, lower, upper, f, used, columns)
+				else:
+					_link_ramp(d, lower, upper, f, used)
 	# solid outer border on every storey
 	for f in storeys:
 		for x in dim.x:
@@ -133,7 +165,7 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	var start := 0
 	var r0: Array = rooms[0]
 	for i in r0.size():
-		if r0[i].position.x + r0[i].position.y < r0[start].position.x + r0[start].position.y:
+		if part[0][i] == 0 and r0[i].position.x + r0[i].position.y < r0[start].position.x + r0[start].position.y:
 			start = i
 	var s_room: Rect2i = r0[start]
 	var s_cell := _free(d, s_room, 0, used)
@@ -148,6 +180,11 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 		return int(dist.get(Vector3i(c.x, c.y, fr.x), -1))
 	all_rooms.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return depth.call(a) > depth.call(b))
 	var start_key := Vector2i(0, start)
+	var in_section := func(si: int) -> Array:             # deepest first
+		return all_rooms.filter(func(fr: Vector2i) -> bool: return part[fr.x][fr.y] == si)
+	var long := sections.size() > 1
+	if long:                                              # the end is in the last section
+		all_rooms = in_section.call(sections.size() - 1) + all_rooms.filter(func(fr: Vector2i) -> bool: return part[fr.x][fr.y] != sections.size() - 1)
 	var far: Vector2i = all_rooms[0]
 	if depth.call(far) < 0:
 		far = start_key
@@ -158,35 +195,50 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	var waves := {}
 	var exit_room := far
 	var lock_room := far
-	var reward: int = {"small": 500, "medium": 800, "large": 1200}[size]
+	var reward: int = REWARDS[size]
 	reward += (storeys - 1) * 250
 	match template:
 		"warehouse":
 			objectives = [{"type": "exterminate", "id": "sweep", "text": "Clear the building"}, {"type": "reach", "id": "exit", "stage": 1}]
 			radio = [{"on": "start", "lines": [["Control", "Building sweep. Nothing walks out of there but you."]]},
 				{"on": "objective:sweep", "lines": [["Control", "Clean. Get to the exit."]]}]
+			if long:                  # one part at a time: nobody wants to look for the last one in fifty rooms
+				objectives = []
+				for si in sections.size():
+					objectives.append({"type": "exterminate", "id": "sweep_%d" % si, "tag": "s%d" % si, "stage": si, "text": "Clear %s" % _place(tp, si)})
+				objectives.append({"type": "reach", "id": "exit", "stage": sections.size()})
+				radio[1].on = "stage:%d" % sections.size()
 		"rescue":
-			exit_room = start_key
+			var held := far
+			if long:                  # in the middle, and on to the far end: no walk back through empty rooms
+				held = in_section.call(sections.size() / 2)[0]
+			else:
+				exit_room = start_key
 			for k in _rng.randi_range(1, 3):
-				var hc := _free(d, rooms[far.x][far.y], far.x, used)
-				d.set_ch(hc.x, hc.y, far.x, "H")
-				d.set_opts(hc.x, hc.y, far.x, {"npc": "scientist"})
+				var hc := _free(d, rooms[held.x][held.y], held.x, used)
+				d.set_ch(hc.x, hc.y, held.x, "H")
+				d.set_opts(hc.x, hc.y, held.x, {"npc": "scientist"})
 			objectives = [{"type": "escort", "id": "evac", "text": "Bring the hostages back to the entrance", "watch": true},
 				{"type": "exterminate", "id": "clear", "optional": true, "text": "Clear the hostiles (optional)"}]
 			radio = [{"on": "start", "lines": [["Control", "Hostages in the far rooms%s. Free them and walk them back out." % (" upstairs" if far.x > 0 else "")]]},
 				{"on": "objective:evac", "lines": [["Control", "Everyone's out. Good work."]]}]
+			if long:
+				objectives[0].text = "Find the hostages and get them to the exit"
+				radio[0].lines = [["Control", "They're holding people in %s. The way out is on the far side, past %s." % [_place(tp, sections.size() / 2), _place(tp, sections.size() - 1)]]]
 		"hack_and_hold":
 			var big := start_key
 			var ba := -1
 			for fr: Vector2i in all_rooms:
 				var r: Rect2i = rooms[fr.x][fr.y]
+				if long and part[fr.x][fr.y] != sections.size() - 2:
+					continue
 				if fr != start_key and r.get_area() > ba:
 					ba = r.get_area()
 					big = fr
 			var tc := _free(d, rooms[big.x][big.y], big.x, used, true)
 			d.set_ch(tc.x, tc.y, big.x, "%")
 			d.set_opts(tc.x, tc.y, big.x, {"tag": "uplink"})
-			var spawn_rooms := all_rooms.filter(func(fr: Vector2i) -> bool: return fr.x == big.x and fr != big and fr != start_key)
+			var spawn_rooms := all_rooms.filter(func(fr: Vector2i) -> bool: return fr.x == big.x and fr != big and fr != start_key and part[fr.x][fr.y] == part[big.x][big.y])
 			spawn_rooms.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 				return (rooms[a.x][a.y] as Rect2i).get_center().distance_to(tc) > (rooms[b.x][b.y] as Rect2i).get_center().distance_to(tc))
 			for k in mini(3, spawn_rooms.size()):
@@ -203,8 +255,11 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 				{"on": "hack_start", "lines": [["Control", "Upload running. Stay close, they'll come for it."]]}]
 		"sabotage":
 			var targets := 0
-			for fr: Vector2i in all_rooms:
-				if fr == start_key or targets >= 3:
+			var hosts: Array = all_rooms
+			if long:                  # one deep in each section but the first
+				hosts = range(1, sections.size()).map(func(si: int) -> Vector2i: return in_section.call(si)[0])
+			for fr: Vector2i in hosts:
+				if fr == start_key or targets >= (5 if long else 3):
 					continue
 				var kc := _free(d, rooms[fr.x][fr.y], fr.x, used, true)
 				d.set_ch(kc.x, kc.y, fr.x, "K")
@@ -216,7 +271,7 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	d.set_ch(x_cell.x, x_cell.y, exit_room.x, "X")
 	# --- a locked door on the far room with its keycard elsewhere, sometimes
 	var lock_doors: Array = room_doors.get(lock_room, [])
-	if all_rooms.size() > 3 and _rng.randf() < 0.45 and lock_doors.size() == 1 and lock_room != start_key:
+	if not long and all_rooms.size() > 3 and _rng.randf() < 0.45 and lock_doors.size() == 1 and lock_room != start_key:
 		var door: Vector2i = lock_doors[0]
 		d.set_ch(door.x, door.y, lock_room.x, "1")
 		var key_room: Vector2i = all_rooms[_rng.randi_range(1, all_rooms.size() - 1)]
@@ -227,8 +282,41 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 		var kc2 := _free(d, rooms[key_room.x][key_room.y], key_room.x, used)
 		d.set_ch(kc2.x, kc2.y, key_room.x, "!")
 		radio.append({"on": "start", "delay": 4.0, "lines": [["Control", "One door's on a red lock. The keycard is in there somewhere."]]})
+	# --- the gates between sections: some want a keycard from deep in the one before
+	var locks := [["1", "!", "red"], ["2", "@", "blue"], ["3", "$", "gold"]]
+	for g: Dictionary in gates:
+		if not locks.is_empty() and _rng.randf() < 0.65:
+			var lock: Array = locks.pop_front()
+			var deep: Array = in_section.call(g.from).filter(func(fr: Vector2i) -> bool: return fr != start_key)
+			var kr: Vector2i = deep[_rng.randi_range(0, mini(1, deep.size() - 1))] if not deep.is_empty() else start_key
+			var kc3 := _free(d, rooms[kr.x][kr.y], kr.x, used)
+			d.set_ch(kc3.x, kc3.y, kr.x, lock[1])
+			d.set_ch(g.cell.x, g.cell.y, 0, lock[0])
+			var by := _free_near(d, kc3, kr.x, used)
+			if by.x >= 0:             # taking the card brings company, so the way back isn't empty
+				var id := "card_%s" % lock[2]
+				d.set_ch(by.x, by.y, kr.x, ";")
+				d.set_opts(by.x, by.y, kr.x, {"trigger": id, "w": 3, "d": 3, "checkpoint": true})
+				var door_room: Vector2i = in_section.call(g.from)[-1]
+				var wc3 := _free(d, rooms[door_room.x][door_room.y], door_room.x, used)
+				d.set_ch(wc3.x, wc3.y, door_room.x, "W")
+				waves["card"] = {"count": 3 + difficulty, "kinds": (tp.enemies as Array).slice(0, 3), "interval": 1.2}
+				radio.append({"on": "trigger:" + id, "wave": "card", "lines": [["Control", "That's the %s card. They've noticed." % lock[2]]]})
+			radio.append({"on": "area:s%d" % g.from, "delay": 3.0, "lines": [["Control", "The way on to %s is on a %s lock. Someone in there has the card." % [_place(tp, g.from + 1), lock[2]]]]})
+		else:
+			d.set_ch(g.cell.x, g.cell.y, 0, "D")
+	# --- something to start each new section with
+	var armoury := ["G", "M", "Q", "A", "C", "F"]
+	if long:
+		_shuffle(armoury)
+		for si in range(1, sections.size()):
+			var first: Vector2i = in_section.call(si)[-1]
+			for c: String in ["h", "+", ["a", "s", "c"][si % 3], armoury[si % armoury.size()]]:
+				var gc := _free(d, rooms[first.x][first.y], first.x, used)
+				d.set_ch(gc.x, gc.y, first.x, c)
 	# --- enemies, cover, lights, crates, pickups, hazards per room
 	var pool: Array = tp.enemies
+	var crowd := {}                   # section -> enemies so far
 	var weapons := ["G", "M", "Q", "A", "C", "F"]
 	for fr: Vector2i in all_rooms:
 		var f := fr.x
@@ -252,6 +340,11 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 			continue
 		var n := clampi(int(area / 14.0) + difficulty + _rng.randi_range(-1, 1), 1, 6)
 		for k in n:
+			if long:
+				var si: int = part[f][fr.y]
+				if int(crowd.get(si, 0)) >= 12:
+					break
+				crowd[si] = int(crowd.get(si, 0)) + 1
 			var ec := _free(d, r, f, used)
 			var kind: String = pool[_rng.randi_range(0, pool.size() - 1)]
 			if kind == "marksman" and area < 25:
@@ -261,6 +354,8 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 				continue
 			d.set_ch(ec.x, ec.y, f, ch)
 			d.set_rot(ec.x, ec.y, f, _rng.randi_range(0, 3))
+			if long:
+				d.set_opts(ec.x, ec.y, f, {"tag": "s%d" % part[f][fr.y]})
 		if _rng.randf() < 0.4:
 			var hc2 := _free(d, r, f, used)
 			d.set_ch(hc2.x, hc2.y, f, "h")
@@ -285,6 +380,10 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	if mid != start_key:
 		var wc2 := _free(d, rooms[mid.x][mid.y], mid.x, used)
 		d.set_ch(wc2.x, wc2.y, mid.x, weapons[_rng.randi_range(0, weapons.size() - 1)])
+	if long and tp.has("boss"):
+		var bc2 := _free(d, rooms[far.x][far.y], far.x, used, true)
+		d.set_ch(bc2.x, bc2.y, far.x, Registry.char_for("enemy", tp.boss))
+		d.set_opts(bc2.x, bc2.y, far.x, {"tag": "s%d" % (sections.size() - 1)})
 	var themes := []
 	for f in storeys:
 		themes.append(tp.theme)
@@ -292,19 +391,73 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 		"themes": themes, "reward": reward + difficulty * 200, "objectives": objectives, "radio": radio,
 		"waves": waves, "sequential": false, "music": "synth:tension", "combat_music": "synth:combat",
 		"opts": d.meta.get("opts", {}), "rots": d.meta.get("rots", {})}
+	if long:
+		d.meta["areas"] = range(sections.size()).map(func(si: int) -> Dictionary:
+			var s: Rect2i = sections[si]
+			return {"id": "s%d" % si, "name": _place(tp, si), "rect": [s.position.x, s.position.y, s.end.x - 1, s.end.y - 1], "storey": -1})
 	return d
+
+
+# ------------------------------------------------------------------ sections (the long sizes)
+
+## The parts of the grid that get their own rooms, in the order you go through them: back and forth, row by
+## row. A column or row of solid rock stays free between two of them. Ordinary sizes are one section.
+static func _sections(size: String, dim: Vector2i) -> Array[Rect2i]:
+	if not SECTIONS.has(size):
+		return [Rect2i(Vector2i.ZERO, dim)]
+	var n: Vector2i = SECTIONS[size]
+	var s := Vector2i(dim.x / n.x, dim.y / n.y)
+	var out: Array[Rect2i] = []
+	for row in n.y:
+		for i in n.x:
+			var col := i if row % 2 == 0 else n.x - 1 - i
+			out.append(Rect2i(col * s.x, row * s.y, s.x - 1, s.y - 1))
+	return out
+
+
+## One corridor from each section to the next, between the two rooms that are closest. Returns the cells
+## where they pass through the rock: [{cell, dir (across the doorway), from (section)}].
+static func _gates(d: LevelData, sections: Array[Rect2i], rooms: Array, part: Array) -> Array:
+	var out := []
+	for si in sections.size() - 1:
+		var a := Vector2i.ZERO
+		var b := Vector2i.ZERO
+		var bd := INF
+		for i in rooms.size():
+			for j in rooms.size():
+				if part[i] == si and part[j] == si + 1:
+					var ca: Vector2i = (rooms[i] as Rect2i).get_center()
+					var cb: Vector2i = (rooms[j] as Rect2i).get_center()
+					if Vector2(ca).distance_to(Vector2(cb)) < bd:
+						bd = Vector2(ca).distance_to(Vector2(cb))
+						a = ca
+						b = cb
+		var s := sections[si]
+		var t := sections[si + 1]
+		if s.position.y == t.position.y:               # side by side: straight across, then up or down
+			_corridor(d, a, b, 0, 0)
+			out.append({"cell": Vector2i(maxi(s.position.x, t.position.x) - 1, a.y), "dir": Vector2i(1, 0), "from": si})
+		else:
+			_corridor(d, a, b, 0, 1)
+			out.append({"cell": Vector2i(a.x, maxi(s.position.y, t.position.y) - 1), "dir": Vector2i(0, 1), "from": si})
+	return out
+
+
+static func _place(tp: Dictionary, si: int) -> String:
+	var names: Array = tp.get("places", [])
+	return str(names[si]) if si < names.size() else "Section %d" % (si + 1)
 
 
 # ------------------------------------------------------------------ rooms & corridors
 
-static func _place_rooms(dim: Vector2i, want: int) -> Array[Rect2i]:
+static func _place_rooms(area: Rect2i, want: int) -> Array[Rect2i]:
 	var rooms: Array[Rect2i] = []
 	for i in 400:
 		if rooms.size() >= want:
 			break
 		var rw := _rng.randi_range(5, 10)
 		var rh := _rng.randi_range(5, 9)
-		var r := Rect2i(_rng.randi_range(0, dim.x - rw), _rng.randi_range(0, dim.y - rh), rw, rh)
+		var r := Rect2i(area.position.x + _rng.randi_range(0, area.size.x - rw), area.position.y + _rng.randi_range(0, area.size.y - rh), rw, rh)
 		var ok := true
 		for o in rooms:
 			if o.grow(1).intersects(r):
@@ -624,7 +777,16 @@ static func _free(d: LevelData, r: Rect2i, f: int, used: Dictionary, open := fal
 			if (d.ch(x, y, f) == "." or d.ch(x, y, f) == ",") and not used.has(Vector3i(x, y, f)) and not _next_to_door(d, Vector2i(x, y), f):
 				used[Vector3i(x, y, f)] = true
 				return Vector2i(x, y)
-	return Vector2i(r.get_center())
+	# the room is full: replace something nobody will miss, never a card, a door, a ramp or the exit
+	var inside: Array = [r.get_center()]
+	for y in range(r.position.y + 1, r.end.y - 1):
+		for x in range(r.position.x + 1, r.end.x - 1):
+			inside.append(Vector2i(x, y))
+	for c: Vector2i in inside:
+		var ch := d.ch(c.x, c.y, f)
+		if not (ch in KEEP or d.blocks(c.x, c.y, f) or LevelData.is_door(ch) or LevelData.is_ramp(ch) or LevelData.is_void(ch)):
+			return c
+	return r.get_center()
 
 
 ## A free cell against a room wall (for crates and wall fixtures), or (-1, -1).

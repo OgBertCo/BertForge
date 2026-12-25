@@ -1,0 +1,675 @@
+{
+  "areas": [
+    {
+      "id": "yard",
+      "name": "The Yard",
+      "rect": [
+        1,
+        1,
+        20,
+        14
+      ],
+      "storey": -1
+    },
+    {
+      "id": "hall",
+      "name": "Loading Hall",
+      "rect": [
+        22,
+        1,
+        42,
+        14
+      ],
+      "storey": -1
+    },
+    {
+      "id": "cold",
+      "name": "Cold Store",
+      "rect": [
+        22,
+        16,
+        42,
+        28
+      ],
+      "seal": true,
+      "storey": 0,
+      "wave": "cold"
+    },
+    {
+      "id": "power",
+      "name": "Power House",
+      "rect": [
+        1,
+        16,
+        20,
+        30
+      ],
+      "storey": 0
+    },
+    {
+      "id": "shops",
+      "name": "Workshops",
+      "rect": [
+        1,
+        32,
+        20,
+        42
+      ],
+      "storey": 0
+    },
+    {
+      "id": "sorting",
+      "name": "Sorting Floor",
+      "rect": [
+        22,
+        30,
+        42,
+        42
+      ],
+      "storey": 0
+    },
+    {
+      "id": "offices",
+      "name": "Upstairs",
+      "rect": [
+        1,
+        15,
+        43,
+        42
+      ],
+      "storey": 1
+    },
+    {
+      "id": "sidings",
+      "name": "The Sidings",
+      "rect": [
+        45,
+        20,
+        62,
+        42
+      ],
+      "seal": true,
+      "storey": -1,
+      "wave": "sidings"
+    },
+    {
+      "id": "platform",
+      "name": "Platform Two",
+      "rect": [
+        45,
+        1,
+        62,
+        18
+      ],
+      "storey": -1
+    }
+  ],
+  "auto_light_step": 5,
+  "auto_lights": true,
+  "combat_music": "synth:combat",
+  "env": {
+    "ambient": "#7c8cb8",
+    "ambient_energy": 0.78,
+    "fog": "#1a2238",
+    "fog_density": 0.004,
+    "ground": "#0c0e14",
+    "sky_horizon": "#24304e",
+    "sky_top": "#070b18",
+    "sun": "#a8c0ff",
+    "sun_angle": [
+      -42,
+      60
+    ],
+    "sun_energy": 0.5
+  },
+  "id": "night_freight",
+  "mode": "mission",
+  "music": "synth:ambient",
+  "music_zones": [
+    {
+      "rect": [
+        22,
+        16,
+        42,
+        28
+      ],
+      "storey": 0,
+      "track": "synth:tension"
+    },
+    {
+      "rect": [
+        45,
+        20,
+        62,
+        42
+      ],
+      "storey": -1,
+      "track": "synth:tension"
+    }
+  ],
+  "name": "Night Freight",
+  "objectives": [
+    {
+      "color": "red",
+      "id": "cold",
+      "stage": 0,
+      "text": "Get into the Cold Store",
+      "type": "unlock"
+    },
+    {
+      "count": 3,
+      "id": "tapes",
+      "item": "tape",
+      "optional": true,
+      "stage": 0,
+      "text": "Find the dispatcher's tapes",
+      "type": "collect"
+    },
+    {
+      "id": "gens",
+      "stage": 1,
+      "tag": "gen",
+      "text": "Shut down the generators",
+      "type": "destroy"
+    },
+    {
+      "color": "blue",
+      "id": "stairs",
+      "stage": 2,
+      "text": "Find a way up to the offices",
+      "type": "unlock"
+    },
+    {
+      "id": "manifest",
+      "max_waves": 2,
+      "stage": 3,
+      "tag": "manifest",
+      "text": "Pull the shipping manifest",
+      "time": 40.0,
+      "type": "hack",
+      "wave_every": 14.0,
+      "wave_on_start": "upload_a",
+      "waves": [
+        "upload_b",
+        "upload_a"
+      ]
+    },
+    {
+      "id": "warden",
+      "stage": 4,
+      "tag": "warden",
+      "text": "Get past the Warden",
+      "type": "boss"
+    },
+    {
+      "id": "out",
+      "stage": 5,
+      "text": "Catch the freight on Platform Two",
+      "type": "reach"
+    }
+  ],
+  "opts": {
+    "0:12:42": {
+      "hazard": "gas_pipe"
+    },
+    "0:13:36": {
+      "hazard": "oil"
+    },
+    "0:14:36": {
+      "hazard": "oil"
+    },
+    "0:14:37": {
+      "hazard": "oil"
+    },
+    "0:15:17": {
+      "hp": 260,
+      "tag": "gen"
+    },
+    "0:17:40": {
+      "hazard": "oil"
+    },
+    "0:1:25": {
+      "hazard": "gas_pipe"
+    },
+    "0:20:18": {
+      "hazard": "shock_box"
+    },
+    "0:20:34": {
+      "hazard": "shock_box"
+    },
+    "0:30:28": {
+      "hazard": "steam_valve"
+    },
+    "0:30:39": {
+      "hazard": "tripwire"
+    },
+    "0:36:38": {
+      "hazard": "caltrops"
+    },
+    "0:38:41": {
+      "checkpoint": true,
+      "d": 3,
+      "trigger": "blue_card",
+      "w": 3
+    },
+    "0:42:20": {
+      "hazard": "steam_valve"
+    },
+    "0:4:18": {
+      "hp": 260,
+      "tag": "gen"
+    },
+    "0:4:27": {
+      "hp": 260,
+      "tag": "gen"
+    },
+    "0:54:29": {
+      "tag": "warden"
+    },
+    "0:5:37": {
+      "hazard": "oil"
+    },
+    "0:62:36": {
+      "item": "tape"
+    },
+    "0:6:37": {
+      "hazard": "oil"
+    },
+    "0:6:38": {
+      "hazard": "oil"
+    },
+    "0:7:12": {
+      "item": "tape"
+    },
+    "0:9:16": {
+      "hazard": "gas_pipe"
+    },
+    "1:28:37": {
+      "tag": "manifest",
+      "unlocks": "gold"
+    },
+    "1:33:17": {
+      "item": "tape"
+    },
+    "1:41:11": {
+      "checkpoint": true,
+      "d": 3,
+      "trigger": "red_card",
+      "w": 3
+    }
+  },
+  "props": [
+    {
+      "pos": [
+        28.0,
+        0.0,
+        24.0
+      ],
+      "prop": "forklift",
+      "yaw": 40.0
+    },
+    {
+      "pos": [
+        13.5,
+        0.0,
+        8.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        48.0,
+        0.0,
+        22.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        58.0,
+        0.0,
+        20.0
+      ],
+      "prop": "cone",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        59.5,
+        0.0,
+        24.5
+      ],
+      "prop": "cone",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        34.0,
+        0.0,
+        123.0
+      ],
+      "prop": "forklift",
+      "yaw": 110.0
+    },
+    {
+      "pos": [
+        144.0,
+        0.0,
+        90.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        175.0,
+        0.0,
+        112.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        160.0,
+        0.0,
+        40.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        178.0,
+        0.0,
+        14.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "The depot went quiet at midnight. Freight's still moving through it, so somebody's running the place."
+        ],
+        [
+          "Control",
+          "In by the yard, out by the train. Everything between is yours."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Loading hall. The Cold Store's on a red lock: the foreman keeps the card upstairs."
+        ]
+      ],
+      "on": "area:hall"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "That's the card, and that's the alarm. Company below."
+        ]
+      ],
+      "on": "trigger:red_card",
+      "wave": "card"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "The doors just shut behind you. Keep moving, you'll freeze or worse."
+        ]
+      ],
+      "on": "area:cold"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Locks are off. West door, Power House."
+        ]
+      ],
+      "on": "cleared:cold"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Three generators run the upstairs shutters. Any order you like."
+        ]
+      ],
+      "on": "stage:1"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Lights out. The stairs are round the back: south through the workshops, then the sorting floor."
+        ]
+      ],
+      "on": "objective:gens"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "They've spilled oil all over that floor. It burns."
+        ]
+      ],
+      "on": "area:shops"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Long lanes, and someone with a scope at the end of them. The blue card's in the far corner."
+        ]
+      ],
+      "on": "area:sorting"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "They heard that. The stairs are back across the floor, north side."
+        ]
+      ],
+      "on": "trigger:blue_card",
+      "wave": "lanes"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Desks, glass and long corridors. The records terminal is in the server room at the back."
+        ]
+      ],
+      "on": "area:offices"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Copying. Stay by it, and mind both doors."
+        ]
+      ],
+      "on": "hack_start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Got it. That unlocked the bridge to the sidings."
+        ]
+      ],
+      "on": "objective:manifest"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Something big is parked between those wagons."
+        ]
+      ],
+      "on": "area:sidings"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "It's down. Your train's on Platform Two, go north."
+        ]
+      ],
+      "on": "objective:warden"
+    }
+  ],
+  "reward": 2500,
+  "rots": {
+    "0:10:6": 3,
+    "0:12:36": 3,
+    "0:13:21": 1,
+    "0:15:3": 2,
+    "0:15:37": 3,
+    "0:16:11": 3,
+    "0:16:41": 3,
+    "0:16:8": 1,
+    "0:17:21": 1,
+    "0:18:19": 2,
+    "0:19:38": 3,
+    "0:19:8": 3,
+    "0:1:25": 1,
+    "0:20:18": 3,
+    "0:20:34": 3,
+    "0:24:22": 1,
+    "0:24:3": 2,
+    "0:27:38": 3,
+    "0:28:35": 3,
+    "0:28:7": 3,
+    "0:29:17": 2,
+    "0:29:20": 1,
+    "0:2:4": 2,
+    "0:30:39": 1,
+    "0:30:41": 3,
+    "0:32:4": 2,
+    "0:33:38": 3,
+    "0:35:18": 2,
+    "0:35:24": 1,
+    "0:36:35": 3,
+    "0:36:7": 3,
+    "0:3:21": 1,
+    "0:40:10": 3,
+    "0:40:22": 3,
+    "0:40:4": 3,
+    "0:41:35": 3,
+    "0:41:41": 3,
+    "0:42:20": 3,
+    "0:47:27": 1,
+    "0:48:12": 2,
+    "0:48:25": 2,
+    "0:53:9": 2,
+    "0:54:29": 1,
+    "0:54:38": 3,
+    "0:55:6": 2,
+    "0:59:24": 3,
+    "0:59:28": 1,
+    "0:60:12": 3,
+    "0:60:38": 3,
+    "0:7:17": 1,
+    "0:7:7": 1,
+    "0:8:26": 1,
+    "0:9:16": 2,
+    "0:9:21": 1,
+    "1:24:25": 2,
+    "1:24:29": 2,
+    "1:24:36": 1,
+    "1:24:37": 1,
+    "1:24:39": 1,
+    "1:25:18": 2,
+    "1:26:27": 3,
+    "1:27:25": 2,
+    "1:27:29": 2,
+    "1:28:37": 2,
+    "1:30:25": 2,
+    "1:30:29": 2,
+    "1:31:27": 3,
+    "1:32:19": 2,
+    "1:32:36": 1,
+    "1:32:38": 1,
+    "1:32:39": 1,
+    "1:33:27": 2,
+    "1:34:25": 3,
+    "1:34:30": 3,
+    "1:35:31": 3,
+    "1:37:9": 2,
+    "1:38:10": 2,
+    "1:39:9": 2
+  },
+  "sequential": false,
+  "themes": [
+    "warehouse",
+    "facility"
+  ],
+  "waves": {
+    "card": {
+      "count": 4,
+      "interval": 1.0,
+      "kinds": [
+        "trooper",
+        "gunner"
+      ]
+    },
+    "cold": {
+      "count": 4,
+      "interval": 1.2,
+      "kinds": [
+        "skitter",
+        "trooper"
+      ]
+    },
+    "lanes": {
+      "count": 5,
+      "interval": 1.0,
+      "kinds": [
+        "trooper",
+        "skitter",
+        "gunner"
+      ]
+    },
+    "sidings": {
+      "count": 4,
+      "interval": 2.5,
+      "kinds": [
+        "gunner",
+        "trooper"
+      ]
+    },
+    "upload_a": {
+      "count": 3,
+      "interval": 0.8,
+      "kinds": [
+        "trooper",
+        "gunner"
+      ]
+    },
+    "upload_b": {
+      "count": 4,
+      "interval": 0.8,
+      "kinds": [
+        "skitter",
+        "gunner",
+        "trooper",
+        "brute"
+      ]
+    }
+  }
+}

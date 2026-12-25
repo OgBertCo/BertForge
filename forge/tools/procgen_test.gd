@@ -12,10 +12,12 @@ func _ready() -> void:
 	var ramps := 0
 	var shafts := 0
 	var t0 := Time.get_ticks_msec()
+	var walks := {}                 # size -> [shortest, longest] route in metres
 	for tpl in ProcGen.TEMPLATES:
-		for size in ["small", "medium", "large"]:
-			for storeys in [1, 2, 3, 4]:
-				for s in count:
+		for size: String in ProcGen.SIZES:
+			var long := ProcGen.SECTIONS.has(size)
+			for storeys in ([1, 2] if long else [1, 2, 3, 4]):
+				for s in (maxi(count / 2, 1) if long else count):
 					var seed: int = int(s) * 131 + int(storeys) * 17 + 7
 					var d := ProcGen.generate(tpl, seed, size, {"storeys": storeys, "difficulty": s % 3, "hazards": 0.4})
 					total += 1
@@ -32,8 +34,16 @@ func _ready() -> void:
 								elif c == "E" and d.ch(x, y, f - 1) != "E":
 									shafts += 1
 					var errs := ProcGen.problems(d)
+					if s < 2:
+						var rep := LevelReport.make(d)
+						if long and rep.areas.any(func(a: Dictionary) -> bool: return a.metres <= 0.0):
+							errs.append({"text": "the route misses an area"})
+						var w: Array = walks.get(size, [INF, 0.0])
+						walks[size] = [minf(w[0], rep.metres), maxf(w[1], rep.metres)]
 					if not errs.is_empty():
 						bad += 1
 						print("FAIL %s %s %d storeys seed %d: %s" % [tpl, size, storeys, seed, errs[0].text])
+	for size: String in walks:
+		print("   %s: %d to %d m from start to finish" % [size, walks[size][0], walks[size][1]])
 	print("procgen: %d levels, %d with problems, %d ramp cells, %d elevator columns, %.1f ms each" % [total, bad, ramps, shafts, float(Time.get_ticks_msec() - t0) / total])
 	get_tree().quit(1 if bad > 0 else 0)

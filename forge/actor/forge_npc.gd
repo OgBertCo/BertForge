@@ -269,3 +269,16 @@ func speaker_name() -> String:
 
 func speaker_color() -> Color:
 	return Color(def.get("color", "#ffd0f0"))
+
+
+func save_state() -> Dictionary:
+	return {"pos": global_position, "yaw": rotation.y, "hp": hp, "following": following, "arrived": arrived_exit} if escort and (following or arrived_exit or hp < max_hp) else {}
+
+
+## Someone who was following comes along: the mission gives them their leader back.
+func load_state(d: Dictionary) -> void:
+	position = d.pos
+	set_facing(float(d.yaw))
+	hp = maxf(float(d.hp), max_hp * Checkpoint.MIN_HP)
+	following = d.following == true
+	arrived_exit = d.arrived == true

@@ -51,3 +51,13 @@ func shatter(dir := Vector3.FORWARD) -> void:
 	_mesh.visible = false
 	for lv in get_tree().get_nodes_in_group("level"):
 		(lv as GridLevel).alert_near(global_position, 16.0, null)
+
+
+func save_state() -> Dictionary:
+	return {"broken": true} if broken else {}
+
+
+func load_state(_d: Dictionary) -> void:
+	broken = true
+	_shape.disabled = true
+	_mesh.visible = false

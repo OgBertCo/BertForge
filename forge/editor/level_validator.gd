@@ -70,8 +70,46 @@ static func check(d: LevelData) -> Array:
 					found = true
 			if not found:
 				out.append(_w("Radio line listens for trigger '%s' but no trigger cell has that id." % tid, Vector3i(-1, -1, -1)))
+	_check_areas(d, out)
 	_check_cutscenes(d, out)
 	return out
+
+
+## Areas that share an id, lie outside the level, lock doors they don't have or ask for a wave nobody wrote.
+static func _check_areas(d: LevelData, out: Array) -> void:
+	var seen := {}
+	for a: Dictionary in d.meta.get("areas", []):
+		var id := str(a.get("id", ""))
+		var r: Array = a.get("rect", [])
+		if r.size() != 4 or int(r[2]) < int(r[0]) or int(r[3]) < int(r[1]):
+			out.append(_e("The area '%s' has no proper rectangle." % id, Vector3i(-1, -1, -1)))
+			continue
+		var at := Vector3i(clampi(int(r[0]), 0, d.width - 1), clampi(int(r[1]), 0, d.height - 1), maxi(int(a.get("storey", 0)), 0))
+		if id == "" or seen.has(id):
+			out.append(_e("Two areas have the id '%s'." % id if id != "" else "An area has no id.", at))
+		seen[id] = true
+		if int(r[0]) < 0 or int(r[1]) < 0 or int(r[2]) >= d.width or int(r[3]) >= d.height or int(a.get("storey", -1)) >= d.floors():
+			out.append(_w("The area '%s' reaches outside the level." % id, at))
+		var wave := str(a.get("wave", ""))
+		if wave != "" and not d.meta.get("waves", {}).has(wave):
+			out.append(_w("The area '%s' sends the wave '%s', which isn't in the waves table." % [id, wave], at))
+		if a.get("seal", false) == true:
+			var foes := false
+			var door := false
+			for f in d.floors():
+				for y in range(int(r[1]) - 1, int(r[3]) + 2):
+					for x in range(int(r[0]) - 1, int(r[2]) + 2):
+						var c := Vector3i(x, y, f)
+						door = door or (LevelData.is_door(d.ch(x, y, f)) and LevelAreas.holds(a, c, 1))
+						foes = foes or (Registry.level_char(d.ch(x, y, f)).get("kind", "") == "enemy" and LevelAreas.holds(a, c))
+			if not door:
+				out.append(_w("The area '%s' locks its doors but has none." % id, at))
+			elif not foes and wave == "":
+				out.append(_w("The area '%s' locks its doors but has nobody in it to fight, so it never will." % id, at))
+	for r: Dictionary in d.meta.get("radio", []):
+		var on := str(r.get("on", ""))
+		if (on.begins_with("area:") or on.begins_with("cleared:")) and not seen.has(on.get_slice(":", 1)):
+			out.append(_w("A radio line listens for '%s' but there's no such area." % on, Vector3i(-1, -1, -1)))
 
 
 ## Marks with the same name, scenes whose steps don't add up, and triggers and radio rows that ask

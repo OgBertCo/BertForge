@@ -95,10 +95,27 @@ func take_damage(info: Dictionary) -> Dictionary:
 		Fx.explosion(self, global_position + Vector3.UP * 1.5, 6.0)
 		Combat.blast(self, global_position + Vector3.UP * 1.2, 5.0, 60.0, null)
 		destroyed.emit(self)
-		_core.visible = false
-		_bar.visible = false
-		if _mesh is GeometryInstance3D:
-			(_mesh as GeometryInstance3D).set_instance_shader_parameter("tint", Color(0.25, 0.22, 0.2))
+		_burn_out()
 		return {"killed": true, "dealt": amt}
 	_update_bar()
 	return {"dealt": amt}
+
+
+func _burn_out() -> void:
+	_core.visible = false
+	_bar.visible = false
+	if _mesh is GeometryInstance3D:
+		(_mesh as GeometryInstance3D).set_instance_shader_parameter("tint", Color(0.25, 0.22, 0.2))
+
+
+func save_state() -> Dictionary:
+	return {"hp": hp, "dead": dead} if hp < max_hp else {}
+
+
+func load_state(d: Dictionary) -> void:
+	hp = float(d.hp)
+	dead = d.dead == true
+	if dead:
+		_burn_out()
+	else:
+		_update_bar()

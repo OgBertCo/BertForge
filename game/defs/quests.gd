@@ -53,5 +53,13 @@ const MISSIONS := {
 	"breach": {"name": "Containment Breach", "level": "res://game/levels/breach.txt", "desc": "Every objective type in one mission: keycards, escort, destroy, hack-and-defend, dialogue, a boss and the exit."},
 	"holdout": {"name": "Hold the Line", "level": "res://game/levels/holdout.txt", "desc": "Survival: hold the zone against waves."},
 	"refinery": {"name": "Refinery", "level": "res://game/levels/refinery.txt", "desc": "Fire and hazards: oil puddles, gas pipes, steam, shock boxes, traps, burning crates, an elevator and music zones."},
+	"night_freight": {"name": "Night Freight", "level": "res://game/levels/night_freight.txt", "desc": "The long one: a freight depot in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch."},
 	"americano": {"name": "The Americano", "level": "res://game/levels/americano.txt", "desc": "A diner, a sunset and a repo crew, in the drawn Chibi no Americano look: ink lines, two flat tones and people who act with their faces."},
+}
+
+## Missions in a row, on the Missions page above the single ones. "carry": weapons, ammo and armour come
+## along to the next. "free": play them in any order.
+const CAMPAIGNS := {
+	"facility": {"name": "Facility 7", "missions": ["calibration", "breach", "refinery", "night_freight"], "carry": true,
+		"desc": "One shift that goes wrong: a drill, a breach, a fire and the last train out. What you carry at the end of a mission is what you start the next one with."},
 }

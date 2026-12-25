@@ -9,6 +9,7 @@ signal unlocked_now
 const WIDTH := 1.9
 const HEIGHT := 3.0
 const THICK := 0.12
+const LOOK := 0.1                # seconds between looks while nobody is about
 const LOCK_COLORS := {"red": Color(0.9, 0.2, 0.2), "blue": Color(0.25, 0.45, 0.95), "gold": Color(0.95, 0.75, 0.2)}
 
 var lock_color := ""           # "" | red | blue | gold
@@ -26,7 +27,11 @@ var _close_t := 0.0
 var _kick_speed := 0.0
 var _panel: CollisionShape3D
 var _probe: BoxShape3D           # the panel inflated a little, to find actors touching it
+var sealed := false              # held shut by an area until its fight is over (§10.8)
+var _strip: StandardMaterial3D
 var solid := true                # false while moving or while an actor overlaps the panel
+var _look_t := randf() * LOOK    # a shut door looks around now and then, each on its own beat
+var _busy := false               # somebody is close enough to matter
 
 
 func _ready() -> void:
@@ -74,17 +79,24 @@ func _ready() -> void:
 	smat.emission = sc
 	smat.emission_energy_multiplier = float(paint.get("glow", 2.5)) if lock_color == "" else 2.5
 	strip.material_override = smat
+	_strip = smat
 	_body.add_child(strip)
 	unlocked = lock_color == ""
 
 
 func _physics_process(delta: float) -> void:
 	var real := Game.real_delta(delta)
+	_look_t -= real
+	if _look_t <= 0.0:
+		_look_t = LOOK
+		_busy = _someone_near(3.2)
+	if not _busy and not is_open and solid and is_equal_approx(_amount, _target):
+		return                      # shut, and nobody near: nothing to do
 	if is_open:
 		_close_t -= real
 		if _close_t <= 0.0 and not _someone_near(2.2):
 			close()
-	elif unlocked and _someone_near(1.7, true):
+	elif unlocked and not sealed and _someone_near(1.7, true):
 		open_for(_nearest_actor())
 	elif not unlocked:
 		# a keycard carrier walking up unlocks it
@@ -103,9 +115,10 @@ func _physics_process(delta: float) -> void:
 		_hinge.rotation.y = 0.0
 	else:
 		_hinge.rotation.y = _amount * deg_to_rad(100.0)
-	# Never trap anyone: the panel is solid only when it has stopped and no actor touches it.
-	# A moving door passes through people, and stays open-to-walk-through until they step clear.
-	var want := is_equal_approx(_amount, _target) and not _actor_in_panel()
+	# Never trap anyone: a moving door passes through people, and only goes solid again once they step
+	# clear. An open one gives way to a touch, so nobody is caught behind it. A shut one holds.
+	var gives := is_open or not solid
+	var want := is_equal_approx(_amount, _target) and not (gives and _busy and _actor_in_panel())
 	if want != solid:
 		solid = want
 		_body.collision_layer = Layers.WORLD if solid else 0
@@ -128,13 +141,11 @@ func _actors() -> Array:
 	return out
 
 
-func _someone_near(r: float, only_moving := false) -> bool:
+func _someone_near(r: float, only_living := false) -> bool:
 	for a in _actors():
 		var n := a as Node3D
 		if n and n.global_position.distance_to(global_position + Vector3.UP * 0.9) < r + 0.9:
-			if only_moving and n.has_method("is_alive") and not n.is_alive():
-				continue
-			if only_moving and n.is_in_group("player") and lock_color != "":
+			if only_living and n.has_method("is_alive") and not n.is_alive():
 				continue
 			return true
 	return false
@@ -154,7 +165,7 @@ func _nearest_actor() -> Node3D:
 
 ## Opens away from `who` (swing doors).
 func open_for(who: Node3D, kicked := false) -> void:
-	if not unlocked:
+	if not unlocked or sealed:
 		return
 	# A positive swing turns the panel toward local -z, so an opener on the +z side gets +1.
 	var side := 1.0
@@ -178,9 +189,23 @@ func close() -> void:
 	_target = 0.0
 
 
+## Shuts the door and keeps it shut, whoever pushes, kicks or has a key; false gives it back.
+func seal(on: bool) -> void:
+	if sealed == on:
+		return
+	sealed = on
+	if on:
+		close()
+	var c: Color = LOCK_COLORS.red if on else Color(paint.get("strip", Color(0.3, 0.9, 1.0)))
+	_strip.albedo_color = c
+	_strip.emission = c
+	for lv in get_tree().get_nodes_in_group("level"):
+		(lv as GridLevel).set_cell_blocked(cell, on)
+
+
 ## A kick from the player (§4.8): bursts open and flattens anyone right behind.
 func kick(who: Node3D) -> bool:
-	if not unlocked or style != "swing" or is_open:
+	if not unlocked or sealed or style != "swing" or is_open:
 		return false
 	open_for(who, true)
 	Sfx.play_at("kick", global_position + Vector3.UP, 3.0)
@@ -216,8 +241,20 @@ func unlock() -> void:
 	unlocked_now.emit()
 
 
+func save_state() -> Dictionary:
+	return {"unlocked": true} if unlocked and lock_color != "" else {}
+
+
+func load_state(_d: Dictionary) -> void:
+	unlocked = true
+	for lv in get_tree().get_nodes_in_group("level"):
+		(lv as GridLevel).set_cell_blocked(cell, false)
+
+
 # interactable
 func interact_prompt(actor: Node) -> String:
+	if sealed:
+		return "Locked until the fight is over"
 	if not unlocked:
 		var keys: Dictionary = actor.get("keys") if actor.get("keys") != null else {}
 		return ("Unlock (%s key)" % lock_color) if keys.get(lock_color, false) else ("Locked: needs %s keycard" % lock_color)
@@ -225,6 +262,9 @@ func interact_prompt(actor: Node) -> String:
 
 
 func interact(actor: Node) -> void:
+	if sealed:
+		Sfx.play_at("door_locked", global_position + Vector3.UP * 1.5)
+		return
 	if not unlocked:
 		var keys: Dictionary = actor.get("keys") if actor.get("keys") != null else {}
 		if not try_unlock(keys):

@@ -14,6 +14,7 @@ var once := true
 var is_zone := false
 var is_exit := false
 var cutscene := ""              # a scene to play when it fires
+var checkpoint := false          # a mission saves its checkpoint when it fires (§7.8)
 var used := false
 var inside: Array = []
 
@@ -80,6 +81,14 @@ func _on_enter(b: Node) -> void:
 func _on_exit(b: Node) -> void:
 	inside.erase(b)
 	left_zone.emit(b)
+
+
+func save_state() -> Dictionary:
+	return {"used": true} if used and once else {}
+
+
+func load_state(_d: Dictionary) -> void:
+	used = true
 
 
 func players_inside() -> Array:

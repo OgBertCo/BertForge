@@ -325,8 +325,9 @@ are done). Types: `exterminate` (all, a `tag`, or a `count`), `boss`, `escort`, 
 (`npc`), `interact` (`spot`), `event` (any Story event, `match`, `count`). `optional`, `watch`
 (run from the start, count at its stage), `script` (your own ObjectiveBase). Also `waves`,
 `response_eta`, and `radio`: lines, dialogues, waves or flags fired on `start`,
-`objective:<id>`, `stage:<n>`, `trigger:<id>`, `time:<s>`, `enemies_left:<n>`, `hack_start`,
-`complete`, `fail`.
+`objective:<id>`, `stage:<n>`, `trigger:<id>`, `area:<id>` (walked in), `cleared:<id>` (everyone there
+is down), `time:<s>`, `enemies_left:<n>`, `hack_start`, `complete`, `fail`. Waves arrive at the `W`
+markers of the area the player is in, if it has any, and wait while a cutscene plays.
 
 ### 7.5 NPCs and escorts
 `N` cells talk (dialogue trees), sit or wander; `H` cells are escorts that follow once freed,
@@ -336,6 +337,28 @@ cower under fire and must reach the exit. Rows in `game/defs/npcs.gd`.
 `E` columns are elevators players ride and call (§10.2). **Enemies don't use them** unless the
 level sidecar sets `"ai_elevators": true` or the project setting `bert_forge/ai_elevators` is on;
 then the shafts join the path graph and enemies wait at the shaft, call the car and ride it.
+
+### 7.7 Many enemies at once
+An enemy is asleep while the player hasn't reached its area (§10.8), or while it's idle and more than
+60 m away: no senses, no path finding, just a look a few times a second at whether to wake up. So a
+level can hold a couple of hundred enemies as long as they aren't all after you at once; dozens
+hunting together is what costs frames.
+
+### 7.8 Checkpoints (`forge/missions/checkpoint.gd`)
+Dying offers "Back to the checkpoint" as well as a restart. One is saved when a new stage begins, on
+entering an area (unless it says `"checkpoint": false`) and on a `;` cell with `"checkpoint": true`.
+Sidecar `"checkpoints": false` turns them off for a level. It remembers where you stood, your weapons,
+ammo, armour, keys and at least half your health; which enemies are down, doors unlocked, terminals,
+targets and windows broken, triggers and radio lines used, escorts freed, and how far each objective
+is. Something of your own joins in by having `save_state() -> Dictionary` and `load_state(d)`; return
+`{}` when there's nothing to remember. The last one is also kept on disk: "Continue" on the Missions page.
+
+### 7.9 Campaigns (`forge/missions/campaign.gd`)
+`CAMPAIGNS` in `game/defs/quests.gd` puts missions in a row: `{name, missions [ids], carry, free, desc}`.
+Each opens the next, the end screen offers "Next: ...", and the Missions page shows how far you are, best
+times and "Start over". `carry` brings weapons, ammo and armour along; `free` opens them all at once.
+Progress is in `user://campaign.dat`, apart from the story's save. `Campaign.is_done(campaign, mission)`,
+`upcoming(campaign)` and `best(mission)` are there for your own screens.
 
 ---
 
@@ -527,14 +550,15 @@ collide with a core character. Prefer one character per role and the variant in 
 
 ### 10.4 Sidecar (`<level>.json`)
 `name, id, mode (mission | arena | hub), themes [per storey], runner, camera, reward, reflex,
-look, ground, fence, marks, cutscenes,
+look, env, ground, fence, marks, cutscenes, areas, checkpoints,
 auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
 collide, destructible} | {light, pos, energy, range}]`.
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
-`fence` (true) keeps people, but not bullets, inside the map without a visible wall. `look` is in
-§9.7; `marks` and `cutscenes` are in §15.1.
+`fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
+values of the theme's light and sky (§10.5) for this level: `night_freight` uses it to make it night.
+`areas` are in §10.8 and `checkpoints` in §7.8. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
 
 **Facing.** Everything that faces a way (spawns, enemies, NPCs, props, terminals, dummies)
 faces north (-z, the top of the map) at `rot` 0, turning clockwise: 1 east, 2 south, 3 west.
@@ -556,13 +580,32 @@ Parse → mesh with one SurfaceTool per material (walls cull hidden faces) → e
 ### 10.7 Procedural levels (`ProcGen`)
 `ProcGen.generate(template, seed, size, {storeys, difficulty, hazards})`. Templates:
 `warehouse` (sweep + exit), `rescue` (escort hostages back out), `hack_and_hold` (terminal +
-waves), `sabotage` (destroy targets). Sizes small / medium / large; 1–4 storeys. Rooms per
+waves), `sabotage` (destroy targets). Sizes small / medium / large / long / huge; 1–4 storeys. The
+last two are made of 4 and 6 **sections**: each has its own rooms and is an area (§10.8) with a name
+from the template's `places`, one door leads to the next, and some of those are locked with the card
+deep in the section before, where taking it brings a wave. By the level report `long` takes about
+6 minutes and `huge` about 9, more or less by half. Rooms per
 storey, spanning-tree corridors, doors at wall breaks; storeys linked by ramps (entry cell, two
 ramp cells and the landing cell in one room with a free lane beside; holes and landing carved
 above; the corridor leaves the landing sideways) and elevator columns (extended across storeys
 when possible); never sinking a hole or shaft into a corridor. Every level passes the validator
-and a reachability check (exit, hostages, terminals, targets, keycards, wave spawns) or another
-seed is tried. Same seed, same level. Add a template as a new `match` branch in `_build`.
+and a reachability check (exit, hostages, terminals, targets, wave spawns, and every keycard before
+its door) or another seed is tried. Same seed, same level. Add a template as a new `match` branch in `_build`.
+
+### 10.8 Areas (`forge/level/level_areas.gd`)
+What makes a long level work. Sidecar `areas`, a list; where two overlap, the first one counts:
+```
+{"id": "cold", "name": "Cold Store", "rect": [22, 16, 42, 28], "storey": 0, "seal": true, "wave": "cold"}
+```
+`rect` is the first and last cell, x and y, both included; `storey` counts from 0, -1 is all of them.
+- The **name** shows when you walk in, and a **checkpoint** is saved (`"checkpoint": false` for not).
+- Its enemies **sleep** until you're two cells away or hurt one of them: they don't hear the fight next door
+  and cost next to nothing (`"sleep": false` for not).
+- `"seal": true` **locks the doors** once you're inside and clear of them, until everyone in there is down.
+  Doors that still want a keycard stay as they are. An area with nobody in it and no wave doesn't seal.
+- `"wave"` sends that wave the first time you walk in; give the area `W` markers so it arrives there.
+
+Radio events `area:<id>` and `cleared:<id>`; signals `entered` and `cleared` on `GridLevel.areas`.
 
 ---
 
@@ -578,7 +621,13 @@ F5 playtest, F walk (enemies frozen), F1 help.
 Categories → folders → entries, each with a rendered 3D thumbnail, built from the core characters
 and every registry, so new content appears automatically; search; favourites (right-click);
 recent. Right panel: turning 3D brush preview and details; inspector for cell options and props.
-Dialogs: settings, objectives / waves / radio, validation, resize, new, generate.
+Dialogs: settings, objectives / waves / radio, validation, resize, new, generate, report.
+
+**Areas & zones** in the palette: drag a rectangle to lay down an area (§10.8) or a music zone (§13.2);
+with the select tool, click one to rename it, seal it, give it a wave, or draw it again. **Report**
+measures the mission (`forge/editor/level_report.gd`): the route by way of every objective, drawn in the
+view; rough play time; enemies; checkpoints and the time between them; and what to do about the
+stretches where nothing happens. The same from the command line is in §14.
 
 ### 11.3 Round trip
 F5 plays the level in its real rules (mission, arena or hub) and F5 there returns with the same
@@ -648,7 +697,9 @@ godot --path . res://forge/tools/gameplay_test.tscn                # movement, R
 godot --path . res://forge/tools/systems_test.tscn                 # data audit, story, dialogue, life-sim, shop, save, objectives
 godot --path . res://forge/tools/cutscene_test.tscn                # every scene is sound; playing, skipping, replaying
 godot --path . res://forge/tools/americano_test.tscn               # every body and sculpt builds; moods, feet, hair, hands, the level look
+godot --path . res://forge/tools/longlevel_test.tscn               # areas, sealed doors, checkpoints, campaigns, the report; whole long missions walked start to finish
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
+godot --headless --path . res://forge/tools/level_report.tscn      # how long is every mission? --level=<id or path>, --procgen=<template> --size=<s> --seed=<n>, --min-seconds=<n>
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
@@ -656,7 +707,7 @@ Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed -
 `--tab=<page>` (main menu page), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
 Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,
-`--look=<camera mark>`, `--scenes[=<id>]`.
+`--storey=<n>`, `--look=<camera mark>`, `--scenes[=<id>]`, `--report`.
 After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
 the class is registered.
 

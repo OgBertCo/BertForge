@@ -109,6 +109,7 @@ func _ready() -> void:
 	_minimap.position = Vector2(-206, 16)
 	_minimap.size = Vector2(190, 190)
 	_minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_minimap.clip_contents = true
 	root.add_child(_minimap)
 	extra = Control.new()
 	extra.set_anchors_preset(Control.PRESET_FULL_RECT)

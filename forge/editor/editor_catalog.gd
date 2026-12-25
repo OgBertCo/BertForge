@@ -5,7 +5,7 @@ extends RefCounted
 ## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "mark"), char, opts, model, color,
 ## desc, glyph}. model: {type: "terrain" | "character" | "vox" | "marker", path, rig, size, char}.
 
-const CATEGORY_ORDER := ["Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Cutscene marks"]
+const CATEGORY_ORDER := ["Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Areas & zones", "Cutscene marks"]
 const SUB_ORDER := {
 	"Terrain": ["Structure", "Openings", "Vertical", "Destructible"],
 	"Gameplay": ["Spawns", "Objectives", "Logic"],
@@ -119,6 +119,12 @@ static func entries() -> Array:
 		out.append({"id": "escort:" + id, "label": "%s (escort)" % n.get("name", id), "cat": "NPCs", "sub": "Escorts / hostages", "kind": "cell", "char": "H",
 			"opts": {"npc": id}, "model": model, "color": n.get("color", "#ffd0f0"), "glyph": "H", "facing": true,
 			"desc": "Follows the player once freed; must reach the exit."})
+	# --- areas and music zones
+	out.append({"id": "zone:areas", "label": "Area", "cat": "Areas & zones", "sub": "Zones", "kind": "zone", "table": "areas",
+		"model": {"type": "marker", "glyph": "A"}, "color": "#7dff8a", "glyph": "A",
+		"desc": "A named part of the level. Enemies in it wait until the player arrives, the first visit saves a checkpoint, and its doors can lock until the fight is won."})
+	out.append({"id": "zone:music_zones", "label": "Music zone", "cat": "Areas & zones", "sub": "Zones", "kind": "zone", "table": "music_zones",
+		"model": {"type": "marker", "glyph": "M"}, "color": "#d48cff", "glyph": "M", "desc": "Plays its own track while the player is inside."})
 	# --- cutscene marks
 	out.append({"id": "mark:actor", "label": "Actor mark", "cat": "Cutscene marks", "sub": "Marks", "kind": "mark", "mark": "actor",
 		"model": {"type": "mark", "mark": "actor"}, "color": "#ffb84f", "glyph": "A", "facing": true,
