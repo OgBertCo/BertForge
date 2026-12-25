@@ -223,8 +223,10 @@ func interact(actor: Node) -> void:
 	var dlg: String = opts.get("dialogue", def.get("dialogue", ""))
 	if dlg != "":
 		_talk_t = 2.0
-		Story.emit_event("talked", {"npc": npc_id})
 		DialogueRunner.start(dlg, self)
+		# after start(): the box has picked its opening line, so a quest step waiting on this talk
+		# still counts as current while the "step" conditions are read
+		Story.emit_event("talked", {"npc": npc_id})
 
 
 ## A line over the head plus a subtitle, without stopping the game.

@@ -210,6 +210,19 @@ func _choose(box: DialogueBox, text_prefix: String) -> bool:
 	return false
 
 
+## Talk to an NPC the way a player does; returns the dialogue node it opened on, then closes it.
+func _hear(npc: ForgeNPC, who: Node3D) -> String:
+	npc.interact(who)
+	await frames(2)
+	var box := _box()
+	if box == null:
+		return ""
+	var key: Variant = box.tree_data.find_key(box._node)
+	box.close()
+	await frames(2)
+	return str(key)
+
+
 func _dialogue() -> void:
 	Story.new_game()
 	# Dr. Osei: take the coffee quest in conversation, then hand the coffee over
@@ -264,6 +277,28 @@ func _dialogue() -> void:
 	check("dialogue conditions read money, flags, items and quests",
 		DialogueRunner.check({"money": 1}) and not DialogueRunner.check({"money": 999999}) and DialogueRunner.check({"quest": ["side_parts", "done"]}))
 	check("dialogue text fills in {money}", DialogueRunner.fill("{money}") == str(Life.money))
+	# Director Hale, through the real NPC: the line follows the story, and the opening line is
+	# chosen before the "talked" event moves the quest on
+	Story.new_game()
+	var hale := ForgeNPC.new()
+	hale.npc_id = "director"
+	add_child(hale)
+	var visitor := Node3D.new()
+	add_child(visitor)
+	visitor.position = Vector3(0, 0, 2)
+	check("first visit: the director's welcome, and the quest moves on",
+		await _hear(hale, visitor) == "start" and Story.quest_step("main_01") == 1)
+	check("before the job is done: the idle line", await _hear(hale, visitor) == "idle")
+	Story.emit_event("job_taken", {"job": "calibration"})
+	Story.emit_event("mission_complete", {"mission": "calibration", "job": "calibration"})
+	check("after Calibration: the first debrief, and the quest completes",
+		await _hear(hale, visitor) == "debrief1" and Story.quest_state("main_01") == "done")
+	Story.emit_event("job_taken", {"job": "breach"})
+	Story.emit_event("mission_complete", {"mission": "breach", "job": "breach"})
+	check("after Containment Breach: the second debrief, and the quest completes",
+		await _hear(hale, visitor) == "debrief2" and Story.quest_state("main_02") == "done")
+	hale.queue_free()
+	visitor.queue_free()
 
 
 # ================================================================== life-sim
