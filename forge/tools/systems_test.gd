@@ -146,7 +146,7 @@ func _data_audit() -> void:
 			bad.append("npc %s: missing dialogue '%s'" % [nid, n.dialogue])
 		if n.has("shop") and not Registry.shops.has(str(n.shop)):
 			bad.append("npc %s: missing shop '%s'" % [nid, n.shop])
-		if n.has("model") and not FileAccess.file_exists(Registry.vox("characters", str(n.model))):
+		if n.has("model") and not BodyUtil.has_body("characters", str(n.model), str(n.get("rig", ""))):
 			bad.append("npc %s: missing model '%s'" % [nid, n.model])
 	for cid in Registry.characters:
 		var c: Dictionary = Registry.characters[cid]
@@ -156,8 +156,11 @@ func _data_audit() -> void:
 		for w in c.get("start_weapons", []) + [c.get("signature", "")]:
 			if str(w) != "" and Registry.weapon(str(w)).is_empty():
 				bad.append("character %s: missing weapon '%s'" % [cid, w])
-		if not FileAccess.file_exists(Registry.vox("characters", str(c.get("body", cid)))):
+		if not BodyUtil.has_body("characters", str(c.get("body", cid)), str(c.get("rig", ""))):
 			bad.append("character %s: missing model" % cid)
+	for bid in Registry.bodies:
+		for p in AmericanoBody.problems(Registry.bodies[bid]):
+			bad.append("body %s: %s" % [bid, p])
 	for aid in Registry.abilities:
 		var s: String = Registry.abilities[aid].get("script", "")
 		if s != "" and not ResourceLoader.exists(s):

@@ -24,15 +24,16 @@ func _init(d: LevelData) -> void:
 	data = d
 
 
-## Shader material for one theme surface ("wall", "floor", "ceiling", "roof", "low_wall", "trim").
+## Shader material for one theme surface ("wall", "floor", "ground", "ceiling", "roof", "low_wall", "trim").
 static func material(theme_id: String, surface: String) -> Material:
-	var k := theme_id + "|" + surface
+	var drawn := AmericanoLook.active
+	var k := theme_id + "|" + surface + ("|drawn" if drawn else "")
 	if _mat_cache.has(k):
 		return _mat_cache[k]
 	var th: Dictionary = Registry.theme(theme_id)
 	var s: Dictionary = th.get(surface, th.get("wall", {}))
 	var m := ShaderMaterial.new()
-	m.shader = SURFACE_SHADER
+	m.shader = AmericanoLook.surface_shader() if drawn else SURFACE_SHADER
 	m.set_shader_parameter("pattern", int(s.get("pattern", 0)))
 	m.set_shader_parameter("color_a", Color(s.get("a", "#8c909a")))
 	m.set_shader_parameter("color_b", Color(s.get("b", "#6a6e78")))
@@ -111,6 +112,8 @@ func build() -> void:
 		var ceil := _st(th, "ceiling")
 		var roof := _st(th, "roof")
 		var low := _st(th, "low_wall")
+		# themes with a "ground" surface use it under the open sky, and "floor" indoors
+		var ground := _st(th, "ground") if Registry.theme(th).has("ground") else floor_st
 		var y0 := f * H
 		for y in data.height:
 			for x in data.width:
@@ -120,7 +123,7 @@ func build() -> void:
 				var mx := Vector3((x + 1) * C, y0 + H, (y + 1) * C)
 				# --- floor slab under every cell that has a floor
 				if not LevelData.is_void(c) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c) and not data.is_shaft_void(x, y, f):
-					box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0, mx.z), wall, floor_st, ceil if f > 0 else wall, _slab_faces(x, y, f))
+					box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0, mx.z), wall, floor_st if data.roofed(x, y, f) else ground, ceil if f > 0 else wall, _slab_faces(x, y, f))
 				# --- walls
 				if c == "#" and not skip.has(k):
 					var faces := 0
@@ -135,6 +138,7 @@ func build() -> void:
 					_door_frame(x, y, f, wall)
 				elif LevelData.is_window(c):
 					_window_frame(x, y, f, c, wall)
+					_window_ceiling(x, y, f, roof, ceil)
 				elif c == "=":
 					_low_wall(x, y, f, low)
 				elif LevelData.is_ramp(c):
@@ -200,6 +204,26 @@ func _window_frame(x: int, y: int, f: int, c: String, wall: SurfaceTool) -> void
 	box(Vector3(lo.x, y0 + LevelData.DOOR_H, lo.z), Vector3(hi.x, y0 + H, hi.z), wall)
 	# a floor under the window so the slab has no hole
 	box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0, mx.z), wall, null, null, 4 | 8)
+
+
+## Windows stand in the middle of their cell, so the roofed side needs the ceiling carried on up to them.
+func _window_ceiling(x: int, y: int, f: int, roof: SurfaceTool, ceil: SurfaceTool) -> void:
+	if f == hide_roof_storey:
+		return
+	var step := Vector2i(0, 1) if passage_along_z(x, y, f) else Vector2i(1, 0)
+	var top := f * H + H
+	for s in [-1, 1]:
+		if not data.inside(x + step.x * s, y + step.y * s, f) or not data.roofed(x + step.x * s, y + step.y * s, f):
+			continue
+		var mn := Vector3(x * C, top - SLAB, y * C)
+		var mx := Vector3((x + 1) * C, top, (y + 1) * C)
+		if step.x != 0:
+			if s < 0: mx.x -= C * 0.5
+			else: mn.x += C * 0.5
+		else:
+			if s < 0: mx.z -= C * 0.5
+			else: mn.z += C * 0.5
+		box(mn, mx, roof, roof, ceil, 4 | 8)
 
 
 func _low_wall(x: int, y: int, f: int, st: SurfaceTool) -> void:

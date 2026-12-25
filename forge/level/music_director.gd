@@ -24,10 +24,9 @@ func setup(lv: GridLevel) -> void:
 
 
 func _on_trigger(id: String, _b: Node, z: TriggerZone) -> void:
-	var cell: Variant = z.get_meta("cell", null)
-	if cell == null:
+	if not z.has_meta("cell"):         # made in code, not by the level
 		return
-	var c: Vector3i = cell
+	var c: Vector3i = z.get_meta("cell")
 	var o := level.data.opts(c.x, c.y, c.z)
 	if o.has("music"):
 		base = str(o.music)

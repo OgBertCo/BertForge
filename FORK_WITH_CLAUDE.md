@@ -102,9 +102,10 @@ question notes what it changes, so you can explain why you're asking.
 1. **How many playable characters,** and is there one protagonist or a roster?
 2. **For each:** name, role / archetype, look (silhouette, clothes, palette), personality, how
    they fight, signature weapon, 1–5 abilities, stats (health, speed, armour, melee).
-3. **Art style for bodies:** grown-up proportions (`realistic.rig.json`), big-head chibi
-   (`chibi.rig.json`), or a new rig (creatures, mechs, tall/short)? Hand-painted in MagicaVoxel
-   by the user, or painted from code by you, or both?
+3. **Art style for bodies:** grown-up voxel proportions (`realistic.rig.json`), big-head chibi voxels
+   (`chibi.rig.json`), **Chibi no Americano** (big-headed cartoon people in ink and flat colour,
+   with faces that act; §9.7), or a new rig (creatures, mechs, tall/short)? Voxels: hand-painted in
+   MagicaVoxel by the user, or painted from code by you, or both? Styles can be mixed.
 4. **NPCs:** shopkeepers, quest givers, companions, hostages?
 
 ### Round 4: Combat
@@ -132,6 +133,7 @@ question notes what it changes, so you can explain why you're asking.
 1. **Places** the game visits (each becomes a theme): materials, colours, light, sky, weather.
 2. **Surfaces:** which existing patterns fit (§9.6), which new ones are needed (wood planks, moss
    stone, hull plating, sandstone...)?
+   Or the whole level drawn in the Chibi no Americano look?
 3. **Props:** the 20–40 objects that make each place readable; which are breakable, burnable,
    cover, lights, usable (beds, shops, terminals)?
 4. **Level structure:** hand-built missions, generated contracts, a hub, an open-ish district,
@@ -146,6 +148,8 @@ question notes what it changes, so you can explain why you're asking.
    job board? Or none (pure action)? → `Life`, hub scene.
 4. **Objective types** missions need beyond the built-ins (§7.4).
 5. **Multiplayer:** arena modes (FFA, teams, duel, new ones), bots, online hosting?
+6. **Cutscenes:** none, a few short ones (arrivals, bosses, endings), or story-heavy? Who talks, and
+   should lines wait for a key? (§15.1)
 
 ### Round 8: Presentation
 1. **HUD style:** colours, tone of text, what's shown. → `UiKit`, `hud.gd`.
@@ -206,6 +210,13 @@ Each recipe names the files to touch. Reference values are in `docs/ENGINE.md`.
    dual-wielding it), `start_pair`, `abilities`, movement overrides.
 3. **Check:** contact sheet; main menu preview; range in both cameras.
 
+**In the Chibi no Americano style** there's no model file: add a recipe to `game/defs/bodies.gd`
+(§9.7) and use its name as the `body`, with no `rig`. Start from the nearest sample (`mox`, `dot`,
+`rooster`, `ida`, `repo`, `bruiser`), then change build, colours, hair and clothes in that order.
+Pick shade colours by hand. Look at `turnaround.tscn -- --body=<name>` with `--show=turn`, `moods`
+and `game` after each change; it should read from its outline alone. The same goes for NPCs and
+enemies (`"model": "<name>"`).
+
 ### 4.2 A weapon
 1. Row in `game/defs/weapons.gd` (§6.1). Start from the closest sample row.
 2. Model: paint a `.vox` along +Z (barrel forward), or add a `w_<id>()` painter to
@@ -245,6 +256,8 @@ Each recipe names the files to touch. Reference values are in `docs/ENGINE.md`.
 3. Props: row in `game/defs/props.gd` with `group`, flags (`hp`, `metal`, `flammable`, `cover`,
    `collide`, `solid`, `light`, `interact`), a model (`p_<id>()` painter in `gen_items.gd` or a
    `.vox`), optionally a grid char in `PROP_FOR`.
+4. Drawn levels: `"look": "americano"` on the theme, and props as recipes in `game/defs/sculpts.gd`
+   with a `props.gd` row of the same name (§9.7). Copy the `roadside` theme to start.
 
 ### 4.6 Levels
 - **Editor:** main menu → Create → Level editor. Paint, place props, set objectives and radio
@@ -261,6 +274,9 @@ Each recipe names the files to touch. Reference values are in `docs/ENGINE.md`.
 - Quests: `QUESTS` in `game/defs/quests.gd` (steps complete on events, §15); first quest:
   manifest `START_QUEST`.
 - Dialogue: `game/defs/dialogue.gd` trees with conditions and actions (§15).
+- Cutscenes: `game/defs/cutscenes.gd` (§15.1). Place camera and actor marks in the editor, write the
+  steps, then check with `cutscene.tscn -- --cutscene=<id> --sheet`. Keep the first ones under
+  thirty seconds and always skippable.
 - NPCs: `game/defs/npcs.gd`; place with `N` (talkers) or `H` (escorts).
 - Items and shops: `game/defs/items.gd`.
 - The hub is an ordinary level with `"mode": "hub"`; `PATHS.hub_level` in the manifest.
@@ -300,14 +316,14 @@ Remove only what has been replaced. Sample content by file:
 
 | Sample | Files |
 |---|---|
-| Operators Nova, Silas, Pip, Juniper | `game/defs/characters.gd` rows, `game/assets/vox/characters/{nova,silas,pip,juniper}.vox`, specs in `gen_characters.gd` |
+| Operators Nova, Silas, Pip, Juniper, Mox, Ida | `game/defs/characters.gd` rows, `game/defs/bodies.gd`, `game/assets/vox/characters/{nova,silas,pip,juniper}.vox`, specs in `gen_characters.gd` |
 | NPCs | `game/defs/npcs.gd`, `{director,osei,bram,tink}.vox` |
 | Enemies | `game/defs/enemies.gd`, `{trooper,brute,skitter}.vox`, `props/turret.vox` |
 | Weapons | `game/defs/weapons.gd`, `game/assets/vox/weapons/*` |
 | Abilities | `game/defs/abilities.gd`, `game/abilities/*` |
-| Props and themes | `game/defs/props.gd`, `themes.gd`, `game/assets/vox/props/*` |
+| Props and themes | `game/defs/props.gd`, `themes.gd`, `sculpts.gd`, `game/assets/vox/props/*` |
 | Levels | `game/levels/*` (and builders in `gen_levels.gd`), `PATHS` in the manifest |
-| Story | `game/defs/quests.gd`, `dialogue.gd`, `items.gd` |
+| Story | `game/defs/quests.gd`, `dialogue.gd`, `items.gd`, `cutscenes.gd` |
 
 After removing, fix every reference the script check or a launch reports (manifest `PATHS`,
 `START_QUEST`, `PICKUP_FOR` / `ENEMY_FOR` / `PROP_FOR`, procedural template enemy lists, any

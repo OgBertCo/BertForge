@@ -1,5 +1,5 @@
 extends Node3D
-## Scripted checks for cutscenes (BERT-FORGE §9.6): every scene in the game and its levels is sound,
+## Scripted checks for cutscenes (BERT-FORGE §15.1): every scene in the game and its levels is sound,
 ## then a small level runs the player through starting, walking, talking, skipping, choices and
 ## getting control back, in third person (hub) and first person (missions).
 ##   godot --path . res://forge/tools/cutscene_test.tscn
@@ -74,8 +74,8 @@ func _audit() -> void:
 
 func _checker() -> void:
 	var d := _level_data()
-	var bad := Cutscene.problems({"steps": [["cut", "nowhere"], ["say", "player"], ["walk", "ghost", "spot"], ["fly"], ["pose", "player", "nope"], ["wait", 1]]}, d)
-	check("the data checker names each mistake (%d of 5)" % bad.size(), bad.size() == 5)
+	var bad := Cutscene.problems({"steps": [["cut", "nowhere"], ["say", "player"], ["walk", "ghost", "spot"], ["fly"], ["pose", "player", "nope"], ["mood", "player", "hangry"], ["say", "player", "Hi.", {"mood": "peckish"}], ["wait", 1]]}, d)
+	check("the data checker names each mistake (%d of 7)" % bad.size(), bad.size() == 7)
 	check("and passes a sound scene", Cutscene.problems({"steps": [["cut", "cam"], ["walk", "pal", "spot"], ["say", "pal", "Hi."]]}, d).is_empty())
 
 
@@ -153,6 +153,15 @@ func _with_player(first_person: bool) -> void:
 	await secs(0.5)
 	Input.action_release("move_forward")
 	check(who + "the player can move again", player.position.distance_to(before) > 0.5)
+
+	# --- a scene set after the fight, and no name tags floating over it
+	var pal := get_tree().get_first_node_in_group("npc") as ForgeNPC
+	Cutscene.play_data({"key": "aftermath", "enemies": false, "steps": [["wait", 0.5]]})
+	await secs(0.25)
+	check(who + "a scene can hide the enemies, and name tags hide", not foe.visible and pal != null and not pal._name_tag.visible)
+	await over(3.0)
+	await secs(0.1)
+	check(who + "enemies and name tags come back", foe.visible and pal != null and pal._name_tag.visible)
 
 	# --- skipping: what's left happens at once
 	Cutscene.play_data({"key": "t2", "steps": [

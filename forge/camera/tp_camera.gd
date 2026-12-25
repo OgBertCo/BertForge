@@ -27,6 +27,7 @@ var _active := false
 
 func _ready() -> void:
 	top_level = true
+	global_basis = Basis.IDENTITY      # going top-level keeps the target's turn, and yaw would add it again
 	_yaw_node = Node3D.new()
 	add_child(_yaw_node)
 	_pitch_node = Node3D.new()

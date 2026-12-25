@@ -1,6 +1,6 @@
 class_name Prop
 extends Node3D
-## A decor prop from Registry.props: a voxel model with optional collider, health (breaks into
+## A decor prop from Registry.props: a voxel model (or a Chibi no Americano sculpt by that name) with optional collider, health (breaks into
 ## voxel chunks), light, and an E-to-interact action (beds, fridges, shop counters, job boards).
 ## Row keys: name, model, size (m per voxel), collide, solid (grid char blocks paths), hp, metal,
 ## light {color, energy, range, y}, interact {prompt, action, dialogue}, group.
@@ -27,7 +27,10 @@ static func create(id: String, overrides := {}) -> Prop:
 
 
 static func build_model(def_row: Dictionary) -> Node3D:
-	var path := Registry.vox("props", def_row.get("model", def_row.get("key", "")))
+	var model_id := str(def_row.get("model", def_row.get("key", "")))
+	if AmericanoProp.has(model_id):
+		return AmericanoProp.make(model_id)
+	var path := Registry.vox("props", model_id)
 	if FileAccess.file_exists(path):
 		return VoxModel.make(path, float(def_row.get("size", 0.05)))
 	var mi := MeshInstance3D.new()

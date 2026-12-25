@@ -224,6 +224,24 @@ func set_tint(c: Color) -> void:
 			m.set_instance_shader_parameter("tint", c)
 
 
+## The head's box round its pivot, in metres before the node's own scale.
+func head_box() -> AABB:
+	if part_mesh.has("head") and is_instance_valid(part_mesh.head) and (part_mesh.head as MeshInstance3D).mesh:
+		return (part_mesh.head as MeshInstance3D).mesh.get_aabb()
+	return AABB(Vector3(-0.13, 0, -0.13), Vector3(0.26, 0.3, 0.26))
+
+
+## Off: only the shadow stays (your own body in first person).
+func show_body(on: bool) -> void:
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for m in meshes:
+		if is_instance_valid(m):
+			m.cast_shadow = mode
+	for h in _held.values():
+		for g in (h as Node).find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = mode
+
+
 ## A facial expression by name, for bodies that have a face to move ("" = neutral).
 func set_mood(_mood: String) -> void:
 	pass
@@ -311,8 +329,8 @@ func _pose_locomotion(delta: float) -> void:
 	var arm_swing := swing * 0.75
 	var elbow := 0.18 + ratio * 0.35 + run * 0.65
 	if airborne:
-		_pose("arm_r", Vector3(-0.4, 0, 0.6))
-		_pose("arm_l", Vector3(-0.4, 0, -0.6))
+		_pose("arm_r", Vector3(-0.4, 0, -0.6))
+		_pose("arm_l", Vector3(-0.4, 0, 0.6))
 		_pose("forearm_r", Vector3(-0.5, 0, 0))
 		_pose("forearm_l", Vector3(-0.5, 0, 0))
 	elif aim_both:
@@ -336,8 +354,8 @@ func _pose_locomotion(delta: float) -> void:
 		_pose("arm_l", Vector3(0.05, 0, -0.06))
 		_pose("forearm_l", Vector3(-0.2, 0, 0))
 	else:
-		_pose("arm_r", Vector3(arm_swing, 0, 0.06 + breathe))
-		_pose("arm_l", Vector3(-arm_swing, 0, -0.06 - breathe))
+		_pose("arm_r", Vector3(arm_swing, 0, -0.04 - breathe))
+		_pose("arm_l", Vector3(-arm_swing, 0, 0.04 + breathe))
 		_pose("forearm_r", Vector3(-elbow - maxf(0.0, -sin(_phase)) * 0.4 * ratio, 0, 0))
 		_pose("forearm_l", Vector3(-elbow - maxf(0.0, sin(_phase)) * 0.4 * ratio, 0, 0))
 	var look := sin(_t * 0.6) * 0.15 * (1.0 - ratio) if not aiming else 0.0
@@ -473,9 +491,24 @@ const JOINT_LIMITS := {
 	"forearm_r": [-2.4, 0.0, 0.15, 0.1], "forearm_l": [-2.4, 0.0, 0.15, 0.1],
 	"leg_r": [-1.7, 0.5, 0.3, 0.6], "leg_l": [-1.7, 0.5, 0.3, 0.6],
 	"shin_r": [0.0, 2.3, 0.1, 0.1], "shin_l": [0.0, 2.3, 0.1, 0.1],
+	"foot_r": [-0.5, 0.6, 0.1, 0.1], "foot_l": [-0.5, 0.6, 0.1, 0.1],
 }
 const PART_MASS := {"torso": 28.0, "head": 6.0, "arm_r": 3.0, "arm_l": 3.0, "forearm_r": 2.0,
-	"forearm_l": 2.0, "leg_r": 8.0, "leg_l": 8.0, "shin_r": 5.0, "shin_l": 5.0}
+	"forearm_l": 2.0, "leg_r": 8.0, "leg_l": 8.0, "shin_r": 5.0, "shin_l": 5.0, "foot_r": 1.5, "foot_l": 1.5}
+
+
+## The box a part falls as, round its own pivot (empty = no such part).
+func _ragdoll_box(n: String) -> AABB:
+	var mi: MeshInstance3D = part_mesh[n]
+	return mi.mesh.get_aabb() if mi.mesh else AABB()
+
+
+func _ragdoll_take(n: String, body: RigidBody3D) -> void:
+	(part_mesh[n] as MeshInstance3D).reparent(body, true)
+
+
+func _ragdoll_done(_root: Node3D, _bodies: Dictionary) -> void:
+	pass
 
 
 ## Turns this character into a jointed physics ragdoll in the current scene and drops what
@@ -489,8 +522,8 @@ func make_ragdoll(velocity: Vector3, spin := 3.0, hit_part := "torso", hit_veloc
 	var bodies := {}
 	for n in parts:
 		var pivot: Node3D = parts[n]
-		var mi: MeshInstance3D = part_mesh[n]
-		if mi.mesh == null:
+		var aabb := _ragdoll_box(n)
+		if aabb.size == Vector3.ZERO:
 			continue
 		var body := RigidBody3D.new()
 		body.collision_layer = Layers.CORPSE
@@ -501,14 +534,13 @@ func make_ragdoll(velocity: Vector3, spin := 3.0, hit_part := "torso", hit_veloc
 		body.continuous_cd = true
 		root.add_child(body)
 		body.global_transform = pivot.global_transform
-		var aabb := mi.mesh.get_aabb()
 		var cs := CollisionShape3D.new()
 		var box := BoxShape3D.new()
 		box.size = (aabb.size * 0.97).max(Vector3(0.06, 0.06, 0.06))
 		cs.shape = box
 		cs.position = aabb.get_center()
 		body.add_child(cs)
-		mi.reparent(body, true)
+		_ragdoll_take(n, body)
 		bodies[n] = body
 	for n in bodies:
 		var parent_name: String = part_parent.get(n, "")
@@ -558,6 +590,7 @@ func make_ragdoll(velocity: Vector3, spin := 3.0, hit_part := "torso", hit_veloc
 			gb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
 	_held.clear()
 	dead = true
+	_ragdoll_done(root, bodies)
 	var root_ref: WeakRef = weakref(root)
 	scene.get_tree().create_timer(6.0, false).timeout.connect(func() -> void:
 		var r: Node = root_ref.get_ref()

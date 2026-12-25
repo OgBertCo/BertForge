@@ -207,16 +207,14 @@ func _ready() -> void:
 
 
 func _build_body() -> void:
-	body_model = VoxelCharacter.new()
-	body_model.name = "Body"
 	var model: String = profile.get("body", char_id)
-	body_model.vox_path = Registry.vox("characters", model)
-	body_model.rig_path = BodyUtil.rig_path("characters", model, profile.get("rig", ""))
-	body_model.rotation.y = PI
-	if FileAccess.file_exists(body_model.vox_path) and FileAccess.file_exists(body_model.rig_path):
+	body_model = BodyUtil.make_body("characters", model, profile.get("rig", ""))
+	if body_model:
+		body_model.name = "Body"
+		body_model.rotation.y = PI
 		add_child(body_model)
 	else:
-		push_warning("ForgePlayer: missing model %s (run game/tools/gen_assets.gd)" % body_model.vox_path)
+		push_warning("ForgePlayer: no body '%s' (voxel models: run game/tools/gen_assets.gd)" % model)
 		var mi := MeshInstance3D.new()
 		var cm := CapsuleMesh.new()
 		cm.radius = RADIUS
@@ -224,7 +222,6 @@ func _build_body() -> void:
 		mi.mesh = cm
 		mi.position.y = HEIGHT * 0.5
 		add_child(mi)
-		body_model = null
 
 
 func _setup_cameras() -> void:
@@ -262,12 +259,7 @@ func _apply_view() -> void:
 func _set_body_visible(v: bool) -> void:
 	if body_model == null:
 		return
-	for m in body_model.meshes:
-		if is_instance_valid(m):
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if v else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	for h in body_model._held.values():
-		for g in (h as Node).find_children("*", "GeometryInstance3D", true, false):
-			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if v else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	body_model.show_body(v)
 
 
 func toggle_view() -> void:

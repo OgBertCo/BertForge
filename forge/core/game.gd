@@ -250,6 +250,12 @@ func shake(amount: float) -> void:
 	shake_amount = clampf(maxf(shake_amount, amount), 0.0, 1.5)
 
 
+## Meshes and materials kept in static caches are let go before the renderer shuts down.
+func _exit_tree() -> void:
+	AmericanoCharacter.clear_cache()
+	AmericanoProp.clear_cache()
+
+
 func _process(delta: float) -> void:
 	var real := real_delta(delta)
 	shake_amount = maxf(shake_amount - real * 2.2, 0.0)

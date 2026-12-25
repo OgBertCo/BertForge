@@ -52,12 +52,16 @@ func build() -> void:
 	entities = Node3D.new()
 	entities.name = "Entities"
 	add_child(entities)
+	AmericanoLook.begin(data)
 	_build_geometry()
 	_build_environment()
+	_build_surroundings()
 	_scan_and_spawn()
 	_spawn_props()
 	_auto_lights()
 	_spawn_elevators()
+	if AmericanoLook.active:
+		AmericanoLook.dress(entities)
 	build_graph()
 	if not preview:
 		var md := MusicDirector.new()
@@ -115,6 +119,11 @@ func _build_environment() -> void:
 	en.adjustment_enabled = true
 	en.adjustment_saturation = 1.0
 	en.adjustment_contrast = 1.06
+	if AmericanoLook.active:
+		AmericanoLook.environment(en, e)
+		var ink := AmericanoLook.ink_pass()
+		if ink:
+			add_child(ink)
 	env.environment = en
 	add_child(env)
 	sun = DirectionalLight3D.new()
@@ -125,6 +134,41 @@ func _build_environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
 	add_child(sun)
+
+
+static func _ground_material(theme_id: String) -> Material:
+	return LevelMesher.material(theme_id, "ground" if Registry.theme(theme_id).has("ground") else "floor")
+
+
+## Two sidecar extras for levels out in the open. "ground": true (or a theme id) carries the floor on
+## to the horizon; "fence": true stops people at the edge of the grid with a wall nobody sees.
+func _build_surroundings() -> void:
+	var w := data.width * C
+	var d := data.height * C
+	var g: Variant = data.meta.get("ground", false)
+	if g is String or g == true:
+		var mi := MeshInstance3D.new()
+		mi.name = "Ground"
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(1600, 1600)
+		mi.mesh = pm
+		mi.position = Vector3(w * 0.5, -0.04, d * 0.5)
+		mi.material_override = _ground_material(g if g is String else data.theme_for(0))
+		geometry.add_child(mi)
+	if data.meta.get("fence", false) == true:
+		var body := StaticBody3D.new()
+		body.name = "Fence"
+		body.collision_layer = Layers.SNAG
+		body.collision_mask = 0
+		for s: Array in [[Vector3(w * 0.5, 0, -0.5), Vector3(w + 2, 200, 1)], [Vector3(w * 0.5, 0, d + 0.5), Vector3(w + 2, 200, 1)],
+				[Vector3(-0.5, 0, d * 0.5), Vector3(1, 200, d + 2)], [Vector3(w + 0.5, 0, d * 0.5), Vector3(1, 200, d + 2)]]:
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = s[1]
+			cs.shape = bs
+			cs.position = s[0]
+			body.add_child(cs)
+		geometry.add_child(body)
 
 
 # ------------------------------------------------------------------ entities
@@ -157,6 +201,7 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 			var d := Door.new()
 			d.lock_color = LevelData.KEY_COLORS.get(c, "")
 			d.style = o.get("door", "swing")
+			d.paint = Registry.theme(data.theme_for(cell.z)).get("door", {})
 			d.along_z = LevelMesher.new(data).passage_along_z(cell.x, cell.y, cell.z)
 			d.cell = cell
 			doors[LevelData.key(cell.z, cell.x, cell.y)] = d

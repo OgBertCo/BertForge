@@ -1,7 +1,8 @@
 extends RefCounted
 ## Playable characters (BERT-FORGE §8.1). Two are drawn in the realistic neon style
-## (realistic.rig.json, 36 x 66 x 20 voxels at 0.03 m) and two in the big-head chibi style
-## (chibi.rig.json, 34 x 64 x 22 voxels at 0.031 m). Models: game/tools/gen_assets.gd.
+## (realistic.rig.json, 36 x 66 x 20 voxels at 0.03 m), two in the big-head chibi style
+## (chibi.rig.json, 34 x 64 x 22 voxels at 0.031 m) and two in Chibi no Americano (bodies.gd, no
+## voxels at all). Voxel models: game/tools/gen_assets.gd.
 
 const PROFILES := {
 	"nova": {
@@ -40,6 +41,23 @@ const PROFILES := {
 		"signature": "arc_staff", "start_weapons": ["fists", "arc_staff", "pistol"], "start_weapon": "arc_staff",
 		"abilities": ["emp_grenade", "deploy_turret", "barrier", "haymaker", ""],
 	},
+	"mox": {
+		"name": "Mox Okafor", "role": "Courier", "style": "americano", "color": "#f2b632",
+		"body": "mox",
+		"desc": "Delivers anything, anywhere, usually through a window. The quickest feet in the roster: a dash, a dodge-roll, throwing knives and a flask that shouldn't be shaken. Light on armour, so keep moving.",
+		"gauge": 100.0, "hp": 90.0, "armor": 1.1, "speed": 1.16, "melee": 1.0, "kick": 22.0,
+		"dodge_roll": true,
+		"signature": "smg", "start_weapons": ["fists", "smg", "pistol"], "start_weapon": "smg",
+		"abilities": ["throwing_knives", "dash", "adrenaline", "incendiary_flask", ""],
+	},
+	"ida": {
+		"name": "Sheriff Ida Quill", "role": "Marshal", "style": "americano", "color": "#e0b060",
+		"body": "ida",
+		"desc": "The county's one sheriff. Steady hands, a long rifle and a scattergun for conversations up close. Overwatch marks targets, and the barrier is there for people who don't listen.",
+		"gauge": 100.0, "hp": 120.0, "armor": 0.9, "speed": 0.98, "melee": 1.0, "kick": 24.0,
+		"signature": "rifle", "start_weapons": ["fists", "rifle", "shotgun"], "start_weapon": "rifle",
+		"abilities": ["overwatch", "dash", "barrier", "instinct", ""],
+	},
 }
 
-const ORDER := ["nova", "silas", "pip", "juniper"]
+const ORDER := ["nova", "silas", "pip", "juniper", "mox", "ida"]

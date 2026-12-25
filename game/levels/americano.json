@@ -1,0 +1,1348 @@
+{
+  "combat_music": "synth:combat",
+  "fence": true,
+  "ground": true,
+  "id": "americano",
+  "look": "americano",
+  "marks": [
+    {
+      "kind": "actor",
+      "name": "at_counter",
+      "pos": [
+        45.4,
+        0.0,
+        20.6
+      ],
+      "yaw": 0.0
+    },
+    {
+      "kind": "actor",
+      "name": "dot_counter",
+      "pos": [
+        45.4,
+        0.0,
+        17.2
+      ],
+      "yaw": 180.0
+    },
+    {
+      "kind": "actor",
+      "name": "rooster_booth",
+      "pos": [
+        50.2,
+        0.0,
+        21.4
+      ],
+      "yaw": 180.0
+    },
+    {
+      "kind": "actor",
+      "name": "rooster_window",
+      "pos": [
+        50.2,
+        0.0,
+        25.6
+      ],
+      "yaw": 180.0
+    },
+    {
+      "fov": 46.0,
+      "kind": "camera",
+      "name": "cam_rooster",
+      "pitch": -2.0,
+      "pos": [
+        46.9,
+        1.5,
+        26.6
+      ],
+      "yaw": 319.0
+    },
+    {
+      "kind": "actor",
+      "name": "crew_lead",
+      "pos": [
+        47.0,
+        0.0,
+        38.0
+      ],
+      "yaw": 0.0
+    },
+    {
+      "kind": "actor",
+      "name": "crew_left",
+      "pos": [
+        44.6,
+        0.0,
+        40.0
+      ],
+      "yaw": -12.0
+    },
+    {
+      "kind": "actor",
+      "name": "crew_right",
+      "pos": [
+        49.6,
+        0.0,
+        40.4
+      ],
+      "yaw": 14.0
+    },
+    {
+      "kind": "actor",
+      "name": "big_far",
+      "pos": [
+        46.5,
+        0.0,
+        52.0
+      ],
+      "yaw": 0.0
+    },
+    {
+      "kind": "actor",
+      "name": "big_near",
+      "pos": [
+        46.5,
+        0.0,
+        41.0
+      ],
+      "yaw": 0.0
+    },
+    {
+      "fov": 40.0,
+      "kind": "camera",
+      "name": "cam_road",
+      "pitch": 1.5,
+      "pos": [
+        74.0,
+        2.0,
+        62.0
+      ],
+      "yaw": 40.0
+    },
+    {
+      "fov": 40.0,
+      "kind": "camera",
+      "name": "cam_road_in",
+      "pitch": 2.0,
+      "pos": [
+        66.0,
+        2.6,
+        52.0
+      ],
+      "yaw": 42.0
+    },
+    {
+      "fov": 42.0,
+      "kind": "camera",
+      "name": "cam_lot",
+      "pitch": 4.0,
+      "pos": [
+        44.4,
+        0.9,
+        32.6
+      ],
+      "yaw": 204.0
+    },
+    {
+      "fov": 34.0,
+      "kind": "camera",
+      "name": "cam_big",
+      "pitch": 6.0,
+      "pos": [
+        49.4,
+        0.8,
+        34.6
+      ],
+      "yaw": 170.0
+    },
+    {
+      "fov": 46.0,
+      "kind": "camera",
+      "name": "cam_sunset",
+      "pitch": 7.0,
+      "pos": [
+        40.0,
+        1.5,
+        47.0
+      ],
+      "yaw": 340.0
+    },
+    {
+      "fov": 46.0,
+      "kind": "camera",
+      "name": "cam_sunset_up",
+      "pitch": -4.0,
+      "pos": [
+        40.0,
+        9.0,
+        56.0
+      ],
+      "yaw": 342.0
+    }
+  ],
+  "mode": "mission",
+  "music": "synth:chill",
+  "name": "The Americano",
+  "objectives": [
+    {
+      "id": "lot",
+      "tag": "crew",
+      "text": "Clear the repo crew off the lot",
+      "type": "exterminate"
+    },
+    {
+      "count": 6,
+      "id": "second",
+      "stage": 1,
+      "tag": "second",
+      "text": "Hold the diner",
+      "type": "exterminate"
+    },
+    {
+      "count": 1,
+      "id": "bruiser",
+      "stage": 2,
+      "tag": "bruiser",
+      "text": "Show the big one out",
+      "type": "boss"
+    },
+    {
+      "event": "americano_done",
+      "id": "coffee",
+      "stage": 3,
+      "text": "Finish your coffee",
+      "type": "event"
+    }
+  ],
+  "opts": {
+    "0:12:6": {
+      "npc": "rooster"
+    },
+    "0:13:15": {
+      "tag": "crew"
+    },
+    "0:15:5": {
+      "npc": "dot"
+    },
+    "0:16:14": {
+      "tag": "crew"
+    },
+    "0:18:15": {
+      "tag": "crew"
+    },
+    "0:20:14": {
+      "tag": "crew"
+    }
+  },
+  "props": [
+    {
+      "pos": [
+        37.5,
+        0.0,
+        18.4
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        40.5,
+        0.0,
+        18.4
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        43.5,
+        0.0,
+        18.4
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        46.5,
+        0.0,
+        18.4
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        49.5,
+        0.0,
+        18.4
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        52.5,
+        0.0,
+        18.4
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        37.8,
+        0.0,
+        19.5
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        39.7,
+        0.0,
+        19.5
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        41.6,
+        0.0,
+        19.5
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        43.5,
+        0.0,
+        19.5
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        45.4,
+        0.0,
+        19.5
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        47.3,
+        0.0,
+        19.5
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        49.2,
+        0.0,
+        19.5
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        51.1,
+        0.0,
+        19.5
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        36.0,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_table",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        34.88,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_booth",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        37.12,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_booth",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        40.6,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_table",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        39.48,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_booth",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        41.72,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_booth",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        53.0,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_table",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        51.88,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_booth",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        54.12,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_booth",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        57.4,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_table",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        56.28,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_booth",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        58.52,
+        0.0,
+        25.4
+      ],
+      "prop": "diner_booth",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        39.0,
+        0.0,
+        18.8
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        45.0,
+        0.0,
+        18.8
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        51.0,
+        0.0,
+        18.8
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        38.3,
+        0.0,
+        24.8
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        55.2,
+        0.0,
+        24.8
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "energy": 2.0,
+      "light": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "pos": [
+        37.0,
+        3.3,
+        21.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.0,
+      "light": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "pos": [
+        46.5,
+        3.3,
+        21.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.0,
+      "light": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "pos": [
+        56.0,
+        3.3,
+        21.5
+      ],
+      "range": 14.0
+    },
+    {
+      "pos": [
+        46.5,
+        2.05,
+        15.06
+      ],
+      "prop": "menu_board",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        37.6,
+        1.065,
+        18.3
+      ],
+      "prop": "coffee_urn",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        38.4,
+        1.065,
+        18.3
+      ],
+      "prop": "coffee_urn",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        49.6,
+        1.065,
+        18.3
+      ],
+      "prop": "pie_case",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        50.2,
+        1.065,
+        18.4
+      ],
+      "prop": "pie_case",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        59.3,
+        0.0,
+        20.0
+      ],
+      "prop": "jukebox",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        46.5,
+        4.5,
+        29.6
+      ],
+      "prop": "diner_sign",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        34.5,
+        3.75,
+        30.0
+      ],
+      "prop": "diner_awning",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        37.5,
+        3.75,
+        30.0
+      ],
+      "prop": "diner_awning",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        40.5,
+        3.75,
+        30.0
+      ],
+      "prop": "diner_awning",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        52.5,
+        3.75,
+        30.0
+      ],
+      "prop": "diner_awning",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        55.5,
+        3.75,
+        30.0
+      ],
+      "prop": "diner_awning",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        58.5,
+        3.75,
+        30.0
+      ],
+      "prop": "diner_awning",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        46.5,
+        0.02,
+        36.5
+      ],
+      "prop": "parking_lot",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        36.2,
+        0.0,
+        35.2
+      ],
+      "prop": "mint_sedan",
+      "yaw": 170.0
+    },
+    {
+      "pos": [
+        55.0,
+        0.0,
+        39.2
+      ],
+      "prop": "repo_car",
+      "yaw": 62.0
+    },
+    {
+      "pos": [
+        41.0,
+        0.0,
+        42.0
+      ],
+      "prop": "repo_car",
+      "yaw": -72.0
+    },
+    {
+      "pos": [
+        66.0,
+        0.0,
+        44.5
+      ],
+      "prop": "repo_car",
+      "yaw": 20.0
+    },
+    {
+      "pos": [
+        73.0,
+        0.0,
+        35.0
+      ],
+      "prop": "gas_pump",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        73.0,
+        0.0,
+        38.6
+      ],
+      "prop": "gas_pump",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        80.0,
+        0.0,
+        46.0
+      ],
+      "prop": "road_sign",
+      "yaw": 200.0
+    },
+    {
+      "pos": [
+        -72.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -42.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -12.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        18.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        48.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        78.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        108.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        138.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        168.0,
+        0.02,
+        55.5
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -40.0,
+        0.0,
+        61.5
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -14.0,
+        0.0,
+        61.5
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        12.0,
+        0.0,
+        61.5
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        38.0,
+        0.0,
+        61.5
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        64.0,
+        0.0,
+        61.5
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        90.0,
+        0.0,
+        61.5
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        116.0,
+        0.0,
+        61.5
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        142.0,
+        0.0,
+        61.5
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        3.0,
+        0.0,
+        47.0
+      ],
+      "prop": "ranch_fence",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        6.05,
+        0.0,
+        47.0
+      ],
+      "prop": "ranch_fence",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        9.1,
+        0.0,
+        47.0
+      ],
+      "prop": "ranch_fence",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        12.15,
+        0.0,
+        47.0
+      ],
+      "prop": "ranch_fence",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        15.2,
+        0.0,
+        47.0
+      ],
+      "prop": "ranch_fence",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        18.25,
+        0.0,
+        47.0
+      ],
+      "prop": "ranch_fence",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        21.3,
+        0.0,
+        47.0
+      ],
+      "prop": "ranch_fence",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        8.0,
+        0.0,
+        30.0
+      ],
+      "prop": "cactus",
+      "yaw": 56.0
+    },
+    {
+      "pos": [
+        16.0,
+        0.0,
+        15.0
+      ],
+      "prop": "cactus",
+      "yaw": 112.0
+    },
+    {
+      "pos": [
+        84.0,
+        0.0,
+        24.0
+      ],
+      "prop": "cactus",
+      "yaw": 588.0
+    },
+    {
+      "pos": [
+        90.0,
+        0.0,
+        52.0
+      ],
+      "prop": "cactus",
+      "yaw": 630.0
+    },
+    {
+      "pos": [
+        6.0,
+        0.0,
+        62.0
+      ],
+      "prop": "cactus",
+      "yaw": 42.0
+    },
+    {
+      "pos": [
+        70.0,
+        0.0,
+        9.0
+      ],
+      "prop": "cactus",
+      "yaw": 490.0
+    },
+    {
+      "pos": [
+        -14.0,
+        0.0,
+        44.0
+      ],
+      "prop": "cactus",
+      "yaw": -98.0
+    },
+    {
+      "pos": [
+        104.0,
+        0.0,
+        34.0
+      ],
+      "prop": "cactus",
+      "yaw": 728.0
+    },
+    {
+      "pos": [
+        30.0,
+        0.0,
+        70.0
+      ],
+      "prop": "cactus",
+      "yaw": 210.0
+    },
+    {
+      "pos": [
+        14.0,
+        0.0,
+        24.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 264.0
+    },
+    {
+      "pos": [
+        22.0,
+        0.0,
+        9.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 99.0
+    },
+    {
+      "pos": [
+        79.0,
+        0.0,
+        15.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 165.0
+    },
+    {
+      "pos": [
+        88.0,
+        0.0,
+        39.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 429.0
+    },
+    {
+      "pos": [
+        20.0,
+        0.0,
+        63.5
+      ],
+      "prop": "sagebrush",
+      "yaw": 698.5
+    },
+    {
+      "pos": [
+        60.0,
+        0.0,
+        64.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 704.0
+    },
+    {
+      "pos": [
+        28.5,
+        0.0,
+        21.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 231.0
+    },
+    {
+      "pos": [
+        82.0,
+        0.0,
+        30.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 330.0
+    },
+    {
+      "pos": [
+        48.0,
+        0.0,
+        7.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 77.0
+    },
+    {
+      "pos": [
+        11.0,
+        0.0,
+        41.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 451.0
+    },
+    {
+      "pos": [
+        68.0,
+        0.0,
+        60.5
+      ],
+      "prop": "sagebrush",
+      "yaw": 665.5
+    },
+    {
+      "pos": [
+        -8.0,
+        0.0,
+        26.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 286.0
+    },
+    {
+      "pos": [
+        102.0,
+        0.0,
+        62.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 682.0
+    },
+    {
+      "pos": [
+        18.0,
+        0.0,
+        33.0
+      ],
+      "prop": "red_rock",
+      "yaw": 297.0
+    },
+    {
+      "pos": [
+        86.0,
+        0.0,
+        12.0
+      ],
+      "prop": "red_rock",
+      "yaw": 108.0
+    },
+    {
+      "pos": [
+        9.0,
+        0.0,
+        12.0
+      ],
+      "prop": "red_rock",
+      "yaw": 108.0
+    },
+    {
+      "pos": [
+        92.0,
+        0.0,
+        60.0
+      ],
+      "prop": "red_rock",
+      "yaw": 540.0
+    },
+    {
+      "pos": [
+        61.0,
+        0.0,
+        8.0
+      ],
+      "prop": "red_rock",
+      "yaw": 72.0
+    },
+    {
+      "pos": [
+        -70.0,
+        -1.0,
+        -110.0
+      ],
+      "prop": "mesa",
+      "yaw": 15.0
+    },
+    {
+      "pos": [
+        30.0,
+        -1.0,
+        -170.0
+      ],
+      "prop": "mesa",
+      "yaw": -10.0
+    },
+    {
+      "pos": [
+        150.0,
+        -1.0,
+        -120.0
+      ],
+      "prop": "mesa",
+      "yaw": 30.0
+    },
+    {
+      "pos": [
+        240.0,
+        -1.0,
+        20.0
+      ],
+      "prop": "mesa",
+      "yaw": 80.0
+    },
+    {
+      "pos": [
+        -170.0,
+        -1.0,
+        60.0
+      ],
+      "prop": "mesa",
+      "yaw": 100.0
+    },
+    {
+      "pos": [
+        120.0,
+        -1.0,
+        230.0
+      ],
+      "prop": "mesa",
+      "yaw": 12.0
+    },
+    {
+      "pos": [
+        -60.0,
+        -1.0,
+        210.0
+      ],
+      "prop": "mesa",
+      "yaw": -20.0
+    }
+  ],
+  "radio": [
+    {
+      "delay": 1.0,
+      "lines": [
+        [
+          "Dot",
+          "Four of them, by the cars. There's a scattergun in the back room, behind the flour."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Rooster",
+          "More headlights! Coming up the road, both ways!"
+        ]
+      ],
+      "on": "objective:lot",
+      "wave": "second"
+    },
+    {
+      "cutscene": "bruiser_arrives",
+      "on": "objective:second",
+      "wave": "bruiser"
+    },
+    {
+      "cutscene": "americano_end",
+      "delay": 0.5,
+      "event": "americano_done",
+      "on": "objective:bruiser"
+    }
+  ],
+  "response_eta": 0,
+  "reward": 700,
+  "rots": {
+    "0:12:6": 1,
+    "0:14:7": 2,
+    "0:15:5": 2,
+    "0:23:12": 1,
+    "0:23:6": 2,
+    "0:8:12": 1
+  },
+  "runner": "mox",
+  "sequential": false,
+  "themes": [
+    "roadside"
+  ],
+  "waves": {
+    "bruiser": {
+      "at": "P",
+      "count": 1,
+      "interval": 0.1,
+      "kinds": [
+        "bruiser"
+      ],
+      "tag": "bruiser"
+    },
+    "helpers": {
+      "count": 3,
+      "interval": 1.0,
+      "kinds": [
+        "repo_man"
+      ],
+      "tag": "helpers"
+    },
+    "second": {
+      "count": 6,
+      "interval": 1.4,
+      "kinds": [
+        "repo_man",
+        "repo_shot",
+        "repo_man"
+      ],
+      "tag": "second"
+    }
+  }
+}

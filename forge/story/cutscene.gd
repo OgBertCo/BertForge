@@ -1,6 +1,6 @@
 class_name Cutscene
 extends Node
-## Plays an in-engine cutscene from a list of steps (BERT-FORGE §9.6): cuts and camera moves, spoken
+## Plays an in-engine cutscene from a list of steps (BERT-FORGE §15.1): cuts and camera moves, spoken
 ## lines, walks, poses, fades, sound, and story actions, with the real level and the real characters.
 ## While it runs the player can't move or be hurt, enemies hold still and the HUD is hidden; then
 ## everything is handed back.
@@ -12,10 +12,12 @@ extends Node
 ##              DialogueRunner conditions pass
 ##   once       never twice in one save (default: true for scenes with "on", else false)
 ##   level      the level it plays in; from anywhere else the game goes there and comes back
+##   runner     who plays "player" when the scene is watched from the Scenes page (default: the chosen character)
 ##   skip       Esc skips (default true). Skipping still runs every story step.
 ##   manual     lines wait for E instead of moving on by themselves
 ##   bars, hud, freeze, restore   letterbox (true), keep the HUD (false), hold enemies (true), put the
 ##              actors back where they were at the end (false)
+##   enemies    false hides the level's enemies while it plays, for a scene set after the fight
 ##   handheld   camera sway, 0 (default) to 1
 ##
 ## Steps are arrays, [verb, arguments..., {options}]:
@@ -316,6 +318,11 @@ func _enter() -> void:
 		if p.has_method("enter_cutscene"):
 			p.enter_cutscene()
 	_hold_enemies()
+	if def.get("enemies", true) == false:
+		for e: Node3D in get_tree().get_nodes_in_group("enemy"):
+			if e.visible:
+				e.visible = false
+				_hidden.append(e)
 
 
 func _hold_enemies() -> void:
@@ -1034,12 +1041,19 @@ static func problems(def: Dictionary, d: LevelData = null) -> Array[String]:
 	return out
 
 
+static func _check_mood(m: String, out: Array[String]) -> void:
+	if not AmericanoCharacter.MOODS.has(m):
+		out.append("no mood '%s'" % m)
+
+
 static func _check_steps(steps: Array, d: LevelData, cast: Dictionary, out: Array[String]) -> void:
 	for s in steps:
 		if not s is Array or (s as Array).is_empty():
 			out.append("a step isn't a list: %s" % str(s))
 			continue
 		var verb := str(s[0])
+		if s[-1] is Dictionary and (s[-1] as Dictionary).has("mood"):
+			_check_mood(str(s[-1].mood), out)
 		if not VERBS.has(verb):
 			out.append("unknown step '%s'" % verb)
 			continue
@@ -1071,6 +1085,8 @@ static func _check_steps(steps: Array, d: LevelData, cast: Dictionary, out: Arra
 			"gaze", "anim", "mood", "emote", "hold", "drop", "show", "hide", "remove", "look":
 				if str(s[1]) != "":
 					_check_actor(str(s[1]), d, cast, out)
+				if verb == "mood":
+					_check_mood(str(s[2]), out)
 			"dialogue":
 				if not Registry.dialogues.has(str(s[1])):
 					out.append("no dialogue '%s'" % s[1])

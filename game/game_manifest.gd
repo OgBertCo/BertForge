@@ -18,6 +18,8 @@ const DEFS := {
 	"dialogue": "res://game/defs/dialogue.gd",
 	"quests": "res://game/defs/quests.gd",
 	"cutscenes": "res://game/defs/cutscenes.gd",
+	"bodies": "res://game/defs/bodies.gd",
+	"sculpts": "res://game/defs/sculpts.gd",
 }
 
 const VOX := {

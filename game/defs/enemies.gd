@@ -24,6 +24,16 @@ const KINDS := {
 		"scale": 1.45, "height": 2.6, "radius": 0.6, "boss": true, "hp": 520.0, "speed": 3.4,
 		"weapon": "enemy_plasma", "damage": 9.0, "cooldown": 1.4, "burst": 6, "accuracy": 0.55,
 		"range": 30.0, "armor": 0.75, "dazable": true, "material": "synthetic", "drop_chance": 0.0},
+	# the repo crew (Chibi no Americano bodies): people, not machines
+	"repo_man": {"name": "Repo Man", "group": "Repo crew", "model": "repo",
+		"hp": 36.0, "speed": 4.6, "weapon": "enemy_smg", "damage": 5.0, "cooldown": 1.1, "burst": 4,
+		"accuracy": 0.42, "range": 22.0, "material": "organic", "patrol": true},
+	"repo_shot": {"name": "Repo Man (scattergun)", "group": "Repo crew", "model": "repo",
+		"hp": 44.0, "speed": 5.2, "weapon": "enemy_shotgun", "damage": 10.0, "cooldown": 1.4, "burst": 1,
+		"accuracy": 0.6, "range": 10.0, "material": "organic"},
+	"bruiser": {"name": "Repo Bruiser", "group": "Repo crew", "model": "bruiser", "height": 2.0, "radius": 0.5,
+		"hp": 240.0, "speed": 4.4, "weapon": "enemy_claws", "melee": true, "damage": 22.0, "cooldown": 1.1,
+		"burst": 1, "accuracy": 1.0, "range": 2.3, "windup": 0.45, "armor": 0.8, "dazable": true, "material": "organic", "drop_chance": 0.0},
 	"sentry": {"name": "Sentry Turret", "group": "Machines", "model": "turret", "turret": true, "height": 1.3,
 		"hp": 120.0, "speed": 0.0, "weapon": "turret_gun", "damage": 5.0, "cooldown": 1.6, "burst": 8,
 		"accuracy": 0.45, "range": 32.0, "traverse": 0.85, "material": "machine", "armored": true, "drop_chance": 0.0},
@@ -32,4 +42,4 @@ const KINDS := {
 		"accuracy": 0.6, "range": 40.0, "material": "synthetic", "drop_chance": 0.0},
 }
 
-const GROUPS := ["Security", "Heavy", "Machines", "Bosses"]
+const GROUPS := ["Security", "Repo crew", "Heavy", "Machines", "Bosses"]

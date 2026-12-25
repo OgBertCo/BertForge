@@ -53,7 +53,7 @@ static func entries() -> Array:
 			ch = default_enemy_char
 			opts = {"role": id}
 		var w: Dictionary = Registry.weapon(e.get("weapon", ""))
-		var model := {"type": "character", "path": Registry.vox("enemies", e.get("model", id)), "rig": BodyUtil.rig_path("enemies", e.get("model", id), e.get("rig", "")), "tint": e.get("tint", ""), "scale": e.get("scale", 1.0)}
+		var model := {"type": "character", "kind": "enemies", "body": e.get("model", id), "rig": e.get("rig", ""), "tint": e.get("tint", ""), "scale": e.get("scale", 1.0)}
 		if bool(e.get("turret", false)):
 			model = {"type": "vox", "path": Registry.vox("props", e.get("model", id)), "size": 0.05}
 		out.append({"id": "enemy:" + id, "label": e.get("name", id), "cat": "Enemies", "sub": e.get("group", "Other"),
@@ -112,7 +112,7 @@ static func entries() -> Array:
 		var n: Dictionary = Registry.npcs[id]
 		if not n.has("model"):
 			continue
-		var model := {"type": "character", "path": Registry.vox("characters", n.model), "rig": BodyUtil.rig_path("characters", n.model, n.get("rig", "")), "tint": n.get("tint", "")}
+		var model := {"type": "character", "kind": "characters", "body": n.model, "rig": n.get("rig", ""), "tint": n.get("tint", "")}
 		out.append({"id": "npc:" + id, "label": n.get("name", id), "cat": "NPCs", "sub": "Talkers", "kind": "cell", "char": "N",
 			"opts": {"npc": id}, "model": model, "color": n.get("color", "#ffd0f0"), "glyph": "N", "facing": true,
 			"desc": "Dialogue: %s" % n.get("dialogue", "-")})
@@ -143,7 +143,7 @@ static func _marker_model(c: String) -> Dictionary:
 		"S", "R", "B":
 			var ch: String = Registry.character_order[0] if not Registry.character_order.is_empty() else ""
 			var p: Dictionary = Registry.character(ch)
-			return {"type": "character", "path": Registry.vox("characters", p.get("body", ch)), "rig": BodyUtil.rig_path("characters", p.get("body", ch), p.get("rig", "")), "tint": {"R": "#ff8080", "B": "#80a0ff"}.get(c, "")}
+			return {"type": "character", "kind": "characters", "body": p.get("body", ch), "rig": p.get("rig", ""), "tint": {"R": "#ff8080", "B": "#80a0ff"}.get(c, "")}
 	return {"type": "marker", "glyph": c}
 
 

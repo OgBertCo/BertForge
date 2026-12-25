@@ -148,27 +148,20 @@ func forward() -> Vector3:
 ## The middle of the head in world space, and its height in metres (chibi heads are much bigger,
 ## so framing works from this instead of a fixed distance).
 func head() -> Vector3:
-	if body and body.part_mesh.has("head") and is_instance_valid(body.part_mesh.head):
-		var mi: MeshInstance3D = body.part_mesh.head
-		if mi.mesh:
-			var c := mi.mesh.get_aabb().get_center()
-			return mi.global_transform * c
+	if body and body.parts.has("head") and is_instance_valid(body.parts.head):
+		return (body.parts.head as Node3D).global_transform * body.head_box().get_center()
 	return pos() + Vector3.UP * 1.6
 
 
 func head_height() -> float:
-	if body and body.part_mesh.has("head") and is_instance_valid(body.part_mesh.head):
-		var mi: MeshInstance3D = body.part_mesh.head
-		if mi.mesh:
-			return clampf(mi.mesh.get_aabb().size.y * mi.global_basis.get_scale().y, 0.2, 1.4)
+	if body and body.parts.has("head"):
+		return clampf(body.head_box().size.y * body.global_basis.get_scale().y, 0.2, 1.4)
 	return 0.3
 
 
 func head_width() -> float:
-	if body and body.part_mesh.has("head") and is_instance_valid(body.part_mesh.head):
-		var mi: MeshInstance3D = body.part_mesh.head
-		if mi.mesh:
-			return clampf(mi.mesh.get_aabb().size.x * mi.global_basis.get_scale().x, 0.18, 1.4)
+	if body and body.parts.has("head"):
+		return clampf(body.head_box().size.x * body.global_basis.get_scale().x, 0.18, 1.4)
 	return 0.26
 
 

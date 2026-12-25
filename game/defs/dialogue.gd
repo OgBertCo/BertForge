@@ -70,4 +70,20 @@ const DIALOGUE := {
 			"text": "The relay down the east corridor turned the bots against us. If you blow it, the doors on this side unlock.",
 			"choices": [{"text": "Stay here. I'll be back for you.", "next": ""}]},
 	},
+	"dot": {
+		"start": {"if": {"flag": "americano_clear"}, "else": "busy",
+			"text": "Quiet out there. You did that. Refill?", "choices": [
+				{"text": "Please.", "do": [["heal", 100]], "next": "refill"},
+				{"text": "I should get going.", "next": ""}]},
+		"refill": {"text": "Black, no sugar. I pay attention.", "next": ""},
+		"busy": {"text": "Later, sweetheart. There are men in my parking lot.", "choices": [
+			{"text": "Something for the road?", "do": [["heal", 25]], "next": "pie"},
+			{"text": "On it.", "next": ""}]},
+		"pie": {"text": "Cherry. Eat it running.", "next": ""},
+	},
+	"rooster": {
+		"start": {"if": {"flag": "americano_clear"}, "else": "busy",
+			"text": "I fixed your car while you were busy. It wasn't broken. It is a little bit now.", "next": ""},
+		"busy": {"text": "I'm not hiding. I'm flanking. From in here.", "next": ""},
+	},
 }

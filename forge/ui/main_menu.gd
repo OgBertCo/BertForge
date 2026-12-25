@@ -423,7 +423,7 @@ func _scenes_page() -> Control:
 	scroll.add_child(list)
 	for s: Dictionary in _scene_list():
 		var b := UiKit.button("%s    %s" % [s.name, str(s.level).get_file().get_basename().capitalize()], func() -> void:
-			Cutscene.visit(s.id, {"level": s.level, "replay": true, "runner": Game.runner, "then": scene_file_path, "then_params": {"tab": "scenes"}}))
+			Cutscene.visit(s.id, {"level": s.level, "replay": true, "runner": Registry.cutscene(s.id).get("runner", Game.runner), "then": scene_file_path, "then_params": {"tab": "scenes"}}))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		list.add_child(b)
 	return v

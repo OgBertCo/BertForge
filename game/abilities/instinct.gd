@@ -22,9 +22,9 @@ func tick(_real: float) -> void:
 		l.modulate = Color(1, 0.35, 0.25)
 		l.position = Vector3.UP * 2.3
 		en.add_child(l)
-		player.get_tree().create_timer(3.0, false).timeout.connect(func() -> void:
-			if is_instance_valid(l):
-				l.queue_free())
+		var tw := l.create_tween()           # the label's own, so it ends with the enemy
+		tw.tween_interval(3.0)
+		tw.tween_callback(l.queue_free)
 		n += 1
 	if n > 0:
 		Sfx.play("beep", -8.0)

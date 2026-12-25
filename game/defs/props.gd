@@ -3,7 +3,7 @@ extends RefCounted
 ## "group" files them into folders in the editor palette (GROUPS sets the folder order).
 ## Keys: name, group, model, size, collide, solid, cover, hp, metal, color, light, interact.
 
-const GROUPS := ["Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
+const GROUPS := ["Diner", "Roadside", "Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
 
 const PROPS := {
 	# Furniture
@@ -59,4 +59,33 @@ const PROPS := {
 	"planter": {"name": "Planter", "group": "Nature", "hp": 30.0, "color": "#4a8a3a"},
 	"tree": {"name": "Tree", "group": "Nature", "hp": 0.0, "color": "#3a7a30", "solid": true},
 	"rock": {"name": "Boulder", "group": "Nature", "hp": 0.0, "color": "#8a8680", "cover": true},
+	# Chibi no Americano: drawn by sculpts.gd instead of a .vox file. They fit any level, and the look
+	# of a level (its sidecar's "look") decides how the rest of the room is drawn around them.
+	"diner_counter": {"name": "Diner counter", "group": "Diner", "color": "#d8413c", "solid": true, "cover": true},
+	"diner_stool": {"name": "Diner stool", "group": "Diner", "hp": 25.0, "color": "#d8413c", "metal": true},
+	"diner_booth": {"name": "Booth seat", "group": "Diner", "hp": 80.0, "color": "#d8413c", "cover": true},
+	"diner_table": {"name": "Diner table", "group": "Diner", "hp": 40.0, "color": "#f6ead2"},
+	"jukebox": {"name": "Jukebox", "group": "Diner", "color": "#a8503c", "solid": true,
+		"light": {"color": "#ffb35a", "energy": 0.9, "range": 4.0, "y": 1.1}},
+	"coffee_urn": {"name": "Coffee urn", "group": "Diner", "hp": 20.0, "color": "#c6ced8", "metal": true, "collide": false},
+	"pie_case": {"name": "Pie stand", "group": "Diner", "hp": 5.0, "color": "#e0a35c", "collide": false},
+	"menu_board": {"name": "Menu board", "group": "Diner", "color": "#33424a", "collide": false},
+	"pendant_lamp": {"name": "Pendant lamp", "group": "Diner", "color": "#d8413c", "collide": false,
+		"light": {"color": "#ffd9a0", "energy": 1.5, "range": 6.0, "y": 2.3}},
+	"diner_awning": {"name": "Striped awning", "group": "Diner", "color": "#d8413c", "collide": false},
+	"diner_sign": {"name": "Diner roof sign", "group": "Diner", "color": "#d8413c", "collide": false,
+		"light": {"color": "#ffcf80", "energy": 1.6, "range": 8.0, "y": 1.0}},
+	"road_sign": {"name": "Roadside sign", "group": "Roadside", "color": "#d8413c", "collide": false,
+		"light": {"color": "#ffcf80", "energy": 1.2, "range": 8.0, "y": 5.0}},
+	"gas_pump": {"name": "Gas pump", "group": "Roadside", "color": "#d8413c", "metal": true, "solid": true, "cover": true},
+	"mint_sedan": {"name": "Sedan (mint)", "group": "Roadside", "color": "#8fd3b6", "metal": true, "solid": true, "cover": true},
+	"repo_car": {"name": "Sedan (repo crew)", "group": "Roadside", "color": "#575c70", "metal": true, "solid": true, "cover": true},
+	"cactus": {"name": "Cactus", "group": "Roadside", "color": "#6fa65a", "solid": true},
+	"sagebrush": {"name": "Sagebrush", "group": "Roadside", "color": "#a7b77f", "collide": false},
+	"red_rock": {"name": "Red rock", "group": "Roadside", "color": "#d98a58", "solid": true, "cover": true},
+	"mesa": {"name": "Mesa (scenery)", "group": "Roadside", "color": "#d98a58", "collide": false},
+	"telephone_pole": {"name": "Telephone pole", "group": "Roadside", "color": "#b07a4a", "collide": false},
+	"ranch_fence": {"name": "Ranch fence", "group": "Roadside", "hp": 30.0, "color": "#b07a4a"},
+	"road": {"name": "Road (30 m)", "group": "Roadside", "color": "#6f6a7a", "collide": false},
+	"parking_lot": {"name": "Parking lot (24 m)", "group": "Roadside", "color": "#837b88", "collide": false},
 }

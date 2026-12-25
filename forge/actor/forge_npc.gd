@@ -31,6 +31,7 @@ var _wander := 0.0
 var _home := Vector3.ZERO
 var _yaw := 0.0
 var _talk_t := 0.0
+var _name_tag: Label3D
 
 const GRAVITY := 20.0
 
@@ -67,6 +68,7 @@ func _ready() -> void:
 	else:
 		root.add_child(BodyUtil.placeholder(Color(def.get("color", "#d0a0e0")), 1.75))
 	var label := Label3D.new()
+	_name_tag = label
 	label.text = def.get("name", "")
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position.y = 2.15
@@ -82,6 +84,10 @@ func _ready() -> void:
 	if body_model:
 		var pose: String = opts.get("pose", def.get("pose", ""))
 		body_model.sitting = pose == "sit"
+
+
+func _process(_delta: float) -> void:
+	_name_tag.visible = not Cutscene.active()      # scenes name people in the subtitles
 
 
 func _physics_process(delta: float) -> void:

@@ -13,6 +13,10 @@ into my game"), read `FORK_WITH_CLAUDE.md` and follow it: interview first, recor
 - Game content lives in data tables under `game/defs/`; behaviour that data can't express goes in
   small hook scripts (`game/abilities/`, objective scripts). Keep `forge/` setting-free and never
   hard-code game paths in it; add a registry table or manifest key instead.
+- Three art styles: chibi and realistic voxels (`.vox` + a rig, §9.5) and **Chibi no Americano** (ink
+  and flat colour, built from recipes in `game/defs/bodies.gd` and `sculpts.gd`; follow the style
+  rules in §9.7 and check new bodies with `forge/tools/turnaround.tscn`).
+- Cutscenes are step lists in `game/defs/cutscenes.gd` (§15.1).
 - Level files are `game/levels/*.txt` + `*.json` (format in `docs/ENGINE.md` §10).
 - GDScript is statically typed where it can be. `:=` on a Variant (dictionary lookups, `get()`)
   fails to compile: write `var x: float = d["k"]`. Don't wrap a possibly-missing property in
@@ -26,6 +30,8 @@ godot --headless --path . res://forge/tools/procgen_test.tscn
 godot --path . res://forge/tools/hazard_test.tscn
 godot --path . res://forge/tools/gameplay_test.tscn
 godot --path . res://forge/tools/systems_test.tscn
+godot --path . res://forge/tools/cutscene_test.tscn
+godot --path . res://forge/tools/americano_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
 Launch any scene with `-- --autoshot=res://screenshots/x.png --wait=5` to capture it, and

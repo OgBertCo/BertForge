@@ -1,7 +1,8 @@
 extends Node3D
-## Model viewer (BERT-FORGE §9.7): every .vox in the game's model folders, in collapsible groups
-## with a filter box, on a turntable, plus buttons for the procedural animations. F5 reloads the
-## files after editing them in MagicaVoxel. Drag to orbit, wheel to zoom.
+## Model viewer (BERT-FORGE §9.8): every .vox in the game's model folders and every Chibi no Americano
+## body and sculpt, in collapsible groups with a filter box, on a turntable, plus buttons for the
+## procedural animations and moods. F5 reloads the files after editing them. Drag to orbit, wheel to
+## zoom. --show=<name> opens on a model.
 
 var _list: VBoxContainer
 var _filter: LineEdit
@@ -16,8 +17,11 @@ var _spin := true
 var _drag := false
 var _info: Label
 var _anim := ""
-var _open := {"characters": true, "weapons": false, "props": false}
+var _moods: Control
+var _open := {"bodies": true, "characters": true, "sculpts": false, "weapons": false, "props": false}
+const TITLES := {"bodies": "Chibi no Americano", "sculpts": "Chibi no Americano props"}
 var _current := ["", ""]
+var _mid := 0.3
 
 
 func _ready() -> void:
@@ -85,29 +89,52 @@ func _build_ui() -> void:
 	for a in ["idle", "walk", "run", "aim", "aim both", "combat", "crouch", "sit", "talk", "jump", "slash", "stab", "cast", "flinch", "death", "ragdoll", "spin"]:
 		var an: String = a
 		row.add_child(UiKit.button(a, func() -> void: _play(an)))
+	_moods = UiKit.panel(Vector2(0, 0))
+	_moods.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_moods.offset_left = 310
+	_moods.offset_top = -124
+	_moods.offset_bottom = -68
+	_moods.visible = false
+	cl.add_child(_moods)
+	var faces := UiKit.hbox(4)
+	_moods.add_child(faces)
+	for m: String in AmericanoCharacter.MOODS:
+		faces.add_child(UiKit.button(m if m != "" else "neutral", func() -> void:
+			if _body is AmericanoCharacter:
+				(_body as AmericanoCharacter).set_mood(m)))
 	_info = UiKit.label("", 15, UiKit.TEXT)
 	_info.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_info.position = Vector2(-420, 16)
 	cl.add_child(_info)
 	_fill()
+	var first := str(Game.args.get("show", ""))
+	if Registry.bodies.has(first):
+		_show("bodies", first)
+	elif Registry.sculpts.has(first):
+		_show("sculpts", first)
 
 
 func _fill() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	var q := _filter.text.to_lower()
-	for kind in ["characters", "weapons", "props"]:
-		var dir: String = Registry.vox_dirs.get(kind, "res://game/assets/vox/" + kind)
-		var d := DirAccess.open(dir)
-		if d == null:
-			continue
+	for kind: String in _open:
 		var names: Array = []
-		for f in d.get_files():
-			if f.ends_with(".vox") and (q == "" or f.to_lower().contains(q)):
-				names.append(f.get_basename())
-		names.sort()
+		if TITLES.has(kind):
+			names = (Registry.bodies if kind == "bodies" else Registry.sculpts).keys()
+		else:
+			var d := DirAccess.open(Registry.vox_dirs.get(kind, "res://game/assets/vox/" + kind))
+			if d == null:
+				continue
+			for f in d.get_files():
+				if f.ends_with(".vox"):
+					names.append(f.get_basename())
+			names.sort()
+		names = names.filter(func(n: String) -> bool: return q == "" or n.to_lower().contains(q))
+		if names.is_empty():
+			continue
 		var k: String = kind
-		var head := UiKit.button(("v  " if _open[kind] or q != "" else ">  ") + "%s (%d)" % [kind.capitalize(), names.size()], func() -> void:
+		var head := UiKit.button(("v  " if _open[kind] or q != "" else ">  ") + "%s (%d)" % [TITLES.get(kind, kind.capitalize()), names.size()], func() -> void:
 			_open[k] = not _open[k]
 			_fill())
 		head.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -127,24 +154,16 @@ func _show(kind: String, n: String) -> void:
 	if _model:
 		_model.queue_free()
 	_body = null
+	_moods.visible = kind == "bodies"
+	if TITLES.has(kind):
+		_show_drawn(kind, n)
+		return
 	var dir: String = Registry.vox_dirs.get(kind, "res://game/assets/vox/" + kind)
 	var path := "%s/%s.vox" % [dir, n]
 	if kind == "characters":
-		var rig := Registry.rig_for("characters", n)
-		for id in Registry.characters:
-			if Registry.characters[id].get("body", id) == n and Registry.characters[id].has("rig"):
-				rig = dir + "/" + Registry.characters[id].rig
-		for id in Registry.npcs:
-			if Registry.npcs[id].get("model", "") == n and Registry.npcs[id].has("rig"):
-				rig = dir + "/" + Registry.npcs[id].rig
-		for id in Registry.enemies:
-			if Registry.enemies[id].get("model", "") == n and Registry.enemies[id].has("rig"):
-				rig = dir + "/" + Registry.enemies[id].rig
-		_body = VoxelCharacter.new()
-		_body.vox_path = path
-		_body.rig_path = rig
+		_body = BodyUtil.make_body("characters", n, BodyUtil.rig_used_by(n))
 		_model = _body
-		_dist = 3.2
+		_dist = 3.9
 	else:
 		_model = VoxModel.make(path, 0.012 if kind == "weapons" else 0.05)
 		_dist = 1.2 if kind == "weapons" else 4.0
@@ -152,6 +171,24 @@ func _show(kind: String, n: String) -> void:
 	var d := VoxLoader.load_data(path)
 	_info.text = "%s\n%s\n%d x %d x %d voxels, %d filled" % [n, path, d.size.x, d.size.y, d.size.z, d.count] if d else path
 
+
+## A body or a prop made from a recipe instead of a file.
+func _show_drawn(kind: String, n: String) -> void:
+	if kind == "bodies":
+		var ac := AmericanoCharacter.create(n)
+		_body = ac
+		_model = ac
+		_pivot.add_child(ac)
+		_dist = 3.9
+		_info.text = "%s\nChibi no Americano body\n%d triangles" % [n, int(ac.info.get("tris", 0))]
+	else:
+		var p := AmericanoProp.make(n)
+		_model = p
+		_pivot.add_child(p)
+		var b := p.mesh.get_aabb()
+		_dist = maxf(b.size.length() * 1.6, 1.0)
+		_mid = b.get_center().y
+		_info.text = "%s\nChibi no Americano prop\n%.1f x %.1f x %.1f m" % [n, b.size.x, b.size.y, b.size.z]
 
 func _play(a: String) -> void:
 	if a == "spin":
@@ -192,7 +229,7 @@ func _process(delta: float) -> void:
 	if _spin and not _drag:
 		_yaw += delta * 0.5
 	var dir := Vector3(sin(_yaw) * cos(_pitch), -sin(_pitch), cos(_yaw) * cos(_pitch))
-	var target := Vector3(0, 0.9 if _current[0] == "characters" else 0.3, 0)
+	var target := Vector3(0, 0.9 if _body else (_mid if _current[0] == "sculpts" else 0.3), 0)
 	_cam.position = target + dir * _dist
 	_cam.look_at(target)
 
@@ -205,7 +242,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			_dist = maxf(_dist * 0.9, 0.4)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
-			_dist = minf(_dist * 1.1, 20.0)
+			_dist = minf(_dist * 1.1, 200.0)
 	elif e is InputEventMouseMotion and _drag:
 		_yaw -= (e as InputEventMouseMotion).relative.x * 0.01
 		_pitch = clampf(_pitch - (e as InputEventMouseMotion).relative.y * 0.01, -1.4, 0.4)
@@ -218,5 +255,8 @@ func _unhandled_input(e: InputEvent) -> void:
 func _reload() -> void:
 	VoxLoader.clear_cache()
 	VoxelCharacter.clear_cache()
+	AmericanoCharacter.clear_cache()
+	AmericanoProp.clear_cache()
+	Registry.refresh()
 	if _current[1] != "":
 		_show(_current[0], _current[1])

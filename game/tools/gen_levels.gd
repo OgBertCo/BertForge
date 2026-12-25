@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -16,6 +16,7 @@ func _ready() -> void:
 	_arena().save(DIR + "/arena_foundry.txt")
 	_hub().save(DIR + "/hub.txt")
 	_refinery().save(DIR + "/refinery.txt")
+	_americano().save(DIR + "/americano.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -527,4 +528,130 @@ static func _refinery() -> LevelData:
 	prop(d, "pipes", 30.0, 33.5, 180.0, 3.0)
 	prop(d, "forklift", 64.0, 18.0, 270.0)
 	prop(d, "crate_stack", 47.0, 26.0, 180.0)
+	return d
+
+
+# ------------------------------------------------------------------ the americano (Chibi no Americano)
+
+## A roadside diner at sunset in the drawn look, with the repo crew on their way in. Outdoors runs on
+## to the horizon ("ground") and nobody walks off the edge of it ("fence").
+static func _americano() -> LevelData:
+	var d := LevelData.blank(32, 22, 1)
+	d.meta = {"name": "The Americano", "id": "americano", "mode": "mission", "themes": ["roadside"], "look": "americano",
+		"runner": "mox", "reward": 700, "response_eta": 0, "sequential": false, "ground": true, "fence": true,
+		"music": "synth:chill", "combat_music": "synth:combat",
+		"objectives": [
+			{"type": "exterminate", "id": "lot", "tag": "crew", "text": "Clear the repo crew off the lot"},
+			{"type": "exterminate", "id": "second", "tag": "second", "count": 6, "text": "Hold the diner", "stage": 1},
+			{"type": "boss", "id": "bruiser", "tag": "bruiser", "count": 1, "text": "Show the big one out", "stage": 2},
+			{"type": "event", "id": "coffee", "event": "americano_done", "text": "Finish your coffee", "stage": 3},
+		],
+		"waves": {
+			"second": {"count": 6, "kinds": ["repo_man", "repo_shot", "repo_man"], "tag": "second", "interval": 1.4},
+			"bruiser": {"count": 1, "kinds": ["bruiser"], "tag": "bruiser", "at": "P", "interval": 0.1},
+			"helpers": {"count": 3, "kinds": ["repo_man"], "tag": "helpers", "interval": 1.0},
+		},
+		"radio": [
+			{"on": "start", "delay": 1.0, "lines": [["Dot", "Four of them, by the cars. There's a scattergun in the back room, behind the flour."]]},
+			{"on": "objective:lot", "wave": "second", "lines": [["Rooster", "More headlights! Coming up the road, both ways!"]]},
+			{"on": "objective:second", "cutscene": "bruiser_arrives", "wave": "bruiser"},
+			{"on": "objective:bruiser", "cutscene": "americano_end", "event": "americano_done", "delay": 0.5},
+		]}
+	fill(d, 0, 0, 31, 21, 0, ",")
+	# the diner: one long room, windows on the lot, a storeroom at the end
+	room(d, 10, 4, 20, 9, 0)
+	room(d, 20, 4, 24, 9, 0)
+	put(d, 15, 9, 0, "D")
+	put(d, 20, 6, 0, "D")
+	put(d, 22, 4, 0, "D")
+	for x in [11, 12, 13, 17, 18, 19]:
+		put(d, x, 9, 0, "[")
+	put(d, 10, 6, 0, "[")
+	put(d, 10, 7, 0, "[")
+	put(d, 14, 7, 0, "S", {}, 2)
+	put(d, 15, 5, 0, "N", {"npc": "dot"}, 2)
+	put(d, 12, 6, 0, "N", {"npc": "rooster"}, 1)
+	put(d, 23, 8, 0, "G")
+	put(d, 21, 8, 0, "s")
+	put(d, 23, 5, 0, "h")
+	put(d, 21, 5, 0, "a")
+	put(d, 23, 6, 0, "b", {}, 2)
+	put(d, 22, 7, 0, "l")
+	for i in 6:
+		prop(d, "diner_counter", 37.5 + i * 3.0, 18.4, 180.0)
+	for i in 8:
+		prop(d, "diner_stool", 37.8 + i * 1.9, 19.5, 180.0)
+	for x: float in [36.0, 40.6, 53.0, 57.4]:
+		prop(d, "diner_table", x, 25.4, 180.0)
+		prop(d, "diner_booth", x - 1.12, 25.4, -90.0)
+		prop(d, "diner_booth", x + 1.12, 25.4, 90.0)
+	for x: float in [39.0, 45.0, 51.0]:
+		prop(d, "pendant_lamp", x, 18.8)
+	for x: float in [38.3, 55.2]:
+		prop(d, "pendant_lamp", x, 24.8)
+	for x: float in [37.0, 46.5, 56.0]:                 # the room's own light, soft and wide
+		d.meta.props.append({"light": [1.0, 0.86, 0.68], "pos": [x, 3.3, 21.5], "energy": 2.0, "range": 14.0})
+	prop(d, "menu_board", 46.5, 15.06, 180.0, 2.05)
+	prop(d, "coffee_urn", 37.6, 18.3, 180.0, 1.065)
+	prop(d, "coffee_urn", 38.4, 18.3, 180.0, 1.065)
+	prop(d, "pie_case", 49.6, 18.3, 180.0, 1.065)
+	prop(d, "pie_case", 50.2, 18.4, 180.0, 1.065)
+	prop(d, "jukebox", 59.3, 20.0, 90.0)
+	# the front
+	prop(d, "diner_sign", 46.5, 29.6, 180.0, 4.5)
+	for x: float in [34.5, 37.5, 40.5, 52.5, 55.5, 58.5]:
+		prop(d, "diner_awning", x, 30.0, 180.0, 3.75)
+	prop(d, "parking_lot", 46.5, 36.5, 180.0, 0.02)
+	prop(d, "mint_sedan", 36.2, 35.2, 170.0)
+	prop(d, "repo_car", 55.0, 39.2, 62.0)
+	prop(d, "repo_car", 41.0, 42.0, -72.0)
+	prop(d, "repo_car", 66.0, 44.5, 20.0)
+	for z: float in [35.0, 38.6]:
+		prop(d, "gas_pump", 73.0, z, 90.0)
+	prop(d, "road_sign", 80.0, 46.0, 200.0)
+	put(d, 12, 13, 0, "=")
+	put(d, 19, 13, 0, "=")
+	put(d, 23, 12, 0, "=", {}, 1)
+	put(d, 8, 12, 0, "=", {}, 1)
+	put(d, 16, 14, 0, "4", {"tag": "crew"})
+	put(d, 13, 15, 0, "4", {"tag": "crew"})
+	put(d, 20, 14, 0, "4", {"tag": "crew"})
+	put(d, 18, 15, 0, "5", {"tag": "crew"})
+	for c: Vector2i in [Vector2i(3, 17), Vector2i(28, 17), Vector2i(27, 9), Vector2i(4, 8)]:
+		put(d, c.x, c.y, 0, "W")
+	put(d, 15, 17, 0, "P")
+	put(d, 25, 13, 0, "h")
+	put(d, 7, 10, 0, "a")
+	# the road, and everything along it
+	for i in 9:
+		prop(d, "road", -72.0 + i * 30.0, 55.5, 180.0, 0.02)
+	for i in 8:
+		prop(d, "telephone_pole", -40.0 + i * 26.0, 61.5, 180.0)
+	for i in 7:
+		prop(d, "ranch_fence", 3.0 + i * 3.05, 47.0, 180.0)
+	for p: Array in [[8.0, 30.0], [16.0, 15.0], [84.0, 24.0], [90.0, 52.0], [6.0, 62.0], [70.0, 9.0], [-14.0, 44.0], [104.0, 34.0], [30.0, 70.0]]:
+		prop(d, "cactus", p[0], p[1], p[0] * 7.0)
+	for p: Array in [[14.0, 24.0], [22.0, 9.0], [79.0, 15.0], [88.0, 39.0], [20.0, 63.5], [60.0, 64.0], [28.5, 21.0], [82.0, 30.0], [48.0, 7.0], [11.0, 41.0], [68.0, 60.5], [-8.0, 26.0], [102.0, 62.0]]:
+		prop(d, "sagebrush", p[0], p[1], p[1] * 11.0)
+	for p: Array in [[18.0, 33.0], [86.0, 12.0], [9.0, 12.0], [92.0, 60.0], [61.0, 8.0]]:
+		prop(d, "red_rock", p[0], p[1], p[1] * 9.0)
+	for p: Array in [[-70.0, -110.0, 15.0], [30.0, -170.0, -10.0], [150.0, -120.0, 30.0], [240.0, 20.0, 80.0], [-170.0, 60.0, 100.0], [120.0, 230.0, 12.0], [-60.0, 210.0, -20.0]]:
+		prop(d, "mesa", p[0], p[1], p[2], -1.0)
+	# marks for the scenes (game/defs/cutscenes.gd)
+	mark(d, "at_counter", 45.4, 0.0, 20.6)
+	mark(d, "dot_counter", 45.4, 0.0, 17.2, 180.0)
+	mark(d, "rooster_booth", 50.2, 0.0, 21.4, 180.0)
+	mark(d, "rooster_window", 50.2, 0.0, 25.6, 180.0)
+	mark(d, "cam_rooster", 46.9, 1.5, 26.6, 319.0, -2.0, 46.0)
+	mark(d, "crew_lead", 47.0, 0.0, 38.0)
+	mark(d, "crew_left", 44.6, 0.0, 40.0, -12.0)
+	mark(d, "crew_right", 49.6, 0.0, 40.4, 14.0)
+	mark(d, "big_far", 46.5, 0.0, 52.0)
+	mark(d, "big_near", 46.5, 0.0, 41.0)
+	mark(d, "cam_road", 74.0, 2.0, 62.0, 40.0, 1.5, 40.0)
+	mark(d, "cam_road_in", 66.0, 2.6, 52.0, 42.0, 2.0, 40.0)
+	mark(d, "cam_lot", 44.4, 0.9, 32.6, 204.0, 4.0, 42.0)
+	mark(d, "cam_big", 49.4, 0.8, 34.6, 170.0, 6.0, 34.0)
+	mark(d, "cam_sunset", 40.0, 1.5, 47.0, 340.0, 7.0, 46.0)
+	mark(d, "cam_sunset_up", 40.0, 9.0, 56.0, 342.0, -4.0, 46.0)
 	return d

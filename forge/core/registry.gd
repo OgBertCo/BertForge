@@ -32,6 +32,9 @@ var dialogues := {}
 var quests := {}
 var jobs := {}
 var missions := {}
+var bodies := {}                   # Chibi no Americano recipes (AmericanoBody)
+var sculpts := {}                  # Chibi no Americano props (AmericanoProp)
+var _defs := {}                    # table name -> script path, from the manifest
 var cutscenes := {}
 var cutscene_poses := {}     # the game's own named poses, on top of CutsceneActor.POSES
 var cutscene_starts := {}    # Story event -> [ids of the scenes that start on it]
@@ -58,6 +61,7 @@ func load_all() -> void:
 	camera_mode = c.get("CAMERA", "")
 	paths = c.get("PATHS", {})
 	var defs: Dictionary = c.get("DEFS", {})
+	_defs = defs
 	var w := _consts(defs, "weapons")
 	weapons = w.get("WEAPONS", {})
 	enemy_weapons = w.get("ENEMY_WEAPONS", {})
@@ -91,6 +95,8 @@ func load_all() -> void:
 	quests = q.get("QUESTS", {})
 	jobs = q.get("JOBS", {})
 	missions = q.get("MISSIONS", {})
+	bodies = _consts(defs, "bodies").get("BODIES", {})
+	sculpts = _consts(defs, "sculpts").get("SCULPTS", {})
 	var cs := _consts(defs, "cutscenes")
 	cutscenes = cs.get("CUTSCENES", {})
 	cutscene_poses = cs.get("POSES", {})
@@ -101,6 +107,16 @@ func load_all() -> void:
 			cutscene_starts[ev] = cutscene_starts.get(ev, []) + [id]
 	_check_level_chars()
 	reloaded.emit()
+
+
+## Reads the tables from disk again, picking up edits made while the game runs (the model viewer's F5).
+func refresh() -> void:
+	for p: String in _defs.values():
+		var s := load(p) as GDScript
+		if s:
+			s.source_code = FileAccess.get_file_as_string(p)
+			s.reload()
+	load_all()
 
 
 func _consts(defs: Dictionary, key: String) -> Dictionary:
@@ -197,6 +213,15 @@ func level_char(c: String) -> Dictionary:
 	if prop_for.has(c):
 		return {"kind": "prop", "id": prop_for[c]}
 	return {}
+
+
+## A Chibi no Americano recipe, {} if there isn't one.
+func body(id: String) -> Dictionary:
+	return _copy(bodies, id)
+
+
+func sculpt(id: String) -> Dictionary:
+	return _copy(sculpts, id)
 
 
 func char_for(kind: String, id: String) -> String:

@@ -5,6 +5,7 @@ extends RefCounted
 const ENEMY_FOR := {
 	"e": "trooper", "g": "gunner", "m": "marksman", "u": "brute",
 	"k": "skitter", "w": "warden", "t": "sentry", "i": "mortar",
+	"4": "repo_man", "5": "repo_shot", "6": "bruiser",
 }
 
 const PICKUP_FOR := {

@@ -43,24 +43,26 @@ res://
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
                     pickups, props, terminals, triggers, hazards, fire, elevators, procgen, music
     missions/       mission_scene.gd, mission_director.gd, objectives
-    story/          story.gd (autoload Story), dialogue_runner.gd
+    story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
     match/          arena_match.gd, bot_brain.gd
     net/            net.gd (autoload Net)
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, validator, dialogs
     ui/             hud.gd, menus, dialogue box, shop, job board, inventory, lobby
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
-    shaders/        voxel, voxel_viewmodel, pixel_surface
-    tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test
+    shaders/        voxel, voxel_viewmodel, pixel_surface, americano*
+    tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
+                    cutscene_test, americano_test, turnaround
+    americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
     defs/           weapons, characters, abilities, enemies, themes, props, level_chars, items,
-                    npcs, dialogue, quests
+                    npcs, dialogue, quests, cutscenes, bodies, sculpts
     abilities/      AbilityBase scripts
     assets/vox/     characters/ (+ rigs), weapons/, props/
     assets/sfx/     optional recorded sounds (<key>.ogg) that replace synthesized ones
     levels/         *.txt + *.json
-    scenes/         main_menu, mission, hub, arena, level_editor, model_viewer
+    scenes/         main_menu, mission, hub, arena, level_editor, model_viewer, cutscene
     tools/          gen_assets.gd (models), gen_levels.gd (sample levels)
 ```
 
@@ -356,11 +358,77 @@ from the same model automatically. Two rigs ship: `realistic.rig.json` (36×66×
 ### 9.6 Level surfaces
 `pixel_surface.gdshader` paints walls / floors / ceilings at 16 texels per metre with procedural
 patterns: 0 concrete, 1 tiles, 2 planks, 3 brick, 4 lab panels, 5 tread plate, 6 grate, 7 carpet,
-8 hazard stripes, 9 padding, 10 checker, 11 corrugated, 12 ceiling panels, 13 grass, 14 dirt.
+8 hazard stripes, 9 padding, 10 checker, 11 corrugated, 12 ceiling panels, 13 grass, 14 dirt,
+15 clapboard (drawn look only, §9.7).
 Add a pattern as a new `if pattern == N` branch.
 
-### 9.7 Tools
-Model viewer (F5 reloads files), contact sheets, `gen_assets.gd`.
+### 9.7 Chibi no Americano
+The third art style next to the two voxel ones: big heads, small faces that act, thick warm ink
+lines and two flat tones per colour, like a hand-coloured cartoon that got up and walked. Models
+aren't files; they're **recipes** in data tables, built into smooth inked meshes at load. No
+modelling tool, no add-on, no textures.
+
+**Style rules.** Keep to these and new characters sit next to the sample cast:
+- *Proportions.* Head and hair are about a third of the height. Boxy-round head, large ears,
+  narrow shoulders, chunky mitten hands, big boots with the trousers bagging over them.
+- *Ink.* One warm near-black outline (never pure black), thick outside, thin tapered strokes
+  inside. A few folds at elbows, knees and waist; no texture, no hatching.
+- *Colour.* Two flat tones per material, lit and shade, both picked by hand. Shade shifts hue
+  (yellow to brown, red to plum), it doesn't just darken. Three or four colours per character plus
+  skin and hair, one of them loud.
+- *Faces.* Tall oval eyes with no whites, flat brows, a one-stroke mouth, no nose. The brows do
+  the acting.
+- *Hair and clothes* are single volumes with a few big points, not strands. Every character should
+  read from their outline alone.
+- *Movement.* Feet land flat, arms swing against the legs and rest clear of the body, hair and cloth
+  trail a moment behind.
+
+**Bodies** (`game/defs/bodies.gd`, registry `bodies`). One recipe per body:
+
+| Key | What it sets |
+|---|---|
+| `build` | `height, head, shoulders, girth, legs, hands, feet`, all 1.0 |
+| `colors` | name -> `"#lit"` or `["#lit", "#shade"]` |
+| `face` | `eye_x/y/w/h, brow_len/thick/gap/tilt, mouth_x/y/w/thick, lash, blush, stubble, freckles` |
+| `hair` | `color, volume, top, edge` (hairline, `[[degrees, height, point]...]`), `locks`, `puffs`, `braids`, `hang`, `sway` |
+| `wear` | `[[piece, {options}]...]` from the inside out |
+| `ink, sway, arm_out, moods` | optional: outline colour, how much cloth trails, arm rest angle, changed expressions |
+
+Pieces: `shirt, trousers, legs, skirt, jacket, boots, gloves, collar, belt, panel` (aprons, bibs),
+`strap, bag, scarf, buttons, badge, bow, tie, hat, glasses, moustache, beard, line, raw`. Each is a
+`wear_` function in `americano_body.gd`; add one there for a new kind of garment. Angles go round
+the body: 0 front, 90 its own left, 180 back.
+
+Use a body by its name wherever a model name goes: `"body": "mox"` in `characters.gd`,
+`"model": "dot"` in `npcs.gd` or `enemies.gd`. No rig is needed. `AmericanoCharacter` extends
+`VoxelCharacter`, so animation, sockets, ragdolls, first-person arms, fades and flashes all work, in
+any level, next to voxel characters.
+
+**Moods.** `set_mood(name)`: `happy, laugh, smug, angry, determined, sad, worried, surprised,
+scared, hurt, tired, asleep, bored`, or `""`. Cutscenes use `["mood", ACTOR, name]` or a line's
+`mood`. Blinking and talking are automatic, and fighters look determined.
+
+**Props** (`game/defs/sculpts.gd`, registry `sculpts`): colours plus parts (`box, pillow, loft, tube,
+line, text, row`; listed in `americano_prop.gd`). A `props.gd` row with the same name makes it
+placeable.
+
+**The look for a level.** `"look": "americano"` in a theme or a level's sidecar draws the whole
+level this way: flat two-tone walls, ink on every edge, a banded sky with flat clouds. Levels
+that don't ask for it are untouched. Voxel models inside a drawn level are toned to match. The edge
+ink needs the Forward+ renderer; on the others, characters and props keep their outlines and walls
+go without. Theme `env` takes `drawn_sky` (true) and `clouds` (0 to 1).
+
+Check new work with `turnaround.tscn` (§9.8). Sample: theme `roadside`, level `americano`, bodies
+`mox, dot, rooster, ida, repo, bruiser`.
+
+### 9.8 Tools
+- **Model viewer:** every `.vox`, body and sculpt on a turntable, with buttons for animations and
+  moods; F5 reloads files and tables. `--show=<name>` opens on a body or sculpt.
+- **Contact sheets** (`contact_sheet.tscn`): `--kind=characters | weapons | props | bodies | sculpts`,
+  `--only=a,b`, `--turn=<degrees>`.
+- **Turnaround** (`turnaround.tscn`): `--body=<name> --show=turn | poses | moods | walk | game | close`,
+  or `--body=a,b,c --show=lineup`; `--dark` for night.
+- `gen_assets.gd` paints the sample `.vox` files.
 
 ---
 
@@ -399,9 +467,14 @@ collide with a core character. Prefer one character per role and the variant in 
 
 ### 10.4 Sidecar (`<level>.json`)
 `name, id, mode (mission | arena | hub), themes [per storey], runner, camera, reward, reflex,
+look, ground, fence, marks, cutscenes,
 auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
 collide, destructible} | {light, pos, energy, range}]`.
+
+`ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
+`fence` (true) keeps people, but not bullets, inside the map without a visible wall. `look` is in
+§9.7; `marks` and `cutscenes` are in §15.1.
 
 **Facing.** Everything that faces a way (spawns, enemies, NPCs, props, terminals, dummies)
 faces north (-z, the top of the map) at `rot` 0, turning clockwise: 1 east, 2 south, 3 west.
@@ -412,7 +485,8 @@ a compass dial in the Brush panel and the Inspector.
 
 ### 10.5 Themes (`game/defs/themes.gd`)
 Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, glow, grime, rough,
-metal, band_h, stripes`; `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
+metal, band_h, stripes`; optional `ground` (a surface for floors under open sky), `door`
+(`color, strip, glow`) and `look` (§9.7); `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
 storey can have its own theme.
 
 ### 10.6 Building (`GridLevel`)
@@ -503,13 +577,17 @@ godot --headless --path . res://forge/tools/procgen_test.tscn      # generate + 
 godot --path . res://forge/tools/hazard_test.tscn                  # fire, gas, shock, traps, elevator, music
 godot --path . res://forge/tools/gameplay_test.tscn                # movement, Reflex, weapons, melee, abilities, enemies, ragdolls
 godot --path . res://forge/tools/systems_test.tscn                 # data audit, story, dialogue, life-sim, shop, save, objectives
+godot --path . res://forge/tools/cutscene_test.tscn                # every scene is sound; playing, skipping, replaying
+godot --path . res://forge/tools/americano_test.tscn               # every body and sculpt builds; moods, feet, hair, the level look
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
 `--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--view=tp`, `--weapon=<key>` (start holding it),
 `--tab=<page>` (main menu page), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
-Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`.
+Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
+Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,
+`--look=<camera mark>`, `--scenes[=<id>]`.
 After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
 the class is registered.
 
@@ -527,6 +605,39 @@ the class is registered.
 - **Life** (`Life`): money, clock (sleep, rest), needs (hunger / energy / mood), inventory,
   items with effects and next-mission buffs, shops, relationships, job board launching missions
   (fixed levels or procedural contracts).
+
+### 15.1 Cutscenes (`game/defs/cutscenes.gd`)
+In-engine scenes with the real level and the real characters, written as a list of steps. While one
+runs the player can't move or be hurt, enemies hold still and the HUD hides; afterwards everything
+is handed back. Esc skips, and skipping still runs every story step.
+
+```gdscript
+"bram_hello": {"name": "Bram's counter", "level": "res://game/levels/hub.txt",
+	"on": {"event": "entered", "scene": "hub"}, "if": {"not_flag": "met_bram"},
+	"steps": [
+		["cut", "cam_counter"],                       # a camera placed in the editor
+		["walk", "player", "at_counter"],             # a mark placed in the editor
+		["cut", {"on": "bram", "size": "close"}],     # or framed on someone, no mark needed
+		["say", "bram", "You're new.", {"mood": "smug"}],
+		["do", [["flag", "met_bram", true]]],         # any dialogue action
+	]},
+```
+
+- **Starting one:** `on` (a Story event) with `if` (dialogue conditions); a dialogue action
+  `["cutscene", id]`; `"cutscene": id` on a mission's radio row; or `Cutscene.play(id)`.
+- **Scene keys:** `steps, on, if, once, level, runner, skip, manual, bars, hud, freeze, enemies,
+  restore, handheld, keep_music`.
+- **Steps:** camera `cut, move, zoom, look, shake, bars`; words `say, caption, title, dialogue`;
+  people `walk, run, place, face, gaze, pose, anim, mood, emote, hold, drop, show, hide, spawn,
+  remove`; screen and sound `fade, flash, sound, music`; flow `wait, together, if, do, script,
+  mission, goto, end`. Arguments are in the header of `forge/story/cutscene.gd`.
+- **Marks** are named spots and cameras in a level (`marks` in the sidecar). Place them from
+  the editor's palette; a camera mark shows its picture and can be looked through. The Cutscenes
+  button lists, edits and plays the scenes, including a level's own (`cutscenes` in the sidecar).
+- **Watching:** main menu → Scenes lists them all. A replay doesn't touch the save.
+- **Checking:** `Cutscene.problems()` finds unknown steps, marks, actors and moods; the level
+  validator and `cutscene_test` run it over every scene. `cutscene.tscn -- --cutscene=<id> --sheet`
+  saves a contact sheet of the scene.
 
 ## 16. Multiplayer
 

@@ -744,9 +744,9 @@ func on_death() -> void:
 		p.id = right
 		player.get_tree().current_scene.add_child(p)
 		p.global_position = player.global_position + Vector3.UP * 0.2
-		get_tree().create_timer(20.0, false).timeout.connect(func() -> void:
-			if is_instance_valid(p):
-				p.queue_free())
+		var tw := p.create_tween()           # the pickup's own, so it ends when someone takes it
+		tw.tween_interval(20.0)
+		tw.tween_callback(p.queue_free)
 
 
 func _refresh_models() -> void:

@@ -2,7 +2,7 @@ extends RefCounted
 ## Level themes (BERT-FORGE §10.5): surface patterns and colours (pixel_surface.gdshader pattern
 ## ids), environment and light colours. Each storey of a level can use its own theme.
 ## Patterns: 0 concrete 1 tiles 2 planks 3 brick 4 lab panels 5 tread 6 grate 7 carpet 8 hazard
-## 9 padding 10 checker 11 corrugated 12 ceiling panels 13 grass 14 dirt
+## 9 padding 10 checker 11 corrugated 12 ceiling panels 13 grass 14 dirt 15 clapboard (drawn levels)
 
 const DEFAULT := "facility"
 
@@ -52,4 +52,17 @@ const THEMES := {
 		"env": {"sky_top": "#3a6ab0", "sky_horizon": "#c0d8f0", "ground": "#3a4a2a", "ambient": "#b0c0d0",
 			"ambient_energy": 0.6, "sun": "#fff8e8", "sun_energy": 1.3, "sun_angle": [-48, 25], "glow": true},
 		"light": {"color": "#fff0d0", "energy": 2.0, "range": 10.0}},
+	# the drawn one: two flat tones, ink on the corners, desert at sunset ("look" says so)
+	"roadside": {"name": "Roadside Diner", "look": "americano",
+		"wall": {"pattern": 15, "a": "#f4e4c4", "b": "#b99a8c", "accent": "#7cc4b0", "band_h": 1.05},
+		"floor": {"pattern": 10, "a": "#f3ead8", "b": "#c9574c"},
+		"ground": {"pattern": 14, "a": "#eec48c", "b": "#cf9468"},
+		"ceiling": {"pattern": 2, "a": "#f0dcb8", "b": "#c09c80"},
+		"roof": {"pattern": 1, "a": "#b8686a", "b": "#8a4a5c"},
+		"low_wall": {"pattern": 3, "a": "#d88a62", "b": "#a05a50"},
+		"door": {"color": "#c9483f", "strip": "#f6ead2", "glow": 0.1},
+		"env": {"sky_top": "#6f7fc0", "sky_horizon": "#ffbf82", "ground": "#d89a70", "ambient": "#dccfd8",
+			"ambient_energy": 0.95, "sun": "#ffe2b0", "sun_energy": 1.15, "sun_angle": [-32, 38], "glow": true,
+			"fog": "#ffc898", "fog_density": 0.0012},
+		"light": {"color": "#ffe0b0", "energy": 1.6, "range": 10.0}},
 }

@@ -13,6 +13,7 @@ const LOCK_COLORS := {"red": Color(0.9, 0.2, 0.2), "blue": Color(0.25, 0.45, 0.9
 
 var lock_color := ""           # "" | red | blue | gold
 var style := "swing"           # swing | slide
+var paint := {}                # the theme's "door" row: color, strip, glow (locked doors keep their key's colour)
 var along_z := true            # passage runs along z (panel spans x)
 var cell := Vector3i.ZERO
 var unlocked := false
@@ -55,7 +56,7 @@ func _ready() -> void:
 	mi.mesh = bm
 	mi.position = cs.position
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.32, 0.34, 0.4) if lock_color == "" else LOCK_COLORS[lock_color].darkened(0.35)
+	m.albedo_color = Color(paint.get("color", Color(0.32, 0.34, 0.4))) if lock_color == "" else LOCK_COLORS[lock_color].darkened(0.35)
 	m.roughness = 0.5
 	m.metallic = 0.4
 	mi.material_override = m
@@ -67,11 +68,11 @@ func _ready() -> void:
 	strip.mesh = sm
 	strip.position = Vector3(WIDTH * 0.5, HEIGHT * 0.62, 0)
 	var smat := StandardMaterial3D.new()
-	var sc: Color = LOCK_COLORS.get(lock_color, Color(0.3, 0.9, 1.0))
+	var sc: Color = LOCK_COLORS.get(lock_color, Color(paint.get("strip", Color(0.3, 0.9, 1.0))))
 	smat.albedo_color = sc
 	smat.emission_enabled = true
 	smat.emission = sc
-	smat.emission_energy_multiplier = 2.5
+	smat.emission_energy_multiplier = float(paint.get("glow", 2.5)) if lock_color == "" else 2.5
 	strip.material_override = smat
 	_body.add_child(strip)
 	unlocked = lock_color == ""

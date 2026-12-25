@@ -75,39 +75,14 @@ func _on_resize() -> void:
 
 
 func _load_arms() -> void:
-	var model: String = player.profile.get("body", player.char_id)
-	var vox := Registry.vox("characters", model)
-	var rig_p := BodyUtil.rig_path("characters", model, player.profile.get("rig", ""))
-	if not FileAccess.file_exists(vox) or not FileAccess.file_exists(rig_p):
-		return
-	var f := FileAccess.open(rig_p, FileAccess.READ)
-	var rig: Dictionary = JSON.parse_string(f.get_as_text())
-	f.close()
-	var vc := VoxelCharacter.new()
-	vc._voxel = float(rig.voxel_size)
-	vc._rig = rig
-	var d := VoxLoader.load_data(vox)
-	var pm := vc._part_meshes(vox, d, rig.parts)
-	vc.free()
-	_arms["r"] = pm.get("forearm_r")
-	_arms["l"] = pm.get("forearm_l")
+	_arms = BodyUtil.arm_parts(player.profile.get("body", player.char_id), player.profile.get("rig", ""))
 	# Chunky forearms (big chibi gloves) would dwarf the guns: thin them toward ARM_THICK and
 	# shorten them a little. A profile can scale the result further with "fp_arm_scale".
-	var fa: Mesh = _arms["r"]
+	var fa: Mesh = _arms.get("r")
 	if fa:
 		var a := fa.get_aabb()
 		var k := clampf(ARM_THICK / maxf(maxf(a.size.x, a.size.z), 0.01), 0.45, 1.0)
 		_arm_scale = Vector3(k, lerpf(1.0, k, 0.5), k) * ARM_SCALE * float(player.profile.get("fp_arm_scale", 1.0))
-	var vs := float(rig.voxel_size)
-	for side in ["r", "l"]:
-		var part: String = "forearm_" + side
-		var piv := Vector3.ZERO
-		for p: Dictionary in rig.parts:
-			if p.name == part:
-				piv = Vector3(p.pivot[0], p.pivot[1], p.pivot[2])
-		var sock: Dictionary = rig.get("sockets", {}).get("hand_" + side, {})
-		var sp: Array = sock.get("pos", [piv.x, piv.y - 10, piv.z])
-		_arms["hand_" + side] = (Vector3(sp[0], sp[1], sp[2]) - piv) * vs
 
 
 func _make_vm(mi: GeometryInstance3D) -> void:

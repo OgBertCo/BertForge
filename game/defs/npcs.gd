@@ -13,5 +13,7 @@ const NPCS := {
 		"dialogue": "tink", "social": true, "wander": true},
 	"scientist": {"name": "Researcher", "model": "osei", "rig": "realistic.rig.json", "color": "#d0e0ff",
 		"tint": "#c8d0e8", "hp": 70.0, "freed_line": "You came for us! Lead the way, I'll keep my head down."},
+	"dot": {"name": "Dot Calloway", "model": "dot", "color": "#8fd3b6", "dialogue": "dot"},
+	"rooster": {"name": "Rooster Mabry", "model": "rooster", "color": "#e08a4a", "dialogue": "rooster"},
 	"control": {"name": "Control", "color": "#3de0ff"},
 }

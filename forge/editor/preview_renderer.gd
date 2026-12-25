@@ -147,12 +147,8 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 		"terrain":
 			root.add_child(_terrain(m.get("char", "#")))
 		"character":
-			var path: String = m.get("path", "")
-			var rig: String = m.get("rig", "")
-			if FileAccess.file_exists(path) and FileAccess.file_exists(rig):
-				var vc := VoxelCharacter.new()
-				vc.vox_path = path
-				vc.rig_path = rig
+			var vc := BodyUtil.make_body(m.get("kind", "characters"), m.get("body", ""), m.get("rig", ""))
+			if vc:
 				vc.rotation.y = 0.0
 				root.add_child(vc)
 				if str(m.get("tint", "")) != "":

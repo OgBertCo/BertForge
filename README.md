@@ -1,9 +1,9 @@
 # BERT-FORGE
 
-**A Godot 4 foundation for voxel action games: first-person boomer shooters, third-person action,
+**A Godot 4 foundation for voxel and cartoon action games: first-person boomer shooters, third-person action,
 and everything between.** Movement, gunplay, melee, abilities, enemy AI, hazards, missions,
-story and life-sim systems, procedural levels, arena multiplayer with bots, and a 3D level
-editor, all driven by data tables so a new game is mostly a matter of filling in rows.
+story, cutscenes and life-sim systems, procedural levels, arena multiplayer with bots, and a 3D
+level editor, all driven by data tables so a new game is mostly a matter of filling in rows.
 
 It ships with a small neutral sample game, *Test Facility 7*, so every system has something to
 run on. You can play it today, then reshape it into your own game by hand or with an AI agent.
@@ -13,9 +13,11 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 | | | |
 |---|---|---|
 | ![Main menu with the operator preview](docs/images/menu.jpg) | ![Third-person hub with life-sim HUD](docs/images/hub.jpg) | ![Arena match against bots](docs/images/arena.jpg) |
-| Main menu, four playable operators in two art styles | Third-person hub: shop, NPCs, needs, day clock | Arena vs bots, free-for-all / teams / duel |
-| ![Level editor with facing arrows](docs/images/editor.jpg) | ![Fire spreading across oil and crates](docs/images/hazards.jpg) | |
-| 3D level editor with live models and facing arrows | Systemic hazards: oil, fire, gas, shock, traps | |
+| Main menu, six playable characters in three art styles | Third-person hub: shop, NPCs, needs, day clock | Arena vs bots, free-for-all / teams / duel |
+| ![Level editor with facing arrows](docs/images/editor.jpg) | ![Fire spreading across oil and crates](docs/images/hazards.jpg) | ![The Americano, a level drawn in ink and flat colour](docs/images/americano.jpg) |
+| 3D level editor with live models and facing arrows | Systemic hazards: oil, fire, gas, shock, traps | Chibi no Americano: ink lines, flat colour, faces that act |
+| ![Six Chibi no Americano characters side by side](docs/images/americano_cast.jpg) | ![A cutscene close-up with subtitles](docs/images/cutscene.jpg) | |
+| The sample cast, built from recipes in a data table | In-engine cutscenes from a list of steps | |
 
 ---
 
@@ -71,14 +73,18 @@ hand, basic Godot and GDScript help.
 |---|---|
 | **Missions → Firing Range** | Every weapon on the racks, damage-number dummies, a parkour yard with a wall-kick shaft and a mantle ledge. The best place to learn the movement. |
 | **Missions → Containment Breach** | A mission using every objective type: keycards, an escort, a destroy target, hack-and-defend, radio dialogue, a boss and the exit. |
+| **Missions → The Americano** | A diner, a sunset and a repo crew, drawn in the *Chibi no Americano* style: opening and closing cutscenes, a stand-off in the lot, waves and a boss. Play it as **Mox**. |
 | **Missions → Procedural contract** | A freshly generated facility (1 to 4 storeys) with a random job. Pick a template, size and seed. |
 | **Story → New game** | The third-person hub: talk to NPCs, shop, eat, sleep, take jobs from the board, follow the main quest into first-person missions and back. |
 | **Arena** | Free-for-all, team deathmatch or duel against bots, or host / join over a LAN or the internet (direct IP). |
+| **Scenes** | Every cutscene in the game, ready to watch again without touching your save. |
 | **Create** | The level editor: paint levels in 3D, place enemies and props, set objectives, playtest with F5. |
 
 Pick an operator on the right of the menu first. **Nova** is the all-rounder; **Silas** is a
 stealthy blade user; **Pip** is a hammer brawler; **Juniper** is an engineer with a turret and a
-barrier.
+barrier; **Mox** is a quick courier with throwing knives; **Ida** is a sheriff with a rifle and a
+barrier. The first four are voxel models, the last two are Chibi no Americano, and they can share a
+level.
 
 ### Controls
 
@@ -120,10 +126,14 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
 | **Missions** | Staged objectives (exterminate, boss, escort, defend / hack, hold a zone, unlock, destroy, collect, reach, survive, talk, interact, custom events), enemy waves, response squads, radio dialogue on events, triggers and timers. | `systems_test` |
 | **Story** | Flags, main and side quests advanced by game events, data-driven dialogue trees with conditions and actions. | `systems_test` |
+| **Cutscenes** | Scenes as a list of steps, played with the real level and characters: cuts and camera moves, shots framed on people, walking, poses, moods, spoken lines with subtitles, fades, sound, choices and story actions. Triggered by story events, dialogue or missions, or placed with camera and actor marks in the editor. Skippable, replayable, and checked for mistakes. | `cutscene_test` |
 | **Life-sim** | Money, shops, inventory, needs (hunger, energy, mood), a day / night clock, sleep, relationships with tiers, buffs that carry into the next mission, a job board that launches missions, save and load. | `systems_test` |
 | **Arena multiplayer** | Free-for-all, team deathmatch and duel; bots with three skill levels; an ENet listen server with a lobby, scoreboard and respawns. | team rules in `gameplay_test`; online tested on one machine |
-| **Level editor** | 3D view of the real geometry and models, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
+| **Level editor** | 3D view of the real geometry and models, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | `cutscene_test` (48 checks) | every scene's steps, marks, actors and moods; cameras, walking, talking, choices, skipping, replays and handing control back, in the hub and in first person |
+| `americano_test` (31 checks) | every body and prop recipe builds; heights, soles, arms and grips; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off |
+| editor self-test |
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
+| **Chibi no Americano** | A third art style with no model files: big-headed characters with ink outlines, two flat tones, expressive faces, and hair and cloth that trail, built from recipes in a data table (proportions, colours, hair, a wardrobe of clothes). Props work the same way, and a level can be drawn in the style too. Mixes freely with voxel characters. | `americano_test` |
 | **Audio** | Every sound effect and four music styles synthesised in code, music zones, combat music, beat-synced lights. Drop in recordings to replace any sound. | `hazard_test` (music) |
 
 ---
@@ -139,7 +149,7 @@ game/    the game: data tables, hook scripts, models, levels, scenes
   tables listed in [`game/game_manifest.gd`](game/game_manifest.gd). Point the project setting
   `bert_forge/game_manifest` at a different manifest and the engine runs a different game.
 - **Content is data.** A weapon, character, enemy, ability, prop, item, shop, NPC, dialogue,
-  quest, job or theme is a row in a table under [`game/defs/`](game/defs/). The editor palette,
+  cutscene, quest, job, theme or Chibi no Americano body is a row in a table under [`game/defs/`](game/defs/). The editor palette,
   HUD and menus pick up new rows automatically.
 - **Behaviour that data can't express is a small hook script.** An ability extends `AbilityBase`
   and overrides the hooks it needs; a custom objective extends `ObjectiveBase`.
@@ -227,13 +237,13 @@ The same systems cover a wide range of games. These are the knobs that move it b
 | **Boomer shooter** | the sample as is | hitscan arsenal, rockets, wall kicks, Reflex Time, arenas | story |
 | **Arena shooter** | Arena mode, `arena_foundry` level | bots, team modes, jump pads, pickups with respawn | missions, life-sim |
 | **Horde survival** | `holdout` level | `survive` / `hold` objectives with `waves`, response squads | story |
-| **Third-person action adventure** | `CAMERA = "tp"`, the hub | melee combos, charged finishers, dodge roll, story quests | hitscan, wall kicks |
+| **Third-person action adventure** | `CAMERA = "tp"`, the hub | melee combos, charged finishers, dodge roll, story quests, cutscenes | hitscan, wall kicks |
 | **Immersive-sim lite** | Containment Breach | keycards, terminals, alternate routes through ramps, stairwells and windows, hazards, cloak, dialogue | arena |
 | **Stealth** | Silas's kit | cloak, enemy sight cones and hearing, `fail_on_death`, melee takedowns | Reflex Time |
 | **Survival horror** | the horror movement above | scarce ammo, darkness via themes, gas and fire, radio dialogue | parkour, bot count |
 | **Mission-based life-sim** | Story mode | job board, needs, relationships, shops, buffs into missions | arena |
 | **Roguelite runs** | Procedural contract | procgen templates, seeds, storeys, a hub between runs | hand-made levels |
-| **Party / cartoon brawler** | the chibi rig | fists, hammers, knockback, bots, jump pads | realistic models |
+| **Party / cartoon brawler** | the chibi rig, or Chibi no Americano bodies and look | fists, hammers, knockback, bots, jump pads | realistic models |
 
 ### Where the hooks are
 
@@ -243,6 +253,8 @@ The same systems cover a wide range of games. These are the knobs that move it b
 | Custom objectives | `forge/missions/objective_base.gd` | any mission goal: `start`, `tick`, `complete`, `fail` |
 | Story events | `Story.emit_event(name, data)` | anything can advance a quest step, fire a radio line or complete an objective |
 | Dialogue actions | `forge/story/dialogue_runner.gd` | conditions and actions in dialogue trees (flags, quests, money, items, affection, shops, jobs, sleep, heal, events, scene changes) |
+| Cutscene steps | `game/defs/cutscenes.gd`, `["script", "res://my_step.gd"]` | scenes in data, and your own step when the built-in ones can't express it |
+| Bodies and sculpts | `game/defs/bodies.gd`, `game/defs/sculpts.gd` | new Chibi no Americano characters and props; add a `wear_` function in `forge/americano/americano_body.gd` for a new garment |
 | Interact actions | `Life.do_action` | beds, fridges, shops, save points, custom events from props and spots |
 | Procedural templates | `TEMPLATES` in `forge/level/procgen.gd` | new generated mission types |
 | Arena modes | `MODES` in `forge/match/arena_match.gd` | new multiplayer rules |
@@ -273,10 +285,12 @@ godot --headless --path . res://forge/tools/procgen_test.tscn      # "procgen: N
 godot --path . res://forge/tools/hazard_test.tscn                  # "hazard test: N checks, 0 failed"
 godot --path . res://forge/tools/gameplay_test.tscn                # "gameplay test: N checks, 0 failed"
 godot --path . res://forge/tools/systems_test.tscn                 # "systems test: N checks, 0 failed"
+godot --path . res://forge/tools/cutscene_test.tscn                # "cutscene test: N checks, 0 failed"
+godot --path . res://forge/tools/americano_test.tscn               # "americano test: N checks, 0 failed"
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
-The last four open a window (they render); the first three can run headless. A failing check
+The last six open a window (they render); the first three can run headless. A failing check
 prints `FAIL  <what>` lines above the summary.
 
 **Step 3: see it running.** Capture screenshots and look at them:
@@ -331,6 +345,8 @@ user how to try it.
 | `--tab=<page>` | open a main menu page |
 | `--host [--bots=n]` / `--join=<ip>` | host or join an online match |
 | `--time-scale=<k>` | run faster or slower |
+| `--cutscene=<id>` with `--sheet[=<s>]`, `--no-cutscenes` | on `game/scenes/cutscene.tscn`: play a scene, or save a contact sheet of it; on missions: start without scenes |
+| `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `lineup`) |
 | `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>` | editor self-test and screenshot helpers |
 | `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies) |
 
@@ -343,8 +359,8 @@ user how to try it.
 | `check_scripts` | every script compiles |
 | `procgen_test` | 384 generated levels on 1 to 4 storeys validate, with every objective reachable |
 | `hazard_test` (25 checks) | oil, fire spread, burning, gas, shock, traps, elevators and enemies riding them, synth music, rockets, doors that never trap anyone, Bull Rush |
-| `gameplay_test` (50 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, team rules |
-| `systems_test` (37 checks) | a cross-reference audit of every data table, quests, dialogue trees, life-sim rules, the shop, save / load, a mission with all 11 objective types completed in order, mission failure |
+| `gameplay_test` (74 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, team rules |
+| `systems_test` (41 checks) | a cross-reference audit of every data table, quests, dialogue trees, life-sim rules, the shop, save / load, a mission with all 11 objective types completed in order, mission failure |
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, generation |
 
 Every check prints `PASS` / `FAIL` per item and exits non-zero on failure, so they can run in CI.
@@ -369,6 +385,9 @@ in long matches, the sample story beyond its first quest, and online play.
 - **Editor walk mode** playtests with enemies frozen.
 - **Procedural templates and arena modes** are tables inside the engine (`forge/`) rather than
   game data.
+- **Chibi no Americano bodies are heavier than voxel ones** (22,000 to 33,000 triangles each) and
+  have no distance versions yet. First-person weapons stay voxel. Ink on walls needs the Forward+
+  renderer (the default).
 - **All sound is synthesised.** Put recordings in `game/assets/sfx/<key>.ogg` to replace any
   sound.
 
@@ -378,6 +397,7 @@ in long matches, the sample story beyond its first quest, and online play.
 
 ```
 forge/                engine
+  americano/          the Chibi no Americano style: bodies, props, level look
   actor/              player, weapons, viewmodel, projectiles, abilities, NPCs, brains
   camera/             third-person camera, hub explorer
   core/               registry, game state, combat rules, sound and music synth, effects
@@ -386,7 +406,7 @@ forge/                engine
   level/              level format, mesher, doors, hazards, elevators, procedural generator
   match/  net/        arena rules, bots, ENet networking
   missions/           mission director and objective types
-  story/  life/       quests, dialogue, life-sim
+  story/  life/       quests, dialogue, cutscenes, life-sim
   ui/                 HUD, menus, shop, inventory, dialogue box, lobby
   tools/              checks and art tools
 game/                 the sample game
@@ -395,7 +415,7 @@ game/                 the sample game
   abilities/          ability hook scripts
   levels/             .txt + .json level pairs
   assets/             models (.vox) and rigs
-  scenes/             menu, mission, hub, arena, editor, viewer
+  scenes/             menu, mission, hub, arena, editor, viewer, cutscene
   tools/              model and level generators
 docs/ENGINE.md        engine reference
 FORK_WITH_CLAUDE.md   guide for turning this into your own game (any agent)

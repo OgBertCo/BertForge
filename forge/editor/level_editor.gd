@@ -353,6 +353,7 @@ func _rebuild_now() -> void:
 		_geo_dirty = false
 		for c in _geo.get_children():
 			c.queue_free()
+		AmericanoLook.begin(data)
 		var m := LevelMesher.new(data)
 		m.max_storey = data.floors() - 1 if show_upper else storey
 		m.hide_roof_storey = storey if hide_roofs else -1
@@ -378,6 +379,8 @@ func _apply_env() -> void:
 	en.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	en.ssao_enabled = true
 	en.glow_enabled = true
+	if AmericanoLook.active:
+		AmericanoLook.environment(en, e)
 	_env.environment = en
 	var ang: Array = e.get("sun_angle", [-55.0, 35.0])
 	_sun.rotation_degrees = Vector3(float(ang[0]), float(ang[1]), 0)

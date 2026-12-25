@@ -53,4 +53,5 @@ const MISSIONS := {
 	"breach": {"name": "Containment Breach", "level": "res://game/levels/breach.txt", "desc": "Every objective type in one mission: keycards, escort, destroy, hack-and-defend, dialogue, a boss and the exit."},
 	"holdout": {"name": "Hold the Line", "level": "res://game/levels/holdout.txt", "desc": "Survival: hold the zone against waves."},
 	"refinery": {"name": "Refinery", "level": "res://game/levels/refinery.txt", "desc": "Fire and hazards: oil puddles, gas pipes, steam, shock boxes, traps, burning crates, an elevator and music zones."},
+	"americano": {"name": "The Americano", "level": "res://game/levels/americano.txt", "desc": "A diner, a sunset and a repo crew, in the drawn Chibi no Americano look: ink lines, two flat tones and people who act with their faces."},
 }

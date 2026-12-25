@@ -33,7 +33,7 @@ func _ready() -> void:
 	var starts := level.spawn_points("S")
 	var start: Dictionary = starts[0] if not starts.is_empty() else {"pos": Vector3(4.5, 0, 4.5), "rot": 0}
 	player = ExplorePlayer.new()
-	var who: String = str(Game.params.get("runner", Game.runner))
+	var who: String = str(Game.params.get("runner", Registry.cutscene(scene_id).get("runner", Game.runner)))
 	player.setup(who if Registry.characters.has(who) else Registry.character_order[0])
 	player.position = (start.pos as Vector3) + Vector3.UP * 0.1
 	player.rotation.y = -int(start.rot) * PI / 2.0
