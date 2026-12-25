@@ -8,7 +8,7 @@ extends RefCounted
 ## Actions ("do", list of arrays): [flag, k, v] [quest_start, id] [quest_advance, id]
 ##   [quest_complete, id] [money, n] [item, id, n] [take_item, id, n] [affection, npc, n]
 ##   [shop, id] [jobs, giver] [job, id] [sleep] [heal, n] [event, name, {data}] [buff, item]
-##   [goto, scene] [end]
+##   [cutscene, id] [goto, scene] [end]
 ## Text can use {name} {money} {time} {player}.
 
 
@@ -37,6 +37,8 @@ static func say(speaker: String, text: String) -> void:
 
 ## Radio chatter / barks: a subtitle that doesn't stop the game (FPS missions).
 static func radio(speaker: String, text: String, seconds := 0.0) -> void:
+	if Cutscene.active():
+		await Cutscene.current.finished      # its subtitles are the only ones on screen
 	var t := seconds if seconds > 0.0 else clampf(text.length() * 0.06, 2.5, 7.0)
 	Sfx.play("talk", -4.0)
 	Sfx.subtitle_requested.emit("[%s] %s" % [speaker, text] if speaker != "" else text, t)
@@ -110,6 +112,9 @@ static func run(actions: Array) -> bool:
 						p.heal(float(act[1]))
 			"event": Story.emit_event(str(act[1]), act[2] if act.size() > 2 else {})
 			"buff": Life.apply_item(str(act[1]))
+			"cutscene":
+				Cutscene.play(str(act[1]))      # it starts once the box has closed
+				keep = false
 			"goto":
 				Game.goto(str(act[1]))
 				keep = false

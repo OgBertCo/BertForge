@@ -32,6 +32,9 @@ var dialogues := {}
 var quests := {}
 var jobs := {}
 var missions := {}
+var cutscenes := {}
+var cutscene_poses := {}     # the game's own named poses, on top of CutsceneActor.POSES
+var cutscene_starts := {}    # Story event -> [ids of the scenes that start on it]
 var vox_dirs := {}
 var movement := {}            # manifest MOVEMENT: default movement tuning / toggles
 var camera_mode := ""         # manifest CAMERA: fp | tp | toggle ("" = the player's setting)
@@ -88,6 +91,14 @@ func load_all() -> void:
 	quests = q.get("QUESTS", {})
 	jobs = q.get("JOBS", {})
 	missions = q.get("MISSIONS", {})
+	var cs := _consts(defs, "cutscenes")
+	cutscenes = cs.get("CUTSCENES", {})
+	cutscene_poses = cs.get("POSES", {})
+	cutscene_starts = {}
+	for id in cutscenes:
+		var ev := str((cutscenes[id] as Dictionary).get("on", {}).get("event", ""))
+		if ev != "":
+			cutscene_starts[ev] = cutscene_starts.get(ev, []) + [id]
 	_check_level_chars()
 	reloaded.emit()
 
@@ -167,6 +178,10 @@ func job(id: String) -> Dictionary:
 
 func mission(id: String) -> Dictionary:
 	return _copy(missions, id)
+
+
+func cutscene(id: String) -> Dictionary:
+	return _copy(cutscenes, id)
 
 
 func path(name: String, fallback := "") -> String:

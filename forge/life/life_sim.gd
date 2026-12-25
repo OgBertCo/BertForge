@@ -225,6 +225,8 @@ func do_action(action: String, from: Node = null) -> void:
 			open_inventory()
 		"event":
 			Story.emit_event(parts[1] if parts.size() > 1 else "action", {})
+		"cutscene":
+			Cutscene.play(parts[1] if parts.size() > 1 else "")
 		_:
 			Story.emit_event("action", {"action": action})
 

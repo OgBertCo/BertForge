@@ -70,7 +70,40 @@ static func check(d: LevelData) -> Array:
 					found = true
 			if not found:
 				out.append(_w("Radio line listens for trigger '%s' but no trigger cell has that id." % tid, Vector3i(-1, -1, -1)))
+	_check_cutscenes(d, out)
 	return out
+
+
+## Marks with the same name, scenes whose steps don't add up, and triggers and radio rows that ask
+## for a scene nobody wrote.
+static func _check_cutscenes(d: LevelData, out: Array) -> void:
+	var nowhere := Vector3i(-1, -1, -1)
+	var seen := {}
+	for m: Dictionary in d.meta.get("marks", []):
+		var n := str(m.get("name", ""))
+		if seen.has(n):
+			out.append(_w("Two cutscene marks are called '%s'." % n, nowhere))
+		seen[n] = true
+	var ids: Array = (d.meta.get("cutscenes", {}) as Dictionary).keys()
+	for id in Registry.cutscenes:
+		if d.path != "" and Registry.cutscenes[id].get("level", "") == d.path and not ids.has(id):
+			ids.append(id)
+	for id: String in ids:
+		for p: String in Cutscene.problems(Cutscene.find(id, d), d):
+			out.append(_w("Cutscene '%s': %s." % [id, p], nowhere))
+	var wants := {}
+	for k in d.meta.get("opts", {}):
+		var o: Dictionary = d.meta.opts[k]
+		if str(o.get("cutscene", "")) != "":
+			wants[str(o.cutscene)] = LevelData.parse_key(k)
+		if str(o.get("action", "")).begins_with("cutscene:"):
+			wants[str(o.action).substr(9)] = LevelData.parse_key(k)
+	for r: Dictionary in d.meta.get("radio", []):
+		if r.has("cutscene"):
+			wants[str(r.cutscene)] = nowhere
+	for w: String in wants:
+		if Cutscene.find(w, d).is_empty():
+			out.append(_e("Nothing called '%s' in the cutscenes." % w, wants[w]))
 
 
 static func _check_ramp(d: LevelData, x: int, y: int, f: int, c: String, out: Array) -> void:

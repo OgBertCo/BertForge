@@ -207,6 +207,7 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 			tr.trigger_id = o.get("trigger", "t_%d_%d_%d" % [cell.z, cell.x, cell.y])
 			tr.size = Vector3(float(o.get("w", 1)) * C, H, float(o.get("d", 1)) * C)
 			tr.once = bool(o.get("once", true))
+			tr.cutscene = o.get("cutscene", "")
 			node = tr
 		"Z":
 			var z := TriggerZone.new()

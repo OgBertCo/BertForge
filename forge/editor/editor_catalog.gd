@@ -2,10 +2,10 @@ class_name EditorCatalog
 extends RefCounted
 ## Builds the editor palette from the engine's core characters and the game registries, so new
 ## enemies, weapons, props and NPCs appear without editor changes (BERT-FORGE §11.2).
-## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light"), char, opts, model, color,
+## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "mark"), char, opts, model, color,
 ## desc, glyph}. model: {type: "terrain" | "character" | "vox" | "marker", path, rig, size, char}.
 
-const CATEGORY_ORDER := ["Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs"]
+const CATEGORY_ORDER := ["Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Cutscene marks"]
 const SUB_ORDER := {
 	"Terrain": ["Structure", "Openings", "Vertical", "Destructible"],
 	"Gameplay": ["Spawns", "Objectives", "Logic"],
@@ -119,6 +119,13 @@ static func entries() -> Array:
 		out.append({"id": "escort:" + id, "label": "%s (escort)" % n.get("name", id), "cat": "NPCs", "sub": "Escorts / hostages", "kind": "cell", "char": "H",
 			"opts": {"npc": id}, "model": model, "color": n.get("color", "#ffd0f0"), "glyph": "H", "facing": true,
 			"desc": "Follows the player once freed; must reach the exit."})
+	# --- cutscene marks
+	out.append({"id": "mark:actor", "label": "Actor mark", "cat": "Cutscene marks", "sub": "Marks", "kind": "mark", "mark": "actor",
+		"model": {"type": "mark", "mark": "actor"}, "color": "#ffb84f", "glyph": "A", "facing": true,
+		"desc": "A named spot for a cutscene: actors walk to it or appear on it, facing its arrow."})
+	out.append({"id": "mark:camera", "label": "Camera mark", "cat": "Cutscene marks", "sub": "Marks", "kind": "mark", "mark": "camera",
+		"model": {"type": "mark", "mark": "camera"}, "color": "#4fd0ff", "glyph": "C", "facing": true,
+		"desc": "A named camera for a cutscene. Select it and press Look through to fly it into place."})
 	_cache = out
 	return out
 
@@ -172,8 +179,8 @@ static func _core_desc(c: String) -> String:
 		"W": return "Reinforcement wave spawn (waves table in Objectives)."
 		"P": return "Response squad / boss spawn."
 		"X": return "Exit: the 'reach' objective and escorts' destination."
-		";": return "Trigger volume: fires trigger:<id> for radio dialogue and quests; opts.music switches the music."
-		"?": return "E-to-interact spot: prompt, dialogue or action (sleep, eat:<item>, shop:<id>, job_board, save)."
+		";": return "Trigger volume: fires trigger:<id> for radio dialogue and quests; can play a cutscene or switch the music."
+		"?": return "E-to-interact spot: prompt, dialogue or action (sleep, eat:<item>, shop:<id>, job_board, save, cutscene:<id>)."
 		"N": return "NPC (pick one in the NPCs category)."
 		"H": return "Escort / hostage (pick one in the NPCs category)."
 		"%": return "Terminal: hack / defend objectives, can unlock a keycard colour."

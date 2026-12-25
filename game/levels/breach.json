@@ -139,16 +139,7 @@
       "on": "hack_start"
     },
     {
-      "lines": [
-        [
-          "Control",
-          "Grid's back... wait. Something big just came online on the catwalk."
-        ],
-        [
-          "Director Hale",
-          "That's the Warden. Put it down."
-        ]
-      ],
+      "cutscene": "warden_online",
       "on": "objective:upload",
       "wave": "warden"
     },

@@ -169,6 +169,8 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 				root.add_child(vm)
 			else:
 				root.add_child(_marker(entry, thumb))
+		"mark":
+			root.add_child(EditorMarks.build_model(str(m.get("mark", "actor"))))
 		_:
 			root.add_child(_marker(entry, thumb))
 	return root

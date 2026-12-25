@@ -283,6 +283,60 @@ func active_camera() -> Camera3D:
 	return cam
 
 
+# ------------------------------------------------------------------ cutscenes
+
+## Which way the body faces (radians, 0 = -z).
+func facing() -> float:
+	return rotation.y
+
+
+func set_facing(y: float) -> void:
+	yaw = y
+	rotation.y = y
+	_body_yaw = 0.0
+	if body_model:
+		body_model.rotation.y = PI
+
+
+## A cutscene takes over: no input, weapons or movement of our own, and the body shows even in
+## first person. take_damage() ignores hits while one runs.
+func enter_cutscene() -> void:
+	velocity = Vector3.ZERO
+	sprinting = false
+	sliding = false
+	rolling = false
+	momentum = false
+	mantling = false
+	hurdling = false
+	aiming = false
+	crouch_amt = 0.0
+	focus = null
+	focus_prompt = ""
+	input.clear()
+	set_physics_process(false)
+	if tp_cam:
+		tp_cam.set_active(false)
+	if weapons:
+		weapons.on_view_changed(true)
+	_set_body_visible(true)
+	if body_model:
+		body_model.move_speed = 0.0
+		body_model.crouching = false
+		body_model.aiming = false
+		body_model.aim_both = false
+		body_model.combat = false
+
+
+## Back to the player, looking the way the scene left them facing.
+func leave_cutscene() -> void:
+	set_physics_process(true)
+	yaw = rotation.y
+	pitch = 0.0
+	head.rotation.x = 0.0
+	input.clear()
+	_apply_view()
+
+
 ## Where shots come from and which way they go: the camera in first person, the third-person
 ## camera's ray in third person, the head for bots (crosshair is always the truth, §6.3 / §12.3).
 func aim_transform() -> Transform3D:
@@ -1029,7 +1083,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 	if puppet:
 		# a network copy: the owner's machine decides (ArenaMatch routes the hit there)
 		return ArenaMatch.current.route_damage(self, info) if ArenaMatch.current else {}
-	if dead or iframe_t > 0.0:
+	if dead or iframe_t > 0.0 or Cutscene.active():
 		return {}
 	var src: Node = info.get("source", null)
 	if src != null and src != self and is_instance_valid(src) and not Combat.hostile(src, self):
@@ -1112,14 +1166,14 @@ func _dead_update(delta: float, real: float) -> void:
 
 
 ## Brings the body back (arena respawn, mission retry).
-func respawn(pos: Vector3, facing := 0.0) -> void:
+func respawn(pos: Vector3, face := 0.0) -> void:
 	dead = false
 	hp = max_hp
 	armor = 0.0
 	gauge = gauge_max
 	global_position = pos
 	velocity = Vector3.ZERO
-	yaw = facing
+	yaw = face
 	pitch = 0.0
 	rotation.y = yaw
 	collision_layer = Layers.PLAYER

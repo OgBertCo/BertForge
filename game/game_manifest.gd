@@ -17,6 +17,7 @@ const DEFS := {
 	"npcs": "res://game/defs/npcs.gd",
 	"dialogue": "res://game/defs/dialogue.gd",
 	"quests": "res://game/defs/quests.gd",
+	"cutscenes": "res://game/defs/cutscenes.gd",
 }
 
 const VOX := {
@@ -33,6 +34,7 @@ const PATHS := {
 	"arena_scene": "res://game/scenes/arena.tscn",
 	"editor_scene": "res://game/scenes/level_editor.tscn",
 	"viewer_scene": "res://game/scenes/model_viewer.tscn",
+	"cutscene_scene": "res://game/scenes/cutscene.tscn",
 	"hub_level": "res://game/levels/hub.txt",
 	"default_mission": "res://game/levels/breach.txt",
 	"range_level": "res://game/levels/range.txt",
@@ -53,3 +55,6 @@ const MOVEMENT := {
 
 ## The first main-story quest started by "New game".
 const START_QUEST := "main_01"
+
+## A cutscene played before the first hub visit when "New game" is chosen ("" = straight in).
+const START_CUTSCENE := ""

@@ -596,6 +596,15 @@ static func move_toward_angle(a: float, b: float, step: float) -> float:
 	return a + clampf(d, -step, step)
 
 
+func facing() -> float:
+	return rotation.y
+
+
+func set_facing(y: float) -> void:
+	_yaw = y
+	rotation.y = y
+
+
 func _unstick(delta: float) -> void:
 	var moved := global_position.distance_to(_last_pos)
 	_last_pos = global_position

@@ -47,6 +47,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if data.meta.has("name"):
 		HUD.toast(str(data.meta.name), UiKit.ACCENT, 4.0)
+	Story.emit_event.call_deferred("entered", {"scene": data.meta.get("id", level_path.get_file().get_basename())})
 
 
 func _spawn_player() -> void:

@@ -19,7 +19,12 @@ var combat := false            # fighting stance: knees bent, weight forward
 var blade_guard := false       # a blade held up and across (block)
 var sitting := false
 var ragdoll := false
-var scripted := false          # a cutscene drives the limbs through set_pose()
+var scripted := false          # something else drives the limbs through set_pose()
+var pose_over := {}            # part -> Vector3 rotation held over the normal animation (cutscene poses)
+var pose_sway := {}            # part -> Vector3 amount it rocks by
+var pose_hz := 1.5
+var looking := false           # the head follows look_dir (pitch, yaw) instead of idling
+var look_dir := Vector2.ZERO
 
 var parts := {}                # name -> pivot Node3D
 var part_mesh := {}            # name -> MeshInstance3D
@@ -45,6 +50,7 @@ var _held := {}                # socket -> Node3D
 var _offset := Vector3.ZERO
 var _flail_t := 0.0
 var _flail := {}
+var _ease := 0.35              # how far joints move toward their pose this frame
 
 static var _mesh_cache := {}
 
@@ -218,6 +224,11 @@ func set_tint(c: Color) -> void:
 			m.set_instance_shader_parameter("tint", c)
 
 
+## A facial expression by name, for bodies that have a face to move ("" = neutral).
+func set_mood(_mood: String) -> void:
+	pass
+
+
 func set_pose(rots: Dictionary, offset := Vector3.ZERO) -> void:
 	_offset = offset
 	for n in ["leg_r", "leg_l", "torso"]:
@@ -251,6 +262,7 @@ func _process(delta: float) -> void:
 		_set_flash(maxf(_flash - delta * 6.0, 0.0))
 	if scripted:
 		return
+	_ease = 1.0 - pow(0.65, delta * 60.0)      # the same speed at any frame rate
 	if ragdoll:
 		_pose_ragdoll(delta)
 		return
@@ -424,16 +436,26 @@ func _pose_ragdoll(delta: float) -> void:
 
 ## Moves the hip-level parts (torso + thighs) together, e.g. to crouch or bounce.
 func _root_offset(o: Vector3) -> void:
-	_offset = _offset.lerp(o, 0.3)
+	_offset = _offset.lerp(o, _ease * 0.86)
 	for n in ["leg_r", "leg_l"]:
 		if parts.has(n):
 			parts[n].position = _rest[n] + _offset
 
 
 func _pose(n: String, r: Vector3) -> void:
-	if parts.has(n):
-		var p: Node3D = parts[n]
-		p.rotation = p.rotation.lerp(r, 0.35)
+	if not parts.has(n):
+		return
+	var k := _ease
+	if pose_over.has(n) or pose_sway.has(n):
+		r = pose_over.get(n, r)
+		if pose_sway.has(n):
+			r += (pose_sway[n] as Vector3) * sin(_t * TAU * pose_hz)
+		k *= 0.55                  # poses settle a little slower than steps
+	if looking and n == "head":
+		r = Vector3(look_dir.x, look_dir.y, r.z)
+		k *= 0.4
+	var p: Node3D = parts[n]
+	p.rotation = p.rotation.lerp(r, k)
 
 
 func _set_flash(v: float) -> void:

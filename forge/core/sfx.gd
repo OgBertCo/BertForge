@@ -203,6 +203,11 @@ var _synth_pending := {}
 var music_bpm := {}           # res:// path -> bpm, for beat sync of recorded tracks
 
 
+## What play_music() was last asked for ("" when stopped).
+func music_id() -> String:
+	return _music_id
+
+
 ## Plays a track with a crossfade: a res:// path or "synth:<style>" (see MusicSynth).
 func play_music(path: String, fade := 1.5) -> void:
 	if path == _music_id and _music.playing:

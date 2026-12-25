@@ -13,6 +13,7 @@ var size := Vector3(3, 4.5, 3)
 var once := true
 var is_zone := false
 var is_exit := false
+var cutscene := ""              # a scene to play when it fires
 var used := false
 var inside: Array = []
 
@@ -72,6 +73,8 @@ func _on_enter(b: Node) -> void:
 	used = true
 	get_bus().fired.emit(trigger_id, b, self)
 	Story.emit_event("trigger", {"id": trigger_id})
+	if cutscene != "":
+		Cutscene.play(cutscene)
 
 
 func _on_exit(b: Node) -> void:

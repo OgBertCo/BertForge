@@ -7,9 +7,10 @@ extends Node
 ##   waves: {name: {count, kinds [enemy ids], interval, at ("W" | "P" | "far")}}
 ##   response_eta: seconds after the first shot before the response squad spawns at P
 ##   response: wave name used for the response squad
-##   radio: [{on, lines [[speaker, text, seconds?]], dialogue, wave, flag, event, once}]
+##   radio: [{on, cutscene, lines [[speaker, text, seconds?]], dialogue, wave, flag, event, once}]
 ##       on: "start" | "objective:<id>" | "stage:<n>" | "trigger:<id>" | "time:<s>" |
 ##           "enemies_left:<n>" | "alarm" | "hack_start" | "complete" | "fail" | any radio_event()
+##       a cutscene plays first; the rest of its row (and other radio lines) wait until it ends
 ##   fail_on_death: true (default)
 ## When there are no objectives: "reach" the exit if there is one, otherwise "exterminate".
 
@@ -89,7 +90,7 @@ func _start_stage(s: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if finished:
+	if finished or Cutscene.active():
 		return
 	var real := Game.real_delta(delta) * Game.speed
 	elapsed += real
@@ -132,6 +133,10 @@ func _fire_radio(i: int) -> void:
 	if bool(r.get("once", true)) and _fired_radio.has(i):
 		return
 	_fired_radio[i] = true
+	if r.has("cutscene"):
+		Cutscene.play(str(r.cutscene))
+	if Cutscene.active():
+		await Cutscene.current.finished
 	if r.has("flag"):
 		Story.set_flag(r.flag)
 	if r.has("event"):
@@ -192,6 +197,8 @@ func _complete() -> void:
 		return
 	finished = true
 	radio_event("complete")
+	if Cutscene.active():           # an ending scene comes before the results screen
+		await Cutscene.current.finished
 	mission_complete.emit()
 
 
@@ -201,6 +208,8 @@ func _fail(reason: String) -> void:
 	finished = true
 	Sfx.play("fail", 0.0, 0.0)
 	radio_event("fail")
+	if Cutscene.active():
+		await Cutscene.current.finished
 	mission_failed.emit(reason)
 
 

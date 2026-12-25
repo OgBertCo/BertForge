@@ -58,7 +58,7 @@ func _saw(name: String) -> bool:
 func _data_audit() -> void:
 	var bad: Array = []
 	var actions := ["flag", "quest_start", "quest_advance", "quest_complete", "money", "item", "take_item",
-		"affection", "shop", "jobs", "job", "sleep", "heal", "event", "buff", "goto", "end"]
+		"affection", "shop", "jobs", "job", "sleep", "heal", "event", "buff", "cutscene", "goto", "end"]
 	var conds := ["flag", "not_flag", "quest", "step", "money", "affection", "tier", "item", "time"]
 	for did in Registry.dialogues:
 		var tree: Dictionary = Registry.dialogues[did]
@@ -88,6 +88,8 @@ func _data_audit() -> void:
 					bad.append("dialogue %s/%s: missing shop '%s'" % [did, nid, a[1]])
 				elif verb == "job" and Registry.job(str(a[1])).is_empty():
 					bad.append("dialogue %s/%s: missing job '%s'" % [did, nid, a[1]])
+				elif verb == "cutscene" and Registry.cutscene(str(a[1])).is_empty():
+					bad.append("dialogue %s/%s: missing cutscene '%s'" % [did, nid, a[1]])
 				elif verb == "affection" and Registry.npc(str(a[1])).is_empty():
 					bad.append("dialogue %s/%s: missing npc '%s'" % [did, nid, a[1]])
 			for cond: Dictionary in ifs:

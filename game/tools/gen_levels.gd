@@ -66,6 +66,17 @@ static func prop(d: LevelData, id: String, x: float, z: float, yaw := 0.0, y := 
 	d.meta.props.append({"prop": id, "pos": [x, y, z], "yaw": yaw})
 
 
+## A cutscene mark: somewhere an actor stands, or with a fov, a camera. yaw and pitch in degrees.
+static func mark(d: LevelData, name: String, x: float, y: float, z: float, yaw := 0.0, pitch := 0.0, fov := 0.0) -> void:
+	if not d.meta.has("marks"):
+		d.meta["marks"] = []
+	var m := {"name": name, "kind": "camera" if fov > 0.0 else "actor", "pos": [x, y, z], "yaw": yaw}
+	if fov > 0.0:
+		m["pitch"] = pitch
+		m["fov"] = fov
+	d.meta.marks.append(m)
+
+
 static func at(x: int, y: int) -> Array:
 	return [(x + 0.5) * 3.0, (y + 0.5) * 3.0]
 
@@ -202,7 +213,7 @@ static func _breach() -> LevelData:
 			{"on": "objective:red", "lines": [["Control", "Containment's open. The relay down the east corridor is what turned the grid."]]},
 			{"on": "objective:relay", "lines": [["Control", "Relay's scrap. Override terminal is in the server hall: upload it and hold."], ["Control", "Stay close to it, the upload pauses when you wander off."]]},
 			{"on": "hack_start", "lines": [["Control", "Upload running. Here they come."]]},
-			{"on": "objective:upload", "wave": "warden", "lines": [["Control", "Grid's back... wait. Something big just came online on the catwalk."], ["Director Hale", "That's the Warden. Put it down."]]},
+			{"on": "objective:upload", "cutscene": "warden_online", "wave": "warden"},
 			{"on": "objective:warden", "lines": [["Control", "Clear. Free the researchers and get them to the evac lift."]]},
 			{"on": "trigger:catwalk", "lines": [["Control", "Good sightlines up there. Watch the glass."]]},
 		]}
@@ -403,7 +414,7 @@ static func _hub() -> LevelData:
 	# office bottom-right: Director Hale and the job board
 	room(d, 16, 14, 23, 19, 0)
 	put(d, 19, 14, 0, "D")
-	put(d, 20, 17, 0, "N", {"npc": "director"}, 2)
+	put(d, 20, 17, 0, "N", {"npc": "director"})              # facing the door
 	put(d, 18, 17, 0, "d", {}, 2)
 	put(d, 15, 9, 0, "j", {}, 1)
 	# Tink wanders the garden
@@ -417,6 +428,13 @@ static func _hub() -> LevelData:
 	prop(d, "light_post", 47.0, 40.0, 180.0)
 	prop(d, "neon_sign", 60.5, 15.6, 180.0, 3.0)
 	prop(d, "planter", 30.0, 38.0, 180.0)
+	# the opening cutscene (game/defs/cutscenes.gd "welcome")
+	mark(d, "arrive", 34.5, 0.0, 43.0)
+	mark(d, "meet", 34.5, 0.0, 31.0)
+	mark(d, "tink_waits", 40.5, 0.0, 24.0, 180.0)
+	mark(d, "cam_atrium", 23.5, 5.4, 42.0, 317.0, -15.0, 52.0)
+	mark(d, "cam_atrium_low", 27.0, 2.5, 39.5, 316.0, -4.0, 46.0)
+	mark(d, "cam_office", 58.5, 1.9, 33.0, 180.0, -3.0, 44.0)
 	return d
 
 

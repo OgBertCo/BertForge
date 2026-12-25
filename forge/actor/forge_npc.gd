@@ -169,6 +169,8 @@ func take_damage(info: Dictionary) -> Dictionary:
 	var src: Node = info.get("source", null)
 	if src and Combat.team_of(src) == team:
 		return {}
+	if Cutscene.active():
+		return {}
 	if not escort:
 		return {}
 	var amt := float(info.get("amount", 0.0))
@@ -234,6 +236,21 @@ func bark(text: String) -> void:
 	_talk_t = 2.0
 	Sfx.play_at("talk", global_position + Vector3.UP * 1.6)
 	Sfx.subtitle_requested.emit("%s: %s" % [def.get("name", ""), text], 3.0)
+
+
+func facing() -> float:
+	return rotation.y
+
+
+func set_facing(y: float) -> void:
+	_yaw = y
+	rotation.y = y
+
+
+## A cutscene let go of us: this is where we live now (wandering stays around here).
+func cutscene_moved() -> void:
+	_home = global_position
+	_path = PackedVector3Array()
 
 
 func speaker_name() -> String:

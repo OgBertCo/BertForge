@@ -35,6 +35,7 @@ var _redo: Array = []
 var _hover := Vector3i(-1, -1, -1)
 var _hover_point := Vector3.ZERO
 var _hover_prop := -1
+var _hover_mark := -1
 var _stroke := false
 var _stroke_erase := false
 var _rect_from := Vector3i(-1, -1, -1)
@@ -57,6 +58,7 @@ var top_down := false
 var _geo: Node3D
 var _markers: Node3D
 var _props: Node3D
+var marks: EditorMarks            # cutscene marks
 var _grid: MeshInstance3D
 var _cursor: MeshInstance3D
 var _ghost: Node3D
@@ -88,6 +90,7 @@ var _tool_buttons := {}
 var _entry_buttons := {}
 var _open := {}
 var _help: Control
+var _panels: Array[Control] = []   # hidden while looking through a camera mark
 var _msg := ""
 var _msg_t := 0.0
 
@@ -112,7 +115,8 @@ func _ready() -> void:
 		d.set_ch(2, 2, 0, "S")
 		load_data(d, "")
 	select_brush(EditorCatalog.by_id("core:#"))
-	# screenshot helpers: --top (top-down, north up), --brush=<catalog id>, --rot=<0..3>
+	# screenshot helpers: --top (top-down, north up), --brush=<catalog id>, --rot=<0..3>,
+	# --look=<camera mark>, --scenes[=<id>] (the Cutscenes dialog), --select-mark=<name>
 	top_down = Game.flag("top")
 	if Game.args.has("brush"):
 		select_brush(EditorCatalog.by_id(str(Game.args.brush)))
@@ -122,6 +126,18 @@ func _ready() -> void:
 		load_data(ProcGen.generate(str(Game.args.procgen), int(Game.args.get("seed", 1)), str(Game.args.get("size", "medium")), {"storeys": int(Game.args.get("storeys", 1))}), "")
 		set_storey(int(Game.args.get("storey", 0)))
 		show_upper = Game.flag("upper")
+	if Game.args.has("look") or Game.args.has("select-mark"):
+		for i in marks.list().size():
+			if marks.list()[i].name == str(Game.args.get("look", Game.args.get("select-mark", ""))):
+				selection = {"type": "mark", "index": i}
+				set_tool("select")
+				_refresh_inspector()
+				cam_target = Vector3(float(marks.list()[i].pos[0]), 0, float(marks.list()[i].pos[2]))
+				cam_dist = 16.0
+				if Game.args.has("look"):
+					marks.look(i)
+	if Game.args.has("scenes"):
+		EditorDialogs.cutscenes.call_deferred(self, str(Game.args.scenes) if Game.args.scenes is String else "")
 	if Game.flag("editor-test"):
 		_self_test.call_deferred()
 
@@ -162,6 +178,7 @@ func _self_test() -> void:
 	_paint_at(Vector3i(8, 6, 0))
 	ok = ok and data.ch(8, 6, 0) == "E" and data.ch(8, 6, 1) == "E"
 	ok = ok and not EditorCatalog.by_id("hazard:gas_pipe").is_empty()
+	ok = _marks_test() and ok
 	var issues := LevelValidator.check(back)
 	var gen := ProcGen.generate("rescue", 42, "small")
 	load_data(gen, "")
@@ -172,6 +189,50 @@ func _self_test() -> void:
 		print("   ", i.level, ": ", i.text)
 	if not Game.args.has("autoshot"):
 		get_tree().quit(0 if ok else 1)
+
+
+## Marks: place, name, turn, move, look through (keep and cancel), undo, save, scenes and validation.
+func _marks_test() -> bool:
+	var ok := true
+	select_brush(EditorCatalog.by_id("mark:camera"))
+	_hover_point = Vector3(9.0, 0, 9.0)
+	_begin_paint()
+	select_brush(EditorCatalog.by_id("mark:actor"))
+	_hover_point = Vector3(12.0, 0, 9.0)
+	_begin_paint()
+	ok = ok and marks.list().size() == 2 and marks.list()[0].name == "cam_1" and marks.list()[1].name == "actor_1"
+	ok = ok and is_equal_approx(float(marks.list()[0].pos[1]), EditorMarks.EYE)
+	undo()
+	ok = ok and marks.list().size() == 1
+	redo()
+	ok = ok and marks.list().size() == 2
+	_rebuild_now()
+	ok = ok and marks.pick(Vector3(12.0, 10.0, 9.0), Vector3.DOWN) == 1 and marks.pick(Vector3(20.0, 10.0, 9.0), Vector3.DOWN) == -1
+	selection = {"type": "mark", "index": 1}
+	set_tool("select")
+	_rotate(1, true)
+	ok = ok and is_equal_approx(float(marks.list()[1].yaw), 90.0)
+	marks.look(0)
+	marks.list()[0]["yaw"] = 45.0
+	ok = ok and marks.drive(cam, 0.0)
+	marks.stop_look(false)
+	ok = ok and marks.looking == -1 and is_zero_approx(float(marks.list()[0].yaw))
+	marks.look(0)
+	marks.list()[0]["yaw"] = 45.0
+	marks.stop_look(true)
+	ok = ok and is_equal_approx(float(marks.list()[0].yaw), 45.0)
+	var parsed := EditorDialogs.text_to_steps("# a scene\n[\"cut\", \"cam_1\"],\n\n[\"walk\", \"player\", \"actor_1\"]\n[\"cut\", \"nowhere\"]")
+	ok = ok and parsed.has("steps") and (parsed.steps as Array).size() == 3
+	ok = ok and EditorDialogs.text_to_steps("[\"cut\"").has("error")
+	data.meta["cutscenes"] = {"try": {"steps": parsed.steps}}
+	var bad := LevelValidator.check(data).filter(func(i: Dictionary) -> bool: return str(i.text).contains("nowhere"))
+	ok = ok and bad.size() == 1 and _cutscene_ids().has("try")
+	data.path = "user://editor_selftest.txt"
+	_write()
+	var back := LevelData.load_file(data.path)
+	ok = ok and (back.meta.get("marks", []) as Array).size() == 2 and back.meta.get("cutscenes", {}).has("try")
+	print("   marks and cutscenes: %s" % ("ok" if ok else "FAILED"))
+	return ok
 
 
 # ================================================================== data
@@ -197,6 +258,11 @@ func snapshot() -> void:
 	if _undo.size() > 100:
 		_undo.pop_front()
 	_redo.clear()
+
+
+## Forgets the last snapshot: the change it was taken for was cancelled.
+func drop_snapshot() -> void:
+	_undo.pop_back()
 
 
 func undo() -> void:
@@ -248,6 +314,9 @@ func _build_scene() -> void:
 	add_child(_markers)
 	_props = Node3D.new()
 	add_child(_props)
+	marks = EditorMarks.new()
+	marks.ed = self
+	add_child(marks)
 	_grid = MeshInstance3D.new()
 	add_child(_grid)
 	_cursor = MeshInstance3D.new()
@@ -292,6 +361,7 @@ func _rebuild_now() -> void:
 		_apply_env()
 	_rebuild_markers()
 	_rebuild_props()
+	marks.rebuild()
 	_rebuild_grid()
 	_update_selection_box()
 
@@ -460,7 +530,10 @@ func _rebuild_grid() -> void:
 
 # ================================================================== camera & picking
 
-func _update_camera() -> void:
+func _update_camera(delta := 0.0) -> void:
+	if marks.drive(cam, delta):
+		return
+	cam.fov = 55.0
 	var pitch := -PI / 2.0 + 0.001 if top_down else cam_pitch
 	var dir := Vector3(sin(cam_yaw) * cos(pitch), -sin(pitch), cos(cam_yaw) * cos(pitch))
 	cam.position = cam_target + dir * cam_dist
@@ -479,6 +552,7 @@ func _pick() -> void:
 	var plane_y := storey * H
 	_hover = Vector3i(-1, -1, -1)
 	_hover_prop = _pick_prop(o, d)
+	_hover_mark = marks.pick(o, d)
 	if absf(d.y) < 0.0001:
 		return
 	var t := (plane_y - o.y) / d.y
@@ -526,17 +600,20 @@ func focus_cell(c: Vector3i) -> void:
 # ================================================================== per frame
 
 func _process(delta: float) -> void:
-	_update_camera()
+	_update_camera(delta)
 	if _rebuild_t >= 0.0:
 		_rebuild_t -= delta
 		if _rebuild_t < 0.0:
 			_rebuild_now()
+	if marks.looking >= 0:
+		_cursor.visible = false
+		return
 	var over_ui := _mouse_over_ui()
 	if not over_ui:
 		_pick()
 	_update_cursor()
 	_update_ghost()
-	if _grab and selection.get("type", "") == "prop":
+	if _grab and selection.get("type", "") in ["prop", "mark"]:
 		_move_selected_prop_to_cursor()
 	_msg_t -= delta
 	_update_status()
@@ -558,7 +635,7 @@ func _mouse_over_ui() -> bool:
 
 
 func _update_cursor() -> void:
-	if _hover.x < 0 or brush.get("kind", "") == "prop" or brush.get("kind", "") == "light":
+	if _hover.x < 0 or brush.get("kind", "") in ["prop", "light", "mark"]:
 		_cursor.visible = false
 		return
 	_cursor.visible = true
@@ -581,7 +658,8 @@ func _update_ghost() -> void:
 	var want := ""
 	var kind: String = brush.get("kind", "")
 	var cell_ghost: bool = kind == "cell" and brush.get("facing", false) == true and _hover.x >= 0
-	if (kind == "prop" or cell_ghost) and not _mouse_over_ui() and tool == "paint":
+	var free := kind == "prop" or kind == "mark"
+	if (free or cell_ghost) and not _mouse_over_ui() and tool == "paint":
 		want = brush.id
 	if want != _ghost_id:
 		if _ghost:
@@ -591,14 +669,14 @@ func _update_ghost() -> void:
 		if want != "":
 			_ghost = Node3D.new()
 			var model := PreviewRenderer.build_model(brush)
-			model.rotation.y = PI if kind == "prop" else _art_turn(brush)
+			model.rotation.y = PI if kind == "prop" else (0.0 if free else _art_turn(brush))
 			_ghost.add_child(model)
 			_ghost.add_child(PreviewRenderer.facing_arrow(Color(brush.get("color", "#ffffff"))))
 			add_child(_ghost)
 			_dim(_ghost)
 	if _ghost:
-		if kind == "prop":
-			_ghost.position = _prop_cursor()
+		if free:
+			_ghost.position = _prop_cursor() + (Vector3.UP * EditorMarks.EYE if brush.get("mark", "") == "camera" else Vector3.ZERO)
 			_ghost.rotation.y = deg_to_rad(prop_yaw)
 		else:
 			_ghost.position = LevelData.cell_center(_hover.x, _hover.y, storey)
@@ -640,6 +718,9 @@ func message(t: String) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if ModalPanel.any_open():
 		return
+	if marks.looking >= 0:
+		marks.handle(e)
+		return
 	if e is InputEventMouseButton:
 		_mouse_button(e as InputEventMouseButton)
 	elif e is InputEventMouseMotion:
@@ -680,7 +761,8 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 			if mb.pressed:
 				if _grab:
 					_grab = false
-					message("Prop moved")
+					mark_dirty(false)
+					message("Moved")
 					return
 				if mb.alt_pressed or tool == "pick":
 					_eyedrop()
@@ -736,9 +818,8 @@ func _key(k: InputEventKey) -> void:
 		KEY_TAB:
 			top_down = not top_down
 		KEY_G:
-			if selection.get("type", "") == "prop":
-				_grab = true
-				message("Moving prop: click to drop")
+			if selection.get("type", "") in ["prop", "mark"]:
+				grab_selection()
 			else:
 				snap = not snap
 		KEY_Q:
@@ -771,6 +852,7 @@ func _key(k: InputEventKey) -> void:
 		KEY_ESCAPE:
 			if _grab:
 				_grab = false
+				undo()                # back where it was
 			elif selection.is_empty():
 				_exit()
 			else:
@@ -780,11 +862,11 @@ func _key(k: InputEventKey) -> void:
 
 
 func _rotate(dir: int, big: bool) -> void:
-	if brush.get("kind", "") == "prop" or selection.get("type", "") == "prop":
+	if brush.get("kind", "") in ["prop", "mark"] or selection.get("type", "") in ["prop", "mark"]:
 		var step := 90.0 if big else 15.0
-		if selection.get("type", "") == "prop" and tool == "select":
+		if selection.get("type", "") in ["prop", "mark"] and tool == "select":
 			snapshot()
-			var p: Dictionary = data.meta.props[selection.index]
+			var p := _selected_free()
 			p.yaw = fposmod(float(p.get("yaw", 0.0)) + step * dir, 360.0)
 			mark_dirty(false)
 			_refresh_inspector()
@@ -822,6 +904,14 @@ func _begin_paint() -> void:
 		data.meta.props.append({"prop": brush.prop, "pos": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)], "yaw": prop_yaw})
 		mark_dirty(false)
 		return
+	if kind == "mark":
+		if _hover_point == Vector3.ZERO:
+			return
+		snapshot()
+		selection = {"type": "mark", "index": marks.add(brush.mark, _prop_cursor(), prop_yaw)}
+		mark_dirty(false)
+		_refresh_inspector()
+		return
 	if kind == "light":
 		snapshot()
 		var p := _prop_cursor()
@@ -840,6 +930,13 @@ func _begin_paint() -> void:
 
 
 func _begin_erase() -> void:
+	if _hover_mark >= 0:
+		snapshot()
+		data.meta.marks.remove_at(_hover_mark)
+		selection = {}
+		mark_dirty(false)
+		_refresh_inspector()
+		return
 	if _hover_prop >= 0 and (brush.get("kind", "") != "cell" or _hover.x < 0):
 		snapshot()
 		data.meta.props.remove_at(_hover_prop)
@@ -955,7 +1052,9 @@ func _eyedrop() -> void:
 
 
 func _select_under_cursor() -> void:
-	if _hover_prop >= 0:
+	if _hover_mark >= 0:
+		selection = {"type": "mark", "index": _hover_mark}
+	elif _hover_prop >= 0:
 		selection = {"type": "prop", "index": _hover_prop}
 	elif _hover.x >= 0:
 		selection = {"type": "cell", "cell": _hover}
@@ -987,24 +1086,48 @@ func _update_selection_box() -> void:
 					_sel_arrow.rotation.y = n.rotation.y
 					_sel_arrow.visible = true
 					return
+		"mark":
+			if selection.index < marks.get_child_count():
+				var mk := marks.get_child(selection.index) as Node3D
+				var is_cam: bool = marks.list()[selection.index].get("kind", "") == "camera"
+				(_sel_box.mesh as BoxMesh).size = Vector3(0.6, 0.6, 0.8) if is_cam else Vector3(0.9, 1.8, 0.9)
+				_sel_box.global_transform = Transform3D(Basis(Vector3.UP, mk.rotation.y), mk.position + (Vector3.ZERO if is_cam else Vector3.UP * 0.9))
+				_sel_box.visible = true
 		_:
 			_sel_box.visible = false
 	if _sel_arrow:
 		_sel_arrow.visible = false
 
 
+## The free-placed thing (prop, light or mark) that's selected.
+func _selected_free() -> Dictionary:
+	return data.meta.marks[selection.index] if selection.type == "mark" else data.meta.props[selection.index]
+
+
+func grab_selection() -> void:
+	snapshot()
+	set_tool("select")
+	_grab = true
+	message("Moving: click to drop")
+
+
 func _move_selected_prop_to_cursor() -> void:
-	var p: Dictionary = data.meta.props[selection.index]
+	var p := _selected_free()
+	var holder: Node3D = marks if selection.type == "mark" else _props
 	var c := _prop_cursor()
 	p.pos = [snappedf(c.x, 0.01), float((p.pos as Array)[1]), snappedf(c.z, 0.01)]
-	if _props.get_child_count() > selection.index:
-		(_props.get_child(selection.index) as Node3D).position = Vector3(c.x, float((p.pos as Array)[1]), c.z)
+	if holder.get_child_count() > selection.index:
+		(holder.get_child(selection.index) as Node3D).position = Vector3(c.x, float((p.pos as Array)[1]), c.z)
 	_update_selection_box()
 	dirty = true
 
 
 func _delete_selection() -> void:
 	match selection.get("type", ""):
+		"mark":
+			snapshot()
+			data.meta.marks.remove_at(selection.index)
+			mark_dirty(false)
 		"prop":
 			snapshot()
 			data.meta.props.remove_at(selection.index)
@@ -1133,6 +1256,7 @@ func _build_ui() -> void:
 	bar.offset_right = -330
 	bar.add_theme_stylebox_override("panel", UiKit.style(Color(0, 0, 0, 0.7), Color(0, 0, 0, 0), 0, 0, 6))
 	ui.add_child(bar)
+	_panels.append(bar)
 	_status = UiKit.label("", 14, UiKit.TEXT)
 	bar.add_child(_status)
 
@@ -1140,6 +1264,7 @@ func _build_ui() -> void:
 func _build_left() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_panels.append(p)
 	p.offset_right = 380
 	p.add_theme_stylebox_override("panel", UiKit.style(UiKit.PANEL, UiKit.LINE, 0, 1, 10))
 	ui.add_child(p)
@@ -1158,7 +1283,7 @@ func _build_left() -> void:
 	for b in [["New", func() -> void: EditorDialogs.new_level(self)], ["Open", open_dialog], ["Save", save], ["Save as", save_as],
 			["Settings", func() -> void: EditorDialogs.settings(self)], ["Objectives", func() -> void: EditorDialogs.objectives(self)],
 			["Validate", func() -> void: EditorDialogs.validation(self, LevelValidator.check(data))], ["Resize", func() -> void: EditorDialogs.resize(self)],
-				["Generate", func() -> void: EditorDialogs.generate(self)], ["Playtest F5", func() -> void: playtest(false)], ["Walk F", func() -> void: playtest(true)], ["Help F1", _toggle_help], ["Menu", _exit]]:
+				["Generate", func() -> void: EditorDialogs.generate(self)], ["Cutscenes", func() -> void: EditorDialogs.cutscenes(self)], ["Playtest F5", func() -> void: playtest(false)], ["Walk F", func() -> void: playtest(true)], ["Help F1", _toggle_help], ["Menu", _exit]]:
 		var btn := UiKit.button(b[0], b[1])
 		btn.custom_minimum_size = Vector2(84, 28)
 		btn.add_theme_font_size_override("font_size", 13)
@@ -1241,6 +1366,7 @@ func _build_left() -> void:
 func _build_right() -> void:
 	var p := PanelContainer.new()
 	p.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_panels.append(p)
 	p.offset_left = -330
 	p.add_theme_stylebox_override("panel", UiKit.style(UiKit.PANEL, UiKit.LINE, 0, 1, 10))
 	ui.add_child(p)
@@ -1417,6 +1543,8 @@ func select_brush(e: Dictionary) -> void:
 	var how := "LMB paint · Shift+drag fill · RMB erase · Z/X turn"
 	if e.get("kind", "") == "prop":
 		how = "LMB place · Z/X turn 15 (Shift 90) · [ ] height · G snap · RMB on a prop deletes"
+	elif e.get("kind", "") == "mark":
+		how = "LMB place · Z/X turn 15 (Shift 90) · [ ] height · RMB on a mark deletes"
 	elif e.get("kind", "") == "light":
 		how = "LMB place a light 2.6 m up · [ ] height · RMB on it deletes"
 	elif LevelData.is_ramp(e.get("char", "")):
@@ -1428,7 +1556,7 @@ func select_brush(e: Dictionary) -> void:
 ## Degrees clockwise from north that the brush will face: cells turn in 90s (rot 0 = north),
 ## free props by yaw (counter-clockwise in Godot, so negated).
 func brush_facing_deg() -> float:
-	return fposmod(-prop_yaw, 360.0) if brush.get("kind", "") == "prop" else float(brush_rot * 90)
+	return fposmod(-prop_yaw, 360.0) if brush.get("kind", "") in ["prop", "mark"] else float(brush_rot * 90)
 
 
 func _refresh_dial() -> void:
@@ -1439,7 +1567,7 @@ func _refresh_dial() -> void:
 	_dial.color = Color(brush.get("color", "#66ff99")).lightened(0.2)
 	_dial.degrees = deg
 	_dial_label.text = "Faces %s  (%d°)\nZ / X to turn%s" % [PreviewRenderer.facing_name(deg), roundi(deg),
-		"  ·  Shift = 90°" if brush.get("kind", "") == "prop" else ""]
+		"  ·  Shift = 90°" if brush.get("kind", "") in ["prop", "mark"] else ""]
 
 
 func _toggle_fav(e: Dictionary) -> void:
@@ -1496,6 +1624,8 @@ func _refresh_inspector() -> void:
 			_inspect_cell(selection.cell)
 		"prop":
 			_inspect_prop(int(selection.index))
+		"mark":
+			marks.inspect(int(selection.index), _inspector)
 		_:
 			var t := UiKit.label("Select tool (Q): click a cell or prop to edit its options. Alt+click picks up its brush.", 13, UiKit.DIM)
 			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1569,7 +1699,7 @@ func _fields_for(ch: String) -> Array:
 	match ch:
 		"D": return [["door", "choice", ["swing", "slide"]]]
 		"N", "H": return [["npc", "choice", [""] + Registry.npcs.keys()], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["name", "text"], ["pose", "choice", ["", "sit"]]]
-		";": return [["trigger", "text"], ["once", "bool"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
+		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
 		"Z": return [["zone", "text"], ["w", "number"], ["d", "number"]]
 		"?": return [["prompt", "text"], ["action", "text"], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["spot", "text"]]
 		"%": return [["tag", "text"], ["unlocks", "choice", ["", "red", "blue", "gold"]], ["dialogue", "choice", [""] + Registry.dialogues.keys()]]
@@ -1727,9 +1857,7 @@ func _inspect_prop(i: int) -> void:
 			_inspector.add_child(cb)
 	var row := UiKit.hbox(4)
 	_inspector.add_child(row)
-	row.add_child(UiKit.button("Move (G)", func() -> void:
-		_grab = true
-		set_tool("select")))
+	row.add_child(UiKit.button("Move (G)", grab_selection))
 	row.add_child(UiKit.button("Duplicate", func() -> void:
 		snapshot()
 		var cp2 := p.duplicate(true)
@@ -1765,6 +1893,7 @@ PgUp / PgDn  storey           C  hide roofs    U  show upper storeys    L  label
 Ctrl+Z / Ctrl+Y  undo / redo  Ctrl+S  save     Ctrl+O  open    Ctrl+F  search
 F5  playtest in the real rules (F5 there comes back)
 F   walk the level with enemies frozen
+Cutscenes: place camera and actor marks from the palette, then Cutscenes (left panel)
 Right-click a palette entry to pin it to Favourites.  F1 closes this.""", 15, UiKit.TEXT)
 	_help.add_child(l)
 
@@ -1802,3 +1931,26 @@ func _place_shaft(c: Vector3i) -> void:
 			ths.append(ths[ths.size() - 1])
 	for f in data.floors():
 		data.set_ch(c.x, c.y, f, "E")
+
+
+# ================================================================== cutscenes
+
+## Scenes this level can play: its own, then the game's ones set in this level or in none.
+func _cutscene_ids() -> Array:
+	var out: Array = (data.meta.get("cutscenes", {}) as Dictionary).keys()
+	for id in Registry.cutscenes:
+		var where: String = Registry.cutscenes[id].get("level", "")
+		if (where == "" or where == data.path) and not out.has(id):
+			out.append(id)
+	return out
+
+
+## Plays a scene in this level as it stands (unsaved edits included), then comes back here.
+func preview_cutscene(id: String) -> void:
+	Game.goto(Registry.path("cutscene_scene", "res://game/scenes/cutscene.tscn"), {"cutscene": id, "level": data.path,
+		"level_data": data.duplicate_data(), "from_editor": true, "replay": true, "runner": Game.runner})
+
+
+func set_panels_visible(on: bool) -> void:
+	for p in _panels:
+		p.visible = on

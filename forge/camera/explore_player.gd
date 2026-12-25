@@ -11,6 +11,7 @@ const WALK := 2.8
 const RUN := 6.2
 const STEP_UP := 0.36
 const GRAVITY := 20.0
+const WALK_TIMEOUT := 8.0
 
 var char_id := ""
 var profile := {}
@@ -31,6 +32,7 @@ var seated := false
 var _walk_target := Vector3.ZERO
 var _walk_speed := WALK
 var _walking := false
+var _walk_t := 0.0
 var _face_yaw := 0.0
 
 
@@ -83,7 +85,8 @@ func _physics_process(delta: float) -> void:
 	if _walking:
 		var to := _walk_target - global_position
 		to.y = 0
-		if to.length() < 0.25:
+		_walk_t += real
+		if to.length() < 0.25 or _walk_t > WALK_TIMEOUT:     # never waits forever on a blocked walk
 			_walking = false
 			arrived.emit()
 		else:
@@ -164,7 +167,39 @@ func walk_to(target: Vector3, speed := WALK) -> Signal:
 	_walk_target = target
 	_walk_speed = speed
 	_walking = true
+	_walk_t = 0.0
 	return arrived
+
+
+## Which way the body faces (radians, 0 = -z).
+func facing() -> float:
+	return _face_yaw
+
+
+func set_facing(y: float) -> void:
+	_face_yaw = y
+	(get_node("BodyRoot") as Node3D).rotation.y = y + PI
+
+
+## A cutscene takes over: no input, no camera, no movement of our own until leave_cutscene().
+func enter_cutscene() -> void:
+	velocity = Vector3.ZERO
+	_walking = false
+	focus = null
+	focus_prompt = ""
+	tp_cam.set_active(false)
+	set_physics_process(false)
+	if body_model:
+		body_model.move_speed = 0.0
+
+
+## Back to the player, camera behind wherever the scene left them.
+func leave_cutscene() -> void:
+	set_physics_process(true)
+	yaw = _face_yaw
+	pitch = -0.2
+	input.clear()
+	tp_cam.set_active(true)
 
 
 func sit(on: bool) -> void:

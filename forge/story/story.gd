@@ -54,6 +54,7 @@ func start_quest(id: String) -> void:
 	notice.emit(("New story mission: " if q.get("type", "side") == "main" else "New side quest: ") + str(q.get("name", id)), UiKit.GOLD)
 	Sfx.play("objective", -4.0, 0.0)
 	quest_changed.emit(id)
+	emit_event("quest_step", {"quest": id, "step": 0})
 
 
 func advance(id: String) -> void:
@@ -68,6 +69,7 @@ func advance(id: String) -> void:
 	else:
 		notice.emit(str(steps[quests[id].step].get("text", "")), UiKit.ACCENT)
 		quest_changed.emit(id)
+		emit_event("quest_step", {"quest": id, "step": int(quests[id].step)})
 
 
 func complete(id: String) -> void:
@@ -90,6 +92,7 @@ func complete(id: String) -> void:
 	Sfx.play("objective", 0.0, 0.0)
 	quest_completed.emit(id)
 	quest_changed.emit(id)
+	emit_event("quest_done", {"quest": id})
 	for nxt in r.get("start", []):
 		start_quest(nxt)
 
@@ -161,6 +164,7 @@ func emit_event(name: String, data := {}) -> void:
 			if int(quests[id].count) < int(st.count):
 				continue
 		advance(id)
+	Cutscene.on_event(name, data)      # after the quests, so a scene's "if" sees the new step
 
 
 # ------------------------------------------------------------------ save / load

@@ -338,3 +338,235 @@ static func generate(ed: LevelEditor) -> void:
 		m.close()))
 	row.add_child(UiKit.button("New seed", func() -> void: seed.text = str(randi() % 100000)))
 	row.add_child(UiKit.button("Cancel", m.close))
+
+
+# ------------------------------------------------------------------ cutscenes
+
+## Ready-made lines for the "Insert" menu; CAM, SPOT and WHO are swapped for names from the level.
+const STEP_LINES := [
+	["Cut to a camera", '["cut", "CAM", {"push": 0.4, "time": 4}]'],
+	["Cut: one person", '["cut", {"on": "WHO", "size": "medium", "angle": 20}]'],
+	["Cut: two people", '["cut", {"two": ["player", "WHO"]}]'],
+	["Cut: over a shoulder", '["cut", {"over": "player", "on": "WHO"}]'],
+	["Move the camera", '["move", "CAM", 3]'],
+	["Say a line", '["say", "WHO", "..."]'],
+	["Place and time caption", '["caption", "SOMEWHERE\\n{time}", 3]'],
+	["Title card", '["title", "TITLE", "subtitle", 3]'],
+	["Put somebody on a mark", '["place", "WHO", "SPOT"]'],
+	["Walk to a mark", '["walk", "WHO", "SPOT"]'],
+	["Walk, and carry on meanwhile", '["walk", "WHO", "SPOT", {"wait": false}]'],
+	["Face somebody", '["face", "WHO", "player", 0.4]'],
+	["Look at somebody", '["gaze", "WHO", "player"]'],
+	["Strike a pose", '["pose", "WHO", "wave"]'],
+	["Let the pose go", '["pose", "WHO", ""]'],
+	["Pop up a symbol", '["emote", "WHO", "!"]'],
+	["Bring somebody on", '["spawn", "guest", {"npc": "NPC", "at": "SPOT"}]'],
+	["Fade out", '["fade", "out", 0.6]'],
+	["Fade in", '["fade", "in", 0.6]'],
+	["Wait", '["wait", 1]'],
+	["Shake the camera", '["shake", 0.6]'],
+	["Play a sound", '["sound", "door"]'],
+	["Set a story flag", '["do", [["flag", "saw_it", true]]]'],
+	["Open a dialogue with choices", '["dialogue", "DIALOGUE"]'],
+]
+
+
+## One step per line, so a scene reads like a script.
+static func steps_to_text(steps: Array) -> String:
+	var out := []
+	for s in steps:
+		out.append(JSON.stringify(s))
+	return "\n".join(out)
+
+
+## {steps} or {error}. Blank lines and lines starting with # are skipped; commas at line ends are fine.
+static func text_to_steps(text: String) -> Dictionary:
+	var steps := []
+	var lines := text.split("\n")
+	for i in lines.size():
+		var l := lines[i].strip_edges()
+		if l.ends_with(","):
+			l = l.substr(0, l.length() - 1)
+		if l == "" or l.begins_with("#"):
+			continue
+		var js := JSON.new()
+		if js.parse(l) != OK or not js.data is Array:
+			return {"error": "Line %d isn't a step: %s" % [i + 1, l.substr(0, 60)]}
+		steps.append(js.data)
+	return {"steps": steps}
+
+
+## "trigger id=vault" <-> {"event": "trigger", "id": "vault"}
+static func _event_text(on: Dictionary) -> String:
+	var bits := [str(on.get("event", ""))]
+	for k in on:
+		if k != "event":
+			bits.append("%s=%s" % [k, on[k]])
+	return " ".join(bits)
+
+
+static func _event_from(text: String) -> Dictionary:
+	var out := {}
+	for b in text.strip_edges().split(" ", false):
+		var eq := b.find("=")
+		if eq < 0:
+			out["event"] = b
+		else:
+			out[b.substr(0, eq)] = b.substr(eq + 1)
+	return out if out.has("event") else {}
+
+
+static func cutscenes(ed: LevelEditor, open := "") -> void:
+	var m := _panel("Cutscenes in this level", 1060)
+	var d := ed.data
+	var own: Dictionary = d.meta.get("cutscenes", {})
+	var help := UiKit.label("Place camera and actor marks from the palette, then list the steps. Scenes saved here live in this level's .json file; the game's shared ones are in its cutscenes table. Start one from a trigger volume, a radio row (\"cutscene\"), a dialogue, or an event below.", 13, UiKit.DIM)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.custom_minimum_size.x = 1020
+	m.body.add_child(help)
+	var list := UiKit.vbox(3)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(1020, 130)
+	scroll.add_child(list)
+	m.body.add_child(scroll)
+	for id: String in ed._cutscene_ids():
+		var mine := own.has(id)
+		var row := UiKit.hbox(6)
+		list.add_child(row)
+		var def := Cutscene.find(id, d)
+		var l := UiKit.label("%s   %s" % [id, def.get("name", "")], 15, UiKit.ACCENT if mine else UiKit.TEXT)
+		l.custom_minimum_size.x = 520
+		row.add_child(l)
+		row.add_child(UiKit.button("Preview", func() -> void:
+			m.close()
+			ed.preview_cutscene(id)))
+		if mine:
+			row.add_child(UiKit.button("Edit", func() -> void:
+				m.close()
+				cutscenes(ed, id)))
+			row.add_child(UiKit.button("Delete", func() -> void:
+				ed.snapshot()
+				own.erase(id)
+				ed.mark_dirty(false)
+				m.close()
+				cutscenes(ed)))
+		else:
+			row.add_child(UiKit.button("Copy into this level", func() -> void:
+				ed.snapshot()
+				var c := Registry.cutscene(id)
+				c.erase("key")
+				if not d.meta.has("cutscenes"):
+					d.meta["cutscenes"] = {}
+				d.meta.cutscenes[id] = c
+				ed.mark_dirty(false)
+				m.close()
+				cutscenes(ed, id)))
+	if open == "" and list.get_child_count() == 0:
+		list.add_child(UiKit.label("No scenes yet.", 15, UiKit.DIM))
+	var cur: Dictionary = own.get(open, {})
+	m.body.add_child(UiKit.label("Edit \"%s\"" % open if open != "" else "New scene", 17, UiKit.GOLD))
+	var g := UiKit.hbox(8)
+	m.body.add_child(g)
+	g.add_child(UiKit.label("id", 14))
+	var ide := _line(open)
+	ide.placeholder_text = "vault_opens"
+	ide.custom_minimum_size.x = 170
+	g.add_child(ide)
+	g.add_child(UiKit.label("starts on event", 14))
+	var ev := _line(_event_text(cur.get("on", {})) if cur.has("on") else "")
+	ev.placeholder_text = "blank, or: trigger id=vault"
+	ev.custom_minimum_size.x = 250
+	g.add_child(ev)
+	var once := _check(bool(cur.get("once", cur.has("on"))))
+	once.text = "once per save"
+	g.add_child(once)
+	var skip := _check(cur.get("skip", true) != false)
+	skip.text = "can be skipped"
+	g.add_child(skip)
+	var manual := _check(cur.get("manual", false) == true)
+	manual.text = "lines wait for E"
+	g.add_child(manual)
+	var steps := TextEdit.new()
+	steps.custom_minimum_size = Vector2(1020, 290)
+	steps.text = steps_to_text(cur.get("steps", []))
+	steps.placeholder_text = "One step per line, for example:\n[\"cut\", \"cam_1\", {\"push\": 0.5, \"time\": 4}]\n[\"say\", \"player\", \"Something's wrong.\"]\n[\"walk\", \"player\", \"actor_1\"]"
+	m.body.add_child(steps)
+	var err := UiKit.label("", 14, UiKit.DANGER)
+	err.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	err.custom_minimum_size.x = 1020
+	var row2 := UiKit.hbox(6)
+	m.body.add_child(row2)
+	var ins := OptionButton.new()
+	ins.add_item("Insert a step...")
+	for t in STEP_LINES:
+		ins.add_item(t[0])
+	ins.item_selected.connect(func(i: int) -> void:
+		if i > 0:
+			steps.insert_text_at_caret(_step_line(ed, STEP_LINES[i - 1][1]) + "\n")
+			steps.grab_focus()
+		ins.select(0))
+	row2.add_child(ins)
+	# returns the scene's id once it's saved into the level, "" if something's wrong
+	var apply := func() -> String:
+		var id := ide.text.strip_edges().replace(" ", "_")
+		if id == "":
+			err.text = "Give the scene an id."
+			return ""
+		var parsed := text_to_steps(steps.text)
+		if parsed.has("error"):
+			err.text = parsed.error
+			return ""
+		var out := cur.duplicate(true)
+		out["steps"] = parsed.steps
+		out.erase("key")
+		var on := _event_from(ev.text)
+		if on.is_empty():
+			out.erase("on")
+		else:
+			out["on"] = on
+		for f in [["once", once.button_pressed, not on.is_empty()], ["skip", skip.button_pressed, true], ["manual", manual.button_pressed, false]]:
+			if f[1] == f[2]:
+				out.erase(f[0])
+			else:
+				out[f[0]] = f[1]
+		ed.snapshot()
+		if not d.meta.has("cutscenes"):
+			d.meta["cutscenes"] = {}
+		if open != "" and open != id:
+			d.meta.cutscenes.erase(open)
+		d.meta.cutscenes[id] = out
+		ed.mark_dirty(false)
+		return id
+	row2.add_child(UiKit.button("Check", func() -> void:
+		var parsed := text_to_steps(steps.text)
+		var bad: Array = [parsed.error] if parsed.has("error") else Cutscene.problems({"steps": parsed.steps}, d)
+		err.text = "No problems found." if bad.is_empty() else "\n".join(bad)
+		err.add_theme_color_override("font_color", UiKit.OK if bad.is_empty() else UiKit.DANGER)))
+	row2.add_child(UiKit.button("Save scene", func() -> void:
+		var id: String = apply.call()
+		if id != "":
+			m.close()
+			ed.message("Scene %s saved in the level (Ctrl+S writes the file)" % id)))
+	row2.add_child(UiKit.button("Save and preview", func() -> void:
+		var id: String = apply.call()
+		if id != "":
+			m.close()
+			ed.preview_cutscene(id)))
+	row2.add_child(UiKit.button("Close", m.close))
+	m.body.add_child(err)
+
+
+static func _step_line(ed: LevelEditor, line: String) -> String:
+	var cam := "cam_1"
+	var spot := "actor_1"
+	for k: Dictionary in ed.marks.list():
+		if k.get("kind", "") == "camera":
+			cam = k.name
+		else:
+			spot = k.name
+	var who := "player"
+	for c: Vector3i in ed.data.find_all("N") + ed.data.find_all("H"):
+		who = ed.data.opts(c.x, c.y, c.z).get("npc", who)
+	var npc: String = Registry.npcs.keys()[0] if not Registry.npcs.is_empty() else "somebody"
+	var dlg: String = Registry.dialogues.keys()[0] if not Registry.dialogues.is_empty() else "talk"
+	return line.replace("CAM", cam).replace("SPOT", spot).replace("WHO", who).replace("NPC", npc).replace("DIALOGUE", dlg)

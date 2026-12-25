@@ -1,7 +1,7 @@
 class_name InteractSpot
 extends Area3D
 ## An E-to-interact spot ("?" cells, or props with an "interact" row): a "look at" line, a
-## dialogue, or a life-sim action (sleep, eat, shop:<id>, job_board, save, rest).
+## dialogue, or a life-sim action (sleep, eat, shop:<id>, job_board, save, rest, cutscene:<id>).
 
 signal used(by: Node)
 

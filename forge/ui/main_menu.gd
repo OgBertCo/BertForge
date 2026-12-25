@@ -10,6 +10,7 @@ var _char_desc: Label
 var _mission_level := ""
 var _arena := {"mode": "ffa", "bots": 5, "difficulty": 1, "map": "", "score": 15, "time": 300}
 var _status: Label
+var _scenes_found: Array = []
 
 
 func _ready() -> void:
@@ -31,7 +32,9 @@ func _ready() -> void:
 	left.add_child(UiKit.label(c.get("SUBTITLE", "BERT-FORGE"), 17, UiKit.DIM))
 	var nav := UiKit.hbox(6)
 	left.add_child(nav)
-	for p in [["Story", "story"], ["Missions", "missions"], ["Arena", "arena"], ["Create", "create"], ["Settings", "settings"]]:
+	for p in [["Story", "story"], ["Missions", "missions"], ["Arena", "arena"], ["Create", "create"], ["Scenes", "scenes"], ["Settings", "settings"]]:
+		if p[1] == "scenes" and _scene_list().is_empty():
+			continue
 		var pid: String = p[1]
 		nav.add_child(UiKit.button(p[0], func() -> void: _show(pid)))
 	var page_holder := UiKit.panel(Vector2(640, 540))   # fits the widest page (procedural row)
@@ -45,13 +48,14 @@ func _ready() -> void:
 	_pages.missions = _missions_page()
 	_pages.arena = _arena_page()
 	_pages.create = _create_page()
+	_pages.scenes = _scenes_page()
 	_pages.settings = _settings_page()
 	for k in _pages:
 		stack.add_child(_pages[k])
 	_status = UiKit.label("", 14, UiKit.DIM)
 	left.add_child(_status)
 	left.add_child(UiKit.button("Quit", func() -> void: get_tree().quit(), 120))
-	_show(str(Game.args.get("tab", "story")))   # --tab=missions etc. for screenshots
+	_show(str(Game.params.get("tab", Game.args.get("tab", "story"))))   # --tab=missions etc. for screenshots
 	_select_char(Game.runner)
 	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
 	_cli_net()
@@ -206,10 +210,20 @@ func _story_page() -> Control:
 		v.add_child(UiKit.button("Continue", func() -> void:
 			Story.load_game()
 			Game.goto(Registry.path("hub_scene", "res://game/scenes/hub.tscn"))))
-	v.add_child(UiKit.button("New game", func() -> void:
-		Story.new_game()
-		Game.goto(Registry.path("hub_scene", "res://game/scenes/hub.tscn"))))
+	v.add_child(UiKit.button("New game", _new_game))
 	return v
+
+
+## The manifest's START_CUTSCENE plays first, if there is one.
+func _new_game() -> void:
+	Story.new_game()
+	var hub := Registry.path("hub_scene", "res://game/scenes/hub.tscn")
+	var c: Dictionary = Registry.manifest.get_script_constant_map() if Registry.manifest else {}
+	var first: String = c.get("START_CUTSCENE", "")
+	if first != "" and not Game.flag("no-cutscenes"):
+		Cutscene.visit(first, {"then": hub})
+	else:
+		Game.goto(hub)
 
 
 func _missions_page() -> Control:
@@ -343,17 +357,20 @@ func _arena_params(online: bool) -> Dictionary:
 
 
 func _arena_maps() -> Array:
+	return _level_files().filter(func(p: String) -> bool:
+		var data := LevelData.load_file(p)
+		return data != null and data.mode() == "arena")
+
+
+func _level_files() -> Array:
 	var out := []
 	for dir in ["res://game/levels", Game.levels_dir()]:
 		var d := DirAccess.open(dir)
 		if d == null:
 			continue
 		for f in d.get_files():
-			if not f.ends_with(".txt"):
-				continue
 			var p: String = dir + "/" + f
-			var data := LevelData.load_file(p)
-			if data and data.mode() == "arena" and not out.has(p):
+			if f.ends_with(".txt") and not out.has(p):
 				out.append(p)
 	return out
 
@@ -368,6 +385,47 @@ func _create_page() -> Control:
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.x = 480
 	v.add_child(t)
+	return v
+
+
+## Every scene in the cutscenes table, then the ones saved in level files: [{id, name, level}].
+## A scene with "listed": false stays out.
+func _scene_list() -> Array:
+	if _scenes_found.is_empty():
+		for id: String in Registry.cutscenes:
+			var d: Dictionary = Registry.cutscenes[id]
+			if d.get("listed", true) != false:
+				_scenes_found.append({"id": id, "name": d.get("name", id.capitalize()), "level": d.get("level", "")})
+		for p: String in _level_files():
+			var lv := LevelData.load_file(p)
+			if lv == null:
+				continue
+			var own: Dictionary = lv.meta.get("cutscenes", {})
+			for id: String in own:
+				if own[id].get("listed", true) != false:
+					_scenes_found.append({"id": id, "name": own[id].get("name", id.capitalize()), "level": p})
+	return _scenes_found
+
+
+func _scenes_page() -> Control:
+	var v := _page()
+	v.add_child(UiKit.label("Scenes", 24, UiKit.GOLD))
+	var t := UiKit.label("Watch any cutscene, with the operator picked on the right. Watching one here never touches a save.", 14, UiKit.DIM)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 480
+	v.add_child(t)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(600, 400)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var list := UiKit.vbox(6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for s: Dictionary in _scene_list():
+		var b := UiKit.button("%s    %s" % [s.name, str(s.level).get_file().get_basename().capitalize()], func() -> void:
+			Cutscene.visit(s.id, {"level": s.level, "replay": true, "runner": Game.runner, "then": scene_file_path, "then_params": {"tab": "scenes"}}))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		list.add_child(b)
 	return v
 
 

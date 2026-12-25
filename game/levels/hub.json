@@ -2,6 +2,74 @@
   "auto_lights": true,
   "camera": "tp",
   "id": "hub",
+  "marks": [
+    {
+      "kind": "actor",
+      "name": "arrive",
+      "pos": [
+        34.5,
+        0.0,
+        43.0
+      ],
+      "yaw": 0.0
+    },
+    {
+      "kind": "actor",
+      "name": "meet",
+      "pos": [
+        34.5,
+        0.0,
+        31.0
+      ],
+      "yaw": 0.0
+    },
+    {
+      "kind": "actor",
+      "name": "tink_waits",
+      "pos": [
+        40.5,
+        0.0,
+        24.0
+      ],
+      "yaw": 180.0
+    },
+    {
+      "fov": 52.0,
+      "kind": "camera",
+      "name": "cam_atrium",
+      "pitch": -15.0,
+      "pos": [
+        23.5,
+        5.4,
+        42.0
+      ],
+      "yaw": 317.0
+    },
+    {
+      "fov": 46.0,
+      "kind": "camera",
+      "name": "cam_atrium_low",
+      "pitch": -4.0,
+      "pos": [
+        27.0,
+        2.5,
+        39.5
+      ],
+      "yaw": 316.0
+    },
+    {
+      "fov": 44.0,
+      "kind": "camera",
+      "name": "cam_office",
+      "pitch": -3.0,
+      "pos": [
+        58.5,
+        1.9,
+        33.0
+      ],
+      "yaw": 180.0
+    }
+  ],
   "mode": "hub",
   "name": "Residential Atrium",
   "opts": {
@@ -85,7 +153,6 @@
     "0:16:6": 2,
     "0:18:17": 2,
     "0:19:2": 2,
-    "0:20:17": 2,
     "0:22:4": 3,
     "0:5:17": 2,
     "0:5:3": 3,
