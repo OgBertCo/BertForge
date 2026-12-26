@@ -21,6 +21,9 @@ func _ready() -> void:
 		print("repo check: this is the engine itself (no GAME_DESIGN.md, and the sample's title). Pushes go to: %s" % [urls])
 	elif bad.is_empty():
 		print("repo check: PASS  \"%s\" is a game, and can't be pushed to the engine's repository. Pushes go to: %s" % [Registry.title, urls])
+		if gh_may_pick_engine(urls):
+			print("NOTE  gh (GitHub's command line tool) may still pick the engine's repository for issues, pull requests")
+			print("      and releases. To settle it:  gh repo set-default <you>/<your-game>")
 	else:
 		print("FAIL  \"%s\" is a game, but pushing to %s would send it to %s, the engine's own repository." % [Registry.title, bad, ENGINE])
 		print("Give the game a repository of its own, then run (with its address in the last line):")
@@ -54,7 +57,22 @@ static func push_urls() -> Dictionary:
 	return out
 
 
-## The engine's repository, however its address is written.
+## gh chooses among the remotes' addresses for fetching, unless it has been told which one to use.
+static func gh_may_pick_engine(urls: Dictionary) -> bool:
+	var root := ProjectSettings.globalize_path("res://")
+	var text := []
+	if urls.size() < 2 or OS.execute("git", ["-C", root, "config", "--get-regexp", "^remote\\..*\\.gh-resolved$"], text) == 0:
+		return false
+	return urls.keys().any(func(r: String) -> bool:
+		var u := []
+		OS.execute("git", ["-C", root, "remote", "get-url", r], u)
+		return is_engine(str(u[0])))
+
+
+## The engine's repository, however its address is written. An address of a kind that git can't push to
+## (no-push://...) is a lock, whatever it names.
 static func is_engine(url: String) -> bool:
 	var u := url.strip_edges().to_lower().trim_suffix("/").trim_suffix(".git")
+	if u.contains("://") and not u.get_slice("://", 0) in ["https", "http", "ssh", "git", "git+ssh", "ssh+git"]:
+		return false
 	return u.ends_with("/" + ENGINE.to_lower()) or u.ends_with(":" + ENGINE.to_lower())

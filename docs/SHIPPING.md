@@ -44,7 +44,8 @@ gh repo create my-game --private --source=. --remote=origin --push
 gh repo set-default <you>/my-game
 ```
 
-(The second line keeps `gh` from offering the engine's repository for pull requests and issues.)
+(The second line matters: `gh` chooses a repository by itself otherwise, and can send the game's issues, pull
+requests and releases to the engine's.)
 Or make an empty repository on github.com, with no README or licence in it, and then:
 
 ```
