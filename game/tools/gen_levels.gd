@@ -90,7 +90,7 @@ static func at(x: int, y: int) -> Array:
 static func _range() -> LevelData:
 	var d := LevelData.blank(28, 20, 2)
 	d.meta = {"name": "Firing Range", "id": "range", "mode": "mission", "themes": ["facility", "facility"],
-		"pickup_respawn": 4.0, "reward": 0, "fail_on_death": false, "sequential": false,
+		"pickup_respawn": 4.0, "reward": 0, "fail_on_death": false, "sequential": false, "guide": false,
 		"objectives": [{"type": "event", "event": "never", "text": "Free practice  ({key:pause} to leave)"}],
 		"radio": [{"on": "start", "lines": [["Control", "Range is hot. Racks on the left, dummies on the right, parkour lane out back."],
 			["Control", "Try a slide-jump off the ramp, then kick between the shaft walls and mantle onto the roof."]]}]}
@@ -566,7 +566,7 @@ static func _americano() -> LevelData:
 			{"type": "exterminate", "id": "lot", "tag": "crew", "text": "Clear the repo crew off the lot"},
 			{"type": "exterminate", "id": "second", "tag": "second", "count": 6, "text": "Hold the diner", "stage": 1},
 			{"type": "boss", "id": "bruiser", "tag": "bruiser", "count": 1, "text": "Show the big one out", "stage": 2},
-			{"type": "event", "id": "coffee", "event": "americano_done", "text": "Finish your coffee", "stage": 3},
+			{"type": "event", "id": "coffee", "event": "americano_done", "text": "Finish your coffee", "stage": 3, "at": [12, 6, 0]},
 		],
 		"waves": {
 			"second": {"count": 6, "kinds": ["repo_man", "repo_shot", "repo_man"], "tag": "second", "interval": 1.4},

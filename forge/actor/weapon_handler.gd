@@ -531,6 +531,7 @@ func _shoot(h: String, key: String, d: Dictionary) -> void:
 	Sfx.play_at(d.get("sound", "pistol"), muzzle, 0.0 if player.is_local else -2.0, 90.0)
 	if player.is_local:
 		Sfx.play(d.get("sound", "pistol"), -8.0)
+		Rumble.play(0.1 + kick * 3.0, 0.25 + kick * 2.0, 0.06 + kick * 0.6)
 	if ArenaMatch.current and ArenaMatch.current.online:
 		ArenaMatch.current.local_shot(player, muzzle, -at.basis.z, key)
 	if viewmodel and not tp:

@@ -13,6 +13,7 @@ var _reset := 0.0
 
 func _ready() -> void:
 	add_to_group("damageable")
+	add_to_group("aim_target")
 	collision_layer = Layers.ACTOR
 	collision_mask = 0
 	var cs := CollisionShape3D.new()

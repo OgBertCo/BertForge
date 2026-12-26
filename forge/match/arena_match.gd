@@ -53,6 +53,7 @@ func _ready() -> void:
 	hud = HUD.new()
 	add_child(hud)
 	hud.set_mode("arena")
+	hud.chart(SeenMap.new(level))
 	_build_board()
 	local_id = Net.my_id() if online else 1
 	if not online:
@@ -257,6 +258,9 @@ func _process(delta: float) -> void:
 					best = entries[id].name
 			_end("Time! %s leads" % best)
 	hud.timer_value = maxf(time_left, 0.0)
+	if is_instance_valid(hud.player) and hud.map:
+		hud.map.tick(hud.player, real, entries.values().map(func(e: Dictionary) -> Variant: return e.node).filter(func(n: Variant) -> bool:
+			return is_instance_valid(n) and n != hud.player and n.is_alive() and Combat.hostile(hud.player, n)))
 	for id in _respawns.keys():
 		_respawns[id] = float(_respawns[id]) - real
 		if _respawns[id] <= 0.0:

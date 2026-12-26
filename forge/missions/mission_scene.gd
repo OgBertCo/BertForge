@@ -11,6 +11,7 @@ var player: ForgePlayer
 var director: MissionDirector
 var party: Party
 var hints: Hints
+var way: Wayfinder
 var hud: HUD
 var data: LevelData
 var level_path := ""
@@ -53,6 +54,11 @@ func _ready() -> void:
 	director = MissionDirector.new()
 	add_child(director)
 	director.setup(level, player)
+	way = Wayfinder.new()
+	add_child(way)
+	way.setup(director, SeenMap.new(level))
+	way.load_state(checkpoint.get("way", {}))
+	hud.chart(way.seen, way)
 	hints = Hints.new()
 	add_child(hints)
 	hints.setup(level, player, hud, checkpoint.get("hints", []))
@@ -71,6 +77,12 @@ func _ready() -> void:
 	if data.meta.has("name"):
 		HUD.toast(str(data.meta.name), UiKit.ACCENT, 4.0)
 	Story.emit_event.call_deferred("entered", {"scene": data.meta.get("id", level_path.get_file().get_basename())})
+
+
+func _on_settings() -> void:
+	_set_reflex()
+	for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+		e.fit_difficulty()
 
 
 func _set_reflex() -> void:
@@ -105,7 +117,7 @@ func _spawn_player() -> void:
 	player.setup(runner, brain, true)
 	Progress.equip(player.profile, runner)
 	_set_reflex()
-	Game.settings_changed.connect(_set_reflex)
+	Game.settings_changed.connect(_on_settings)
 	player.position = start.pos + Vector3.UP * 0.1
 	player.rotation.y = -int(start.rot) * PI / 2.0
 	add_child(player)
@@ -235,9 +247,17 @@ func _bank() -> String:
 
 
 func _on_failed(reason: String) -> void:
-	hud.end_screen("MISSION FAILED", reason, false, _end_buttons(false))
+	_failed_screen(reason)
 	player.brain.set("enabled", false)
 	_report(false)
+
+
+func _failed_screen(reason: String) -> void:
+	var b := _end_buttons(false)
+	if Difficulty.on() and SettingsTable.offered("difficulty"):
+		b.insert(b.size() - 1, ["Difficulty: %s" % Difficulty.title(), func() -> void:
+			SettingsMenu.open("difficulty").closed.connect(_failed_screen.bind(reason))])
+	hud.end_screen("MISSION FAILED", reason, false, b)
 
 
 func _report(success: bool) -> void:
@@ -294,6 +314,16 @@ func _unhandled_input(e: InputEvent) -> void:
 			extra.append(["Back to editor", _back_to_editor])
 		if not checkpoint.is_empty():
 			extra.append(["Back to the checkpoint", _to_checkpoint])
+		extra.append(["Map", _open_map])
+		extra.append(["Quest log", InventoryUI.open.bind("quests")])
 		PauseMenu.open_menu(extra, _retry)
 	elif e.is_action_pressed("quest_log"):
 		InventoryUI.open("quests")
+	elif e.is_action_pressed("map"):
+		_open_map()
+	elif e.is_action_pressed("bearings"):
+		way.ask()
+
+
+func _open_map() -> void:
+	MapPanel.open(way.seen, way, player)

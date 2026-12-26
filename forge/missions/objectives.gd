@@ -59,6 +59,9 @@ class Exterminate:
 	func load_state(d: Dictionary) -> void:
 		killed = int(d.killed)
 
+	func spots() -> Array:
+		return at_nodes(tagged("enemy").filter(func(e: Node) -> bool: return e.is_alive() and (not def.has("kind") or e.kind == def.kind)))
+
 	func progress_text() -> String:
 		var left := tagged("enemy").size()
 		if def.has("count"):
@@ -99,6 +102,11 @@ class Escort:
 				all_in = false
 		if all_in:
 			complete()
+
+	## Whoever still has to be found, and then the way out with them.
+	func spots() -> Array:
+		var waiting := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and not n.following and not n.arrived_exit)
+		return at_nodes(waiting if not waiting.is_empty() else tree().get_nodes_in_group("exit"))
 
 	func progress_text() -> String:
 		var freed := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and (n.following or n.arrived_exit)).size()
@@ -145,6 +153,9 @@ class Defend:
 			director.spawn_wave(waves[_waves_sent % waves.size()])
 			_waves_sent += 1
 
+	func spots() -> Array:
+		return at_nodes([term])
+
 	func progress_text() -> String:
 		if term and (term.state == "running" or term.state == "paused"):
 			return "%s (%d%%)" % [text, int(term.progress * 100.0)]
@@ -188,6 +199,9 @@ class HoldZone:
 	func load_state(d: Dictionary) -> void:
 		held = float(d.held)
 
+	func spots() -> Array:
+		return at_nodes([zone])
+
 	func progress_text() -> String:
 		return "%s (%d/%ds)" % [text, int(held), int(def.get("time", 30.0))]
 
@@ -210,6 +224,14 @@ class Unlock:
 				return
 		complete()
 
+	## The keycard, or the terminal that does it, until they have it; then the door.
+	func spots() -> Array:
+		var col: String = def.get("color", "")
+		if director.player and (col == "" or director.player.keys.has(col)) and not director.player.keys.is_empty():
+			return at_nodes(tree().get_nodes_in_group("door").filter(func(d: Door) -> bool: return d.lock_color != "" and not d.unlocked and (col == "" or d.lock_color == col)))
+		return at_nodes(tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return p.kind == "key" and (col == "" or p.id == col))
+			+ tree().get_nodes_in_group("terminal").filter(func(t: Terminal) -> bool: return t.unlocks != "" and (col == "" or t.unlocks == col) and t.state != "done"))
+
 
 ## Blow up every destroy target (K) with the tag.
 class Destroy:
@@ -229,6 +251,9 @@ class Destroy:
 			if is_instance_valid(t) and not t.dead:
 				return
 		complete()
+
+	func spots() -> Array:
+		return at_nodes(targets.filter(func(t: Variant) -> bool: return is_instance_valid(t) and not t.dead))
 
 	func progress_text() -> String:
 		var left := targets.filter(func(t: Node) -> bool: return is_instance_valid(t) and not t.dead).size()
@@ -267,6 +292,9 @@ class Collect:
 		got = int(d.got)
 		total = int(d.total)
 
+	func spots() -> Array:
+		return at_nodes(tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return p.kind == "collectible" and (not def.has("item") or p.id == def.item)))
+
 	func progress_text() -> String:
 		return "%s (%d/%d)" % [text, got, total]
 
@@ -284,6 +312,9 @@ class Reach:
 		for z in tree().get_nodes_in_group("exit"):
 			if not (z as TriggerZone).players_inside().is_empty():
 				_on_trigger("exit", null, z)
+
+	func spots() -> Array:
+		return at_nodes(tree().get_nodes_in_group("trigger").filter(func(z: TriggerZone) -> bool: return z.trigger_id == def.get("trigger", "exit")))
 
 	func _on_trigger(tid: String, _b: Node, _z: TriggerZone) -> void:
 		if active and tid == def.get("trigger", "exit"):
@@ -343,6 +374,9 @@ class Talk:
 		def["match"] = {"npc": def.get("npc", "")}
 		super()
 
+	func spots() -> Array:
+		return at_nodes(tree().get_nodes_in_group("npc").filter(func(n: ForgeNPC) -> bool: return n.npc_id == def.get("npc", "")))
+
 
 ## Use an interact spot / terminal by id.
 class Interact:
@@ -355,6 +389,9 @@ class Interact:
 		def["event"] = "interact"
 		def["match"] = {"id": def.get("spot", "")}
 		super()
+
+	func spots() -> Array:
+		return at_nodes(tree().get_nodes_in_group("interactable").filter(func(n: Node) -> bool: return n is InteractSpot and (n as InteractSpot).spot_id == def.get("spot", "")))
 
 
 ## Completes when Story.emit_event(event) fires with matching data (count times).
@@ -375,6 +412,20 @@ class EventObjective:
 		got += 1
 		if got >= int(def.get("count", 1)):
 			complete()
+
+	## The engine's own events have a place; a game's own need "at" or "area" in the sidecar.
+	func spots() -> Array:
+		var m: Dictionary = def.get("match", {})
+		match str(def.get("event", "")):
+			"trigger":
+				return at_nodes(tree().get_nodes_in_group("trigger").filter(func(z: TriggerZone) -> bool: return z.trigger_id == str(m.get("id", ""))))
+			"npc_freed":
+				return at_nodes(tree().get_nodes_in_group("escort").filter(func(n: Node) -> bool: return not n.following and not n.arrived_exit))
+			"elevator":
+				var here := LevelData.world_to_cell(director.player.global_position).z if director.player else 0
+				return level().elevators.values().filter(func(e: Elevator) -> bool: return e.stops.has(here)).map(func(e: Elevator) -> Dictionary:
+					return {"pos": LevelData.cell_center(e.cell.x, e.cell.y, here), "on_map": true})
+		return []
 
 	func save_state() -> Dictionary:
 		return {"got": got}

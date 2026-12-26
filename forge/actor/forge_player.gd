@@ -1283,7 +1283,7 @@ func give_pickup(kind: String, id: String, amount: float) -> bool:
 			armor = minf(armor + amount, 100.0 if amount < 100.0 else 200.0)
 			return true
 		"ammo":
-			return weapons.add_ammo(id, int(amount))
+			return weapons.add_ammo(id, int(amount) if ArenaMatch.current else maxi(roundi(amount * Difficulty.of("ammo_found")), 1))
 		"key":
 			keys[id] = true
 			return true
@@ -1310,6 +1310,8 @@ func _on_hit_result(target: Node, r: Dictionary) -> void:
 		kills += 1
 	if is_local:
 		Sfx.play("killmarker" if killed else "hitmarker", -6.0, 0.0)
+		if killed:
+			Rumble.play(0.1, 0.6, 0.07)
 
 
 func report_hit(target: Node, r: Dictionary) -> void:

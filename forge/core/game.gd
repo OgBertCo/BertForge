@@ -120,6 +120,8 @@ func load_settings() -> void:
 				settings[id] = v
 		elif row.get("hidden", false) != true:
 			settings[id] = SettingsTable.clean(row, v)
+	if Difficulty.on() and settings.difficulty != Difficulty.OWN:         # what a level means can change with an update
+		settings.merge(Difficulty.values(str(settings.difficulty)), true)
 	Keys.load_from(cf)
 
 
@@ -144,6 +146,10 @@ func set_setting(id: String, value: Variant) -> void:
 	match str(row.get("page", "")):
 		"sound": apply_audio()
 		"display": Video.apply(id)
+	if id == "difficulty" and Difficulty.on():
+		settings.merge(Difficulty.values(str(settings.difficulty)), true)
+	elif Difficulty.PARTS.has(id) and Difficulty.on():
+		settings["difficulty"] = Difficulty.matching()
 	if id == "pad_deadzone":
 		Keys.set_deadzone(float(settings.pad_deadzone))
 	elif id == "blood" and settings.blood == false:
@@ -259,6 +265,7 @@ func _apply_time_scale() -> void:
 
 
 func shake(amount: float) -> void:
+	Rumble.play(amount * 0.9, amount * 0.5, 0.1 + amount * 0.25)
 	shake_amount = clampf(maxf(shake_amount, amount * float(settings.shake)), 0.0, 1.5)
 
 

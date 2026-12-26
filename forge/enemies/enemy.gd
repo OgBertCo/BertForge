@@ -31,6 +31,10 @@ var team := Combat.TEAM_ENEMY
 var tag := ""
 var hp := 30.0
 var max_hp := 30.0
+var damage_scale: float:            # everything it does to others (Combat.apply)
+	get:
+		return Difficulty.of("foe_damage")
+var _tough := 1.0                   # the difficulty its health was made for
 var material := "organic"           # organic | synthetic | machine
 var armored := false                # kicks bounce off (mechs)
 var state := "idle"
@@ -122,7 +126,8 @@ func _ready() -> void:
 		if not rd.is_empty():
 			def = rd
 			kind = opts.role
-	hp = float(def.get("hp", 30.0)) * float(opts.get("hp_mult", 1.0))
+	_tough = Difficulty.of("foe_hp")
+	hp = float(def.get("hp", 30.0)) * float(opts.get("hp_mult", 1.0)) * _tough
 	max_hp = hp
 	material = def.get("material", "organic")
 	armored = bool(def.get("mech", false)) or bool(def.get("armored", false))
@@ -334,6 +339,14 @@ func _timers(delta: float) -> void:
 		_apply_raw(_bleed_dps * delta, _bleed_src, Vector3.ZERO)
 
 
+## The player changed how hard this is: the same share of its health is left.
+func fit_difficulty() -> void:
+	var k := Difficulty.of("foe_hp") / _tough
+	_tough *= k
+	hp *= k
+	max_hp *= k
+
+
 func is_alive() -> bool:
 	return state != "dead"
 
@@ -461,7 +474,7 @@ func rank() -> String:
 
 ## How long this one takes to react to somebody coming into view.
 func reaction_time() -> float:
-	return float(def.get("reaction", REACTION.get(rank(), REACTION.minion)))
+	return float(def.get("reaction", REACTION.get(rank(), REACTION.minion))) * Difficulty.of("foe_react")
 
 
 ## Called every frame of a chase. True once it has had its moment: seen the target, turned to it, and
@@ -670,7 +683,7 @@ func _fire_once() -> void:
 		return
 	var muzzle := eye() + (-global_basis.z) * 0.5 + global_basis.x * 0.2 - Vector3.UP * 0.25
 	var tp: Vector3 = target.aim_point() if target.has_method("aim_point") else target.global_position + Vector3.UP
-	var acc := float(def.get("accuracy", 0.5))
+	var acc := minf(float(def.get("accuracy", 0.5)) * Difficulty.of("foe_aim"), 0.97)
 	var ts: float = target.hspeed() if target.has_method("hspeed") else 0.0
 	if ts > 8.0:
 		acc *= 0.75

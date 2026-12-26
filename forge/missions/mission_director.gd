@@ -7,12 +7,13 @@ extends Node
 ##   waves: {name: {count, kinds [enemy ids], interval, at ("W" | "P" | "far")}}
 ##   response_eta: seconds after the first shot before the response squad spawns at P
 ##   response: wave name used for the response squad
-##   radio: [{on, cutscene, lines [[speaker, text, seconds?]], dialogue, wave, flag, event, once}]
+##   radio: [{on, cutscene, lines [[speaker, text, seconds?]], dialogue, wave, flag, event, map, once}]
 ##       on: "start" | "objective:<id>" | "stage:<n>" | "trigger:<id>" | "time:<s>" |
 ##           "area:<id>" (first visit) | "cleared:<id>" (everyone in it is dead) |
 ##           "phase:<enemy>:<n>" (a boss enters its second, third... phase) |
 ##           "down:<companion>" |
 ##           "enemies_left:<n>" | "alarm" | "hack_start" | "complete" | "fail" | any radio_event()
+##       "map": "all", a storey ("0") or an area's id: that part goes on the player's map (§13.8)
 ##       a cutscene plays first; the rest of its row (and other radio lines) wait until it ends
 ##   fail_on_death: true (default)
 ##   checkpoints: true (default)   -> dying goes back to the last one: each new stage, area (§10.8) and
@@ -211,6 +212,9 @@ func _fire_radio(i: int) -> void:
 		Story.emit_event(r.event, {})
 	if r.has("wave"):
 		spawn_wave(r.wave)
+	if r.has("map") and Wayfinder.current:
+		Wayfinder.current.seen.reveal(str(r.map))
+		HUD.toast("Your map has something new", UiKit.ACCENT)
 	if r.has("dialogue"):
 		DialogueRunner.start(r.dialogue)
 	var lines: Array = r.get("lines", [])
@@ -331,12 +335,22 @@ func spawn_wave(name: Variant, at := "", tag := "") -> int:
 	points.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.pos as Vector3).distance_to(ppos) > (b.pos as Vector3).distance_to(ppos))
 	var kinds: Array = w.get("kinds", ["grunt"])
 	var interval := float(w.get("interval", 0.8))
-	for i in int(w.get("count", 4)):
+	var many := _how_many(int(w.get("count", 4)))
+	for i in many:
 		var pt: Dictionary = points[i % mini(points.size(), int(w.get("spread", 3)))]
 		_queue.append({"t": interval * i, "kind": kinds[i % kinds.size()], "tag": tag if tag != "" else str(w.get("tag", "")), "pos": pt.pos,
 			"area": str(LevelAreas.of(level.data, pt.cell).get("id", ""))})
 	_expect()
-	return int(w.get("count", 4))
+	return many
+
+
+## The size of a wave, as hard as the player wants it. Never fewer where a count has to be killed: there might
+## not be enough to go round.
+func _how_many(count: int) -> int:
+	var k := Difficulty.of("wave_size")
+	if k < 1.0 and objectives.any(func(o: ObjectiveBase) -> bool: return o is Objectives.Exterminate and o.def.has("count") and not o.done):
+		k = 1.0
+	return maxi(roundi(count * k), 1) if count > 0 else 0
 
 
 ## Are any with this tag still on their way?

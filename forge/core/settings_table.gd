@@ -7,14 +7,15 @@ extends RefCounted
 ##   SETTINGS {id: row}   more rows, on these pages or on its own (PAGES [[id, name]])
 ##   DEFAULTS {id: value} other starting values for the engine's rows
 ##   HIDDEN   [id]        engine rows this game doesn't offer: they stay at their default
+##   DIFFICULTIES         its own levels of difficulty (Difficulty)
 ##
 ## Row: page, name, kind, default, hint (shown under the page), needs (left out unless the game has it)
 ##   kind "toggle"   true / false
 ##        "slider"   min, max, step, show: "%" (of 1.0), "x" (of 1.0), "ratio" (of the default), or a unit
-##        "choice"   options [[value, text], ...]
+##        "choice"   options [[value, text, hint?], ...]
 ##        "volume"   decibels, shown as 0 to 100 %
 
-const PAGES := [["game", "Game"], ["controls", "Controls"], ["keys", "Keys"], ["display", "Display"], ["sound", "Sound"]]
+const PAGES := [["game", "Game"], ["difficulty", "Difficulty"], ["controls", "Controls"], ["keys", "Keys"], ["display", "Display"], ["sound", "Sound"]]
 const SILENT := -80.0
 
 const ROWS := {
@@ -39,9 +40,32 @@ const ROWS := {
 		"hint": "Health, ammo, abilities, objectives and the map."},
 	"text_scale": {"page": "game", "name": "Subtitle size", "kind": "slider", "default": 1.0, "min": 0.8, "max": 1.6, "step": 0.1, "show": "%",
 		"hint": "Radio lines and the words spoken in cutscenes."},
+	"guide": {"page": "game", "name": "Directions", "kind": "choice", "default": "hints",
+		"options": [["off", "None"], ["hints", "Hints ({key:bearings})"], ["markers", "Markers"]],
+		"hint": "Hints: {key:bearings} tells you which way and roughly how far, never the route. Markers always show the exact place."},
+	"minimap": {"page": "game", "name": "Minimap", "kind": "choice", "default": "seen",
+		"options": [["off", "Off"], ["seen", "What I've seen"], ["whole", "The whole floor"]],
+		"hint": "The small map in the corner. {key:map} opens the big one."},
+	"map_enemies": {"page": "game", "name": "Enemies on the map", "kind": "choice", "default": "seen",
+		"options": [["off", "Never"], ["seen", "While I know of them"], ["all", "Always"]],
+		"hint": "While you know of them: for a few seconds after you last saw them."},
+	"map_turns": {"page": "game", "name": "Minimap turns with you", "kind": "toggle", "default": false, "hint": "Off: north is always up."},
 	"hints": {"page": "game", "name": "Tutorial prompts", "kind": "toggle", "default": true,
 		"hint": "What to press, the first time it matters. Off and on again shows them all once more."},
 	"show_fps": {"page": "game", "name": "Show frame rate", "kind": "toggle", "default": false, "hint": "In the top left corner (F3)."},
+	# ---------------------------------------------------------------- difficulty (Difficulty)
+	"difficulty": {"page": "difficulty", "name": "Level", "kind": "choice", "default": "normal", "options": [],
+		"hint": "For missions. Arena bots have a skill of their own. Change it whenever you like, in the middle of a mission too."},
+	"foe_damage": {"page": "difficulty", "name": "Damage you take", "kind": "slider", "default": 1.0, "min": 0.1, "max": 3.0, "step": 0.05, "show": "%",
+		"hint": "How much an enemy's hits hurt you and whoever is with you."},
+	"foe_hp": {"page": "difficulty", "name": "Enemies' health", "kind": "slider", "default": 1.0, "min": 0.3, "max": 3.0, "step": 0.05, "show": "%"},
+	"foe_aim": {"page": "difficulty", "name": "Enemies' aim", "kind": "slider", "default": 1.0, "min": 0.2, "max": 2.0, "step": 0.05, "show": "%",
+		"hint": "How often they hit what they shoot at."},
+	"foe_react": {"page": "difficulty", "name": "Time they take to react", "kind": "slider", "default": 1.0, "min": 0.3, "max": 3.0, "step": 0.05, "show": "%",
+		"hint": "From seeing you to the first shot. More is easier."},
+	"wave_size": {"page": "difficulty", "name": "Size of waves", "kind": "slider", "default": 1.0, "min": 0.5, "max": 3.0, "step": 0.05, "show": "%",
+		"hint": "How many come when a mission sends for more. Whoever stands in the level already stays the same."},
+	"ammo_found": {"page": "difficulty", "name": "Ammunition you find", "kind": "slider", "default": 1.0, "min": 0.3, "max": 3.0, "step": 0.05, "show": "%"},
 	# ---------------------------------------------------------------- controls
 	"mouse_sens": {"page": "controls", "name": "Mouse speed", "kind": "slider", "default": 0.0022, "min": 0.0003, "max": 0.0066, "step": 0.0001, "show": "ratio",
 		"hint": "How far the view turns when you move the mouse."},
@@ -58,6 +82,12 @@ const ROWS := {
 		"hint": "How fast a controller's stick turns the view."},
 	"pad_deadzone": {"page": "controls", "name": "Stick dead zone", "kind": "slider", "default": 0.25, "min": 0.05, "max": 0.6, "step": 0.01, "show": "%",
 		"hint": "How far the sticks move before anything happens. Turn it up if the view drifts by itself."},
+	"pad_boost": {"page": "controls", "name": "Faster turns at full stick", "kind": "toggle", "default": true,
+		"hint": "Holding the stick all the way over speeds the turn up, so looking behind you is quick and aiming stays fine."},
+	"aim_help": {"page": "controls", "name": "Aim help (controller)", "kind": "choice", "default": "normal",
+		"options": [["off", "Off"], ["light", "A little"], ["normal", "Normal"], ["strong", "A lot"]],
+		"hint": "Slows and steadies the stick over an enemy's body. Headshots stay up to you: push the stick up. Never works on the mouse."},
+	"rumble": {"page": "controls", "name": "Rumble (controller)", "kind": "slider", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.05, "show": "%"},
 	# ---------------------------------------------------------------- display (Video)
 	"window_mode": {"page": "display", "name": "Window", "kind": "choice", "default": "window",
 		"options": [["window", "In a window"], ["borderless", "Full screen"], ["fullscreen", "Full screen, exclusive"]],
@@ -115,6 +145,7 @@ static func _build() -> Dictionary:
 		r["default"] = _project_default(id, r.default)
 		out[id] = r
 	out.window_size["options"] = _sizes()
+	out.difficulty["options"] = Difficulty.options()
 	var extra: Dictionary = g.get("SETTINGS", {})
 	for id: String in extra:
 		out[id] = (extra[id] as Dictionary).duplicate(true)
@@ -124,6 +155,10 @@ static func _build() -> Dictionary:
 			out[id]["default"] = clean(out[id], defaults[id])
 		else:
 			push_warning("Settings: DEFAULTS names '%s', which is no setting" % id)
+	if Difficulty.on():          # its parts start where it does
+		var v := Difficulty.values(str(out.difficulty.default))
+		for id: String in v:
+			out[id]["default"] = float(v[id])
 	for id: String in g.get("HIDDEN", []):
 		if out.has(id):
 			out[id]["hidden"] = true
@@ -168,7 +203,8 @@ static func to_size(s: String) -> Vector2i:
 
 ## Pages in order: the engine's, then the game's own.
 static func pages() -> Array:
-	return PAGES + (Registry.settings_table.get("PAGES", []) as Array)
+	var own: Array = Registry.settings_table.get("PAGES", [])
+	return PAGES + own.filter(func(p: Array) -> bool: return not PAGES.any(func(q: Array) -> bool: return q[0] == p[0]))
 
 
 ## The ids to show on a page. Rows whose feature this game doesn't have stay out.

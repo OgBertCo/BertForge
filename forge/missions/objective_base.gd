@@ -64,6 +64,17 @@ func fail(reason := "") -> void:
 	director.on_objective_failed(self, reason)
 
 
+## Where it has to be done, for the map and the bearings (Wayfinder): [{pos, node}], node if there is one.
+## Nothing: nobody can say, unless the sidecar does ("at", "area").
+func spots() -> Array:
+	return []
+
+
+## spots() for a list of nodes.
+static func at_nodes(nodes: Array) -> Array:
+	return nodes.filter(func(n: Variant) -> bool: return is_instance_valid(n)).map(func(n: Node3D) -> Dictionary: return {"pos": n.global_position, "node": n})
+
+
 ## What a checkpoint has to remember beyond done / not done: counters and clocks. load_state() is called
 ## straight after start().
 func save_state() -> Dictionary:

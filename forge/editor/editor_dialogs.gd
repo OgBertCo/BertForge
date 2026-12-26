@@ -43,6 +43,8 @@ static func _check(on: bool) -> CheckBox:
 
 # ------------------------------------------------------------------ level settings
 
+const MAPS := {"": "as the player likes", "seen": "what they've seen", "whole": "the whole floor", "off": "none"}
+
 static func settings(ed: LevelEditor) -> void:
 	var m := _panel("Level settings")
 	var d := ed.data
@@ -50,7 +52,10 @@ static func settings(ed: LevelEditor) -> void:
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 12)
 	g.add_theme_constant_override("v_separation", 6)
-	m.body.add_child(g)
+	var scroll := ScrollContainer.new()        # more rows than a small window has room for
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(g)
+	m.body.add_child(scroll)
 	var f := {}
 	f.name = _row(g, "Name", _line(d.meta.get("name", "")))
 	f.id = _row(g, "Id (quests / jobs refer to it)", _line(d.meta.get("id", d.path.get_file().get_basename())))
@@ -65,6 +70,8 @@ static func settings(ed: LevelEditor) -> void:
 	(f.storey_names as LineEdit).placeholder_text = "Boiler room, Lobby, Offices"
 	f.elevators = _row(g, "Elevators", _option(["car with doors", "platform"], "platform" if d.meta.get("elevators", "") == "platform" else "car with doors"))
 	f.ai_elevators = _row(g, "Enemies use the elevators", _check(d.meta.get("ai_elevators", false) == true))
+	f.map = _row(g, "Map", _option(MAPS.values(), str(MAPS.get(d.meta.get("map", ""), ""))))
+	f.guide = _row(g, "Players can get their bearings", _check(d.meta.get("guide", true) != false))
 	f.reward = _row(g, "Reward", _line(d.meta.get("reward", 0)))
 	f.response_eta = _row(g, "Response squad after first shot (s, 0 = off)", _line(d.meta.get("response_eta", 0)))
 	f.response = _row(g, "Response squad wave name", _line(d.meta.get("response", "response")))
@@ -78,6 +85,7 @@ static func settings(ed: LevelEditor) -> void:
 	f.checkpoints = _row(g, "Dying goes back to the last checkpoint", _check(d.meta.get("checkpoints", true) == true))
 	f.drop_weapons = _row(g, "Arena: dead players drop their gun", _check(bool(d.meta.get("drop_weapons", false))))
 	f.roof_default = _row(g, "Cells between roofed and open default to roofed", _check(bool(d.meta.get("roof_default", d.mode() == "mission"))))
+	scroll.custom_minimum_size = Vector2(g.get_combined_minimum_size().x + 14, minf(g.get_combined_minimum_size().y, m.panel.get_viewport_rect().size.y - 150))
 	var row := UiKit.hbox(6)
 	m.body.add_child(row)
 	row.add_child(UiKit.button("Apply", func() -> void:
@@ -105,7 +113,8 @@ static func settings(ed: LevelEditor) -> void:
 		d.meta.reward = int((f.reward as LineEdit).text)
 		var names := Array((f.storey_names as LineEdit).text.split(",")).map(func(n: String) -> String: return n.strip_edges())
 		for opt: Array in [["basements", clampi(int((f.basements as LineEdit).text), 0, d.floors() - 1), 0], ["storey_names", names if names != [""] else [], []],
-				["elevators", "platform" if (f.elevators as OptionButton).selected == 1 else "", ""], ["ai_elevators", (f.ai_elevators as CheckBox).button_pressed, false]]:
+				["elevators", "platform" if (f.elevators as OptionButton).selected == 1 else "", ""], ["ai_elevators", (f.ai_elevators as CheckBox).button_pressed, false],
+				["map", MAPS.keys()[(f.map as OptionButton).selected], ""], ["guide", (f.guide as CheckBox).button_pressed, true]]:
 			if opt[1] == opt[2]:
 				d.meta.erase(opt[0])
 			else:
@@ -131,7 +140,7 @@ static func settings(ed: LevelEditor) -> void:
 static func objectives(ed: LevelEditor) -> void:
 	var m := _panel("Objectives, waves & mission dialogue", 940)
 	var d := ed.data
-	var help := UiKit.label("Objectives run in stages (same stage = together). Types: %s. Extra keys go in 'params' as JSON, e.g. {\"time\": 40, \"waves\": [\"a\"]}." % ", ".join(Objectives.TYPES.keys()), 13, UiKit.DIM)
+	var help := UiKit.label("Objectives run in stages (same stage = together). Types: %s. Extra keys go in 'params' as JSON, e.g. {\"time\": 40, \"waves\": [\"a\"]}. Where it is, if the game can't tell: {\"at\": [x, y, storey]}, {\"area\": \"id\"} or {\"guide\": \"none\"}." % ", ".join(Objectives.TYPES.keys()), 13, UiKit.DIM)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.custom_minimum_size.x = 900
 	m.body.add_child(help)
@@ -182,7 +191,7 @@ static func objectives(ed: LevelEditor) -> void:
 	waves.custom_minimum_size = Vector2(900, 90)
 	waves.text = JSON.stringify(d.meta.get("waves", {}), "  ")
 	m.body.add_child(waves)
-	m.body.add_child(UiKit.label("Radio / dialogue (JSON list: {on, lines [[speaker, text]], dialogue, wave, flag})", 15, UiKit.ACCENT))
+	m.body.add_child(UiKit.label("Radio / dialogue (JSON list: {on, lines [[speaker, text]], dialogue, wave, flag, map})", 15, UiKit.ACCENT))
 	var radio := TextEdit.new()
 	radio.custom_minimum_size = Vector2(900, 130)
 	radio.text = JSON.stringify(d.meta.get("radio", []), "  ")

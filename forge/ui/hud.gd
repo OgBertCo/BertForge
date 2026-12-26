@@ -40,6 +40,9 @@ var _friends: Friends
 var _breath: ProgressBar
 var _hub_info: Label
 var _minimap: Minimap
+var _bearings: BearingsView
+var map: SeenMap                # what the player has seen of the level, null: no map here
+var way: Wayfinder              # missions: where to go
 var _end: Control
 var _boss_rows := {}
 var extra: Control              # game modes add their own widgets here (scoreboards...)
@@ -113,9 +116,10 @@ func _ready() -> void:
 	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_minimap.position = Vector2(-206, 16)
 	_minimap.size = Vector2(190, 190)
-	_minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_minimap.clip_contents = true
 	root.add_child(_minimap)
+	_bearings = BearingsView.new()
+	_bearings.hud = self
+	root.add_child(_bearings)
 	extra = Control.new()
 	extra.set_anchors_preset(Control.PRESET_FULL_RECT)
 	extra.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -135,6 +139,7 @@ func _fit() -> void:
 	root.anchor_right = 1.0 / k
 	root.anchor_bottom = 1.0 / k
 	_subtitle.add_theme_font_size_override("font_size", roundi(20.0 * float(Game.settings.text_scale)))
+	_show_map()
 
 
 func _exit_tree() -> void:
@@ -254,7 +259,24 @@ func _apply_mode() -> void:
 	elif not combat:
 		_meter.visible = false
 	_hub_info.visible = mode == "hub"
-	_minimap.visible = mode == "mission" and player != null
+	_show_map()
+
+
+## Gives the HUD something to draw a map from. `w`: the mission's Wayfinder, null in an arena.
+func chart(m: SeenMap, w: Wayfinder = null) -> void:
+	map = m
+	way = w
+	_show_map()
+
+
+func _show_map() -> void:
+	if _minimap == null:
+		return
+	var kind := Minimap.kind(map.data) if map else "off"
+	_minimap.visible = mode != "hub" and player != null and kind != "off"
+	if map:
+		map.whole = kind == "whole" or mode == "arena"
+	_toasts.position.y = 240.0 if _minimap.visible else 20.0
 
 
 func _on_damaged(amount: float, from: Vector3) -> void:
@@ -632,59 +654,3 @@ class Overlay:
 			var k := (1.0 - p.reflex_ts) / 0.7
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.9, 1.0, 0.06 * k), false, 30.0)
 
-
-class Minimap:
-	extends Control
-	var hud: HUD
-	const PX := 5.0
-
-	func _draw() -> void:
-		var p := hud.player
-		if p == null or p.level == null:
-			return
-		var d := p.level.data
-		var cell := LevelData.world_to_cell(p.global_position)
-		var f := clampi(cell.z, 0, d.floors() - 1)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.5))
-		var c := size * 0.5
-		var span := int(size.x / PX / 2.0) + 1
-		for y in range(cell.y - span, cell.y + span):
-			for x in range(cell.x - span, cell.x + span):
-				if not d.inside(x, y, f):
-					continue
-				var ch := d.ch(x, y, f)
-				var col: Color
-				if ch == "#" or ch == "&":
-					col = Color(0.75, 0.78, 0.85, 0.9)
-				elif LevelData.is_door(ch):
-					col = Color(0.9, 0.6, 0.2, 0.9)
-				elif LevelData.is_water(ch):
-					col = Color(0.2, 0.55, 0.85, 0.75) if ch == "/" else Color(0.4, 0.72, 0.85, 0.6)
-				elif ch == "|":
-					col = Color(0.95, 0.8, 0.3, 0.9)
-				elif LevelData.is_void(ch):
-					continue
-				else:
-					col = Color(0.25, 0.28, 0.35, 0.6)
-				var pos := c + Vector2(x - cell.x, y - cell.y) * PX - Vector2(PX, PX) * 0.5
-				if Rect2(Vector2.ZERO, size).has_point(pos):
-					draw_rect(Rect2(pos, Vector2(PX, PX)), col)
-		for e in p.get_tree().get_nodes_in_group("enemy"):
-			var en := e as Node3D
-			var ec := LevelData.world_to_cell(en.global_position)
-			if ec.z != f:
-				continue
-			var rel := Vector2(en.global_position.x - p.global_position.x, en.global_position.z - p.global_position.z) / LevelData.CELL * PX
-			if rel.length() < size.x * 0.5:
-				var st: String = en.get("state")
-				draw_circle(c + rel, 2.5, Color(1, 0.3, 0.3) if st == "chase" else (Color(1, 0.8, 0.3) if st == "search" else Color(0.7, 0.7, 0.7)))
-		if Party.current:
-			for m in Party.current.members:
-				var mr := Vector2(m.global_position.x - p.global_position.x, m.global_position.z - p.global_position.z) / LevelData.CELL * PX
-				if mr.length() < size.x * 0.5:
-					draw_circle(c + mr, 2.5, UiKit.WARN if m.dead else Color(0.4, 1.0, 0.5))
-		var fwd := -p.global_basis.z
-		var tip := Vector2(fwd.x, fwd.z).normalized() * 7.0
-		draw_line(c, c + tip, UiKit.ACCENT, 2.0)
-		draw_circle(c, 3.0, UiKit.ACCENT)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.2), false, 1.0)

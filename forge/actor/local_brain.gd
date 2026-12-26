@@ -4,11 +4,14 @@ extends ActorBrain
 ## settings for speed, and for buttons that are pressed once instead of held.
 
 const PAD_LOOK := 3.2              # radians / second at full stick
+const PAD_BOOST := 0.6             # and this much more once it's been held there
 const ONCE := {"aim": "aim_mode", "crouch": "crouch_mode"}      # button -> the setting that makes it "Press once"
 var enabled := true
 var _mouse := Vector2.ZERO
 var _on := {}                      # ONCE buttons now switched on
 var _slid := false
+var _help := AimHelp.new()
+var _full_t := 0.0                 # how long the stick has been all the way over
 static var _spent := {}           # buttons that did something in a menu: nothing more until they're let go
 
 
@@ -37,8 +40,10 @@ func think(input: ActorInput, real: float) -> void:
 	# mouse look is in real time already (pixels this frame); scale by the body's look multiplier
 	input.look = Vector2(_mouse.x, _mouse.y * inv) * float(s.mouse_sens) * mult
 	var pad := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	_full_t = _full_t + real if pad.length() > 0.92 and body and body.get("aiming") != true else 0.0
 	if pad.length() > 0.01:
-		input.look += Vector2(pad.x, pad.y * inv) * PAD_LOOK * float(s.pad_look) * real * pad.length() * mult
+		var boost := 1.0 + PAD_BOOST * smoothstep(0.15, 0.6, _full_t) if s.pad_boost == true else 1.0
+		input.look += Vector2(pad.x, pad.y * inv) * PAD_LOOK * float(s.pad_look) * real * pad.length() * mult * boost
 	_mouse = Vector2.ZERO
 	input.move = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	input.latch_sprint = s.sprint_mode != "hold"
@@ -48,6 +53,8 @@ func think(input: ActorInput, real: float) -> void:
 	for b in ActorInput.BUTTONS:
 		if InputMap.has_action(b):
 			input.set_held(b, _once(b) if ONCE.has(b) and s[ONCE[b]] == "toggle" else _down(b))
+	if Keys.using_pad and body is ForgePlayer:
+		input.look = _help.steer(body, input.look, Vector2(pad.x, pad.y * inv), input, real)
 	input.commit()
 
 

@@ -1,5 +1,6 @@
 {
   "fail_on_death": false,
+  "guide": false,
   "id": "range",
   "mode": "mission",
   "name": "Firing Range",

@@ -4,6 +4,7 @@ extends RefCounted
 
 const HINTS := [
 	{"id": "reload", "when": "empty", "text": "Empty. {key:reload} reloads", "do": "reload"},
+	{"id": "lost", "when": "lost", "text": "Not sure where to go? {key:bearings} gets your bearings, {key:map} opens the map", "do": "bearings", "time": 12.0},
 	#{"id": "swap", "when": "dry", "text": "Out of ammunition. {key:weapon_next} takes the next weapon", "do": "weapon_next"},
 	#{"id": "ladder", "when": "ladder", "text": "Walk into a ladder to climb it. {key:jump} lets go", "do": "climb"},
 	#{"id": "dive", "when": "water", "text": "Look down and swim to dive. {key:jump} takes you up", "do": "dive"},

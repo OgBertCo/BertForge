@@ -146,6 +146,8 @@ question notes what it changes, so you can explain why you're asking.
    rows, §7.12: what sets each boss off, what changes, who comes to help?)
 4. **AI difficulty and density:** how long should each kind take to react to seeing you (→ `rank`,
    `reaction`, §7.3)? And should enemies use elevators? (off by default, `ai_elevators`)
+5. **Difficulty:** are Easy, Normal, Hard and Brutal right for this game, or does it want its own names and
+   numbers, or only one? (§13.10; balance on Normal)
 
 ### Round 6: World and levels
 1. **Places** the game visits (each becomes a theme): materials, colours, light, sky, weather.
@@ -161,7 +163,9 @@ question notes what it changes, so you can explain why you're asking.
    (a campaign, §7.9)? Agents tend to build levels that are far too small, so settle this in minutes
    and check it with the level report (§4.6 below).
    Ladders, water to wade, swim or dive in (§10.9)?
-6. **First level to build together:** small, to try the look and the feel. The next one is full size.
+6. **How much help finding the way?** The engine's default says which way and roughly how far when asked, and maps what
+   the player has seen (§13.8). None at all, exact markers, or no map in some levels?
+7. **First level to build together:** small, to try the look and the feel. The next one is full size.
 
 ### Round 7: Modes and systems
 1. **Story campaign?** Premise, protagonist arc, acts, how missions are chosen.
@@ -403,6 +407,7 @@ const SETTINGS := {"compass": {"page": "game", "name": "Compass", "kind": "toggl
 	"hint": "A strip at the top that shows where north is."}}
 const DEFAULTS := {"fov": 95.0, "crouch_mode": "toggle"}     # other starting values
 const HIDDEN := ["bob"]                                      # not offered in this game
+const DIFFICULTIES := {"normal": {"name": "Survivor", "values": {"ammo_found": 0.7}}}     # in place of Easy to Brutal
 const ACTIONS := {"lamp": {"name": "Lamp", "group": "other", "keys": [KEY_L, "joy:13"]}}
 const HIDDEN_ACTIONS := ["pair"]                             # no dual wielding here
 ```
@@ -436,13 +441,21 @@ Prompts for a level go in its `hints`, those for the whole game in `game/defs/hi
 moment it's needed, never more than two lines; the first mission needs moving, shooting, cover and one move that
 makes your game special. `calibration` in the sample is an example.
 
-### 4.17 Elevators
+### 4.17 Showing the way
+- Say in the objective **what** it's about ("Shut down the two feed pumps"), let the place say **where**: a light, a sound, a sign,
+  a window you see it through early on. The bearings (`docs/ENGINE.md` §13.8) are for whoever gets lost all the same.
+- The usual objectives know their place. An `event` of your own needs `"at": [x, y, storey]`, `"area": "<id>"` or, when finding it
+  is the point, `"guide": "none"`. The validator lists the ones without.
+- A plan on a wall is a radio row: `{"on": "trigger:plan", "map": "all"}`, or the id of one area.
+- Play the level once on Hints and once with directions off before calling it done.
+
+### 4.18 Elevators
 `E` in the same cell on every storey (§10.10); the editor places the whole column, Z / X picks the side its doors are on. Reasons to
 have one: a floor that wants a card, a basement, a ride that ends in a fight, a way out for an escort. Always give a second
 way up (ramp or ladder) unless the elevator is the point of the level, and say with `ai_elevators` whether enemies follow.
 `high_rise` in `game/tools/gen_levels.gd` is an example; `_tower()` in `terrain_test` plays it.
 
-### 4.18 Ladders and water
+### 4.19 Ladders and water
 Paint `|`, `'` and `/` in the editor (Terrain: Vertical, Water), or write them (§10.9). `waterworks` in `game/tools/gen_levels.gd` has a stream,
 a basin with an island, a ladder to a gallery, a flooded culvert and an outfall, commented part by part. Walks in
 `longlevel_test` can't dive: if the only way leads under water, write a run like `_mission()` in `terrain_test`.

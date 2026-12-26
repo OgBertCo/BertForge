@@ -207,6 +207,11 @@
       "type": "boss"
     },
     {
+      "at": [
+        12,
+        6,
+        0
+      ],
       "event": "americano_done",
       "id": "coffee",
       "stage": 3,

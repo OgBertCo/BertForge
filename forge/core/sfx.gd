@@ -62,6 +62,7 @@ const RECIPES := {
 	"slowmo_in": [{"w": "sine", "f0": 600, "f1": 140, "d": 0.45, "g": 0.35, "decay": 5}],
 	"slowmo_out": [{"w": "sine", "f0": 140, "f1": 600, "d": 0.3, "g": 0.3, "decay": 8}],
 	"beep": [{"w": "sine", "f0": 1000, "f1": 1000, "d": 0.08, "g": 0.3, "decay": 25}],
+	"bearings": [{"w": "sine", "f0": 392, "f1": 392, "d": 0.5, "g": 0.3, "decay": 7, "a": 0.02}, {"w": "sine", "f0": 587, "f1": 587, "d": 0.8, "g": 0.25, "decay": 5, "a": 0.02, "delay": 0.12}],
 	"alarm": [{"w": "square", "f0": 700, "f1": 1100, "d": 0.5, "g": 0.25, "decay": 2, "lp": 3000}],
 	"objective": [{"w": "sine", "f0": 523, "f1": 523, "d": 0.12, "g": 0.35, "decay": 12}, {"w": "sine", "f0": 659, "f1": 659, "d": 0.12, "g": 0.35, "decay": 12, "delay": 0.1}, {"w": "sine", "f0": 784, "f1": 784, "d": 0.3, "g": 0.35, "decay": 7, "delay": 0.2}],
 	"fail": [{"w": "saw", "f0": 300, "f1": 150, "d": 0.7, "g": 0.3, "decay": 4, "lp": 1200}],
@@ -84,7 +85,7 @@ const VOICE_LIFT := 6.0       # voices sit this far above the rest
 
 ## Per-key gain trims (dB) and pitch variation overrides.
 const GAIN := {"footstep": -8.0, "ui_hover": -6.0, "talk": -8.0}
-const VARY := {"reload_out": 0.02, "reload_in": 0.02, "pump": 0.02, "ui_click": 0.0, "objective": 0.0, "lift_ding": 0.0, "lift_hum": 0.0}
+const VARY := {"reload_out": 0.02, "reload_in": 0.02, "pump": 0.02, "ui_click": 0.0, "objective": 0.0, "bearings": 0.0, "lift_ding": 0.0, "lift_hum": 0.0}
 
 var _cache := {}
 var _pool2d: Array[AudioStreamPlayer] = []

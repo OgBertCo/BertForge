@@ -8,6 +8,33 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.11.0
+
+- **Directions that don't play the game for you** (`docs/ENGINE.md` §13.8): a key to get your bearings says which way, which
+  floor and about how far, and puts a wide ring on the map for a while. What you've laid eyes on stays on it. The setting
+  goes from none to exact markers. No trail on the floor in any of them.
+- **A map of what you've seen** (§13.8): the minimap draws only the rooms you've looked into, walls and shut doors hide the rest.
+  New: a big map (M) with every storey, enemies while you see them, a setting for the whole floor or none.
+- **Help with aiming on a controller** (§13.9): the stick slows and settles over a body, raising your sights turns you to
+  somebody close by, and heads stay up to you. Four strengths, never on the mouse, and no shot is ever bent. The stick
+  turns faster when held all the way over, and controllers rumble.
+- **Difficulty for missions** (§13.10): Easy, Normal, Hard, Brutal, or six sliders of your own: damage, health, aim, reactions,
+  wave sizes and ammunition. In the menu, in the settings, in the middle of a mission and after a defeat.
+- **Fixed: the editor's Level settings** ran off the bottom of the window, with the Apply button out of reach. It scrolls now,
+  and has the level's map and directions.
+- The minimap used to show the whole floor and every enemy on it. It's now what you've seen; the setting brings the floor back.
+- Keys: T gets your bearings and M opens the map in missions. The controller's View button does the bearings in missions
+  and the inventory in the hub; the map and the quest log are in the pause menu too.
+- New: `at`, `area` and `guide` on objectives, `guide` and `map` in a level's sidecar, `map` on radio rows, `"when": "lost"` for
+  tutorial prompts, `ObjectiveBase.spots()`, `DIFFICULTIES` in `game/defs/settings.gd`, `Difficulty.of(part)`, `Rumble.play()`,
+  the group `aim_target`, `assist_test`.
+
+**For your game:** nothing has to change; Normal plays as before. Validate your levels once in the editor: it names each `event`
+objective the game can't give directions to, and `"at": [x, y, storey]` or `"guide": "none"` settles it. An objective script
+of your own can override `spots()`. If you use T or M for an action of your own in missions, `settings_test` reports the clash:
+move yours, or put `bearings` or `map` in `HIDDEN_ACTIONS`. To remind players who get lost of the key, add the
+row `lost` from `game/defs/hints.gd` to yours. A `difficulty` setting of your own stays as it is.
+
 ## 1.10.0
 
 - **Elevators are elevators** (`docs/ENGINE.md` §10.10): a closed car with doors on every storey it stops at, a panel to

@@ -46,6 +46,26 @@ func _ready() -> void:
 	_reset.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(_reset)
 	open(str(Game.args.get("settings", last_page)))      # --settings=keys etc. for screenshots
+	Game.settings_changed.connect(_sync)
+
+
+## One setting can change others (the difficulty and its parts): the page shows what is.
+func _sync() -> void:
+	for id: String in controls:
+		var c: Control = controls[id]
+		var r := SettingsTable.row(id)
+		var v: Variant = Game.settings[id]
+		if c is CheckBox:
+			(c as CheckBox).set_pressed_no_signal(v == true)
+			(c as CheckBox).text = SettingsTable.text(r, v)
+		elif c is OptionButton:
+			var options: Array = r.options
+			for i in options.size():
+				if typeof(options[i][0]) == typeof(v) and options[i][0] == v and (c as OptionButton).selected != i:
+					(c as OptionButton).select(i)
+		elif c is HSlider:
+			(c as HSlider).set_value_no_signal(SettingsTable.percent(float(v)) if str(r.get("kind", "")) == "volume" else float(v))
+			(c.get_meta("shown") as Label).text = SettingsTable.text(r, v)
 
 
 func open(id: String) -> void:
@@ -130,7 +150,10 @@ func _control(id: String, r: Dictionary, row: HBoxContainer) -> Control:
 				pick.add_item(SettingsTable.text(r, options[i][0]))
 				if typeof(options[i][0]) == typeof(v) and options[i][0] == v:
 					pick.select(i)
-			pick.item_selected.connect(func(i: int) -> void: Game.set_setting(id, options[i][0]))
+			pick.item_selected.connect(func(i: int) -> void:
+				Game.set_setting(id, options[i][0])
+				if (options[i] as Array).size() > 2:
+					hint(str(options[i][2])))
 			row.add_child(pick)
 			return pick
 	var s := HSlider.new()
@@ -146,6 +169,7 @@ func _control(id: String, r: Dictionary, row: HBoxContainer) -> Control:
 	shown.custom_minimum_size.x = VALUE_W
 	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(shown)
+	s.set_meta("shown", shown)
 	s.value_changed.connect(func(x: float) -> void:
 		Game.set_setting(id, SettingsTable.from_percent(x) if loud else x)
 		shown.text = SettingsTable.text(r, Game.settings[id]))

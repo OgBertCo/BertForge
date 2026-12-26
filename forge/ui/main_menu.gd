@@ -12,6 +12,7 @@ var _char_icons: AbilityIcon.Row
 var _mission_level := ""
 var _upgrades: Button             # on the Missions page, for the operator picked on the right
 var _arena := {"mode": "ffa", "bots": 5, "difficulty": 1, "map": "", "score": 15, "time": 300}
+var _difficulties: Array = []     # its pickers, on the Story and the Missions page
 var _status: Label
 var _scenes_found: Array = []
 
@@ -62,6 +63,7 @@ func _ready() -> void:
 	var tab := str(Game.params.get("tab", Game.args.get("tab", "")))      # --tab=missions etc. for screenshots
 	_show(tab if _nav.ids().has(tab) else _nav.ids()[0])
 	_select_char(Game.runner)
+	Game.settings_changed.connect(_show_difficulty)
 	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
 	MenuNav.add(self, false)
 	_cli_net()
@@ -236,7 +238,36 @@ func _story_page() -> Control:
 			Story.load_game()
 			Game.goto(Registry.path("hub_scene", "res://game/scenes/hub.tscn"))))
 	v.add_child(UiKit.button("New game", _new_game))
+	v.add_child(_difficulty())
 	return v
+
+
+## How hard missions are, where you choose one. "Your own" opens the page with its parts.
+func _difficulty() -> Control:
+	var h := UiKit.hbox(8)
+	if not Difficulty.on() or not SettingsTable.offered("difficulty"):
+		return h
+	h.add_child(UiKit.label("Difficulty", 15, UiKit.DIM))
+	var pick := OptionButton.new()
+	for o: Array in Difficulty.options():
+		pick.add_item(str(o[1]))
+	pick.item_selected.connect(func(i: int) -> void:
+		Game.set_setting("difficulty", Difficulty.options()[i][0])
+		if Game.settings.difficulty == Difficulty.OWN:
+			SettingsMenu.open("difficulty"))
+	h.add_child(pick)
+	_difficulties.append(pick)
+	_show_difficulty()
+	return h
+
+
+## Both pages show the same one, and so do the settings.
+func _show_difficulty() -> void:
+	for p: Variant in _difficulties:
+		if is_instance_valid(p):
+			for i in Difficulty.options().size():
+				if Difficulty.options()[i][0] == Game.settings.difficulty and (p as OptionButton).selected != i:
+					(p as OptionButton).select(i)
 
 
 ## The manifest's START_CUTSCENE plays first, if there is one.
@@ -258,6 +289,7 @@ func _missions_page() -> Control:
 	var h := UiKit.label("Missions", 24, UiKit.GOLD)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(h)
+	head.add_child(_difficulty())
 	if Progress.on():
 		_upgrades = UiKit.button("Upgrades", func() -> void: UpgradesUI.open(Game.runner).closed.connect(_show_level))
 		head.add_child(_upgrades)

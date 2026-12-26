@@ -19,7 +19,7 @@ const SETTING := "hints"
 ## Doing these for so long, or so far, counts as having done them: metres, radians, seconds. The rest is once.
 const DOING := {"move": 4.0, "look": 1.2, "sprint": 0.6, "aim": 0.4, "swim": 0.6, "climb": 0.5,
 	"slide": 1.0, "mantle": 1.0, "hurdle": 1.0, "roll": 1.0, "wall_kick": 1.0, "reflex": 1.0, "dive": 1.0}
-const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "water", "under_water", "companion", "companion_down"]
+const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "water", "under_water", "companion", "companion_down", "lost"]
 const GAP := 0.5                 # between one prompt and the next
 const STAYS := {true: 14.0, false: 6.0}       # with something to do, and without
 
@@ -129,6 +129,11 @@ func _add(r: Dictionary, sidecar: bool, done: Array) -> void:
 func tell(r: Dictionary) -> void:
 	_add(r, true, [])
 	rows[-1].state = "due"
+
+
+## They did something no key of the character's own does (looking for the way, opening the map).
+func did(what: String) -> void:
+	_events[what] = 1.0
 
 
 func save_state() -> Array:
@@ -332,6 +337,8 @@ func _is(when: String) -> bool:
 			return get_tree().get_nodes_in_group("enemy").any(func(e: Enemy) -> bool: return e.state == "chase" and e.target == p)
 		"companion":
 			return Party.current != null and not Party.current.members.is_empty()
+		"lost":
+			return Wayfinder.current != null and Wayfinder.current.lost()
 		"companion_down":
 			return Party.current != null and Party.current.members.any(func(c: Companion) -> bool: return c.dead and c.global_position.distance_to(p.global_position) < 14.0)
 	return false

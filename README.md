@@ -107,6 +107,7 @@ level.
 | Reload, interact, quick melee | R, E, F |
 | Climb / swim | walk into a ladder; in deep water look down and swim (or Ctrl) to dive, Space to come up |
 | Companions | G sends them where you look or at whom, held down it calls them back |
+| Finding your way | T gets your bearings, M opens the map |
 | Abilities | 1 to 5 |
 | Weapons | Mouse wheel; Q cycles the left-hand gun (Q + 1-5 picks one) |
 | Camera | V first / third person, B swap shoulder |
@@ -115,7 +116,7 @@ level.
 
 Every key can be changed in **Settings → Keys**, including the mouse wheel and a controller's buttons.
 On a controller: sticks to move and look, triggers to aim and fire, A jump, B crouch, X reload, Y use,
-the D-pad for abilities 1 to 4, the bumpers for weapons. In menus: D-pad or left stick to move, A to
+the D-pad for abilities 1 to 4, the bumpers for weapons, View to get your bearings. In menus: D-pad or left stick to move, A to
 choose, B to go back, the bumpers for tabs.
 
 **Reflex Time:** aim while sprinting, sliding or flying through the air and the world slows to
@@ -156,7 +157,10 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Level editor** | 3D view of the real geometry and models, a see-through 3D preview of whatever you're about to place, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
 | **Chibi no Americano** | A third art style with no model files: big-headed characters with ink outlines, two flat tones, expressive faces, and hair and cloth that trail, built from recipes in a data table (proportions, colours, hair, a wardrobe of clothes). Props and guns work the same way, and a level can be drawn in the style too. Mixes freely with voxel characters. | `americano_test` |
-| **Settings and keys** | Five pages in the main menu and in the pause menu: camera and comfort (field of view, shake, bob, HUD and subtitle size), controls (speeds, hold or press once), keys and controller buttons, display, sound. Prompts and texts name the key the player has. A game adds its own settings and actions as table rows. | `settings_test` |
+| **Directions and map** | The game says what to do and roughly where, never how to get there: a key gives the direction, the floor and a rough distance, then needs a rest. The minimap and the big map draw only what the player has seen. From no help at all to exact markers, by a setting, and each level can have its say. | `assist_test` |
+| **Difficulty** | Easy to Brutal for missions, or six sliders: damage, enemy health, aim and reactions, wave sizes, ammunition. Changeable in the middle of a mission and after a defeat; a game can bring its own levels. | `assist_test` |
+| **Aiming with a controller** | The stick slows and settles over a body and raising your sights turns you to somebody close by; headshots stay up to the player, and shots go where the crosshair is. Four strengths, never on the mouse. Rumble. | `assist_test` |
+| **Settings and keys** | Six pages in the main menu and in the pause menu: camera and comfort (field of view, shake, bob, HUD and subtitle size), difficulty, controls (speeds, hold or press once), keys and controller buttons, display, sound. Prompts and texts name the key the player has. A game adds its own settings and actions as table rows. | `settings_test` |
 | **Controller menus** | Every menu works without a mouse: controller, or arrow keys and Enter. Tabs on the bumpers, sliders and lists, letters to pick for text fields, a line that says what the buttons do. New panels get it by themselves. | `menu_test` |
 | **Audio** | Every sound effect and four music styles synthesised in code, music zones, combat music, beat-synced lights. Drop in recordings to replace any sound. | `hazard_test` (music) |
 
@@ -298,6 +302,7 @@ The same systems cover a wide range of games. These are the knobs that move it b
 - **Blood** (`BLOOD` in the manifest): `true` gives the player a switch in Settings, `false` leaves it out.
 - **Enemy reactions** (`rank` and `reaction` in `enemies.gd`): how long you have before they shoot.
 - **Ammo economy** (`MAX_RESERVE` in `weapons.gd`): generous for a shooter, scarce for survival.
+- **Difficulty** (`DIFFICULTIES` in `settings.gd`): your own levels of it for missions, from enemy aim to ammunition.
 - **Bot difficulty** and **damage scaling**: any attacker's `damage_scale` multiplies what it
   deals, for difficulty levels or handicaps.
 
@@ -364,10 +369,11 @@ godot --path . res://forge/tools/progress_test.tscn                # "progress t
 godot --path . res://forge/tools/terrain_test.tscn                 # "terrain test: N checks, 0 failed"
 godot --path . res://forge/tools/settings_test.tscn                # "settings test: N checks, 0 failed"
 godot --path . res://forge/tools/menu_test.tscn                    # "menu test: N checks, 0 failed"
+godot --path . res://forge/tools/assist_test.tscn                  # "assist test: N checks, 0 failed"
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
-Run like this, the last twelve open a window (they render). With `--headless` they run too, and leave out
+Run like this, the last thirteen open a window (they render). With `--headless` they run too, and leave out
 the nine checks that need a picture or a window (`SKIP`). A failing check prints `FAIL  <what>` lines
 above the summary. All of it in one go, headless: `GODOT=<godot> bash .github/run_checks.sh`.
 
@@ -457,7 +463,7 @@ user how to try it.
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
 | `--level=<id or path>`, `--procgen=<template> --size=<s> --seed=<n>`, `--min-seconds=<n>` | on `forge/tools/level_report.tscn` (headless): how long a mission is and where nothing happens; with the last one it fails if it's shorter |
 | `--editor-test`, `--top`, `--brush=<id>`, `--hover=x,y`, `--near=<m>`, `--rot=<n>`, `--storey=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `settings_test` (tables, file, sound, display, play, screen) or `menu_test` (reach, use, keys, play, talk) |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `settings_test` (tables, file, sound, display, play, screen), `menu_test` (reach, use, keys, play, talk) or `assist_test` (map, guide, aim, difficulty) |
 
 ---
 
@@ -477,7 +483,8 @@ user how to try it.
 | `progress_test` (61 checks) | experience and levels, every kind of upgrade and what it does to a running game, points, both books and saving, the screen; tutorial prompts by event and situation, what makes them go, what's remembered |
 | `terrain_test` (123 checks) | climbing up, down and off, wading, swimming, diving, breath, currents, water that hurts, climbing out; who drowns; enemies, companions and bots finding their way over ladders and round or through water; elevators: doors, floors, locks, calls, blocked doors, checkpoints, and everybody who rides them; the waterworks and the high rise to the exit |
 | `settings_test` (92 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
-| `menu_test` (72 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
+| `menu_test` (73 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
+| `assist_test` (65 checks) | what counts as seen, doors that hide a room, enemies coming and going on the map, checkpoints keeping it; rings that give nothing away, words, markers, objectives told where they are, every sample mission's; aim help over a body, flicks to the head, recoil, raising the sights, walls, hands off, none for the mouse, rumble; every part of the difficulty, a game's own levels, changing it after a defeat |
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevators, a preview for every brush that never touches the level, areas and music zones, the report, generation |
 | `build_check` (13 checks) | run by an exported game itself (`--check-build`): every table, level, model, script and icon was packed; the menu, a mission, the hub and an arena start without an error |
 | `repo_check` | a game made from the engine can't be pushed to the engine's repository |
@@ -505,7 +512,8 @@ in long matches, the sample story beyond its first quest, and online play.
   setting `bert_forge/ai_elevators`).
 - **Builds are checked for Windows and Linux.** macOS, web and mobile haven't been tried
   ([`docs/SHIPPING.md`](docs/SHIPPING.md) §6).
-- **Controllers are tested with simulated events,** not on real hardware. The level editor needs a mouse
+- **Controllers are tested with simulated events,** not on real hardware; how the aim help feels in the hand is
+  yours to judge, and its numbers are in one table (`AimHelp.LEVELS`). The level editor needs a mouse
   and a keyboard.
 - **Editor walk mode** playtests with enemies frozen.
 - **Arena modes** are a table inside the engine (`forge/`) rather than game data.

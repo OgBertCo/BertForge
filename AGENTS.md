@@ -64,6 +64,7 @@ godot --path . res://forge/tools/progress_test.tscn
 godot --path . res://forge/tools/terrain_test.tscn
 godot --path . res://forge/tools/settings_test.tscn
 godot --path . res://forge/tools/menu_test.tscn
+godot --path . res://forge/tools/assist_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
 GitHub runs them headless on every push (`.github/run_checks.sh`; a check that needs a picture or a window calls

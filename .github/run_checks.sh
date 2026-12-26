@@ -106,6 +106,7 @@ group() {
 		menus)
 			tool settings 180 settings_test
 			tool menu 180 menu_test
+			tool assist 240 assist_test
 			tool americano 120 americano_test
 			tool cutscene 300 cutscene_test ;;
 		levels)

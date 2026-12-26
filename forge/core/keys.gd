@@ -44,8 +44,10 @@ const ACTIONS := {
 	"command": {"name": "Companions: go there (hold: come back)", "group": "other", "keys": [KEY_G], "in": ["mission"], "needs": "companions"},
 	"toggle_view": {"name": "First / third person", "group": "other", "keys": [KEY_V]},
 	"swap_shoulder": {"name": "Swap shoulder", "group": "other", "keys": [KEY_B]},
-	"quest_log": {"name": "Quest log", "group": "other", "keys": [KEY_J, "joy:4"], "in": ["mission", "hub"]},
-	"inventory": {"name": "Inventory", "group": "other", "keys": [KEY_I], "in": ["hub"]},
+	"bearings": {"name": "Get your bearings", "group": "other", "keys": [KEY_T, "joy:4"], "in": ["mission"]},
+	"map": {"name": "Map", "group": "other", "keys": [KEY_M], "in": ["mission"]},
+	"quest_log": {"name": "Quest log", "group": "other", "keys": [KEY_J], "in": ["mission", "hub"]},
+	"inventory": {"name": "Inventory", "group": "other", "keys": [KEY_I, "joy:4"], "in": ["hub"]},
 	"scoreboard": {"name": "Scoreboard", "group": "other", "keys": [KEY_TAB, "joy:4"], "in": ["arena"]},
 	"pause": {"name": "Menu", "group": "other", "keys": [KEY_ESCAPE, "joy:6"]},
 	"look_left": {"name": "Look left", "group": "look", "keys": ["jaxis:2-"]},
@@ -76,6 +78,7 @@ const SHORT := {"Left mouse": "LMB", "Right mouse": "RMB", "Middle mouse": "MMB"
 
 static var using_pad := false              # was the last thing touched a controller? Prompts follow it
 static var brand := "xbox"
+static var pad := 0                        # the controller they're holding
 
 static var _table := {}                    # id -> row, with codes in "keys"
 static var _binds := {}                    # id -> [codes]
@@ -437,6 +440,7 @@ static func notice(e: InputEvent) -> void:
 		if not using_pad:
 			brand = _brand(Input.get_joy_name(e.device))
 		using_pad = true
+		pad = e.device
 	elif e is InputEventKey or e is InputEventMouseButton or (e is InputEventMouseMotion and (e as InputEventMouseMotion).relative.length() > 3.0):
 		using_pad = false
 

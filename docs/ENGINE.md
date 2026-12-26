@@ -42,9 +42,10 @@ res://
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
     enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
-                    pickups, props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music
+                    pickups, props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music,
+                    seen_map.gd (what the player has seen)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
-                    progress.gd (experience and upgrades), hints.gd (tutorial prompts)
+                    progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions)
     story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
     match/          arena_match.gd, bot_brain.gd
@@ -55,7 +56,7 @@ res://
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
                     cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test,
-                    settings_test, menu_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
+                    settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
@@ -341,8 +342,9 @@ are done). Types: `exterminate` (all, a `tag`, or a `count`), `boss`, `escort`, 
 (terminal + `time`, `waves`, `wave_every`, `presence`), `hold` (zone + `time`), `unlock`
 (`color`), `destroy` (`tag`), `collect`, `reach` (exit or `trigger`), `survive` (`time`), `talk`
 (`npc`), `interact` (`spot`), `event` (any Story event, `match`, `count`). `optional`, `watch`
-(run from the start, count at its stage), `script` (your own ObjectiveBase). Also `waves`,
-`response_eta`, and `radio`: lines, dialogues, waves or flags fired on `start`,
+(run from the start, count at its stage), `script` (your own ObjectiveBase), and where it is, if the
+game can't tell by itself: `at`, `area`, `guide` (§13.8). Also `waves`,
+`response_eta`, and `radio`: lines, dialogues, waves, flags or a piece of the `map` (§13.8) fired on `start`,
 `objective:<id>`, `stage:<n>`, `trigger:<id>`, `area:<id>` (walked in), `cleared:<id>` (everyone there
 is down), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `hack_start`, `complete`, `fail`. Waves arrive at the `W`
 markers of the area the player is in, if it has any, and wait while a cutscene plays.
@@ -648,7 +650,7 @@ collide with a core character. Prefer one character per role and the variant in 
 
 ### 10.4 Sidecar (`<level>.json`)
 `name, id, mode (mission | arena | hub), themes [per storey], runner, camera, reward, reflex,
-look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints,
+look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints, guide, map,
 auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
 collide, destructible} | {light, pos, energy, range}]`.
@@ -657,7 +659,7 @@ collide, destructible} | {light, pos, energy, range}]`.
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
 values of the theme's light and sky (§10.5) for this level: `night_freight` uses it to make it night.
 `areas` are in §10.8, `checkpoints` in §7.8, `companions` in §7.11, `water` in §10.9, `elevators`, `basements` and
-`storey_names` in §10.10, `hints` in §13.7. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
+`storey_names` in §10.10, `hints` in §13.7, `guide` and `map` in §13.8. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
 
 **Facing.** Everything that faces a way (spawns, enemies, NPCs, props, terminals, dummies)
 faces north (-z, the top of the map) at `rot` 0, turning clockwise: 1 east, 2 south, 3 west.
@@ -823,7 +825,7 @@ sit.
 ### 13.1 HUD
 Portrait, health / armour / gauge / meter, ammo per hand and loadout, ability slots, spread-aware
 crosshair with hit markers, damage arcs, interact prompt, objectives and timer, boss bars, toasts,
-subtitles, story lead line, hub clock / money / needs, minimap, end screen. Colours in `UiKit`.
+subtitles, story lead line, hub clock / money / needs, minimap and bearings (§13.8), end screen. Colours in `UiKit`.
 
 **Ability icons** are recipes too: `game/defs/ability_icons.gd` holds a short list of shapes and colours
 per ability, and `godot --headless --path . res://forge/tools/gen_icons.tscn` paints each one twice, into
@@ -859,7 +861,8 @@ Every setting is a row: `page, name, kind, default, hint` and what its kind need
 | `volume` | | decibels, shown as 0 to 100 % |
 
 - *Pages:* Game (camera, field of view, Reflex Time, blood, shake, bob, crosshair, HUD and subtitle
-  size), Controls (speeds, invert, hold or press once for aim, crouch and sprint, sticks), Keys (§13.5),
+  size, directions and minimap), Difficulty (§13.10), Controls (speeds, invert, hold or press once for aim, crouch
+  and sprint, sticks, aim help, rumble), Keys (§13.5),
   Display (window, VSync, frame rate limit, render scale, smooth edges, shadows, contact shadows, glow,
   brightness) and Sound.
 - *Reading one:* `Game.settings.fov`. *Changing one:* `Game.set_setting("fov", 90.0)`, which puts
@@ -867,7 +870,7 @@ Every setting is a row: `page, name, kind, default, hint` and what its kind need
 - *The file* is `user://settings.cfg`. It holds only what the player changed, so a new default still
   reaches everyone who never touched that setting. Values and keys that make no sense are dropped.
 - *A game's own* go in `game/defs/settings.gd` (the manifest's `settings` table): `SETTINGS` (more rows),
-  `PAGES` (`[["difficulty", "Difficulty"]]`), `DEFAULTS` (`{"fov": 95.0}`) and `HIDDEN` (rows it doesn't
+  `PAGES` (`[["extra", "Extra"]]`), `DEFAULTS` (`{"fov": 95.0}`), `DIFFICULTIES` (§13.10) and `HIDDEN` (rows it doesn't
   offer; they stay at the default). Rows with `needs` leave by themselves: no `reflex` in `MOVEMENT`, no
   Reflex Time switch.
 - *Display* is applied by `Video`. It starts from what `project.godot` says. Levels hand it their
@@ -931,13 +934,91 @@ What somebody has done once, they aren't told again (`user://hints.dat`; the set
 - *Where:* a level's sidecar; a `;` cell with `hint` and `hint_do`; the dialogue action `["hint", text, do]`;
   `Hints.tell({...})`; and `game/defs/hints.gd` for the ones that go with a situation anywhere in the game.
 - `on`: any radio event (§7.4). `when`: a situation instead: `hurt, empty` (the magazine), `dry` (no ammunition left),
-  `hunted, ladder, water, under_water, companion, companion_down` or `flag:<x>`.
+  `hunted, lost` (§13.8)`, ladder, water, under_water, companion, companion_down` or `flag:<x>`.
 - `do`: an action of §13.5, or `move, look, sprint, aim, swim, climb, slide, mantle, hurdle, roll, wall_kick, reflex, dive,
   kill, trigger:<id>, objective:<id>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
 - `late` seconds pass first, so nobody is told what they were about to do anyway; `time` limits how long it stays,
   `count` how often it has to be done, `again` shows it every time.
 
 One is on screen at a time, never during a cutscene or a menu. `systems_test` and the validator check the rows.
+
+### 13.8 Directions and the map (`forge/missions/wayfinder.gd`, `forge/level/seen_map.gd`)
+The game says **what** to do and **roughly where**, never **how to get there**: no trail on the floor, no arrow round
+the next corner. Finding the way is the player's part, and how much help they want with it is their choice (`guide`):
+
+| Setting | What they get |
+|---|---|
+| Off | the words of the objective |
+| Hints (default) | *Get your bearings* (T, or View on a controller): which way, which floor, about how far, a soft arc round the crosshair, and on the map a wide ring that isn't centred on the place. It fades, and needs a rest before the next one. The same place always gets the same ring, so asking again gives nothing more away |
+| Markers | the exact place, always |
+
+What they've **laid eyes on** is on the map for good, as an exact point: a hint takes you to the right part of the level, and
+from there you look. Whoever has seen nothing new, done nothing and fought nobody for 75 seconds counts as `lost`, and a
+tutorial prompt (§13.7) reminds them of the key.
+
+**The map** (in the corner, and M for the big one, a storey at a time) shows the rooms the player has seen. Walls, shut
+doors and elevators hide what's behind them, glass doesn't. Enemies are on it while in sight and 3 seconds after.
+Settings: what I've seen / the whole floor / off, enemies on it or not, north up or turning along. A checkpoint
+remembers all of it. Arenas show the whole floor, and only the enemies you've seen.
+
+*Where an objective is*, it mostly knows by itself (`ObjectiveBase.spots()`): the targets, the terminal, the card and then its door, the
+nearest three of those left. An `event` of the game's own can't know. In the sidecar, on any objective:
+
+| Key | |
+|---|---|
+| `"at": [x, y, storey]` | it's at this cell |
+| `"area": "vault"` | somewhere in this area (§10.8); it stays a ring as big as the area |
+| `"guide": "exact"` | they know the place: on the map from the start |
+| `"guide": "none"` | they'll have to look for it, and the bearings say so |
+
+*For the level:* `"guide": false` gives no directions at all, `"map"` is `"seen"`, `"whole"` or `"off"` whatever the player prefers.
+A radio row with `"map": "all"`, a storey (`"1"`) or an area's id puts that part on the map: a plan on a wall, a hacked camera.
+In code: `Wayfinder.current.seen.reveal("vault")`, `Wayfinder.current.ask()`. Your own objective script says
+where it is by overriding `spots()`: a list of `{"pos": Vector3, "node": Node3D}`, the node if there is one. The validator names
+objectives nobody could give directions to.
+
+### 13.9 Playing with a controller (`forge/actor/aim_help.gd`, `forge/core/rumble.gd`)
+**Aim help** (Off, A little, Normal, A lot) steadies the stick. It never touches the mouse, and never bends a shot: bullets go
+where the crosshair is.
+- *Slow:* the stick turns more slowly over a body, so you don't shoot past it.
+- *Follow:* the view keeps up with part of the way somebody moves. The rest is yours to track.
+- *Settle:* it drifts to the middle of the body, between hip and chest and no higher.
+- *Snap:* raising your sights within 7 degrees of somebody (Normal) turns you to them, once.
+
+**Heads are left to the player.** Pushing the stick up lets go of the settling, and a crosshair they put on a head stays theirs until it leaves.
+Recoil that climbs there doesn't count. There's no help towards anybody behind a wall, in smoke or cloaked, or
+with your hands off the controller. The numbers are in `AimHelp.LEVELS`. Something else worth aiming at (it needs a `team`)
+joins the group `aim_target`, as the training dummies do.
+
+**Rumble:** whatever shakes the camera is felt too, so are the player's own shots and kills. `Rumble.play(heavy, light, seconds)` for
+more. The stick also turns faster once it's been held all the way over for a moment, except while aiming.
+
+### 13.10 Difficulty (`forge/core/difficulty.gd`)
+For missions; arena bots have their own skill. Easy, Normal, Hard and Brutal are names for a set of six settings, all of
+them on a page of their own. Moving any one makes it "Your own". It can be changed on the menu's Missions and Story pages, in the middle of a mission
+(whoever is there already changes too), and on the screen after a defeat.
+
+| Part | Scales |
+|---|---|
+| `foe_damage` | everything enemies do to the player and whoever is with them |
+| `foe_hp` | their health |
+| `foe_aim` | how often they hit (never above 97 %) |
+| `foe_react` | the time from seeing you to the first shot |
+| `wave_size` | how many a wave brings; never fewer while an objective counts kills |
+| `ammo_found` | ammunition in pickups |
+
+Normal is 1 everywhere: the game as its tables say. **Balance your game on Normal.** Levels of your own go in `game/defs/settings.gd` and replace
+the four, each part left out being 1; which one a new player starts on is `DEFAULTS`:
+```gdscript
+const DIFFICULTIES := {
+	"story": {"name": "Story", "hint": "For the story.", "values": {"foe_damage": 0.4, "foe_aim": 0.6}},
+	"normal": {"name": "As intended", "values": {}},
+}
+const DEFAULTS := {"difficulty": "story"}
+```
+Keep one called `normal`, or name another in `DEFAULTS`. To make something of your own harder or easier, read a part: `Difficulty.of("foe_damage")`.
+`"HIDDEN": ["difficulty", ...]` takes it out of a game that shouldn't have it. A game with a setting called `difficulty`
+of its own keeps that, and the levels stay out of the way.
 
 ---
 
@@ -957,6 +1038,7 @@ godot --path . res://forge/tools/progress_test.tscn                # experience,
 godot --path . res://forge/tools/terrain_test.tscn                 # ladders, water, swimming, who drowns, elevators and who rides them; the waterworks and the high rise to the end
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
+godot --path . res://forge/tools/assist_test.tscn                  # the map of what you've seen, directions, aim help and rumble, difficulty
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 godot --headless --path . res://forge/tools/repo_check.tscn        # a game can't be pushed to the engine's repository
 godot --headless --path . -- --check-build                         # is every file there, and does it start? For exported games: <game> --headless -- --check-build

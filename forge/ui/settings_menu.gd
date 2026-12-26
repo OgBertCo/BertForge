@@ -5,7 +5,10 @@ extends ModalPanel
 var view: SettingsView
 
 
-static func open() -> SettingsMenu:
+## `page`: the one to begin on, "" = the last one.
+static func open(page := "") -> SettingsMenu:
+	if page != "":
+		SettingsView.last_page = page
 	var m := SettingsMenu.new()
 	var root := ModalPanel.scene_root()
 	if root:

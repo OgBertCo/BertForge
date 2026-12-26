@@ -6,6 +6,7 @@ const HINTS := [
 	{"id": "reload", "when": "empty", "text": "Empty. {key:reload} reloads", "do": "reload"},
 	{"id": "swap", "when": "dry", "text": "Out of ammunition. {key:weapon_next} takes the next weapon", "do": "weapon_next"},
 	{"id": "hurt", "when": "hurt", "text": "You're badly hurt. Red crosses heal you, and cover costs nothing", "time": 5.0},
+	{"id": "lost", "when": "lost", "text": "Not sure where to go? {key:bearings} gets your bearings, {key:map} opens the map", "do": "bearings", "time": 12.0},
 	{"id": "companion", "when": "companion", "text": "{key:command} sends your companions where you look, or at whom\nHold it to call them back", "do": "command", "time": 12.0},
 	{"id": "help_up", "when": "companion_down", "text": "Somebody's down. Go to them and press {key:interact}", "do": "event:companion_up"},
 	{"id": "ladder", "when": "ladder", "text": "Walk into a ladder to climb it. {key:jump} lets go", "do": "climb"},

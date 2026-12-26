@@ -8,7 +8,7 @@ extends RefCounted
 const SETTINGS := {
 }
 
-## Pages of your own for them: [["difficulty", "Difficulty"]].
+## Pages of your own for them: [["extra", "Extra"]].
 const PAGES := []
 
 ## Other starting values for the engine's settings: {"fov": 90.0, "crouch_mode": "toggle"}.
@@ -17,6 +17,9 @@ const DEFAULTS := {
 
 ## Engine settings this game doesn't offer: ["bob", "crosshair"].
 const HIDDEN := []
+
+## Levels of difficulty of your own in place of the engine's (BERT-FORGE §13.10):
+##   const DIFFICULTIES := {"calm": {"name": "Calm", "hint": "...", "values": {"foe_damage": 0.4, "foe_aim": 0.6}}, "normal": {...}}
 
 ## New actions, or other standard keys for the engine's. Read one with Input.is_action_just_pressed("grapple").
 ##   "grapple": {"name": "Grapple", "group": "move", "keys": [KEY_G, "joy:13"]},

@@ -5,8 +5,30 @@ extends RefCounted
 ## arena spawns. Returns [{level: "error" | "warn", text, cell}].
 
 
+## The directions a player gets (Wayfinder): can the game tell them where this is?
+static func _check_place(d: LevelData, o: Dictionary, t: String) -> Array:
+	var out: Array = []
+	var id := str(o.get("id", t))
+	var none := Vector3i(-1, -1, -1)
+	if d.meta.get("guide", true) == false:
+		return out
+	if t == "event" and not str(o.get("event", "")) in ["trigger", "elevator", "npc_freed"] and not (o.has("at") or o.has("area") or o.has("guide")):
+		out.append(_w("Nobody can tell the player where it is: objective '%s'. Give it \"at\": [x, y, storey], \"area\": id or \"guide\": \"none\"." % id, none))
+	if o.has("at"):
+		var c: Array = o.at if o.at is Array else []
+		if c.size() < 2 or not d.inside(int(c[0]), int(c[1]), int(c[2]) if c.size() > 2 else 0):
+			out.append(_w("Objective '%s': \"at\" is [x, y, storey] of a cell in the level." % id, none))
+	if o.has("area") and not (d.meta.get("areas", []) as Array).any(func(a: Dictionary) -> bool: return str(a.get("id", "")) == str(o.area)):
+		out.append(_w("Objective '%s' is in area '%s', which isn't in the areas table." % [id, o.area], none))
+	if o.has("guide") and not str(o.guide) in ["exact", "none"]:
+		out.append(_w("Objective '%s': \"guide\" is \"exact\" or \"none\"." % id, none))
+	return out
+
+
 static func check(d: LevelData) -> Array:
 	var out: Array = []
+	if not str(d.meta.get("map", "seen")) in ["seen", "whole", "off"]:
+		out.append(_w("\"map\" is \"seen\", \"whole\" or \"off\".", Vector3i(-1, -1, -1)))
 	var mode := d.mode()
 	var starts := d.find_all("S")
 	if mode != "arena" and starts.is_empty():
@@ -62,6 +84,7 @@ static func check(d: LevelData) -> Array:
 			out.append(_e("Objective '%s' (%s) needs a '%s' cell." % [o.get("id", t), t, need[t]], Vector3i(-1, -1, -1)))
 		if not Objectives.TYPES.has(t) and not o.has("script"):
 			out.append(_e("Unknown objective type '%s'." % t, Vector3i(-1, -1, -1)))
+		out.append_array(_check_place(d, o, t))
 		for w in o.get("waves", []):
 			if not d.meta.get("waves", {}).has(w):
 				out.append(_w("Objective '%s' uses wave '%s', which isn't in the waves table." % [o.get("id", t), w], Vector3i(-1, -1, -1)))
@@ -126,6 +149,9 @@ static func _check_areas(d: LevelData, out: Array) -> void:
 		var on := str(r.get("on", ""))
 		if (on.begins_with("area:") or on.begins_with("cleared:")) and not seen.has(on.get_slice(":", 1)):
 			out.append(_w("A radio line listens for '%s' but there's no such area." % on, Vector3i(-1, -1, -1)))
+		var part := str(r.get("map", "all"))
+		if part != "all" and not seen.has(part) and not (part.is_valid_int() and int(part) >= 0 and int(part) < d.floors()):
+			out.append(_w("A radio line puts '%s' on the map: that's \"all\", a storey (\"0\") or an area's id." % part, Vector3i(-1, -1, -1)))
 
 
 ## Marks with the same name, scenes whose steps don't add up, and triggers and radio rows that ask

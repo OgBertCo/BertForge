@@ -234,7 +234,7 @@ func _use() -> void:
 	m._pages.settings.get_child(0).open("game")
 	await _press("jaxis:5+", 0.05)
 	var view := m._pages.settings.get_child(0) as SettingsView
-	check("RT turns the page inside", m._nav.current == "settings" and view.page == "controls")
+	check("RT turns the page inside", m._nav.current == "settings" and view.page == SettingsTable.pages()[1][0])
 	await _press("jaxis:4+", 0.05)
 	check("LT turns it back, and starts at its top", view.page == "game" and nav.picked() == view.controls.camera_mode)
 	# a slider
@@ -379,9 +379,10 @@ func _play() -> void:
 	check("the menu button pauses, on the first line", get_tree().paused and _at("Resume"))
 	await _press("joy:11")
 	check("up from the first is the last", _at("Quit to menu"))
-	await _press("joy:12")
-	await _press("joy:12")
-	await _press("joy:12")
+	for i in 10:
+		await _press("joy:12")
+		if _at("Settings"):
+			break
 	await _press("joy:0")
 	var deep := (MenuNav.top().root as Control).get_parent() is SettingsMenu
 	await _press("joy:1")
