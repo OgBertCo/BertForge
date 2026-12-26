@@ -43,7 +43,7 @@ func _ready() -> void:
 		_report()
 	if only == "" or only == "walk":
 		for i in WALKS.size():
-			if not Game.args.has("walk") or int(Game.args.walk) == i:
+			if (not Game.args.has("walk") or int(Game.args.walk) == i) and not (WALKS[i].has("level") and TestKit.lacks("a walk", {"levels": [WALKS[i].level]})):
 				await _walk(WALKS[i])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campaign.save_path))
 	for r in results:

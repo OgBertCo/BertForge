@@ -40,6 +40,7 @@ var _defs := {}                    # table name -> script path, from the manifes
 var cutscenes := {}
 var cutscene_poses := {}     # the game's own named poses, on top of CutsceneActor.POSES
 var cutscene_starts := {}    # Story event -> [ids of the scenes that start on it]
+var procgen := {}            # the game's own templates for generated levels (ProcGen), {} = the engine's
 var vox_dirs := {}
 var movement := {}            # manifest MOVEMENT: default movement tuning / toggles
 var camera_mode := ""         # manifest CAMERA: fp | tp | toggle ("" = the player's setting)
@@ -105,6 +106,7 @@ func load_all() -> void:
 	bodies = _consts(defs, "bodies").get("BODIES", {})
 	sculpts = _consts(defs, "sculpts").get("SCULPTS", {})
 	settings_table = _consts(defs, "settings")
+	procgen = _consts(defs, "procgen").get("TEMPLATES", {})
 	var cs := _consts(defs, "cutscenes")
 	cutscenes = cs.get("CUTSCENES", {})
 	cutscene_poses = cs.get("POSES", {})

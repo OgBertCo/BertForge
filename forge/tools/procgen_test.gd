@@ -13,7 +13,7 @@ func _ready() -> void:
 	var shafts := 0
 	var t0 := Time.get_ticks_msec()
 	var walks := {}                 # size -> [shortest, longest] route in metres
-	for tpl in ProcGen.TEMPLATES:
+	for tpl in ProcGen.templates():
 		for size: String in ProcGen.SIZES:
 			var long := ProcGen.SECTIONS.has(size)
 			for storeys in ([1, 2] if long else [1, 2, 3, 4]):

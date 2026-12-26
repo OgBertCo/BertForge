@@ -17,10 +17,14 @@ func _ready() -> void:
 	cam.current = true
 	_recipes()
 	_kit()
-	await _bodies()
-	_hands()
-	_springs()
-	await _ragdoll()
+	if Registry.bodies.is_empty():
+		print("SKIP  drawn people: this game has no bodies in game/defs/bodies.gd")
+	else:
+		_guns()
+		await _bodies()
+		_hands()
+		_springs()
+		await _ragdoll()
 	await _look()
 	await _start_camera()
 	for r in results:
@@ -59,7 +63,7 @@ func _recipes() -> void:
 	for id: String in Registry.bodies:
 		for p in AmericanoBody.problems(Registry.body(id)):
 			bad.append("%s: %s" % [id, p])
-	check("every body recipe is sound" + names(bad), bad.is_empty() and not Registry.bodies.is_empty())
+	check("every body recipe is sound" + names(bad), bad.is_empty())
 	bad = []
 	for id: String in Registry.sculpts:
 		for p in AmericanoProp.problems(Registry.sculpt(id)):
@@ -70,7 +74,14 @@ func _recipes() -> void:
 		if id.begins_with("gun_") and not Registry.weapons.values().any(func(w: Dictionary) -> bool: return "gun_" + str(w.get("model", "")) == id):
 			bad.append(id)
 	check("every drawn gun belongs to a weapon" + names(bad), bad.is_empty())
-	bad = []
+	var odd := [0.0, 0.3, 0.5, 0.6, 0.69, 0.9].filter(func(x: float) -> bool:
+		var l := AmericanoBody.sleeve_length(x)
+		return l > 0.40 and l < 0.72)
+	check("no sleeve ends on the elbow", odd.is_empty())
+
+
+func _guns() -> void:
+	var bad := []
 	for id: String in Registry.weapons:
 		var w := Registry.weapon(id)
 		var g := BodyUtil.weapon_model(w, 0.012, true)
@@ -78,10 +89,6 @@ func _recipes() -> void:
 			bad.append(id)
 		g.free()
 	check("every weapon has a drawn version" + names(bad), bad.is_empty())
-	var odd := [0.0, 0.3, 0.5, 0.6, 0.69, 0.9].filter(func(x: float) -> bool:
-		var l := AmericanoBody.sleeve_length(x)
-		return l > 0.40 and l < 0.72)
-	check("no sleeve ends on the elbow", odd.is_empty())
 	check("a misspelt garment is reported", not AmericanoBody.problems({"wear": [["trowsers", {}]]}).is_empty())
 	check("a missing colour is reported", not AmericanoProp.problems({"colors": {}, "parts": [["box", "red", [0, 0, 0], [1, 1, 1]]]}).is_empty())
 	bad = []
@@ -216,7 +223,7 @@ func _hands() -> void:
 			if side == "l" and not r.has("support"):
 				continue
 			var hold: Dictionary = r.get("grip", AmericanoHands.GRIP) if side == "r" else r.support
-			var a := AmericanoHands.arm("mox", side, hold, Transform3D(), Vector3(0.1 if side == "r" else -0.1, -0.3, 0.4), 1.0)
+			var a := AmericanoHands.arm(str(Registry.bodies.keys()[0]), side, hold, Transform3D(), Vector3(0.1 if side == "r" else -0.1, -0.3, 0.4), 1.0)
 			var box := (a.mesh as ArrayMesh).get_aabb()
 			var at: Array = hold.get("at", [0, 0, 0])
 			if (a.ink as Mesh).get_surface_count() == 0 or (a.fore as Mesh).get_surface_count() == 0:

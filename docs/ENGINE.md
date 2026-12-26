@@ -395,7 +395,8 @@ instinct), Engineer (arc staff, EMP, sentry, barrier, haymaker, anti-machine bon
 
 ### 9.1 Authoring
 MagicaVoxel `.vox` files (first model; MATL emission / roughness / metal carry over). Paint them by
-hand, or from code with `VoxWriter` (`game/tools/gen_characters.gd`, `gen_items.gd`).
+hand, or from code with `VoxWriter` (`game/tools/gen_items.gd` in the sample). People and robots are painted by
+`FigurePainter` from descriptions (`game/tools/gen_characters.gd`).
 
 ### 9.2 Scale
 Characters 0.03 m (realistic rig) or 0.031 m (chibi rig) per voxel; weapons 0.012; props 0.05.

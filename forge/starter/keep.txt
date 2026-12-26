@@ -1,0 +1,23 @@
+# What a new game takes over from the sample, under game/. Everything else of the sample is removed
+# (forge/tools/new_game.gd). A line ending in * takes every file that starts like that.
+scenes/*
+defs/settings.gd*
+abilities/dash.gd*
+abilities/frag_grenade.gd*
+assets/ui/abilities/dash*
+assets/ui/abilities/frag_grenade*
+assets/vox/characters/realistic.rig.json
+assets/vox/characters/chibi.rig.json
+assets/vox/weapons/pistol.vox
+assets/vox/weapons/shotgun.vox
+assets/vox/weapons/rifle.vox
+# the engine's own fixtures: barrels, terminals, things to destroy, dummies, turrets
+assets/vox/props/explosive_barrel.vox
+assets/vox/props/terminal.vox
+assets/vox/props/reactor_core.vox
+assets/vox/props/training_dummy.vox
+assets/vox/props/turret.vox
+assets/vox/props/crate.vox
+assets/vox/props/crate_stack.vox
+assets/vox/props/locker.vox
+assets/vox/props/table.vox

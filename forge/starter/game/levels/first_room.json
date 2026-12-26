@@ -1,0 +1,19 @@
+{
+  "id": "first_room",
+  "mode": "mission",
+  "name": "First Room",
+  "runner": "hero",
+  "themes": ["blockout"],
+  "auto_lights": true,
+  "reward": 100,
+  "objectives": [
+    {"id": "clear", "type": "exterminate", "text": "Clear the rooms"},
+    {"id": "exit", "type": "reach", "stage": 1, "text": "Reach the way out"}
+  ],
+  "radio": [
+    {"on": "start", "lines": [["Control", "Three rooms and a yard. The shotgun on the floor is yours."]]},
+    {"on": "objective:clear", "lines": [["Control", "That's all of them. The exit is in the yard."]]}
+  ],
+  "opts": {},
+  "rots": {"0:3:3": 1}
+}

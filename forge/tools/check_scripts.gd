@@ -19,7 +19,7 @@ func _ready() -> void:
 func _collect(dir: String) -> Array[String]:
 	var out: Array[String] = []
 	var d := DirAccess.open(dir)
-	if d == null:
+	if d == null or d.file_exists(".gdignore"):          # forge/starter holds the start of another game
 		return out
 	for f in d.get_files():
 		if f.ends_with(".gd"):

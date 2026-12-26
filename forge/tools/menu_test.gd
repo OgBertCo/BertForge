@@ -132,7 +132,7 @@ func _reach() -> void:
 	await _frames()
 	check("nothing is picked until a controller is used", not MenuNav.on and nav.picked() == null and not nav._ring.visible)
 	await _press("joy:12")
-	check("the first press picks the first thing on the page", nav.picked() != null and nav._ring.visible and _label(nav.picked()) in ["New game", "Continue"])
+	check("the first press picks the first thing on the page", nav.picked() != null and nav._ring.visible and (m._pages[m._nav.current] as Control).is_ancestor_of(nav.picked()))
 	check("the corner says what the buttons do", nav._hint.visible and nav._hint_text.text.contains("A  Choose") and nav._hint_text.text.contains("LB RB  Menu"))
 	check("and the line is on the screen", get_viewport().get_visible_rect().encloses(nav._hint.get_global_rect()))
 	for id: String in m._pages:
@@ -154,9 +154,14 @@ func _reach() -> void:
 	Life.add_item("coffee", 1)
 	Life.add_item("noodles", 2)
 	var shown := []
-	for open: Array in [["shop", func() -> void: ShopUI.open(Registry.shops.keys()[0])], ["job board", func() -> void: JobBoardUI.open()],
-			["inventory", func() -> void: InventoryUI.open()], ["quests", func() -> void: InventoryUI.open("quests")],
-			["pause menu", func() -> void: PauseMenu.open_menu([["Save game", func() -> void: pass]], func() -> void: pass)]]:
+	var opens := [["inventory", func() -> void: InventoryUI.open()],
+			["quests", func() -> void: InventoryUI.open("quests")],
+			["pause menu", func() -> void: PauseMenu.open_menu([["Save game", func() -> void: pass]], func() -> void: pass)]]
+	if not Registry.jobs.is_empty():
+		opens.append(["job board", func() -> void: JobBoardUI.open()])
+	if not Registry.shops.is_empty():
+		opens.append(["shop", func() -> void: ShopUI.open(Registry.shops.keys()[0])])
+	for open: Array in opens:
 		(open[1] as Callable).call()
 		await _frames()
 		var n := MenuNav.controls(MenuNav.top().root).size()
@@ -175,6 +180,43 @@ func _reach() -> void:
 	await _mouse()
 
 
+## Letters and numbers with a controller, on the arena page: the name and the number of bots.
+func _typing(m: Control) -> void:
+	m._nav.turn("arena")
+	await _frames()
+	var edit: LineEdit = MenuNav.controls(m).filter(func(c: Control) -> bool: return c is LineEdit)[0]
+	var name_was := edit.text
+	edit.text = "Al"
+	nav.pick(edit)
+	await _press("joy:0")
+	var pad := MenuNav.top().root as Control
+	check("A on a text field brings letters", pad != m and nav.picked() is Button and _at("1"))
+	await _press("joy:12")
+	await _press("joy:0")
+	await _press("joy:14")
+	await _press("joy:0")
+	await _press("joy:2")
+	nav.pick(MenuNav.controls(pad).filter(func(c: Control) -> bool: return _label(c) == "Done")[0])
+	await _press("joy:0")
+	check("typing: Al + q, w, and X takes the w away", edit.text == "Alq" and Game.settings.player_name == "Alq" and nav.picked() == edit)
+	edit.text = name_was
+	edit.text_changed.emit(name_was)
+	var spin: SpinBox = MenuNav.controls(m).filter(func(c: Control) -> bool: return c is SpinBox)[0]
+	nav.pick(spin)
+	var was := spin.value
+	await _press("joy:14")
+	check("right counts a number up", spin.value == was + 1.0 and nav.picked() == spin)
+	await _press("joy:0")
+	pad = MenuNav.top().root
+	check("a number field gets digits only", not MenuNav.controls(pad).any(func(c: Control) -> bool: return _label(c) == "q"))
+	await _press("joy:2")
+	nav.pick(MenuNav.controls(pad).filter(func(c: Control) -> bool: return _label(c) == "3")[0])
+	await _press("joy:0")
+	nav.pick(MenuNav.controls(pad).filter(func(c: Control) -> bool: return _label(c) == "Done")[0])
+	await _press("joy:0")
+	check("and takes what was typed", spin.value == 3.0)
+
+
 # ------------------------------------------------------------------ using it
 
 func _use() -> void:
@@ -182,7 +224,7 @@ func _use() -> void:
 	await _frames()
 	await _press("joy:12")
 	await _press("joy:10")
-	check("RB turns the page", m._nav.current == "missions" and m._pages.missions.visible)
+	check("RB turns the page", m._nav.current == m._nav.ids()[1] and m._pages[m._nav.current].visible)
 	await _press("joy:11")
 	await _press("joy:11")
 	check("up past the tabs comes round to the last button, not to a mission out of sight", _at("Quit"))
@@ -237,46 +279,18 @@ func _use() -> void:
 	check("and goes on while it's held", y > fov.global_position.y + 100.0)
 	await _wait(0.3)
 	check("until it's let go", nav.picked().global_position.y == y)
-	# typing
-	m._nav.turn("arena")
-	await _frames()
-	var edit: LineEdit = MenuNav.controls(m).filter(func(c: Control) -> bool: return c is LineEdit)[0]
-	var name_was := edit.text
-	edit.text = "Al"
-	nav.pick(edit)
-	await _press("joy:0")
-	var pad := MenuNav.top().root as Control
-	check("A on a text field brings letters", pad != m and nav.picked() is Button and _at("1"))
-	await _press("joy:12")
-	await _press("joy:0")
-	await _press("joy:14")
-	await _press("joy:0")
-	await _press("joy:2")
-	nav.pick(MenuNav.controls(pad).filter(func(c: Control) -> bool: return _label(c) == "Done")[0])
-	await _press("joy:0")
-	check("typing: Al + q, w, and X takes the w away", edit.text == "Alq" and Game.settings.player_name == "Alq" and nav.picked() == edit)
-	edit.text = name_was
-	edit.text_changed.emit(name_was)
-	var spin: SpinBox = MenuNav.controls(m).filter(func(c: Control) -> bool: return c is SpinBox)[0]
-	nav.pick(spin)
-	was = spin.value
-	await _press("joy:14")
-	check("right counts a number up", spin.value == was + 1.0 and nav.picked() == spin)
-	await _press("joy:0")
-	pad = MenuNav.top().root
-	check("a number field gets digits only", not MenuNav.controls(pad).any(func(c: Control) -> bool: return _label(c) == "q"))
-	await _press("joy:2")
-	nav.pick(MenuNav.controls(pad).filter(func(c: Control) -> bool: return _label(c) == "3")[0])
-	await _press("joy:0")
-	nav.pick(MenuNav.controls(pad).filter(func(c: Control) -> bool: return _label(c) == "Done")[0])
-	await _press("joy:0")
-	check("and takes what was typed", spin.value == 3.0)
+	if m._nav.ids().has("arena"):
+		await _typing(m)
+	else:
+		print("SKIP  typing: this game has no arena page with a name and a number on it")
 	# a level file, and a window of Godot's own
 	var opened := [""]
 	m._pick_file(func(p: String) -> void: opened[0] = p)
 	await _frames()
-	check("level files come as a list", MenuNav.top().root != m and MenuNav.controls(MenuNav.top().root).size() > 3)
-	await _press("joy:12")
+	var n := MenuNav.controls(MenuNav.top().root).size()
+	check("level files come as a list", MenuNav.top().root != m and n >= 2)
+	if n > 3:
+		await _press("joy:12")
 	await _press("joy:0")
 	check("and A opens one", LevelData.load_file(opened[0]) != null and not ModalPanel.any_open())
 	var dialog := ConfirmationDialog.new()

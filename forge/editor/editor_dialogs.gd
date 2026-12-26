@@ -337,7 +337,7 @@ static func generate(ed: LevelEditor) -> void:
 	var g := GridContainer.new()
 	g.columns = 2
 	m.body.add_child(g)
-	var tpls: Array = ProcGen.TEMPLATES.keys()
+	var tpls: Array = ProcGen.templates().keys()
 	var tpl := _option(tpls, tpls[0])
 	var size := _option(ProcGen.SIZES.keys(), "medium")
 	var seed := _line(str(randi() % 100000))

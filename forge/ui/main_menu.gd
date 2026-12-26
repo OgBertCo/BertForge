@@ -35,7 +35,7 @@ func _ready() -> void:
 	_nav = TabRow.new("Menu", 6)
 	left.add_child(_nav)
 	for p in [["Story", "story"], ["Missions", "missions"], ["Arena", "arena"], ["Create", "create"], ["Scenes", "scenes"], ["Settings", "settings"]]:
-		if p[1] == "scenes" and _scene_list().is_empty():
+		if not _has_page(p[1]):
 			continue
 		_nav.add(p[1], p[0])
 	_nav.turned.connect(_show)
@@ -57,7 +57,8 @@ func _ready() -> void:
 	_status = UiKit.label("", 14, UiKit.DIM)
 	left.add_child(_status)
 	left.add_child(UiKit.button("Quit", func() -> void: get_tree().quit(), 120))
-	_show(str(Game.params.get("tab", Game.args.get("tab", "story"))))   # --tab=missions etc. for screenshots
+	var tab := str(Game.params.get("tab", Game.args.get("tab", "")))      # --tab=missions etc. for screenshots
+	_show(tab if _nav.ids().has(tab) else _nav.ids()[0])
 	_select_char(Game.runner)
 	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
 	MenuNav.add(self, false)
@@ -77,6 +78,18 @@ func _cli_net() -> void:
 	elif Game.args.has("join"):
 		if Net.join(str(Game.args.join), int(Game.args.get("port", Net.DEFAULT_PORT))):
 			LobbyUI.open()
+
+
+## A page the game has nothing for isn't shown: no hub, no story; no arena map, no arena.
+func _has_page(id: String) -> bool:
+	match id:
+		"story":
+			return FileAccess.file_exists(Registry.path("hub_level"))
+		"arena":
+			return not _arena_maps().is_empty()
+		"scenes":
+			return not _scene_list().is_empty()
+	return true
 
 
 func _show(id: String) -> void:
@@ -263,7 +276,7 @@ func _missions_page() -> Control:
 	var row := UiKit.hbox(6)
 	v.add_child(row)
 	var tpl := OptionButton.new()
-	var tpls: Array = ["random"] + ProcGen.TEMPLATES.keys()
+	var tpls: Array = ["random"] + ProcGen.templates().keys()
 	for t in tpls:
 		tpl.add_item(str(t).capitalize())
 	row.add_child(tpl)
@@ -440,7 +453,8 @@ func _create_page() -> Control:
 	v.add_child(UiKit.label("Create", 24, UiKit.GOLD))
 	v.add_child(UiKit.button("Level editor", func() -> void: Game.goto(Registry.path("editor_scene", "res://game/scenes/level_editor.tscn"))))
 	v.add_child(UiKit.button("Model viewer", func() -> void: Game.goto(Registry.path("viewer_scene", "res://game/scenes/model_viewer.tscn"))))
-	v.add_child(UiKit.button("Firing range", func() -> void: _play_mission(Registry.path("range_level", ""))))
+	if FileAccess.file_exists(Registry.path("range_level")):
+		v.add_child(UiKit.button("Firing range", func() -> void: _play_mission(Registry.path("range_level"))))
 	var t := UiKit.label("Levels are text grids plus a JSON sidecar. The editor writes the same files, F5 playtests in the real mission / arena rules and F5 comes back. Voxel models are MagicaVoxel files: regenerate the samples with game/tools/gen_assets.gd or paint your own.", 14, UiKit.DIM)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.x = 480

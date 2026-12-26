@@ -151,13 +151,14 @@ func _ready() -> void:
 ## --editor-test: paints, places a prop, undoes / redoes, saves, reloads and compares (§14).
 func _self_test() -> void:
 	var ok := true
+	var foe := TestKit.enemy()
 	var d := LevelData.blank(10, 8)
 	d.set_ch(2, 2, 0, "S")
 	load_data(d, "")
 	select_brush(EditorCatalog.by_id("core:#"))
 	snapshot()
 	_paint_at(Vector3i(5, 3, 0))
-	select_brush(EditorCatalog.by_id("enemy:trooper"))
+	select_brush(EditorCatalog.by_id("enemy:" + foe))
 	snapshot()
 	brush_rot = 2
 	_paint_at(Vector3i(6, 4, 0))
@@ -165,7 +166,7 @@ func _self_test() -> void:
 	snapshot()
 	_paint_at(Vector3i(3, 5, 0))
 	ok = ok and data.floors() == 2 and data.ch(3, 5, 1) == "_" and data.ch(5, 5, 1) == ","
-	select_brush(EditorCatalog.by_id("prop:crate"))
+	select_brush(EditorCatalog.by_id("prop:" + str(Registry.props.keys()[0])))
 	_hover_point = Vector3(12.3, 0, 9.8)
 	_begin_paint()
 	ok = ok and (data.meta.get("props", []) as Array).size() == 1
@@ -178,7 +179,7 @@ func _self_test() -> void:
 	_write()
 	var back := LevelData.load_file(path)
 	ok = ok and back != null and back.to_text() == data.to_text()
-	ok = ok and back.ch(6, 4, 0) == Registry.char_for("enemy", "trooper") and back.rot(6, 4, 0) == 2
+	ok = ok and back.ch(6, 4, 0) == Registry.char_for("enemy", foe) and back.rot(6, 4, 0) == 2
 	ok = ok and (back.meta.get("props", []) as Array).size() == 1
 	select_brush(EditorCatalog.by_id("core:E"))
 	_paint_at(Vector3i(8, 6, 0))
@@ -186,10 +187,11 @@ func _self_test() -> void:
 	ok = ok and not EditorCatalog.by_id("hazard:gas_pipe").is_empty()
 	ok = _marks_test() and ok
 	var issues := LevelValidator.check(back)
-	var gen := ProcGen.generate("rescue", 42, "small")
+	var tpl := "rescue" if ProcGen.templates().has("rescue") else str(ProcGen.templates().keys()[0])
+	var gen := ProcGen.generate(tpl, 42, "small")
 	load_data(gen, "")
 	var gen_errors := LevelValidator.check(data).filter(func(i: Dictionary) -> bool: return i.level == "error")
-	ok = ok and gen_errors.is_empty() and data.find_all("H").size() > 0
+	ok = ok and gen_errors.is_empty() and (tpl != "rescue" or data.find_all("H").size() > 0)
 	ok = _zones_test() and ok
 	print("editor self-test: %s  (%d validation notes)" % ["PASS" if ok else "FAIL", issues.size()])
 	for i: Dictionary in issues:

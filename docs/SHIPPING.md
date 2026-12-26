@@ -84,6 +84,7 @@ There's nothing to set up. Results are under **Actions** on the repository's pag
 | `play` | hazards, movement, weapons, abilities, enemies |
 | `menus` | settings and keys, menus with a controller, the drawn art style, cutscenes |
 | `levels` | areas, checkpoints, campaigns, four long missions walked from start to finish |
+| `starter` | only in the engine's own repository: makes a new game from it and checks that. In a game it does nothing |
 
 The same on your own computer (on Windows, in Git Bash):
 
@@ -106,8 +107,8 @@ script and icon the tables name. Then they run the menu, a mission, the hub and 
 a monthly allowance of minutes, and each group counts as a job; GitHub's billing page has the
 current numbers. To use fewer, take the `push:` lines out of `checks.yml` and start it by hand.
 
-When your game replaces the sample content, rewrite the parts of the checks that walk through it
-(`FORK_WITH_CLAUDE.md` §1.2).
+Parts of the checks walk through the sample's levels and people. A game that doesn't have those gets a `SKIP` line
+for each, and can point them at its own (`FORK_WITH_CLAUDE.md` §1.2).
 
 ---
 
@@ -200,15 +201,13 @@ Only Windows and Linux builds are set up and checked. **None of these has been t
 
 ## 7. Taking in a newer engine
 
-The game keeps the engine's history, so fixes can be merged in. Commit your own work first:
+The game keeps the engine's history, so a newer engine is a merge that leaves `game/` as it is. Is there one?
 
 ```
-git fetch engine
-git merge engine/main
+godot --headless --path . res://forge/tools/engine_update.tscn
 ```
 
-If you've kept to the rule that game content lives in `game/`, conflicts are mostly in sample files you've
-changed or removed: keep yours. Run the checks afterwards, then push to your own repository as always.
+The steps: [`UPDATING.md`](UPDATING.md). What each version brought: [`CHANGELOG.md`](../CHANGELOG.md).
 
 Found a bug in the engine itself? Report it at `OgBertCo/BertForge`, with nothing of your game in
 it. An agent does that only when you ask for it.

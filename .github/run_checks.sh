@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The project's checks without a screen, as GitHub runs them (docs/SHIPPING.md §2):
-#   GODOT=/path/to/godot bash .github/run_checks.sh [project|play|menus|levels ...]     (no name: all of them)
+#   GODOT=/path/to/godot bash .github/run_checks.sh [project|play|menus|levels|starter ...]     (no name: all of them)
 # A check passes when it exits with 0 and no script broke on the way.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -41,6 +41,19 @@ packed() {
 	done < <(sed -n 's/^name="\(.*\)"/\1/p' export_presets.cfg)
 }
 
+# Can a new game still be made from the engine (forge/tools/new_game.gd), and does it pass its own checks?
+starter() {
+	if [ -f GAME_DESIGN.md ]; then
+		echo "skipped starter        this is a game; only the engine makes new ones"
+		return
+	fi
+	local to="$logs/new-game"
+	git clone -q . "$to" && "$GODOT" --headless --path "$to" --import > "$logs/import.log" 2>&1
+	check new-game 240 --path "$to" res://forge/tools/new_game.tscn -- --name="New Game"
+	bash "$to/.github/run_checks.sh" project play menus | sed "s/^/  /"
+	[ "${PIPESTATUS[0]}" -eq 0 ] || failed=$((failed + 1))
+}
+
 group() {
 	case "$1" in
 		project)
@@ -60,13 +73,15 @@ group() {
 			tool cutscene 300 cutscene_test ;;
 		levels)
 			tool longlevel 480 longlevel_test ;;
+		starter)
+			starter ;;
 		*)
 			echo "No checks called '$1'"
 			failed=$((failed + 1)) ;;
 	esac
 }
 
-for g in "${@:-project play menus levels}"; do
+for g in "${@:-project play menus levels starter}"; do
 	for one in $g; do group "$one"; done
 done
 echo

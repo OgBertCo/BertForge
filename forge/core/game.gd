@@ -277,7 +277,7 @@ func _process(delta: float) -> void:
 		if _save_in < 0.0:
 			save_settings()
 	if _fps_label and _fps_label.visible:
-		_fps_label.text = "%d fps  x%.2f" % [Engine.get_frames_per_second(), Engine.time_scale]
+		_fps_label.text = "%d fps  x%.2f   BERT-FORGE %s" % [Engine.get_frames_per_second(), Engine.time_scale, ForgeVersion.VERSION]
 
 
 # ------------------------------------------------------------------ developer keys (§13.3)

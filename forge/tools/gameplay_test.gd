@@ -4,11 +4,12 @@ extends Node3D
 ## brain, exactly like a human or a bot, so the checks exercise the real code paths.
 ##   godot --path . res://forge/tools/gameplay_test.tscn
 ## Prints PASS / FAIL per check and exits 1 if any failed.
-## Movement and weapons use the sample game's firing range and operators, and the ability checks
-## name the sample kits: a game built on the engine points those sections at its own content.
-## The enemy lanes and match rules are generic (every enemy in the registry is tested).
+## Movement and weapons use the sample game's firing range and operators, the ability checks its kits,
+## and the reactions and blood its enemies: a game without them skips those sections (TestKit), and can
+## point them at its own content. The enemy lanes and match rules are generic (every enemy is tested).
 
 const DT := 1.0 / 120.0
+const RANGE := "res://game/levels/range.txt"
 
 var level: GridLevel
 var results := []
@@ -140,6 +141,8 @@ func _aim_at(p: ForgePlayer, target: Vector3) -> void:
 # ================================================================== movement (§4)
 
 func _movement() -> void:
+	if TestKit.lacks("movement", {"levels": [RANGE], "characters": ["nova"]}):
+		return
 	await _use_level(LevelData.load_file("res://game/levels/range.txt"))
 	var east := -PI / 2.0
 	var lane := LevelData.cell_center(2, 17, 0)
@@ -239,6 +242,8 @@ func _movement() -> void:
 # ================================================================== weapons & melee (§6)
 
 func _weapons() -> void:
+	if TestKit.lacks("weapons", {"levels": [RANGE], "characters": ["nova"], "weapons": ["shotgun", "hammer"]}):
+		return
 	# range dummies at row 3; stand 6 m south of the one at (14, 3)
 	var dummy: TrainingDummy = null
 	for t in get_tree().get_nodes_in_group("damageable"):
@@ -409,6 +414,8 @@ func _sensed(e: Enemy, mark: Sensed) -> void:
 # ================================================================== abilities (§8)
 
 func _abilities() -> void:
+	if TestKit.lacks("abilities", {"characters": ["nova", "silas", "pip", "juniper", "ida"]}):
+		return
 	await _use_level(_flat(20, 20))
 	var c := LevelData.cell_center(10, 14, 0)
 	# --- Nova
@@ -540,6 +547,8 @@ func _abilities() -> void:
 ## Each enemy type in its own walled lane with a target: it must find the target and hurt it.
 ## What each kind of hit leaves behind, pools under bodies, and the player's switch for all of it.
 func _blood() -> void:
+	if TestKit.lacks("blood", {"enemies": ["repo_man", "trooper", "sentry"], "weapons": ["hammer"]}):
+		return
 	var was: bool = Game.settings.get("blood", true)
 	Blood.set_on(true)
 	await _use_level(_flat(20, 8))
@@ -626,6 +635,8 @@ func _blood() -> void:
 ## it again when a door opens on you. Nobody fires over their shoulder.
 func _reactions() -> void:
 	var kinds := ["trooper", "brute", "warden"]
+	if TestKit.lacks("reactions", {"enemies": kinds}):
+		return
 	await _use_level(_flat(16, 16))
 	var p := _player(str(Registry.character_order[0]), LevelData.cell_center(8, 8, 0))
 	p.max_hp = 1e6

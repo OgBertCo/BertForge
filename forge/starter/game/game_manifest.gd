@@ -1,0 +1,58 @@
+extends RefCounted
+## Where the engine finds this game's tables, models, scenes and levels.
+
+const TITLE := "{name}"
+const SUBTITLE := "Work in progress"
+
+const DEFS := {
+	"weapons": "res://game/defs/weapons.gd",
+	"characters": "res://game/defs/characters.gd",
+	"abilities": "res://game/defs/abilities.gd",
+	"ability_icons": "res://game/defs/ability_icons.gd",
+	"enemies": "res://game/defs/enemies.gd",
+	"themes": "res://game/defs/themes.gd",
+	"props": "res://game/defs/props.gd",
+	"level_chars": "res://game/defs/level_chars.gd",
+	"items": "res://game/defs/items.gd",
+	"npcs": "res://game/defs/npcs.gd",
+	"dialogue": "res://game/defs/dialogue.gd",
+	"quests": "res://game/defs/quests.gd",
+	"cutscenes": "res://game/defs/cutscenes.gd",
+	"bodies": "res://game/defs/bodies.gd",
+	"sculpts": "res://game/defs/sculpts.gd",
+	"settings": "res://game/defs/settings.gd",
+}
+
+const VOX := {
+	"characters": "res://game/assets/vox/characters",
+	"enemies": "res://game/assets/vox/characters",
+	"weapons": "res://game/assets/vox/weapons",
+	"props": "res://game/assets/vox/props",
+	"default_rig": "realistic.rig.json",
+}
+
+## Add "hub_level" for a hub with a story (the menu's Story page appears), "arena_level" for a map
+## with "mode": "arena", and "range_level" for a firing range.
+const PATHS := {
+	"mission_scene": "res://game/scenes/mission.tscn",
+	"hub_scene": "res://game/scenes/hub.tscn",
+	"arena_scene": "res://game/scenes/arena.tscn",
+	"editor_scene": "res://game/scenes/level_editor.tscn",
+	"viewer_scene": "res://game/scenes/model_viewer.tscn",
+	"cutscene_scene": "res://game/scenes/cutscene.tscn",
+	"default_mission": "res://game/levels/first_room.txt",
+}
+
+## Camera for the whole game: "fp", "tp" or "toggle" (the player switches). "" lets the player choose in
+## Settings.
+const CAMERA := ""
+
+## Blood when people are hit. true: the player can switch it off in Settings. false: this game has none.
+const BLOOD := true
+
+## How everyone moves; a character can have numbers of its own. Speeds in m/s, gravity in m/s². The
+## switches are the parkour moves: turn off what doesn't fit the game.
+const MOVEMENT := {
+	"walk": 8.0, "sprint": 10.5, "ads_speed": 4.8, "jump": 6.2, "gravity": 20.0,
+	"slide": true, "wall_kick": true, "mantle": true, "kick": true, "hurdle": true, "reflex": true,
+}

@@ -3,6 +3,9 @@ extends Node3D
 ##   godot --path . res://forge/tools/hazard_test.tscn [-- --autoshot=res://screenshots/hazards.png]
 ## Builds a small level, sets each mechanic off and prints PASS / FAIL per check.
 
+## A rocket that can be shot down, as a weapon row has it.
+const ROCKET := {"speed": 34.0, "radius": 6.5, "blast": 150.0, "color": "#ffa040", "size": 0.18, "life": 6.0, "kind": "blast", "shootable": true}
+
 var level: GridLevel
 var results := []
 
@@ -54,8 +57,8 @@ func check(name: String, ok: bool) -> void:
 	results.append([name, ok])
 
 
-func _enemy(at: Vector3, kind := "trooper") -> Enemy:
-	var e := Enemy.create(kind)
+func _enemy(at: Vector3) -> Enemy:
+	var e := Enemy.create(TestKit.enemy())
 	e.frozen = true
 	level.entities.add_child(e)
 	e.global_position = at
@@ -79,13 +82,14 @@ func _run() -> void:
 	check("fire spreads to the neighbouring puddle after 1.6 s", is_instance_valid(puddles[1]) and (puddles[1] as LiquidPuddle).lit)
 	check("burning hurts (%.1f -> %.1f)" % [hp0, e1.hp if is_instance_valid(e1) else 0.0], not is_instance_valid(e1) or e1.hp < hp0)
 	# 2. props: wood burns and spreads, metal is a firebreak
-	var crates: Array = get_tree().get_nodes_in_group("prop")
-	var wood: Prop = crates[0]
-	FireSystem.ignite(wood)
-	check("a crate ignites", FireSystem.is_burning(wood))
-	await get_tree().create_timer(2.2).timeout
-	check("fire spreads to the next crate", is_instance_valid(crates[1]) and FireSystem.is_burning(crates[1]))
-	check("the metal locker doesn't burn", is_instance_valid(crates[2]) and not FireSystem.is_burning(crates[2]))
+	if not TestKit.lacks("burning props", {"props": ["crate", "locker"]}):
+		var crates: Array = get_tree().get_nodes_in_group("prop")
+		var wood: Prop = crates[0]
+		FireSystem.ignite(wood)
+		check("a crate ignites", FireSystem.is_burning(wood))
+		await get_tree().create_timer(2.2).timeout
+		check("fire spreads to the next crate", is_instance_valid(crates[1]) and FireSystem.is_burning(crates[1]))
+		check("the metal locker doesn't burn", is_instance_valid(crates[2]) and not FireSystem.is_burning(crates[2]))
 	# 3. gas pipe: shoot it, a cloud appears, an enemy inside is hurt and loses sight
 	var pipe: HazardFixture = get_tree().get_nodes_in_group("hazard").filter(func(h: Node) -> bool: return h.kind == "gas_pipe")[0]
 	var e2 := _enemy(pipe.global_position + Vector3(1.0, 0.1, 0))
@@ -127,11 +131,10 @@ func _run() -> void:
 	await get_tree().create_timer(4.0).timeout
 	check("synth music renders and plays with a beat", Sfx.beat_phase() >= 0.0)
 	# 9. a shootable rocket must not catch its own hitbox in its blast (used to recurse to a crash)
-	var rdef: Dictionary = Registry.weapon("rocket").projectile
 	var dummy := TrainingDummy.new()
 	level.entities.add_child(dummy)
 	dummy.global_position = LevelData.cell_center(6, 6, 0)
-	var r1 := Projectile.spawn(level, dummy.global_position + Vector3(0, 1.0, 6.0), Vector3.FORWARD, rdef, null, 40.0)
+	var r1 := Projectile.spawn(level, dummy.global_position + Vector3(0, 1.0, 6.0), Vector3.FORWARD, ROCKET, null, 40.0)
 	var blasts := [0]
 	r1.exploded.connect(func(_p: Vector3) -> void: blasts[0] += 1)
 	await get_tree().create_timer(0.6).timeout
@@ -203,6 +206,8 @@ func _run() -> void:
 		shut.queue_free()
 		await get_tree().physics_frame
 	# 11. Pip's Bull Rush charges forward and hurls what it hits
+	if TestKit.lacks("Bull Rush", {"characters": ["pip"]}):
+		return
 	var pip := ForgePlayer.new()
 	pip.setup("pip", null, false)
 	pip.position = LevelData.cell_center(3, 3, 0) + Vector3.UP * 0.1

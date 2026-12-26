@@ -7,7 +7,9 @@ A Godot 4.7 / GDScript foundation for first- and third-person voxel action games
 
 **If the user wants to make their own game from this foundation** (fork it, reskin it, "turn this
 into my game"), read `FORK_WITH_CLAUDE.md` and follow it: interview first, record decisions in
-`GAME_DESIGN.md`, then build in small playable steps.
+`GAME_DESIGN.md`, then build in small playable steps. A fresh copy becomes a game with
+`godot --headless --path . res://forge/tools/new_game.tscn -- --name="<title>"` (clean; `--sample` keeps the sample).
+For people doing it by hand: `docs/FIRST_HOUR.md`. A newer engine for an existing game: `docs/UPDATING.md`.
 
 ## Where pushes go
 Find out which one this folder is before you commit, push, tag, or open an issue or pull request:
@@ -38,6 +40,11 @@ Find out which one this folder is before you commit, push, tag, or open an issue
   fails to compile: write `var x: float = d["k"]`. Don't wrap a possibly-missing property in
   `bool()`; compare with `== true`.
 - After adding a script with a new `class_name`: `godot --headless --path . --import`.
+
+## Changing the engine itself
+Something new in `forge/` raises `VERSION` in `forge/version.gd` and gets an entry in `CHANGELOG.md`, with what a game
+should do about it. A new table or manifest key also goes into `forge/starter/game/`. Tests must run in a game without
+the sample: `if TestKit.lacks("the section", {"weapons": ["hammer"]}): return`. Releasing: `docs/UPDATING.md` §6.
 
 ## Checks (run before committing)
 ```

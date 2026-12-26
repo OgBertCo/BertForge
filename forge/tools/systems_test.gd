@@ -4,8 +4,8 @@ extends Node3D
 ##   godot --path . res://forge/tools/systems_test.tscn
 ## Prints PASS / FAIL per check and exits 1 if any failed. Uses its own save file.
 ## The data audit, life-sim rules, save/load and the every-objective mission are generic; the story
-## and dialogue checks walk the sample quests (main_01, Dr. Osei's coffee, Tink's servos), which a
-## game built on the engine swaps for its own.
+## and dialogue checks walk the sample quests (main_01, Dr. Osei's coffee, Tink's servos). A game
+## without them skips those (TestKit), or points them at its own.
 
 const TEST_SAVE := "user://systems_test_save.json"
 
@@ -190,6 +190,8 @@ func _data_audit() -> void:
 # ================================================================== story
 
 func _story() -> void:
+	if TestKit.lacks("story", {"quests": ["main_01", "main_02"], "npcs": ["director"]}):
+		return
 	Story.new_game()
 	check("New game starts the first main quest", Story.is_active("main_01") and Life.money == 200)
 	Story.emit_event("talked", {"npc": "director"})
@@ -238,6 +240,8 @@ func _hear(npc: ForgeNPC, who: Node3D) -> String:
 
 
 func _dialogue() -> void:
+	if TestKit.lacks("dialogue", {"dialogues": ["osei", "tink", "director"], "quests": ["main_01", "main_02", "side_coffee", "side_parts"], "items": ["coffee", "servo"]}):
+		return
 	Story.new_game()
 	# Dr. Osei: take the coffee quest in conversation, then hand the coffee over
 	DialogueRunner.start("osei")
@@ -332,19 +336,22 @@ func _life() -> void:
 	check("night is 20:00 to 06:00", not Life.is_night())
 	Life.money = 10
 	check("you can't spend money you don't have", not Life.spend(50) and Life.money == 10)
-	Life.add_item("sandwich")
-	var h: float = Life.needs.hunger
-	check("eating a carried sandwich uses it and feeds you", Life.use_item("sandwich") and not Life.has_item("sandwich") and Life.needs.hunger > h)
-	Life.apply_item("energy_drink")
-	var b1 := Life.take_mission_buffs()
-	var b2 := Life.take_mission_buffs()
-	check("a one-mission buff applies to the next mission only", float(b1.get("gauge_mult", 1.0)) == 1.5 and not b2.has("gauge_mult"))
+	if not TestKit.lacks("food and drink", {"items": ["sandwich", "energy_drink"]}):
+		Life.add_item("sandwich")
+		var h: float = Life.needs.hunger
+		check("eating a carried sandwich uses it and feeds you", Life.use_item("sandwich") and not Life.has_item("sandwich") and Life.needs.hunger > h)
+		Life.apply_item("energy_drink")
+		var b1 := Life.take_mission_buffs()
+		var b2 := Life.take_mission_buffs()
+		check("a one-mission buff applies to the next mission only", float(b1.get("gauge_mult", 1.0)) == 1.5 and not b2.has("gauge_mult"))
 	Life.affection.clear()
 	var tiers := []
 	for a in [-5, 0, 30, 70]:
 		Life.affection["tink"] = a
 		tiers.append(Life.tier("tink"))
 	check("relationship tiers: cold, acquaintance, friend, close", tiers == ["cold", "acquaintance", "friend", "close"])
+	if TestKit.lacks("jobs", {"jobs": ["breach", "calibration"]}):
+		return
 	Story.flags.erase("orientation_done")
 	var locked := not Life.job_available("breach")
 	Story.set_flag("orientation_done", true)
@@ -359,6 +366,8 @@ func _life() -> void:
 # ================================================================== shop
 
 func _shop() -> void:
+	if TestKit.lacks("the shop", {"shops": ["vending"]}):
+		return
 	Life.reset()
 	events.clear()
 	ShopUI.open("vending")
@@ -398,8 +407,9 @@ func _save_load() -> void:
 	Story.new_game()
 	Life.money = 1
 	var ok := Story.load_game()
+	var first := str(Registry.manifest.get_script_constant_map().get("START_QUEST", ""))
 	check("save and load bring back flags, quests, money, items, affection and the day",
-		ok and int(Story.get_flag("test_flag", 0)) == 7 and Story.is_active("main_01") and Life.money == 1234
+		ok and int(Story.get_flag("test_flag", 0)) == 7 and (first == "" or Story.is_active(first)) and Life.money == 1234
 		and Life.has_item("medkit", 2) and Life.affection_of("bram") == 33 and Life.day == 4)
 	check("the test used its own save file, not the player's", Story.save_path == TEST_SAVE and FileAccess.file_exists(TEST_SAVE))
 
@@ -448,13 +458,13 @@ func _mission() -> void:
 	var level := GridLevel.create(d)
 	add_child(level)
 	var p := ForgePlayer.new()
-	p.setup("nova", null, false)
+	p.setup(TestKit.hero(), null, false)
 	p.position = LevelData.cell_center(2, 5, 0) + Vector3.UP * 0.05
 	level.entities.add_child(p)
 	await frames(3)
 	p.max_hp = 1e6
 	p.hp = 1e6
-	var foe := Enemy.create("trooper")
+	var foe := Enemy.create(TestKit.enemy())
 	foe.frozen = true
 	level.entities.add_child(foe)
 	foe.global_position = LevelData.cell_center(16, 6, 0)
@@ -544,7 +554,7 @@ func _mission_fail() -> void:
 	var level := GridLevel.create(d)
 	add_child(level)
 	var p := ForgePlayer.new()
-	p.setup("nova", null, false)
+	p.setup(TestKit.hero(), null, false)
 	p.position = LevelData.cell_center(2, 5, 0) + Vector3.UP * 0.05
 	level.entities.add_child(p)
 	await frames(3)

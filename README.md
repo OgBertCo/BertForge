@@ -30,6 +30,7 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 - [What the engine solves](#what-the-engine-solves)
 - [How it fits together](#how-it-fits-together)
 - [Make your own game](#make-your-own-game)
+- [Take in a newer engine](#take-in-a-newer-engine)
 - [Ship it](#ship-it)
 - [Hooking it into other subgenres](#hooking-it-into-other-subgenres)
 - [For AI agents: automated setup](#for-ai-agents-automated-setup)
@@ -176,15 +177,23 @@ The full reference is [`docs/ENGINE.md`](docs/ENGINE.md); code comments cite it 
 
 ## Make your own game
 
-> **Your game gets its own GitHub repository.** A copy of this one still points here, so before your
-> game's first commit, run these in its folder:
-> ```
-> git remote rename origin engine
-> git remote set-url --push engine games-do-not-push-to-the-engine
-> ```
-> Then create a repository for the game and push there. The engine stays available for updates, and
-> nothing of your game can end up in it by accident. All the steps, with a check that they worked:
-> [`docs/SHIPPING.md`](docs/SHIPPING.md#1-the-games-own-repository).
+```
+git clone https://github.com/OgBertCo/BertForge.git my-game
+cd my-game
+godot --headless --path . --import
+godot --headless --path . res://forge/tools/new_game.tscn -- --name="My Game"
+```
+
+That turns the copy into a new game: the sample is out, and in its place is a small clean start that runs
+(one character, two guns, two enemies, one level). To start from the whole sample and change it bit by bit,
+add `--sample`.
+
+**Never made a game with it before? [`docs/FIRST_HOUR.md`](docs/FIRST_HOUR.md)** goes from here to a character,
+a gun, an enemy and a level of your own.
+
+> **Your game gets its own GitHub repository.** The last command made sure of the first half: pushing to the
+> engine's repository is blocked, and updates from it still work. How to create the game's own, with a check
+> that nothing can go astray: [`docs/SHIPPING.md`](docs/SHIPPING.md#1-the-games-own-repository).
 
 ### Option A: with an AI agent (recommended)
 
@@ -194,9 +203,9 @@ Open your copy of the repository in a coding agent and say:
 
 The guide works with any capable agent, not only Claude. It has the agent interview you
 (genre, camera, pace, art style, characters, combat, enemies, world, modes, scope), record the
-answers in a `GAME_DESIGN.md`, then rebuild the sample into your game in small playable steps,
-running the checks and showing you screenshots after each one. It includes recipes for every
-kind of content and starting points for eight genres.
+answers in a `GAME_DESIGN.md`, then build your game in small playable steps, running the checks and
+showing you screenshots after each one. It includes recipes for every kind of content and starting
+points for eight genres.
 
 ### Option B: by hand
 
@@ -215,7 +224,7 @@ Everything is a row in a table under `game/defs/`:
 | A level | the editor (**Create**), or a `.txt` + `.json` pair in `game/levels/` |
 | An objective type | a script extending `ObjectiveBase`, referenced by `"script"` on the objective row |
 
-Models are painted from code (`game/tools/gen_characters.gd`, `gen_items.gd`); edit a spec and
+Models are painted from code (`game/tools/gen_characters.gd`, and in the sample `gen_items.gd`); edit a spec and
 regenerate, or edit the `.vox` files in MagicaVoxel and stop regenerating them:
 
 ```
@@ -227,6 +236,20 @@ godot --headless --path . res://game/tools/gen_levels.tscn            # regenera
 
 Design levels in **Create**, set their objectives, waves and radio lines in the editor's dialogs,
 playtest with F5, and add them to the mission list in `game/defs/quests.gd`.
+
+---
+
+## Take in a newer engine
+
+A game keeps the engine's history, so updates come in with a git merge, and `game/` stays as you made it:
+
+```
+godot --headless --path . res://forge/tools/engine_update.tscn     # is there a newer one, and what don't I use yet?
+```
+
+[`CHANGELOG.md`](CHANGELOG.md) lists what each version brought and what's worth doing afterwards;
+[`docs/UPDATING.md`](docs/UPDATING.md) has the steps. They work for games from before there were version
+numbers as well.
 
 ---
 
@@ -292,7 +315,7 @@ The same systems cover a wide range of games. These are the knobs that move it b
 | Cutscene steps | `game/defs/cutscenes.gd`, `["script", "res://my_step.gd"]` | scenes in data, and your own step when the built-in ones can't express it |
 | Bodies and sculpts | `game/defs/bodies.gd`, `game/defs/sculpts.gd` | new Chibi no Americano characters and props; add a `wear_` function in `forge/americano/americano_body.gd` for a new garment |
 | Interact actions | `Life.do_action` | beds, fridges, shops, save points, custom events from props and spots |
-| Procedural templates | `TEMPLATES` in `forge/level/procgen.gd` | new generated mission types |
+| Procedural templates | a table named `procgen` in the manifest, with `TEMPLATES` (`docs/ENGINE.md` §10.7) | generated missions with your places, enemies and bosses |
 | Arena modes | `MODES` in `forge/match/arena_match.gd` | new multiplayer rules |
 | Level characters | `game/defs/level_chars.gd` | map your own enemies, pickups and props onto grid characters |
 | Music | `forge/core/music_synth.gd`, `game/assets/sfx/` | new synth styles, or recorded tracks and sounds |
@@ -343,14 +366,17 @@ godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/breac
 
 `--autoplay` has a bot play the mission. `screenshots/` is ignored by git.
 
-**Step 4: give the user's game its own repository.** Skip this only when the user is working on
-BERT-FORGE itself. A game is **never** pushed to `OgBertCo/BertForge`, whoever the user is and even if
-their account is allowed to. Before the first commit, in the game's folder:
+**Step 4: turn the copy into the user's game.** Skip this only when the user is working on
+BERT-FORGE itself. Ask what the game is called (a working title will do) and whether to start clean or from
+the whole sample; recommend clean. Then, in a fresh clone with nothing uncommitted:
 
 ```
-git remote rename origin engine
-git remote set-url --push engine games-do-not-push-to-the-engine
+godot --headless --path . res://forge/tools/new_game.tscn -- --name="<title>"       # add --sample to keep the sample
 ```
+
+It also blocks pushes to the engine's repository. A game is **never** pushed to `OgBertCo/BertForge`, whoever the
+user is and even if their account is allowed to. (By hand, before the first commit:
+`git remote rename origin engine` and `git remote set-url --push engine games-do-not-push-to-the-engine`.)
 
 Then ask what the game's repository should be called and whether it's private (recommended), or whether
 it stays on this computer for now. Create it only after the user says yes, under **their** account:
@@ -366,7 +392,7 @@ Details, and what to do without `gh`: [`docs/SHIPPING.md`](docs/SHIPPING.md) §1
 
 **Step 5: start the user's game.** Don't start building yet. Run the interview in
 `FORK_WITH_CLAUDE.md` Part 2 (a few questions at a time, each with a recommended default),
-write `GAME_DESIGN.md`, agree a first milestone, then work in small playable steps. Safe first
+fill in `GAME_DESIGN.md`, agree a first milestone, then work in small playable steps. Safe first
 edits once the basics are decided:
 
 1. `game/game_manifest.gd`: `TITLE`, `SUBTITLE`, `CAMERA`, `MOVEMENT`.
@@ -393,8 +419,8 @@ user how to try it.
 - Push a game to its own repository only, never to `OgBertCo/BertForge`: no commits, tags, issues, pull
   requests or releases there (step 4).
 - Ask before the first commit, before pushing, and before deleting sample content.
-- When you replace sample content, rewrite the sample-specific sections of `gameplay_test` and
-  `systems_test` for the new content rather than deleting them.
+- The tests skip sections about sample content the game doesn't have, and say so (`SKIP`). Point those of
+  `gameplay_test` and `systems_test` at the game's own content once there is some.
 
 **Harness flags** (after `--` on any scene):
 
@@ -437,6 +463,7 @@ user how to try it.
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, areas and music zones, the report, generation |
 | `build_check` (13 checks) | run by an exported game itself (`--check-build`): every table, level, model, script and icon was packed; the menu, a mission, the hub and an arena start without an error |
 | `repo_check` | a game made from the engine can't be pushed to the engine's repository |
+| the `starter` group (`.github/run_checks.sh`) | only in the engine's own repository: a new game can be made from it, and passes these checks itself |
 
 Every check prints `PASS` / `FAIL` per item and exits non-zero on failure. GitHub runs them on every push
 ([`docs/SHIPPING.md`](docs/SHIPPING.md) §2).
@@ -463,8 +490,7 @@ in long matches, the sample story beyond its first quest, and online play.
 - **Controllers are tested with simulated events,** not on real hardware. The level editor needs a mouse
   and a keyboard.
 - **Editor walk mode** playtests with enemies frozen.
-- **Procedural templates and arena modes** are tables inside the engine (`forge/`) rather than
-  game data.
+- **Arena modes** are a table inside the engine (`forge/`) rather than game data.
 - **Chibi no Americano bodies are heavier than voxel ones** (22,000 to 33,000 triangles each) and
   have no distance versions yet. Ink on walls needs the Forward+
   renderer (the default).
@@ -488,7 +514,9 @@ forge/                engine
   missions/           mission director and objective types
   story/  life/       quests, dialogue, cutscenes, life-sim
   ui/                 HUD, menus, shop, inventory, dialogue box, lobby
-  tools/              checks and art tools
+  tools/              checks, art tools, new_game, engine_update
+  starter/            what a new game starts with
+  version.gd          which engine this is
 game/                 the sample game
   game_manifest.gd    tells the engine where everything is
   defs/               data tables (weapons, characters, enemies, abilities, props, items, quests...)
@@ -497,7 +525,10 @@ game/                 the sample game
   assets/             models (.vox), rigs and ability icons
   scenes/             menu, mission, hub, arena, editor, viewer, cutscene
   tools/              model and level generators
+docs/FIRST_HOUR.md    from nothing to a small game of your own
 docs/ENGINE.md        engine reference
+docs/UPDATING.md      taking in a newer engine
+CHANGELOG.md          what each engine version brought
 docs/SHIPPING.md      your own repository, checks on GitHub, builds and releases
 .github/              the workflows that check and build the game
 export_presets.cfg    what goes into a Windows and a Linux build

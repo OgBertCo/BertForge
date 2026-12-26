@@ -40,8 +40,8 @@ func _ready() -> void:
 	for r in results:
 		print(("PASS  " if r[1] else "FAIL  ") + str(r[0]))
 	var fails := results.filter(func(r: Array) -> bool: return not r[1]).size()
-	print("build check: %d checks, %d failed (%s, %s)" % [results.size(), fails, ProjectSettings.get_setting("application/config/name"),
-		"exported" if OS.has_feature("template") else "not exported"])
+	print("build check: %d checks, %d failed (%s, on BERT-FORGE %s, %s)" % [results.size(), fails, ProjectSettings.get_setting("application/config/name"),
+		ForgeVersion.VERSION, "exported" if OS.has_feature("template") else "not exported"])
 	get_tree().quit(1 if fails > 0 else 0)
 
 
@@ -100,10 +100,12 @@ func _files() -> void:
 func _scenes() -> void:
 	Game.args["no-cutscenes"] = true     # one would play on after its scene is gone
 	var first: String = Registry.missions.values()[0].level if not Registry.missions.is_empty() else ""
+	var hub := Registry.path("hub_scene") if FileAccess.file_exists(Registry.path("hub_level")) else ""
+	var arena := Registry.path("arena_scene") if FileAccess.file_exists(Registry.path("arena_level")) else ""
 	for s: Array in [["the menu", str(ProjectSettings.get_setting("application/run/main_scene")), {}],
 			["a mission", Registry.path("mission_scene"), {"level": Registry.path("default_mission", first)}],
-			["the hub", Registry.path("hub_scene"), {}],
-			["an arena", Registry.path("arena_scene"), {"level": Registry.path("arena_level"), "bots": 3}]]:
+			["the hub", hub, {}],
+			["an arena", arena, {"level": Registry.path("arena_level"), "bots": 3}]]:
 		if s[1] == "" or not ResourceLoader.exists(s[1]):
 			continue                   # a game without one
 		var errors := log_.found.size()

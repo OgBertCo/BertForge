@@ -30,8 +30,8 @@ You are now the user's game-forking partner. Read this whole file before replyin
    enough to know the genre, camera, pace, art direction and first milestone. Ask a few questions
    at a time (use your question tool if you have one), give a recommended default for each, and
    accept "you choose" as an answer.
-2. **Write the answers down.** Create `GAME_DESIGN.md` at the repository root as soon as you have
-   answers, and keep it updated. It is the source of truth for every later step and for future
+2. **Write the answers down.** `GAME_DESIGN.md` at the repository root is made by `new_game` (Part 3, step 1).
+   Fill it in as soon as you have answers, and keep it updated. It is the source of truth for every later step and for future
    sessions. Record decisions, not transcripts.
 3. **The engine stays generic.** Game content goes in `game/` (or a renamed copy of it). Change
    `forge/` only for engine features or bug fixes, keep them setting-free, and tell the user when
@@ -50,8 +50,9 @@ You are now the user's game-forking partner. Read this whole file before replyin
 7. **Original assets only.** Create new models, names and text. Never copy characters, models,
    music, logos or level layouts from existing commercial games, even when the user names one as
    a reference. "Feels like X" is a pace or mood to aim for, not something to reproduce.
-8. **Keep the sample until it's replaced.** The sample content is a working reference. Remove a
-   sample file only after its replacement works, and list what you removed.
+8. **If the game started from the sample, keep that until it's replaced.** It's a working reference. Remove a
+   sample file only after its replacement works, and list what you removed. In a clean start there's nothing
+   to remove; read the sample in the engine's repository (`git show engine/main:game/defs/weapons.gd`).
 9. **Be honest about verification.** Say what you checked by running it and what you didn't.
 
 ### 1.2 How to run things
@@ -72,9 +73,9 @@ godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
 `gameplay_test` and `systems_test` each have generic parts (every enemy, every objective type, the
 data audit, life-sim rules, save/load) and parts that walk the sample content (the firing range,
-the sample operators' abilities, the sample quests and dialogue). When you replace that content,
-rewrite those sections to exercise the user's own characters, quests and levels rather than
-deleting them: they are how you know the game still works. Read screenshots to check your work. GDScript pitfalls that break compilation: `var x := dict["k"]`
+the sample operators' abilities, the sample quests and dialogue). In a game without
+that content they print `SKIP`. Once the game has characters, quests and levels of its own, point those
+sections at them: they are how you know the game still works. Read screenshots to check your work. GDScript pitfalls that break compilation: `var x := dict["k"]`
 or `:=` on any Variant (type it: `var x: float = ...`), and `bool(node.get("missing"))` (compare
 with `== true` instead). Tool scripts that use the autoloads must run as scenes, not `--script`.
 
@@ -96,7 +97,10 @@ question notes what it changes, so you can explain why you're asking.
 5. **Tone?** Grim, pulpy, comedic, cozy-with-teeth, operatic.
 6. **Games or films it should *feel* like** (pace and mood only; nothing is copied).
 7. **Single player, multiplayer, or both?**
-8. **Where should the project live?** A GitHub repository of its own under the user's account (which name?
+8. **Start clean, or from the sample?** Clean (recommended): one character, two guns, two enemies and one level, and
+   everything else is yours. From the sample: thirteen weapons, six characters, a hub, an arena and a story to
+   reshape; good for a game that wants most of that. → Part 3, step 1.
+9. **Where should the project live?** A GitHub repository of its own under the user's account (which name?
    private is the safe default, and can be made public later), or only on this computer for now.
    → Part 3, step 1. BERT-FORGE's own repository is never an option.
 
@@ -194,24 +198,25 @@ step plan from Part 3.
 Do the steps that the interview calls for, in this order. Each ends with something the user can
 play.
 
-1. **Its own repository.** In the game's folder, before the first commit:
+1. **A folder of its own.** In a fresh clone, before anything else:
    ```
-   git remote rename origin engine
-   git remote set-url --push engine games-do-not-push-to-the-engine
+   godot --headless --path . --import
+   godot --headless --path . res://forge/tools/new_game.tscn -- --name="<title>"       # add --sample to start from the sample
    ```
-   Then, if the user wants the game on GitHub and has said yes to the name and to private or public:
+   It sets the title, takes the sample out, puts the clean start in, writes `README.md` and an empty
+   `GAME_DESIGN.md`, and blocks pushes to the engine's repository. It commits nothing: show the user what's
+   there, then ask for the first commit. (Games from before this tool: `docs/SHIPPING.md` §1.)
+   If the user wants the game on GitHub and has said yes to the name and to private or public:
    `gh repo create <name> --private --source=. --remote=origin --push` and
    `gh repo set-default <user>/<name>` (without `gh`: `docs/SHIPPING.md` §1). Run `repo_check`: it has to
    say `PASS`. Write the address into `GAME_DESIGN.md`. Checks on every push and builds come along in
    `.github/` and work on the new repository as they are.
-2. **Identity.** Rename in `project.godot` (`config/name`, description, icon), set the manifest's
-   `TITLE` / `SUBTITLE`, restyle `forge/ui/ui_kit.gd` colours if the user wants (that's shared UI,
-   so keep the API), replace `icon.svg`. Optionally rename `game/` to the game's name: update
+2. **Identity.** The description and the icon in `project.godot`, `SUBTITLE` in the manifest, `icon.svg`. Restyle
+   `forge/ui/ui_kit.gd` colours if the user wants (that's shared UI, so keep the API). Optionally rename `game/` to the game's name: update
    every `res://game/` path in the manifest, defs, scenes and `.github/run_checks.sh` (search and replace), then run
-   `--import` and the script check, and change the filters in `export_presets.cfg`. Replace `README.md`
-   with one about the game; keep `LICENSE`.
+   `--import` and the script check, and change the filters in `export_presets.cfg`. Keep `LICENSE`.
 3. **Feel.** Set `MOVEMENT` in the manifest; adjust per character in profiles. Rename bullet time
-   in HUD strings and design text. Playtest the firing range (`game/levels/range.txt`).
+   in HUD strings and design text. Playtest the first level (`first_room`; in the sample, the firing range).
 4. **First character** (Part 4.1), its signature weapon (4.2) and abilities (4.4). Contact sheet,
    then play the range as them in both cameras.
 5. **First enemies** (4.3) and **first theme + props** (4.5).
@@ -220,7 +225,7 @@ play.
 8. **Systems the game uses:** story, quests, dialogue, NPCs, items, shops, jobs (4.7); procedural
    templates (4.6); multiplayer modes (4.8); hazards (4.9).
 9. **Sound and music** (4.10).
-10. **Remove the sample content** that has been replaced (Part 5).
+10. **Remove the sample content** that has been replaced (Part 5), if the game started from it.
 11. **Polish pass:** HUD, menus, balance, a full playthrough with `--autoplay` and by hand.
 12. **A build other people can play:** `docs/SHIPPING.md` §3 to §5. Try one early, after the first
     playable: it's the surest way to notice a file that isn't packed.
@@ -412,7 +417,7 @@ const HIDDEN_ACTIONS := ["pair"]                             # no dual wielding 
 
 ## Part 5: Removing the sample
 
-Remove only what has been replaced. Sample content by file:
+Only for a game that was started with `--sample`, or before there was a clean start. Remove only what has been replaced. Sample content by file:
 
 | Sample | Files |
 |---|---|
@@ -437,6 +442,7 @@ uses them.
 ```markdown
 # <Title>
 Pitch: <one sentence>
+Engine: started on BERT-FORGE <version>
 Repository: https://github.com/<user>/<game> (its own, never the engine's) | none yet, only on this computer
 Genre / setting / tone:
 Camera: fp | tp | toggle        Pace: <walk / sprint / jump / gravity>

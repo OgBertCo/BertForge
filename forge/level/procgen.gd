@@ -21,6 +21,8 @@ extends RefCounted
 ##
 ## Every level is checked with LevelValidator and the reachability flood before it's returned.
 
+## What to generate, unless the game brings its own (the manifest's `procgen` table, TEMPLATES, same keys).
+## "plot" is what there is to do: warehouse (clear it), rescue, hack_and_hold or sabotage.
 const TEMPLATES := {
 	"warehouse": {"name": "Warehouse Sweep", "theme": "warehouse", "yards": 0.35, "crates": 4,
 		"enemies": ["trooper", "gunner", "brute", "skitter", "marksman"], "boss": "warden",
@@ -49,8 +51,8 @@ static var _rng: RandomNumberGenerator
 
 ## A validated level. Tries a few nearby seeds if one comes out broken.
 static func generate(template: String, seed: int, size := "medium", opts := {}) -> LevelData:
-	if template == "" or template == "random" or not TEMPLATES.has(template):
-		template = TEMPLATES.keys()[posmod(seed, TEMPLATES.size())]
+	if template == "" or template == "random" or not templates().has(template):
+		template = templates().keys()[posmod(seed, templates().size())]
 	if not SIZES.has(size):
 		size = "medium"
 	var d: LevelData = null
@@ -85,10 +87,31 @@ static func problems(d: LevelData) -> Array:
 	return out
 
 
+static func templates() -> Dictionary:
+	return TEMPLATES if Registry.procgen.is_empty() else Registry.procgen
+
+
+## A template with only what this game has: enemies it knows (else any of its own that walk), a boss it
+## knows, a theme it knows.
+static func _fitted(template: String) -> Dictionary:
+	var tp: Dictionary = (templates()[template] as Dictionary).duplicate(true)
+	var placeable := func(id: String) -> bool: return Registry.char_for("enemy", id) != ""
+	tp["enemies"] = (tp.get("enemies", []) as Array).filter(placeable)
+	if tp.enemies.is_empty():
+		tp.enemies = Registry.enemies.keys().filter(func(id: String) -> bool:
+			var e: Dictionary = Registry.enemies[id]
+			return placeable.call(id) and e.get("boss", false) != true and e.get("turret", false) != true)
+	if tp.has("boss") and not placeable.call(tp.boss):
+		tp.erase("boss")
+	if not Registry.themes.has(tp.get("theme", "")):
+		tp["theme"] = Registry.default_theme
+	return tp
+
+
 static func _build(template: String, seed: int, size: String, opts: Dictionary) -> LevelData:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = seed
-	var tp: Dictionary = TEMPLATES[template]
+	var tp := _fitted(template)
 	var dim: Vector2i = SIZES[size]
 	var storeys := clampi(int(opts.get("storeys", 1)), 1, MAX_STOREYS)
 	var d := LevelData.blank(dim.x, dim.y, storeys)
@@ -197,7 +220,7 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	var lock_room := far
 	var reward: int = REWARDS[size]
 	reward += (storeys - 1) * 250
-	match template:
+	match str(tp.get("plot", template)):
 		"warehouse":
 			objectives = [{"type": "exterminate", "id": "sweep", "text": "Clear the building"}, {"type": "reach", "id": "exit", "stage": 1}]
 			radio = [{"on": "start", "lines": [["Control", "Building sweep. Nothing walks out of there but you."]]},
@@ -306,7 +329,9 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 		else:
 			d.set_ch(g.cell.x, g.cell.y, 0, "D")
 	# --- something to start each new section with
-	var armoury := ["G", "M", "Q", "A", "C", "F"]
+	var armoury := ["G", "M", "Q", "A", "C", "F"].filter(func(c: String) -> bool: return Registry.pickup_for.has(c))
+	if armoury.is_empty():
+		armoury = Registry.pickup_for.keys() if not Registry.pickup_for.is_empty() else ["*"]
 	if long:
 		_shuffle(armoury)
 		for si in range(1, sections.size()):
@@ -317,7 +342,8 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	# --- enemies, cover, lights, crates, pickups, hazards per room
 	var pool: Array = tp.enemies
 	var crowd := {}                   # section -> enemies so far
-	var weapons := ["G", "M", "Q", "A", "C", "F"]
+	var weapons := armoury.duplicate()
+	weapons.sort_custom(func(a: String, b: String) -> bool: return "GMQACF".find(a) < "GMQACF".find(b))      # back in order, so a seed keeps its level
 	for fr: Vector2i in all_rooms:
 		var f := fr.x
 		var r: Rect2i = rooms[f][fr.y]
@@ -334,9 +360,9 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 				d.set_rot(cc.x, cc.y, f, _rng.randi_range(0, 1))
 		for k in _rng.randi_range(0, int(tp.crates)):
 			var bc := _free_wall(d, r, f, used)
-			if bc.x >= 0:
+			if bc.x >= 0 and Registry.prop_for.has("b"):
 				d.set_ch(bc.x, bc.y, f, "b")
-		if fr == start_key:
+		if fr == start_key or pool.is_empty():
 			continue
 		var n := clampi(int(area / 14.0) + difficulty + _rng.randi_range(-1, 1), 1, 6)
 		for k in n:
