@@ -136,7 +136,7 @@ func _files(dir: String) -> Array[String]:
 func _prune(dir: String) -> void:
 	for d in DirAccess.get_directories_at(dir):
 		_prune(dir + "/" + d)
-		if _files(dir + "/" + d).is_empty() and not d in ["sfx", "levels"]:
+		if _files(dir + "/" + d).is_empty() and not d in ["sfx", "levels", "rooms"]:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + "/" + d))
 
 

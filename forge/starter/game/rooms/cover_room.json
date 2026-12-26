@@ -1,0 +1,7 @@
+{
+  "name": "Room with cover",
+  "mode": "room",
+  "group": "Fights",
+  "about": "Four ways in, pillars and low walls. Put your own enemies in it.",
+  "rots": {"0:2:2": 1, "0:8:2": 1, "0:2:6": 1, "0:8:6": 1}
+}

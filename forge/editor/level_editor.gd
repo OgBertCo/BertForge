@@ -71,9 +71,11 @@ var _cursor: MeshInstance3D
 var ghost: EditorGhost            # the brush under the cursor, before it's placed
 var _sel_box: MeshInstance3D
 var _sel_arrow: Node3D           # facing of the selected free prop
+var _sel_frame: Node3D           # the edges of a selected rectangle
 var _env: WorldEnvironment
 var _sun: DirectionalLight3D
 var renderer: PreviewRenderer
+var pieces: EditorPieces          # copying, moving, saved rooms
 
 # ui
 var ui: Control
@@ -105,6 +107,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	_load_prefs()
+	EditorCatalog.clear_cache()       # rooms may have been added since
 	renderer = PreviewRenderer.new()
 	add_child(renderer)
 	_build_scene()
@@ -124,10 +127,14 @@ func _ready() -> void:
 	# screenshot helpers: --top (top-down, north up), --brush=<catalog id>, --rot=<0..3>,
 	# --look=<camera mark>, --scenes[=<id>] (the Cutscenes dialog), --select-mark=<name>,
 	# --report (the report dialog), --storey=<n>, --hover=x,y (the cursor on a cell, or x,y,x2,y2 on a rectangle),
-	# --near=<metres> (the camera on that cell)
+	# --near=<metres> (the camera on that cell), --box=x,y,x2,y2 (a selected rectangle), --lift and --paste (it, in
+	# hand), --turn=<quarters>, --held, --save-room (that dialog)
 	top_down = Game.flag("top")
 	if Game.args.has("brush"):
 		select_brush(EditorCatalog.by_id(str(Game.args.brush)))
+		for cat: String in _open:
+			_open[cat] = cat == brush.cat
+		_build_palette()
 	brush_rot = posmod(int(Game.args.get("rot", 0)), 4)
 	_refresh_dial()
 	if Game.args.has("procgen"):
@@ -149,6 +156,21 @@ func _ready() -> void:
 				cam_dist = 16.0
 				if Game.args.has("look"):
 					marks.look(i)
+	if Game.args.has("box"):
+		var at := str(Game.args.box).split_floats(",")
+		set_tool("select")
+		pieces.select_box(Vector3i(int(at[0]), int(at[1]), storey), Vector3i(int(at[2]), int(at[3]), storey))
+		if Game.flag("lift"):
+			pieces.lift()
+		elif Game.flag("paste"):
+			pieces.duplicate_selection()
+		elif Game.flag("save-room"):
+			EditorDialogs.save_room.call_deferred(self, pieces.selected())
+	if pieces.placing():
+		_pick()
+		pieces.follow()
+		pieces.turn(int(Game.args.get("turn", 0)))
+		pieces.held = Game.flag("held")
 	if Game.flag("report"):
 		EditorDialogs.report.call_deferred(self)
 	if Game.args.has("scenes"):
@@ -195,6 +217,7 @@ func _self_test() -> void:
 	ok = ok and data.ch(8, 6, 0) == "E" and data.ch(8, 6, 1) == "E"
 	ok = ok and not EditorCatalog.by_id("hazard:gas_pipe").is_empty()
 	ok = _marks_test() and ok
+	ok = pieces.self_test() and ok
 	ok = _ghost_test() and ok
 	var issues := LevelValidator.check(back)
 	var tpl := "rescue" if ProcGen.templates().has("rescue") else str(ProcGen.templates().keys()[0])
@@ -379,6 +402,8 @@ func _marks_test() -> bool:
 # ================================================================== data
 
 func load_data(d: LevelData, path: String) -> void:
+	if pieces.moving():
+		pieces.end()                  # it's from the other level
 	data = d
 	data.path = path
 	version += 1
@@ -408,6 +433,9 @@ func drop_snapshot() -> void:
 
 
 func undo() -> void:
+	if pieces.moving():
+		pieces.cancel()               # that's what was done last
+		return
 	if _undo.is_empty():
 		return
 	_redo.append(data.duplicate_data())
@@ -418,7 +446,7 @@ func undo() -> void:
 
 
 func redo() -> void:
-	if _redo.is_empty():
+	if _redo.is_empty() or pieces.moving():
 		return
 	_undo.append(data.duplicate_data())
 	var d: LevelData = _redo.pop_back()
@@ -466,6 +494,9 @@ func _build_scene() -> void:
 	ghost = EditorGhost.new()
 	ghost.ed = self
 	add_child(ghost)
+	pieces = EditorPieces.new()
+	pieces.ed = self
+	add_child(pieces)
 	_grid = MeshInstance3D.new()
 	add_child(_grid)
 	_cursor = MeshInstance3D.new()
@@ -554,38 +585,27 @@ func _rebuild_markers() -> void:
 			for x in data.width:
 				var ch := data.ch(x, y, f)
 				var core: Dictionary = LevelData.CORE.get(ch, {})
-				if ch == "E" and data.ch(x, y, f - 1) == "E" and f > 0:
-					continue                  # drawn from its lowest storey up
 				if LevelData.is_water(ch) and f == storey and (data.opts(x, y, f).has("flow") or data.meta.get("water", {}).has("flow")):
 					var way := PreviewRenderer.facing_arrow(Color("#bfe8ff"))
 					way.position = LevelData.cell_center(x, y, f)
 					way.rotation.y = -data.rot(x, y, f) * PI / 2.0
 					_markers.add_child(way)
+				var n := PreviewRenderer.thing(data, Vector3i(x, y, f), top, storey)
+				if n:
+					_markers.add_child(n)
 				if core.get("group", "") == "Terrain":
-					var stands := PreviewRenderer.stand_in(data, Vector3i(x, y, f), top, storey)
-					if stands:
-						stands.position = LevelData.cell_center(x, y, f)
-						stands.rotation.y = -data.rot(x, y, f) * PI / 2.0 if ch != "E" else 0.0
-						stands.set_meta("cell", Vector3i(x, y, f))
-						_markers.add_child(stands)
-					if ch == "E" and storey <= top:
+					if ch == "E" and f == data.elevator_foot(x, y, f) and storey <= top:
 						for arrow in PreviewRenderer.door_arrows(data, Vector3i(x, y, storey)):
 							_markers.add_child(arrow)
 					continue
 				var opts := data.opts(x, y, f)
 				var e := EditorCatalog.for_cell(ch, opts)
-				if e.is_empty():
-					e = {"id": "unknown:" + ch, "glyph": ch, "color": "#ff00ff", "model": {"type": "marker"}}
 				var pos := LevelData.cell_center(x, y, f)
-				var n := PreviewRenderer.build_model(e)
-				n.rotation.y = -data.rot(x, y, f) * PI / 2.0 + _art_turn(e)
-				n.position = pos
-				n.set_meta("cell", Vector3i(x, y, f))
-				_markers.add_child(n)
 				if e.get("facing", false) == true and f == storey:
 					var arrow := PreviewRenderer.facing_arrow(Color(e.get("color", "#ffffff")))
 					arrow.position = pos
 					arrow.rotation.y = -data.rot(x, y, f) * PI / 2.0
+					arrow.set_meta("cell", Vector3i(x, y, f))
 					_markers.add_child(arrow)
 				if f != storey:
 					_dim(n)
@@ -599,6 +619,7 @@ func _rebuild_markers() -> void:
 					l.no_depth_test = true
 					l.modulate = Color(e.get("color", "#ffffff")).lightened(0.3)
 					l.position = pos + Vector3.UP * 2.6
+					l.set_meta("cell", Vector3i(x, y, f))
 					_markers.add_child(l)
 
 
@@ -628,20 +649,7 @@ func _rebuild_props() -> void:
 		c.queue_free()
 	var arr: Array = data.meta.get("props", [])
 	for i in arr.size():
-		var p: Dictionary = arr[i]
-		var pos: Array = p.get("pos", [0, 0, 0])
-		var n: Node3D
-		if p.has("light"):
-			var lc: Array = p.light
-			n = light_model(Color(float(lc[0]), float(lc[1]), float(lc[2])), float(p.get("energy", 2.0)), float(p.get("range", 9.0)))
-		else:
-			n = Prop.build_model(Registry.prop(p.get("prop", "")))
-			n.rotation.y = PI            # match the game: art faces -z at yaw 0
-			var holder := Node3D.new()
-			holder.add_child(n)
-			n = holder
-		n.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
-		n.rotation.y = deg_to_rad(float(p.get("yaw", 0.0)))
+		var n := PreviewRenderer.free_thing(arr[i])
 		n.set_meta("prop_index", i)
 		_props.add_child(n)
 		if n.position.y > (storey + 1) * H + 0.5 and not show_upper:
@@ -784,22 +792,26 @@ func _process(delta: float) -> void:
 	var over_ui := _mouse_over_ui()
 	if not over_ui:
 		_pick()
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not Game.args.has("hover") and (_rect_from.x >= 0 or pieces.dragging()):
+		_let_go(false)                # over a panel, which kept that for itself
+	pieces.follow()
 	_update_cursor()
 	ghost.refresh()
 	if _grab and selection.get("type", "") in ["prop", "mark"]:
 		_move_selected_prop_to_cursor()
 	_msg_t -= delta
 	_update_status()
-	var move := pan_keys()
-	if move.length() > 0.1 and not _text_focus():
+	var move := pan_keys(not pieces.placing())
+	if move.length() > 0.1 and not _text_focus() and not Input.is_key_pressed(KEY_CTRL) and not Input.is_key_pressed(KEY_META):
 		var fwd := Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 		cam_target += (right * move.x + fwd * -move.y) * delta * cam_dist * 0.9
 
 
 ## The editor's own keys never change, so its WASD stays put too when the player moves theirs.
-static func pan_keys() -> Vector2:
-	var on := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
+## The arrows do too, except while they move a piece.
+static func pan_keys(arrows: bool) -> Vector2:
+	var on := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or arrows and Input.is_physical_key_pressed(b) else 0.0
 	return Vector2(on.call(KEY_D, KEY_RIGHT) - on.call(KEY_A, KEY_LEFT), on.call(KEY_S, KEY_DOWN) - on.call(KEY_W, KEY_UP)).limit_length(1.0)
 
 
@@ -814,7 +826,7 @@ func _mouse_over_ui() -> bool:
 
 
 func _update_cursor() -> void:
-	if _hover.x < 0 or brush.get("kind", "") in ["prop", "light", "mark"]:
+	if _hover.x < 0 or pieces.placing() or tool != "select" and brush.get("kind", "") in ["prop", "light", "mark"]:
 		_cursor.visible = false
 		return
 	_cursor.visible = true
@@ -851,6 +863,8 @@ func _update_status() -> void:
 	var s := "Storey %d/%d   ·   cell %s %s   ·   brush: %s   ·   tool: %s   ·   rot %d   ·   snap %s%s" % [
 		storey + 1, data.floors(), cell, under, brush.get("label", "-"), tool, brush_rot * 90, "on" if snap else "off",
 		("   ·   height %.2f" % prop_height) if brush.get("kind", "") != "cell" else ""]
+	if pieces.placing():
+		s = pieces.status()
 	if _msg_t > 0.0:
 		s = _msg + "      " + s
 	_status.text = s
@@ -893,6 +907,9 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _mouse_button(mb: InputEventMouseButton) -> void:
+	if pieces.placing() and mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not mb.alt_pressed and not _orbit:
+		pieces.mouse(mb)
+		return
 	match mb.button_index:
 		MOUSE_BUTTON_WHEEL_UP:
 			if mb.pressed:
@@ -910,6 +927,7 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 			if mb.pressed:
 				_begin_erase()
 			else:
+				_orbit = false                # Alt may have come up first
 				_end_stroke()
 		MOUSE_BUTTON_LEFT:
 			if mb.pressed:
@@ -922,6 +940,7 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 					_eyedrop()
 				elif tool == "select":
 					_select_under_cursor()
+					_rect_from = _hover       # dragged on from here, it's a rectangle
 				elif brush.get("kind", "") == "zone" and tool != "erase":
 					_rect_from = _hover
 				elif tool == "erase":
@@ -932,15 +951,27 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 				else:
 					_begin_paint()
 			else:
-				if _rect_from.x >= 0 and brush.get("kind", "") == "zone" and tool != "erase":
-					_draw_zone(_rect_from, _hover)
-				elif _rect_from.x >= 0:
-					_fill_rect(_rect_from, _hover, tool == "erase")
-				_rect_from = Vector3i(-1, -1, -1)
-				_end_stroke()
+				_let_go(mb.shift_pressed)
+
+
+## The left button is up again: what was dragged is done.
+func _let_go(shift: bool) -> void:
+	if pieces.placing():
+		pieces.let_go(shift)
+	elif _rect_from.x >= 0 and tool == "select":
+		if _hover.x >= 0 and _hover != _rect_from:
+			pieces.select_box(_rect_from, _hover)
+	elif _rect_from.x >= 0 and brush.get("kind", "") == "zone" and tool != "erase":
+		_draw_zone(_rect_from, _hover)
+	elif _rect_from.x >= 0:
+		_fill_rect(_rect_from, _hover, tool == "erase")
+	_rect_from = Vector3i(-1, -1, -1)
+	_end_stroke()
 
 
 func _key(k: InputEventKey) -> void:
+	if pieces.key(k):
+		return
 	var ctrl := k.ctrl_pressed or k.meta_pressed
 	match k.physical_keycode:
 		KEY_Z:
@@ -1196,20 +1227,13 @@ func put_brush(d: LevelData, c: Vector3i) -> Array[Vector3i]:
 	return [c]
 
 
-static func _storey_on_top(d: LevelData) -> void:
-	d.add_storey()
-	var ths: Array = d.meta.get("themes", [])
-	if not ths.is_empty():
-		ths.append(ths[ths.size() - 1])
-
-
 ## Ramps place both halves, the stairwell holes above them and the landing beyond (adding a
 ## storey on top if needed).
 func _place_ramp(d: LevelData, c: Vector3i, ch: String) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	var way: Vector2i = LevelData.RAMP_DIR[ch]
 	if c.z + 1 >= d.floors():
-		_storey_on_top(d)
+		d.storey_on_top()
 	for i in 2:
 		var x := c.x + way.x * i
 		var y := c.y + way.y * i
@@ -1228,7 +1252,7 @@ func _place_ramp(d: LevelData, c: Vector3i, ch: String) -> Array[Vector3i]:
 func _place_ladder(d: LevelData, c: Vector3i) -> Array[Vector3i]:
 	var out: Array[Vector3i] = [c, c + Vector3i(0, 0, 1)]
 	if c.z + 1 >= d.floors():
-		_storey_on_top(d)
+		d.storey_on_top()
 	d.set_ch(c.x, c.y, c.z, "|")
 	d.set_opts(c.x, c.y, c.z, {})
 	d.set_rot(c.x, c.y, c.z, brush_rot)
@@ -1307,11 +1331,19 @@ func _select_under_cursor() -> void:
 
 
 func _update_selection_box() -> void:
+	if _sel_frame:
+		_sel_frame.queue_free()
+		_sel_frame = null
+	(_sel_box.material_override as StandardMaterial3D).albedo_color.a = 0.07 if selection.get("type", "") == "box" else 0.25
 	match selection.get("type", ""):
-		"cell":
-			var c: Vector3i = selection.cell
-			(_sel_box.mesh as BoxMesh).size = Vector3(C, H, C)
-			_sel_box.position = LevelData.cell_center(c.x, c.y, c.z) + Vector3.UP * H * 0.5
+		"cell", "box":
+			var b := pieces.box()
+			var size := Vector3(b.to.x - b.from.x + 1, b.to.z - b.from.z + 1, b.to.y - b.from.y + 1) * Vector3(C, H, C)
+			(_sel_box.mesh as BoxMesh).size = size
+			_sel_box.global_transform = Transform3D(Basis(), Vector3(b.from.x * C, b.from.z * H, b.from.y * C) + size * 0.5)
+			if selection.type == "box":
+				_sel_frame = EditorGhost._frame(Vector3(b.from.x * C, b.from.z * H, b.from.y * C), size, Color(0.35, 0.95, 1.0))
+				add_child(_sel_frame)
 			_sel_box.visible = true
 		"prop":
 			if selection.index < _props.get_child_count():
@@ -1365,6 +1397,9 @@ func _move_selected_prop_to_cursor() -> void:
 
 
 func _delete_selection() -> void:
+	if selection.get("type", "") == "box":
+		pieces.delete()
+		return
 	match selection.get("type", ""):
 		"zone":
 			snapshot()
@@ -1400,6 +1435,8 @@ func set_storey(f: int) -> void:
 
 
 func set_tool(t: String) -> void:
+	if t != "paint" and pieces.placing():
+		pieces.end()
 	tool = t
 	for k in _tool_buttons:
 		(_tool_buttons[k] as Button).button_pressed = k == t
@@ -1425,6 +1462,8 @@ func _write() -> void:
 		dirty = false
 		message("Saved " + data.path)
 		_refresh_header()
+		if data.mode() == "room":
+			pieces.rooms_changed()
 	else:
 		message("Save failed: " + error_string(err))
 
@@ -1462,6 +1501,9 @@ func _file_dialog(mode: FileDialog.FileMode) -> FileDialog:
 
 ## F5 plays the level in its real rules; F walks it with enemies frozen. Both come back here.
 func playtest(walk: bool) -> void:
+	if data.mode() == "room":
+		message("This is a room. Save it and place it in a level to play it (Rooms, in the palette)")
+		return
 	var issues := LevelValidator.check(data)
 	var go := func() -> void:
 		var scene := Registry.path("mission_scene", "res://game/scenes/mission.tscn")
@@ -1546,10 +1588,7 @@ func _build_left() -> void:
 	sr.add_child(UiKit.button(">", func() -> void: set_storey(storey + 1)))
 	sr.add_child(UiKit.button("+ Storey", func() -> void:
 		snapshot()
-		data.add_storey()
-		var ths: Array = data.meta.get("themes", [])
-		if not ths.is_empty():
-			ths.append(ths[ths.size() - 1])
+		data.storey_on_top()
 		set_storey(data.floors() - 1)
 		mark_dirty(true)))
 	sr.add_child(UiKit.button("- Storey", func() -> void:
@@ -1637,6 +1676,7 @@ func _build_right() -> void:
 	_brush_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_brush_desc.custom_minimum_size.x = 300
 	v.add_child(_brush_desc)
+	pieces.panel(v)
 	v.add_child(HSeparator.new())
 	v.add_child(UiKit.label("Inspector", 16, UiKit.GOLD))
 	var scroll := ScrollContainer.new()
@@ -1781,8 +1821,13 @@ func _entry_button(e: Dictionary, with_cat: bool) -> Button:
 func select_brush(e: Dictionary) -> void:
 	if e.is_empty():
 		return
+	if e.get("kind", "") == "room":
+		if not pieces.begin(e):
+			return
+	else:
+		pieces.put_away()
 	brush = e
-	if tool == "erase" or tool == "pick" or tool == "select":
+	if tool == "erase" or tool == "pick" or tool == "select" or pieces.placing():
 		set_tool("paint")
 	for id in _entry_buttons:
 		var b: Button = _entry_buttons[id]
@@ -1798,14 +1843,17 @@ func select_brush(e: Dictionary) -> void:
 		how = "LMB place · Z/X turn 15 (Shift 90) · [ ] height · RMB on a mark deletes"
 	elif e.get("kind", "") == "zone":
 		how = "Drag a rectangle over the floor · Select tool: click a flag to edit · RMB on a flag deletes"
+	elif e.get("kind", "") == "room":
+		how = "Click drops it (Shift: and keep one in hand) · Z/X turn · M mirror · Space holds it still, then arrows or dragging move it · PgUp/PgDn storey · Esc puts it away"
 	elif e.get("kind", "") == "light":
 		how = "LMB place a light 2.6 m up · [ ] height · RMB on it deletes"
 	elif LevelData.is_ramp(e.get("char", "")):
 		how = "LMB place · Z/X change direction"
 	elif e.get("char", "") == "E":
 		how = "LMB place on every storey · Z/X the side its doors are on · RMB takes all of it away"
-	_brush_desc.text = "%s\n%s%s" % [e.get("desc", ""), ("char '%s'  ·  " % e.char) if e.has("char") else "", how]
+	_brush_desc.text = "%s\n%s%s" % [pieces.describe(e) if pieces.placing() else str(e.get("desc", "")), ("char '%s'  ·  " % e.char) if e.has("char") else "", how]
 	_refresh_dial()
+	pieces.refresh_panel()
 
 
 ## Degrees clockwise from north that the brush will face: cells turn in 90s (rot 0 = north),
@@ -1884,6 +1932,8 @@ func _refresh_inspector() -> void:
 	match selection.get("type", ""):
 		"cell":
 			_inspect_cell(selection.cell)
+		"box":
+			pieces.inspect(_inspector)
 		"prop":
 			_inspect_prop(int(selection.index))
 		"mark":
@@ -1891,7 +1941,7 @@ func _refresh_inspector() -> void:
 		"zone":
 			zones.inspect(selection, _inspector)
 		_:
-			var t := UiKit.label("Select tool (Q): click a cell or prop to edit its options. Alt+click picks up its brush.", 13, UiKit.DIM)
+			var t := UiKit.label("Select tool (Q): click a cell or prop to edit its options, drag a rectangle to copy it, move it or save it as a room. Alt+click picks up its brush.", 13, UiKit.DIM)
 			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			t.custom_minimum_size.x = 290
 			_inspector.add_child(t)
@@ -2156,6 +2206,10 @@ WASD / arrows  pan            Tab  top-down
 Z / X  turn the brush or selection (Shift = 90 for props); an elevator: the side of its doors
 [ / ]  prop / light height    G  grid snap (or move the selected prop)
 B paint  R rect  E erase  I pick  Q select    Del  delete selection
+Q and drag  select a rectangle (Shift+PgUp / PgDn: more or fewer storeys; Ctrl+A: everything)
+Ctrl+C / Ctrl+X / Ctrl+V  copy, cut, paste     Ctrl+D  duplicate     G  move it
+Placing a piece: click drops it (Shift+click: and another), Z / X turn, M mirror,
+     Space holds it still (then arrows or dragging move it, Enter drops it), Esc cancels
 PgUp / PgDn  storey           C  hide roofs    U  show upper storeys    L  labels
 Ctrl+Z / Ctrl+Y  undo / redo  Ctrl+S  save     Ctrl+O  open    Ctrl+F  search
 F5  playtest in the real rules (F5 there comes back)
@@ -2193,7 +2247,7 @@ static func back_from_playtest(p: Dictionary) -> void:
 func _place_shaft(d: LevelData, c: Vector3i) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
 	if d.floors() < 2:
-		_storey_on_top(d)
+		d.storey_on_top()
 	for f in d.floors():
 		if d.ch(c.x, c.y, f) != "E":
 			d.set_ch(c.x, c.y, f, "E")

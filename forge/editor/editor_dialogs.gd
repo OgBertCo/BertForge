@@ -46,6 +46,9 @@ static func _check(on: bool) -> CheckBox:
 const MAPS := {"": "as the player likes", "seen": "what they've seen", "whole": "the whole floor", "off": "none"}
 
 static func settings(ed: LevelEditor) -> void:
+	if ed.data.mode() == "room":
+		_room_settings(ed)
+		return
 	var m := _panel("Level settings")
 	var d := ed.data
 	var g := GridContainer.new()
@@ -288,6 +291,91 @@ static func report(ed: LevelEditor) -> void:
 		m.close()))
 
 
+# ------------------------------------------------------------------ rooms
+
+## A room that's open by itself has little to set.
+static func _room_settings(ed: LevelEditor) -> void:
+	var m := _panel("Room settings", 520)
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 6)
+	m.body.add_child(g)
+	var f := {}
+	for k: Array in [["name", "Name"], ["group", "Folder in the palette"], ["about", "What it's for"]]:
+		f[k[0]] = _row(g, k[1], _line(ed.data.meta.get(k[0], "")))
+	var row := UiKit.hbox(6)
+	m.body.add_child(row)
+	row.add_child(UiKit.button("Apply", func() -> void:
+		ed.snapshot()
+		for k: String in f:
+			var said := (f[k] as LineEdit).text.strip_edges()
+			if said == "":
+				ed.data.meta.erase(k)
+			else:
+				ed.data.meta[k] = said
+		ed.mark_dirty(false)
+		m.close()))
+	row.add_child(UiKit.button("Cancel", m.close))
+
+
+## Saves a piece of the level as a room (LevelPiece), which then is in the palette.
+static func save_room(ed: LevelEditor, p: LevelData) -> void:
+	var m := _panel("Save as a room", 520)
+	var what := UiKit.label(LevelPiece.about(p), 14, UiKit.DIM)
+	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	what.custom_minimum_size.x = 480
+	m.body.add_child(what)
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 6)
+	m.body.add_child(g)
+	var name: LineEdit = _row(g, "Name", _line(""))
+	name.placeholder_text = "Guard post"
+	var group: LineEdit = _row(g, "Folder in the palette", _line(""))
+	group.placeholder_text = "Saved rooms"
+	var folders: Array = []
+	for e: Dictionary in EditorCatalog.entries():
+		if e.kind == "room" and not folders.has(e.sub):
+			folders.append(e.sub)
+	if not folders.is_empty():
+		var pick := _option(["(one that's there)"] + folders, "")
+		_row(g, "", pick)
+		pick.item_selected.connect(func(i: int) -> void: group.text = "" if i == 0 else str(folders[i - 1]))
+	var about: LineEdit = _row(g, "What it's for", _line(""))
+	var parts := LevelPiece.tally(p)
+	var furniture: CheckBox = _row(g, "Keep the furniture", _check(true)) if parts.has("furniture") else null
+	var play: CheckBox = null
+	if parts.keys().any(func(k: String) -> bool: return k != "furniture"):
+		play = _row(g, "Keep enemies, people, pickups, markers", _check(true))
+	var row := UiKit.hbox(6)
+	m.body.add_child(row)
+	var go := func() -> void:
+		var q := LevelPiece.without(p, furniture != null and not furniture.button_pressed, play != null and not play.button_pressed)
+		var path := LevelPiece.save_room(q, name.text.strip_edges(), group.text, about.text)
+		if path == "":
+			ed.message("It couldn't be saved in " + LevelPiece.rooms_dir())
+			return
+		ed.pieces.rooms_changed(path)
+		ed.message("Saved as %s. It's under Rooms in the palette" % path)
+	var ask := func() -> void:
+		if name.text.strip_edges() == "":
+			name.grab_focus()
+			ed.message("It needs a name")
+			return
+		var path := LevelPiece.room_path(name.text)
+		m.close()
+		if FileAccess.file_exists(path):
+			confirm("There's a room \"%s\" already. Replace it?" % path.get_file().get_basename(), go)
+		else:
+			go.call()
+	row.add_child(UiKit.button("Save", ask))
+	row.add_child(UiKit.button("Cancel", m.close))
+	name.text_submitted.connect(func(_t: String) -> void: ask.call())
+	name.grab_focus.call_deferred()
+
+
 # ------------------------------------------------------------------ resize / new
 
 static func resize(ed: LevelEditor) -> void:
@@ -308,7 +396,9 @@ static func resize(ed: LevelEditor) -> void:
 	m.body.add_child(UiKit.button("Resize", func() -> void:
 		ed.snapshot()
 		ed.data.resize(int(w.value), int(h.value))
+		ed.selection = {}              # it may be outside now
 		ed.mark_dirty(true)
+		ed._refresh_inspector()
 		m.close()))
 
 

@@ -5,10 +5,14 @@ extends Node3D
 ## so a ramp shows its hole and its landing, a door its frame, a wall its faces, an elevator all its floors. A
 ## dragged rectangle shows everything it will fill. A wall, or anything else that has to go for it, is taken out of
 ## the picture meanwhile. It also shines faintly through what stands in front of it.
+##
+## A piece being placed (EditorPieces) goes the same way: the level is built as it would be with it, wherever it is
+## at the moment. The people and things in it are built once and move along.
 
 const MOST := 400                # cells of a rectangle that are still built: beyond that only the flat square
 const MOST_MODELS := 60          # and of people and things
 const ZONE := 3.0                # how high an area being drawn stands
+const MOST_THINGS := 150         # in a piece
 
 var ed: LevelEditor
 var _of: Array = []              # what the model was built for
@@ -16,19 +20,28 @@ var _model: Node3D
 var _after: LevelData            # the level as it would be
 var _cut := {}                   # cells of the level that are left out while it shows
 var _hidden: Array[Node3D] = []  # the blocks and models of the level that stand aside for it
+var _room_for := {}              # cells a piece takes: the props standing there go too
+var _things: Node3D              # who and what is in the piece
+var _things_of: Array = []
 
 
 func refresh() -> void:
 	var kind := str(ed.brush.get("kind", ""))
 	var free := kind in ["prop", "mark", "light"]
-	var on: bool = ed.tool in ["paint", "rect"] and not ed._stroke_erase and ed.marks.looking < 0 and not ed._mouse_over_ui()
+	var piece := ed.pieces.placing()
+	var on: bool = ed.tool in ["paint", "rect"] and not ed._stroke_erase and ed.marks.looking < 0 and (piece or not ed._mouse_over_ui())
 	if kind == "zone":
 		on = on and ed._rect_from.x >= 0
-	if not on or not free and ed._hover.x < 0:
+	if not piece and _things:
+		_things.queue_free()
+		_things = null
+	if not on or not free and not piece and ed._hover.x < 0:
 		_drop()
 		return
 	var want := [ed.brush.get("id", "")]
-	if not free:
+	if piece:
+		want.append_array([ed.pieces.at, ed.pieces.version, ed.pieces.air, ed.pieces.held, ed.version, ed.drawn, ed.hide_roofs])
+	elif not free:
 		want.append_array([ed._rect_from, ed._hover, ed.brush_rot, ed.lift_doors, ed.version, ed.drawn, ed.hide_roofs])
 	if want != _of:
 		var fresh := make()
@@ -59,6 +72,8 @@ func _drop() -> void:
 	if _model:
 		_model.queue_free()
 		_model = null
+	if _things:
+		_things.visible = false
 	for n in _hidden:
 		if is_instance_valid(n):
 			n.visible = true
@@ -67,6 +82,12 @@ func _drop() -> void:
 
 ## Takes what it replaces out of the picture: the blocks of the level round it are swapped for some without it.
 func _make_room() -> void:
+	if _things:
+		_things.visible = true
+	for n: Node3D in ed._props.get_children() if not _room_for.is_empty() else []:
+		if n.visible and _room_for.has(LevelPiece.cell_of(ed.data, ed.data.meta.props[int(n.get_meta("prop_index"))])):
+			n.visible = false
+			_hidden.append(n)
 	if _cut.is_empty():
 		return
 	for n: Node3D in ed._markers.get_children():
@@ -101,7 +122,10 @@ func _mesher(d: LevelData) -> LevelMesher:
 ## The model for the brush where the cursor is, null if it wouldn't change anything there.
 func make() -> Node3D:
 	_cut = {}
+	_room_for = {}
 	match str(ed.brush.get("kind", "")):
+		"room":
+			return _piece() if ed.pieces.placing() else null
 		"prop", "mark":
 			var n := Node3D.new()
 			var m := PreviewRenderer.build_model(ed.brush)
@@ -188,6 +212,76 @@ func _cells(a: Vector3i, b: Vector3i) -> Node3D:
 			arrow.rotation.y = -ed.brush_rot * PI / 2.0
 			root.add_child(_plain(arrow))
 	return root
+
+
+## The level round the piece in hand as it would be with it, in a frame that shows how far it reaches.
+func _piece() -> Node3D:
+	var ps := ed.pieces
+	var p := ps.piece
+	var spare := LevelPiece.starts_elsewhere(ed.data, p, ps.at)
+	var d := ed.data.duplicate_data()
+	if ps.moving():
+		LevelPiece.clear(d, ps.lifted.from, ps.lifted.to)
+		for f in range(ps.lifted.from.z, ps.lifted.to.z + 1):
+			for y in range(ps.lifted.from.y, ps.lifted.to.y + 1):
+				for x in range(ps.lifted.from.x, ps.lifted.to.x + 1):
+					_room_for[Vector3i(x, y, f)] = true
+	for c in LevelPiece.place(d, p, ps.at, ps.air):
+		_room_for[c] = true
+	_after = d
+	var only := {}
+	for c: Vector3i in _room_for:
+		if _differs(d, c):
+			only[c] = true
+			_cut[c] = _in_the_way(d, c)
+	var root := Node3D.new()
+	if not only.is_empty():
+		var m := _mesher(d)
+		m.hide_roof_storey = ps.at.z + p.floors() - 1 if ed.hide_roofs else -1
+		m.only = only
+		m.build()
+		var geo := Node3D.new()
+		geo.position.y = 0.015
+		m.commit(geo)
+		root.add_child(geo)
+	for c: Vector3i in only:
+		if LevelData.is_void(d.ch(c.x, c.y, c.z)) and not LevelData.is_void(ed.data.ch(c.x, c.y, c.z)) and c.z == ed.storey:
+			root.add_child(_gone(c))
+	var corner := Vector3(ps.at.x * LevelData.CELL, ps.at.z * LevelData.STOREY, ps.at.y * LevelData.CELL)
+	root.add_child(_frame(corner, Vector3(p.width * LevelData.CELL, LevelPiece.storeys_of(p) * LevelData.STOREY, p.height * LevelData.CELL),
+		Color("#ffd35a") if ps.held else Color("#8fe0ff")))
+	for t: String in ["areas", "music_zones"]:
+		for z: Dictionary in p.meta.get(t, []):
+			var r := SeenMap.area_rect(z)
+			var lies := corner + Vector3(r.position.x * LevelData.CELL, maxi(int(z.get("storey", 0)), 0) * LevelData.STOREY + 0.1, r.position.y * LevelData.CELL)
+			var size := Vector3(r.size.x * LevelData.CELL, 0.05, r.size.y * LevelData.CELL)
+			root.add_child(_plain(_box(lies + size * 0.5, size - Vector3(0.4, 0, 0.4), Color(EditorZones.COLORS[t], 0.2))))
+	if _things == null or _things_of != [ps.version, spare]:
+		if _things:
+			_things.queue_free()
+		var shown := p
+		if spare:
+			shown = p.duplicate_data()
+			for c in p.find_all("S"):
+				shown.set_ch(c.x, c.y, c.z, ".")
+		_things = PreviewRenderer.things(shown, MOST_THINGS, true)
+		add_child(_things)
+		_glaze(_things, 0.2)
+		_things_of = [ps.version, spare]
+	_things.position = corner
+	return root
+
+
+## The edges of a box.
+static func _frame(at: Vector3, size: Vector3, c: Color) -> Node3D:
+	var n := Node3D.new()
+	var thick := 0.12
+	for a in 2:
+		for b in 2:
+			n.add_child(_box(at + Vector3(size.x * 0.5, size.y * a, size.z * b), Vector3(size.x + thick, thick, thick), c))
+			n.add_child(_box(at + Vector3(size.x * a, size.y * 0.5, size.z * b), Vector3(thick, size.y + thick, thick), c))
+			n.add_child(_box(at + Vector3(size.x * a, size.y * b, size.z * 0.5), Vector3(thick, thick, size.z + thick), c))
+	return _plain(n)
 
 
 func _differs(d: LevelData, c: Vector3i) -> bool:

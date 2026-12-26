@@ -95,7 +95,7 @@ static func frame_camera(cam: Camera3D, model: Node3D, entry := {}) -> void:
 	var aabb := model_aabb(model)
 	var c := aabb.get_center()
 	var r := maxf(aabb.size.length() * 0.5, 0.15)
-	var pitch := deg_to_rad(-30.0 if entry.get("model", {}).get("type", "") != "terrain" else -42.0)
+	var pitch := deg_to_rad({"terrain": -42.0, "room": -50.0}.get(entry.get("model", {}).get("type", ""), -30.0))
 	var yaw := deg_to_rad(32.0)
 	var dist := r / sin(deg_to_rad(cam.fov * 0.5)) * 1.05
 	var dir := Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch))
@@ -175,6 +175,9 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 				root.add_child(_marker(entry, thumb))
 		"mark":
 			root.add_child(EditorMarks.build_model(str(m.get("mark", "actor"))))
+		"room":
+			var d := room_of(entry)
+			root.add_child(room(d, thumb) if d else _marker(entry, thumb))
 		_:
 			root.add_child(_marker(entry, thumb))
 	return root
@@ -192,6 +195,95 @@ static func stand_in(d: LevelData, c: Vector3i, top := 99, at := 0) -> Node3D:
 	var n := GridLevel.fitting(d, c, ch, d.opts(c.x, c.y, c.z))
 	if n:
 		n.process_mode = Node.PROCESS_MODE_DISABLED
+	return n
+
+
+## What stands in a cell, as the editor shows it, in its place and turned its way: a door, the glass of a window, an
+## elevator (at its lowest cell), a person, a pickup, a prop, a post for what only the game knows. null for the rest.
+static func thing(d: LevelData, c: Vector3i, top := 99, at := 0) -> Node3D:
+	var ch := d.ch(c.x, c.y, c.z)
+	var n: Node3D
+	var turn := -d.rot(c.x, c.y, c.z) * PI / 2.0
+	if str(LevelData.CORE.get(ch, {}).get("group", "")) == "Terrain":
+		if ch == "E" and c.z > 0 and d.ch(c.x, c.y, c.z - 1) == "E":
+			return null
+		n = stand_in(d, c, top, at)
+		if n == null:
+			return null
+		if ch == "E":
+			turn = 0.0
+	else:
+		var e := EditorCatalog.for_cell(ch, d.opts(c.x, c.y, c.z))
+		if e.is_empty():
+			e = {"id": "unknown:" + ch, "glyph": ch, "color": "#ff00ff", "model": {"type": "marker"}}
+		n = build_model(e)
+		turn += LevelEditor._art_turn(e)
+	n.position = LevelData.cell_center(c.x, c.y, c.z)
+	n.rotation.y = turn
+	n.set_meta("cell", c)
+	return n
+
+
+## A prop or light that's placed freely, in its place.
+static func free_thing(p: Dictionary) -> Node3D:
+	var n: Node3D
+	if p.has("light"):
+		var lc: Array = p.light
+		n = LevelEditor.light_model(Color(float(lc[0]), float(lc[1]), float(lc[2])), float(p.get("energy", 2.0)), float(p.get("range", 9.0)))
+	else:
+		n = Node3D.new()
+		var art := Prop.build_model(Registry.prop(p.get("prop", "")))
+		art.rotation.y = PI            # match the game: art faces -z at yaw 0
+		n.add_child(art)
+	var pos: Array = p.get("pos", [0, 0, 0])
+	n.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+	n.rotation.y = deg_to_rad(float(p.get("yaw", 0.0)))
+	return n
+
+
+## Everything that stands in a piece of a level, at most `most` of it, with arrows for who looks where.
+static func things(d: LevelData, most: int, arrows := false) -> Node3D:
+	var root := Node3D.new()
+	for f in d.floors():
+		for y in d.height:
+			for x in d.width:
+				if "#.,~_=".contains(d.ch(x, y, f)) or root.get_child_count() >= most:
+					continue
+				var n := thing(d, Vector3i(x, y, f), 99, f)
+				if n == null:
+					continue
+				root.add_child(n)
+				if arrows and LevelPiece.kind_of(d.ch(x, y, f)) != "" and EditorCatalog.for_cell(d.ch(x, y, f), d.opts(x, y, f)).get("facing", false) == true:
+					var arrow := facing_arrow(Color("#8fe0ff"))
+					arrow.set_meta("plain", true)
+					arrow.position = n.position
+					arrow.rotation.y = -d.rot(x, y, f) * PI / 2.0
+					root.add_child(arrow)
+	for p: Dictionary in d.meta.get("props", []):
+		if root.get_child_count() < most:
+			root.add_child(free_thing(p))
+	return root
+
+
+## The piece of a level an entry of the kind "room" stands for: {data} for what was just copied, else {path}.
+static func room_of(entry: Dictionary) -> LevelData:
+	var m: Dictionary = entry.get("model", {})
+	return m.data if m.get("data") is LevelData else LevelData.load_file(str(m.get("path", "")))
+
+
+## A whole room without its topmost ceiling, its middle at the origin.
+static func room(d: LevelData, thumb := false) -> Node3D:
+	var n := Node3D.new()
+	var m := LevelMesher.new(d)
+	m.hide_roof_storey = d.floors() - 1
+	m.build()
+	m.commit(n)
+	var inside := things(d, 24 if thumb else 80)
+	for l in inside.find_children("*", "Light3D", true, false):
+		(l as Light3D).visible = false                 # the preview has its own
+	n.add_child(inside)
+	for c in n.get_children():
+		(c as Node3D).position -= Vector3(d.width * LevelData.CELL * 0.5, 0, d.height * LevelData.CELL * 0.5)
 	return n
 
 
@@ -359,6 +451,10 @@ class Turntable:
 		cam.fov = 32.0
 		vp.add_child(cam)
 		cam.current = true
+
+	## Builds it anew next time, whatever it shows now.
+	func forget() -> void:
+		_entry = {}
 
 	func show_entry(e: Dictionary) -> void:
 		if e.get("id", "") == _entry.get("id", "x"):

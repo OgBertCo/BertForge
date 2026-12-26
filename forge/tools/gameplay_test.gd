@@ -606,15 +606,19 @@ func _blood() -> void:
 		if b is RigidBody3D and b.has_meta("corpse"):
 			limb = b
 	var bled := 0
+	var pushed := 0.0
 	for i in 5:
 		Blood.clear()
 		await frames(2)
 		var there := Blood.count()                # drops from the last one may still be landing
 		if Blood.corpse_hit(limb, limb.global_position, Vector3(0, -0.5, -1).normalized()) and Blood.count() > there:
 			bled += 1
+		for tick in 2:                            # right away: on a busy computer it has settled again a few frames later
+			await get_tree().physics_frame
+			pushed = maxf(pushed, limb.linear_velocity.length())
 	await frames(2)
 	check("shot again, it bleeds three more times and then no more (%d)" % bled, bled == Blood.CORPSE_BLEEDS)
-	check("and the body moves", limb.linear_velocity.length() > 0.2)
+	check("and the body moves (%.1f m/s)" % pushed, pushed > 0.2)
 	# switched off
 	var e2 := _enemy("repo_man", at)
 	e2.hp = 1e5

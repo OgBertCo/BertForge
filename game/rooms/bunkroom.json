@@ -1,0 +1,11 @@
+{
+  "name": "Bunk room",
+  "mode": "room",
+  "group": "Living and working",
+  "about": "Three beds, something to eat, something for a wound.",
+  "rots": {"0:1:1": 2, "0:3:1": 2, "0:5:1": 2, "0:6:1": 2, "0:1:4": 1},
+  "props": [
+    {"prop": "chair", "pos": [9.4, 0, 13.0], "yaw": 60},
+    {"light": [1.0, 0.86, 0.68], "pos": [12.0, 3.4, 8.5], "energy": 1.8, "range": 10.0}
+  ]
+}

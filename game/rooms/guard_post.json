@@ -1,0 +1,11 @@
+{
+  "name": "Guard post",
+  "mode": "room",
+  "group": "Fights",
+  "about": "Two guards who look at the door, and what they leave behind.",
+  "rots": {"0:1:1": 2, "0:6:1": 2, "0:3:2": 2, "0:4:2": 2},
+  "props": [
+    {"prop": "chair", "pos": [10.5, 0, 10.4], "yaw": 0},
+    {"light": [1.0, 0.9, 0.75], "pos": [12.0, 3.4, 10.5], "energy": 2.2, "range": 10.0}
+  ]
+}

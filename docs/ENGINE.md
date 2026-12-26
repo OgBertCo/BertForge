@@ -43,14 +43,14 @@ res://
     enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
                     pickups, props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music,
-                    seen_map.gd (what the player has seen)
+                    seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
                     progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions)
     story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
     match/          arena_match.gd, bot_brain.gd
     net/            net.gd (autoload Net)
-    editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, validator, dialogs
+    editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, editor_pieces.gd (copying, saved rooms), validator, dialogs
     ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory, lobby
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
@@ -88,7 +88,7 @@ first-person viewmodel.
 `Registry.character(id)`, `Registry.ability(id)`, `Registry.item(id)`, `Registry.npc(id)`,
 `Registry.quest(id)`, `Registry.job(id)`. Each returns a copy with its own `key` added, so callers
 can modify it. `Registry.vox(kind, model)` resolves model paths, `Registry.rig_for()` rigs,
-`Registry.path(name)` scenes and levels, `Registry.movement` the manifest's `MOVEMENT` table.
+`Registry.path(name)` scenes, levels and the folder of saved rooms, `Registry.movement` the manifest's `MOVEMENT` table.
 
 ### 3.2 Scene tree of a mission
 
@@ -649,7 +649,7 @@ starting with `---`; all rows and storeys the same size. Cell centre:
 collide with a core character. Prefer one character per role and the variant in `opts`.
 
 ### 10.4 Sidecar (`<level>.json`)
-`name, id, mode (mission | arena | hub), themes [per storey], runner, camera, reward, reflex,
+`name, id, mode (mission | arena | hub; room for a saved room, §11.4), themes [per storey], runner, camera, reward, reflex,
 look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints, guide, map,
 auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
@@ -773,10 +773,10 @@ passenger lift through four storeys, a goods lift for three, a basement and a lo
 LMB paint, Shift-drag fill, RMB erase, Alt-LMB eyedropper, MMB orbit (Shift pan), wheel zoom, WASD
 pan, Tab top-down, Z / X turn, [ ] prop height, G snap / move, B R E I Q tools, PgUp / PgDn
 storeys, C hide roofs, U upper storeys, L labels, Ctrl+Z / Y, Ctrl+S, Ctrl+O, Ctrl+F search,
-F5 playtest, F walk (enemies frozen), F1 help.
+F5 playtest, F walk (enemies frozen), F1 help. Ctrl+C / X / V / D and the select tool's rectangle: §11.4.
 
 ### 11.2 Palette and panels
-Categories → folders → entries, each with a rendered 3D thumbnail, built from the core characters
+Categories → folders → entries, each with a rendered 3D thumbnail, built from your saved rooms (§11.4), the core characters
 and every registry, so new content appears automatically; search; favourites (right-click);
 recent. **What the brush holds stands see-through under the cursor before you click** (`forge/editor/editor_ghost.gd`):
 the brush is really used, in a copy of the level, and what comes out different is built the way the game builds
@@ -794,6 +794,45 @@ stretches where nothing happens. The same from the command line is in §14.
 ### 11.3 Round trip
 F5 plays the level in its real rules (mission, arena or hub) and F5 there returns with the same
 data. Ramps place both halves, holes and landing; `E` places the whole column, with its doors on the side Z / X picked.
+
+### 11.4 Copying, moving, and saved rooms (`editor_pieces.gd`, `forge/level/level_piece.gd`)
+**Select** with the select tool (Q): drag a rectangle. It takes as many storeys as the ramps, ladders and elevators in it
+need; Shift+PgUp / PgDn, or - and + in the inspector, take more or fewer. Ctrl+A is the whole level. One cell, prop or
+mark works too: click it.
+
+| | |
+|---|---|
+| Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D | copy, cut, paste, duplicate. What's copied can be pasted in another level |
+| G | pick the selection up and move it. Z, X or M turns or mirrors it where it is |
+| Delete | empty it: bare floor below, open air above |
+
+**Placing.** A piece in hand stands in the level in 3D, see-through, in a frame that shows how far it reaches, with the level
+round it as it would be. **Nothing changes until you drop it.** It follows the mouse; Z / X turn it and M mirrors it; PgUp / PgDn
+put it on another storey. Space holds it still (the frame turns gold): walk round it with the camera, nudge it with the
+arrows or drag it, let go with Space again. A click or Enter drops it, Shift+click keeps another in hand, Esc or a right click
+puts it away. A drop, or a whole move, is one Ctrl+Z.
+
+What comes along: cells with their options, facing and own dialogue, props, lights, cutscene marks, and areas and music zones
+that lie wholly inside. Turning takes ramps, elevator doors and ladders with it. Open air (`~`) in a piece leaves what's there,
+unless you tick *Its open air too* (N). Props standing where it lands make way. A mission keeps the player start it has, a
+second area or mark of the same name gets a new one (`fight_2`), and the level grows, or gets another storey, if the piece needs it.
+
+**Rooms.** *Save as a room...* puts a piece in the palette under Rooms, with a name, a folder and a line about it, with or
+without the furniture and the enemies, people, pickups and markers. It's a brush like any other from then on. Rooms are level
+files in `game/rooms/` (`PATHS` `"rooms"` in the manifest for another folder; `user://rooms` in a finished game) with
+`"mode": "room"` in the sidecar, and `group` and `about` for the palette. So *Open to edit* opens one as a level, saving it
+updates the palette, and a room can be written by hand. Levels keep their own copy: changing a room later doesn't change
+where it was pasted. The editor's self-test walks into every room, turned all four ways.
+
+From code, in a level builder:
+
+```gdscript
+var office := LevelData.load_file("res://game/rooms/office.txt")
+LevelPiece.place(level, LevelPiece.turned(office, 1), Vector3i(12, 4, 0))      # x, y, storey
+```
+
+`LevelPiece.take(level, from, to)` copies a box, `mirrored()` flips one, `clear()` empties one, `without(piece, furniture, play)`
+strips it, `about()` says what's in it.
 
 ---
 

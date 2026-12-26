@@ -62,7 +62,10 @@ func _tables() -> void:
 	Registry.refresh()
 	check("and is still there after reading them again", Registry.weapons.size() == before)
 	bad = []
-	for p: String in Registry.paths.values():
+	for id: String in Registry.paths:
+		var p: String = Registry.paths[id]
+		if id == "rooms":
+			continue                   # a folder, and it may not be there yet
 		if not (LevelData.load_file(p) != null if p.ends_with(".txt") else ResourceLoader.exists(p)):
 			bad.append(p)
 	check("the scenes and levels in the manifest %s" % [bad], bad.is_empty())
@@ -74,6 +77,8 @@ func _files() -> void:
 		if LevelData.load_file(str(Registry.missions[id].get("level", ""))) == null:
 			bad.append(id)
 	check("every mission's level %s" % [bad], bad.is_empty())
+	bad = LevelPiece.rooms().filter(func(p: String) -> bool: return LevelData.load_file(p) == null or LevelData.load_file(p).mode() != "room")
+	check("every saved room (%d) %s" % [LevelPiece.rooms().size(), bad], bad.is_empty())
 	bad = []
 	for id: String in Registry.abilities:
 		var a: Dictionary = Registry.abilities[id]

@@ -374,6 +374,14 @@ func add_storey(at := -1) -> void:
 		storeys.insert(at, rows)
 
 
+## A storey more, in the look of the one below it.
+func storey_on_top() -> void:
+	add_storey()
+	var ths: Array = meta.get("themes", [])
+	if not ths.is_empty():
+		ths.append(ths[ths.size() - 1])
+
+
 func remove_storey(f: int) -> void:
 	if storeys.size() <= 1 or f < 0 or f >= storeys.size():
 		return

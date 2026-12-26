@@ -2,11 +2,11 @@ class_name EditorCatalog
 extends RefCounted
 ## Builds the editor palette from the engine's core characters and the game registries, so new
 ## enemies, weapons, props and NPCs appear without editor changes (BERT-FORGE §11.2).
-## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "mark"), char, opts, model, color,
+## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "mark" | "zone" | "room"), char, opts, model, color,
 ## desc, glyph}. model: {type: "terrain" | "character" | "vox" | "live" (what the game itself builds for that
 ## character) | "marker", path, rig, size, char, opts}.
 
-const CATEGORY_ORDER := ["Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Areas & zones", "Cutscene marks"]
+const CATEGORY_ORDER := ["Rooms", "Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Areas & zones", "Cutscene marks"]
 const SUB_ORDER := {
 	"Terrain": ["Structure", "Openings", "Vertical", "Water", "Destructible"],
 	"Gameplay": ["Spawns", "Objectives", "Logic"],
@@ -28,6 +28,9 @@ static func entries() -> Array:
 	if not _cache.is_empty():
 		return _cache
 	var out: Array = []
+	# --- saved rooms
+	for path in LevelPiece.rooms():
+		out.append(_room(path))
 	# --- core characters
 	for c: String in LevelData.CORE:
 		if c == Hazards.CHAR:
@@ -139,6 +142,16 @@ static func entries() -> Array:
 
 static func clear_cache() -> void:
 	_cache.clear()
+
+
+## A saved room (§11.4). Its sidecar says what it's called, which folder of the palette it's in and what it's for.
+static func _room(path: String) -> Dictionary:
+	var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(LevelData.sidecar_path(path))) if FileAccess.file_exists(LevelData.sidecar_path(path)) else {}
+	var meta: Dictionary = said if said is Dictionary else {}
+	var file := path.get_file().get_basename()
+	return {"id": "room:" + ("own/" if path.begins_with(LevelPiece.OWN) else "") + file, "label": str(meta.get("name", file.capitalize())), "cat": "Rooms",
+		"sub": str(meta.get("group", "Saved rooms")), "kind": "room", "model": {"type": "room", "path": path}, "color": "#8fe0ff", "glyph": "",
+		"desc": str(meta.get("about", "")), "meta": meta}
 
 
 static func _marker_model(c: String) -> Dictionary:

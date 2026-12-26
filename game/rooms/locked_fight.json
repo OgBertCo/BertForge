@@ -1,0 +1,8 @@
+{
+  "name": "Locked-in fight",
+  "mode": "room",
+  "group": "Fights",
+  "about": "The doors lock behind the player until everybody in here is beaten. Its area comes with it.",
+  "rots": {"0:2:2": 1, "0:10:2": 1, "0:2:6": 1, "0:10:6": 1, "0:7:5": 2},
+  "areas": [{"id": "fight", "name": "Holding room", "rect": [1, 1, 11, 7], "storey": 0, "seal": true}]
+}

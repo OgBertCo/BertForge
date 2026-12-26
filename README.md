@@ -154,7 +154,7 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Cutscenes** | Scenes as a list of steps, played with the real level and characters: cuts and camera moves, shots framed on people, walking, poses, moods, spoken lines with subtitles, fades, sound, choices and story actions. Triggered by story events, dialogue or missions, or placed with camera and actor marks in the editor. Skippable, replayable, and checked for mistakes. | `cutscene_test` |
 | **Life-sim** | Money, shops, inventory, needs (hunger, energy, mood), a day / night clock, sleep, relationships with tiers, buffs that carry into the next mission, a job board that launches missions, save and load. | `systems_test` |
 | **Arena multiplayer** | Free-for-all, team deathmatch and duel; bots with three skill levels; an ENet listen server with a lobby, scoreboard and respawns. | team rules in `gameplay_test`; online tested on one machine |
-| **Level editor** | 3D view of the real geometry and models, a see-through 3D preview of whatever you're about to place, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
+| **Level editor** | 3D view of the real geometry and models, a see-through 3D preview of whatever you're about to place, copy, move, turn and mirror whole parts of a level, a library of saved rooms, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
 | **Chibi no Americano** | A third art style with no model files: big-headed characters with ink outlines, two flat tones, expressive faces, and hair and cloth that trail, built from recipes in a data table (proportions, colours, hair, a wardrobe of clothes). Props and guns work the same way, and a level can be drawn in the style too. Mixes freely with voxel characters. | `americano_test` |
 | **Directions and map** | The game says what to do and roughly where, never how to get there: a key gives the direction, the floor and a rough distance, then needs a rest. The minimap and the big map draw only what the player has seen. From no help at all to exact markers, by a setting, and each level can have its say. | `assist_test` |
@@ -238,6 +238,7 @@ Everything is a row in a table under `game/defs/`:
 | A setting, a key, other defaults | `settings.gd` |
 | A level theme | `themes.gd` (surface patterns, colours, sky, fog, lights) |
 | A level | the editor (**Create**), or a `.txt` + `.json` pair in `game/levels/` |
+| A room to use again and again | select it in the editor, *Save as a room*; the files are in `game/rooms/` |
 | An objective type | a script extending `ObjectiveBase`, referenced by `"script"` on the objective row |
 
 Models are painted from code (`game/tools/gen_characters.gd`, and in the sample `gen_items.gd`); edit a spec and
@@ -250,7 +251,7 @@ godot --headless --path . res://game/tools/gen_levels.tscn            # regenera
 
 ### Option C: start from the editor
 
-Design levels in **Create**, set their objectives, waves and radio lines in the editor's dialogs,
+Design levels in **Create**, out of the rooms in the palette or your own, set their objectives, waves and radio lines in the editor's dialogs,
 playtest with F5, and add them to the mission list in `game/defs/quests.gd`.
 
 ---
@@ -462,7 +463,7 @@ user how to try it.
 | `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `head`, `lineup`) |
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
 | `--level=<id or path>`, `--procgen=<template> --size=<s> --seed=<n>`, `--min-seconds=<n>` | on `forge/tools/level_report.tscn` (headless): how long a mission is and where nothing happens; with the last one it fails if it's shorter |
-| `--editor-test`, `--top`, `--brush=<id>`, `--hover=x,y`, `--near=<m>`, `--rot=<n>`, `--storey=<n>` | editor self-test and screenshot helpers |
+| `--editor-test`, `--top`, `--brush=<id>`, `--hover=x,y`, `--near=<m>`, `--rot=<n>`, `--storey=<n>`, `--box=x,y,x2,y2` with `--lift` or `--paste`, `--turn=<n>` | editor self-test and screenshot helpers |
 | `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `settings_test` (tables, file, sound, display, play, screen), `menu_test` (reach, use, keys, play, talk) or `assist_test` (map, guide, aim, difficulty) |
 
 ---
@@ -485,7 +486,7 @@ user how to try it.
 | `settings_test` (92 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
 | `menu_test` (73 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
 | `assist_test` (65 checks) | what counts as seen, doors that hide a room, enemies coming and going on the map, checkpoints keeping it; rings that give nothing away, words, markers, objectives told where they are, every sample mission's; aim help over a body, flicks to the head, recoil, raising the sights, walls, hands off, none for the mouse, rumble; every part of the difficulty, a game's own levels, changing it after a defeat |
-| editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevators, a preview for every brush that never touches the level, areas and music zones, the report, generation |
+| editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevators, a preview for every brush that never touches the level, copying, turning, moving and saved rooms, areas and music zones, the report, generation |
 | `build_check` (13 checks) | run by an exported game itself (`--check-build`): every table, level, model, script and icon was packed; the menu, a mission, the hub and an arena start without an error |
 | `repo_check` | a game made from the engine can't be pushed to the engine's repository |
 | the `starter` group (`.github/run_checks.sh`) | only in the engine's own repository: a new game can be made from it, can take in a newer engine, and passes these checks itself |

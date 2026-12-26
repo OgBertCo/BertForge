@@ -8,6 +8,28 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.12.0
+
+- **Copy, move and paste in the level editor** (`docs/ENGINE.md` §11.4): drag a rectangle with the select tool, then Ctrl+C,
+  Ctrl+X, Ctrl+V, Ctrl+D, or G to move it. Everything in it comes along: storeys, options, props, lights, areas, marks. It pastes into
+  other levels too.
+- **You see it in 3D before it lands.** What's in your hand stands in the level, see-through, and you can turn, mirror, nudge
+  and walk round it. Nothing changes until you drop it, and one undo takes it back.
+- **Saved rooms** (§11.4): any piece can be saved as a room and is then in the palette with a picture of itself. The sample
+  brings seven: guard post, locked-in fight, storeroom, office, bunk room, stairwell, elevator hall. A new game starts with three.
+- Copying, turning and placing also work from scripts: `LevelPiece`.
+- Fixed: in the editor, letting go of the mouse over a panel no longer leaves a rectangle hanging, Ctrl with a letter no longer
+  moves the camera, and the arrow and label of somebody a preview replaces go with them. `gameplay_test` no longer fails now
+  and then on a busy computer.
+- New: `"mode": "room"`, `group` and `about` in a sidecar, `PATHS` `"rooms"`, `LevelData.storey_on_top()`, the editor flags `--box`,
+  `--lift`, `--paste`, `--held`, `--turn` and `--save-room`.
+
+**For your game:** nothing has to change. Rooms you save go to `game/rooms/`, which is made when you save the first one; builds
+include it as long as the presets still have `game/*.txt` and `game/*.json` in their filters. To take the sample's rooms:
+`git checkout engine-1.12.0 -- game/rooms`; those with enemies and furniture use the sample's letters, so look through them
+if you've changed `level_chars.gd`. Engine code of your own that calls `LevelEditor.pan_keys()` now has to say whether the
+arrows count.
+
 ## 1.11.0
 
 - **Directions that don't play the game for you** (`docs/ENGINE.md` §13.8): a key to get your bearings says which way, which

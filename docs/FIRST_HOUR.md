@@ -233,6 +233,10 @@ mouse button, erase with the right, turn things with Z and X, and press **F5** t
 you back. **Objectives** holds what's in the `.json`, **Save** writes both files, and **Report** says how long the
 mission is. New levels nearly always come out shorter than they look.
 
+**Out of whole rooms:** open **Rooms** at the top of the palette and pick one. It hangs under the mouse in 3D: Z and X turn it,
+a click drops it. Press **Q** and drag a rectangle over something you built to copy it (Ctrl+C, Ctrl+V), move it (G) or save it
+as a room of your own.
+
 ---
 
 ## 8. Check it and keep it

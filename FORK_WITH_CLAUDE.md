@@ -314,6 +314,10 @@ enemies (`"model": "<name>"`).
 ### 4.6 Levels
 - **Editor:** main menu → Create → Level editor. Paint, place props, set objectives and radio
   lines (Objectives button), validate, F5 to play. Save in `game/levels/`.
+- **From rooms:** `game/rooms/` holds pieces to build with (§11.4 of the reference): in the editor's palette under Rooms, or
+  from a builder with `LevelPiece.place(level, LevelPiece.turned(room, 1), Vector3i(x, y, storey))`. Make five or six that
+  belong to this game's setting first; levels go together much faster from them, and hang together better. Then change
+  what's in each copy: the same room twice in one level is noticed.
 - **From code:** add a builder to `game/tools/gen_levels.gd` (helpers `room`, `fill`, `put`,
   `ramp_x`, `hz`, `prop`) and run its scene. Good for levels you'll regenerate while tuning.
 - **Procedural:** use `ProcGen.generate()` templates as they are, or add a template: a row in
@@ -474,7 +478,7 @@ Only for a game that was started with `--sample`, or before there was a clean st
 | Weapons | `game/defs/weapons.gd`, `game/assets/vox/weapons/*` |
 | Abilities | `game/defs/abilities.gd`, `ability_icons.gd`, `game/abilities/*`, `game/assets/ui/abilities/*` |
 | Props and themes | `game/defs/props.gd`, `themes.gd`, `sculpts.gd`, `game/assets/vox/props/*` |
-| Levels | `game/levels/*` (and builders in `gen_levels.gd`), `PATHS` in the manifest |
+| Levels | `game/levels/*` (and builders in `gen_levels.gd`), `PATHS` in the manifest; rooms in `game/rooms/*` |
 | Story | `game/defs/quests.gd`, `dialogue.gd`, `items.gd`, `cutscenes.gd` |
 
 After removing, fix every reference the script check or a launch reports (manifest `PATHS`,

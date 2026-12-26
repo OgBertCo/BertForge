@@ -2,7 +2,7 @@ class_name LevelValidator
 extends RefCounted
 ## Checks a level before save and playtest (BERT-FORGE §11.2): missing start, unreachable exit,
 ## ramps without holes, keycards without doors, unknown characters, objective requirements,
-## arena spawns. Returns [{level: "error" | "warn", text, cell}].
+## arena spawns. A saved room (§11.4) needs none of that, only cells that make sense. Returns [{level: "error" | "warn", text, cell}].
 
 
 ## The directions a player gets (Wayfinder): can the game tell them where this is?
@@ -31,7 +31,7 @@ static func check(d: LevelData) -> Array:
 		out.append(_w("\"map\" is \"seen\", \"whole\" or \"off\".", Vector3i(-1, -1, -1)))
 	var mode := d.mode()
 	var starts := d.find_all("S")
-	if mode != "arena" and starts.is_empty():
+	if not mode in ["arena", "room"] and starts.is_empty():
 		out.append(_e("No player start (S).", Vector3i(-1, -1, -1)))
 	if mode == "arena":
 		var teams := d.find_all("R").size() > 0 and d.find_all("B").size() > 0
@@ -63,6 +63,8 @@ static func check(d: LevelData) -> Array:
 	for k in [["1", "!", "red"], ["2", "@", "blue"], ["3", "$", "gold"]]:
 		var doors := d.find_all(k[0]) + d.find_all("E").filter(func(c: Vector3i) -> bool: return str(d.opts(c.x, c.y, c.z).get("lock", "")) == k[2])
 		var cards := d.find_all(k[1])
+		if mode == "room":
+			continue                     # the other half is somewhere in the level it's put in
 		if not cards.is_empty() and doors.is_empty():
 			out.append(_w("A %s keycard but no %s door." % [k[2], k[2]], cards[0]))
 		if not doors.is_empty() and cards.is_empty() and not _terminal_unlocks(d, k[2]):

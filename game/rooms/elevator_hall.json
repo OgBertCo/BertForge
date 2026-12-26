@@ -1,0 +1,7 @@
+{
+  "name": "Elevator hall",
+  "mode": "room",
+  "group": "Ways up",
+  "about": "An elevator and a hall in front of it, on two storeys. More storeys: put E on top of it.",
+  "opts": {"0:3:0": {"doors": "s"}, "1:3:0": {"doors": "s"}}
+}
