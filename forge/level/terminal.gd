@@ -109,6 +109,8 @@ func _complete() -> void:
 		for d in get_tree().get_nodes_in_group("door"):
 			if (d as Door).lock_color == unlocks:
 				(d as Door).unlock()
+		for el: Elevator in get_tree().get_nodes_in_group("elevator"):
+			el.unlock(unlocks)
 	finished.emit()
 	_refresh()
 

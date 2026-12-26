@@ -8,6 +8,29 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.10.0
+
+- **Elevators are elevators** (`docs/ENGINE.md` §10.10): a closed car with doors on every storey it stops at, a panel to
+  pick the floor, a sign that says where it is, basements, named floors, floors that want a keycard, express lifts that pass
+  some by. Companions, escorts and followers step in with you, enemies ride them if the level lets them, bots always,
+  and online everybody sees the same car. New sample mission: the High Rise.
+- **The level editor shows what you're about to place** (§11.2): everything in the palette stands see-through under the
+  cursor first, built the way the game builds it. A ramp shows its hole and landing, a dragged rectangle all of itself,
+  and when a door or window goes into a wall, that wall steps out of the picture meanwhile.
+- The editor draws doors, windows, breakable walls, jump pads, pickups, lamps, hazards and elevators as they are in the
+  game. Until now most of them were a post with a letter, or nothing at all. The palette's pictures too.
+- Enemies, companions and bots find elevators by the same paths as stairs and ladders (`GridLevel.RIDE`).
+- **Fixed: messages piling up.** After every new scene, notices such as a quest's next step were shown once more than
+  before, and a mission's `collect` objective went on counting in the missions after it.
+- New: `basements`, `storey_names` and `elevators` in a level's sidecar, `doors`, `stop`, `lock`, `speed` and `elevator`
+  as options of an `E` cell, `elevator` colours in a theme, the story event `elevator`, `terrain_test --only=<parts>`.
+
+**For your game:** every `E` column is a car with doors now. It works out by itself which sides open, from where there's
+floor beside it, so most levels need nothing; look at yours once. If one should stay the bare platform it was, give any of
+its cells the option `"elevator": "platform"`, or the whole level `"elevators": "platform"`. If you connected your own code
+to `Story`, `Life`, `Game` or `Net` with a `func()` written in place, use a method instead: those stay connected after the
+node is gone, which was the bug above.
+
 ## 1.9.0
 
 - **Experience and upgrades** (`docs/ENGINE.md` §7.10): kills, objectives and missions earn experience, levels give

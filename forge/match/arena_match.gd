@@ -375,6 +375,32 @@ func _client_ready() -> void:
 		var n: ForgePlayer = e.node
 		var pos: Vector3 = n.global_position if n else Vector3.ZERO
 		_spawn_remote.rpc_id(to, id, e.char, e.name, int(e.team), bool(e.bot), int(e.peer), pos, n.yaw if n else 0.0)
+	for el: Elevator in level.elevators.values():
+		var stop := el.target if el.moving else el.at
+		_elevator.rpc_id(to, el.cell, stop, stop)
+
+
+# ------------------------------------------------------------------ elevators: the host sends them
+
+func ask_elevator(cell: Vector2i, to: int) -> void:
+	_ask_elevator.rpc_id(1, cell, to)
+
+
+func send_elevator(cell: Vector2i, from: int, to: int) -> void:
+	_elevator.rpc(cell, from, to)
+
+
+@rpc("any_peer", "reliable")
+func _ask_elevator(cell: Vector2i, to: int) -> void:
+	if multiplayer.is_server() and level.elevators.has(cell):
+		(level.elevators[cell] as Elevator).call_to(to)
+
+
+@rpc("authority", "call_local", "reliable")
+func _elevator(cell: Vector2i, from: int, to: int) -> void:
+	var el: Elevator = level.elevators.get(cell)
+	if el and from >= 0 and from < el.stops.size() and to >= 0 and to < el.stops.size():
+		el.depart(from, to)
 
 
 @rpc("authority", "reliable")

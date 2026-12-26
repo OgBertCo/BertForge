@@ -352,9 +352,9 @@ markers of the area the player is in, if it has any, and wait while a cutscene p
 cower under fire and must reach the exit. Rows in `game/defs/npcs.gd`.
 
 ### 7.6 Elevators and AI (optional hook)
-`E` columns are elevators players ride and call (§10.2). **Enemies don't use them** unless the
+Companions, escorts and arena bots use elevators (§10.10) by themselves. **Enemies don't** unless the
 level sidecar sets `"ai_elevators": true` or the project setting `bert_forge/ai_elevators` is on;
-then the shafts join the path graph and enemies wait at the shaft, call the car and ride it.
+then they come after you by elevator too: they call the car, wait beside its doors, and ride it.
 
 ### 7.7 Many enemies at once
 An enemy is asleep while the player hasn't reached its area (§10.8), or while it's idle and more than
@@ -627,7 +627,7 @@ starting with `---`; all rows and storeys the same size. Cell centre:
 | `,` | open-air floor | `~` | open air (no floor) |
 | `=` | low wall (cover) | `&` | breakable wall |
 | `_` | stairwell hole | `> < V ^` | ramp up toward +x / −x / +z / −z (two cells; holes above; landing after) |
-| `E` | elevator shaft (same cell on several storeys) | `J` | jump pad |
+| `E` | elevator (the same cell on several storeys, §10.10) | `J` | jump pad |
 | `D` | door (`opts.door` swing / slide) | `1 2 3` | locked doors red / blue / gold |
 | `! @ $` | keycards | `( [ {` | windows: full / ¾ / half sill |
 | `S` | player start / FFA spawn | `R B` | team spawns |
@@ -650,30 +650,32 @@ collide with a core character. Prefer one character per role and the variant in 
 `name, id, mode (mission | arena | hub), themes [per storey], runner, camera, reward, reflex,
 look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints,
 auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
-response_eta, ai_elevators, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
+response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
 collide, destructible} | {light, pos, energy, range}]`.
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
 values of the theme's light and sky (§10.5) for this level: `night_freight` uses it to make it night.
-`areas` are in §10.8, `checkpoints` in §7.8, `companions` in §7.11, `water` in §10.9 and `hints` in §13.7. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
+`areas` are in §10.8, `checkpoints` in §7.8, `companions` in §7.11, `water` in §10.9, `elevators`, `basements` and
+`storey_names` in §10.10, `hints` in §13.7. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
 
 **Facing.** Everything that faces a way (spawns, enemies, NPCs, props, terminals, dummies)
 faces north (-z, the top of the map) at `rot` 0, turning clockwise: 1 east, 2 south, 3 west.
 Free props use `yaw` in degrees, counter-clockwise from above (yaw 90 faces west). Voxel art is
 drawn facing +z, so every placeable turns its model 180° to match. The editor draws a floor
-arrow for each facing placeable, previews the brush and its arrow on the hovered cell, and shows
+arrow for each facing placeable, also under the preview of the brush (§11.2), and shows
 a compass dial in the Brush panel and the Inspector.
 
 ### 10.5 Themes (`game/defs/themes.gd`)
 Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, glow, grime, rough,
 metal, band_h, stripes`; optional `ground` (a surface for floors under open sky), `pool` (one for the ground under water),
-`ladder` (a colour), `water` (colours, §10.9), `door`
+`ladder` (a colour), `water` (colours, §10.9), `elevator` (`frame, color, inside, lamp`, colours), `door`
 (`color, strip, glow`) and `look` (§9.7); `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
 storey can have its own theme.
 
 ### 10.6 Building (`GridLevel`)
 Parse → mesh with one SurfaceTool per material (walls cull hidden faces) → environment → entities
+(doors, glass, lamps, hazards and pickups by `GridLevel.fitting`, which the editor uses too)
 → props → lights → elevators → path graph (A*, ramps link storeys) → room graph → music director.
 
 ### 10.7 Procedural levels (`ProcGen`)
@@ -731,6 +733,36 @@ deep water meets dry floor, the side drops straight, and you climb out over it.
 `level.find_path(a, b, GridLevel.CLIMB | GridLevel.SWIM)` says which ways count. The validator finds ladders that lead
 nowhere, and deep water over a room; the level report counts both as ways through.
 
+### 10.10 Elevators
+A column of `E` cells is an elevator: one car, and on every storey a landing with doors of its own, so nobody walks into
+an empty shaft. **Interact** at a landing calls it. In the car it goes to the other floor, or with three or more
+opens a panel (the number keys work there too). The doors open for whoever comes near, never shut on anybody, and wait a
+moment for those who follow the player: companions, freed escorts, other players.
+
+It works out which **sides** open from the floor beside it, one door for each part of the storey you couldn't walk to
+otherwise, so a shaft between two rooms becomes a way through. Options of an `E` cell, each for its own storey:
+
+| Option | |
+|---|---|
+| `"doors": "n"` | the side it opens to: `n e s w`, or several (`ns`). Without it the level decides |
+| `"stop": false` | it passes this storey by |
+| `"lock": "red"` | wants the keycard before it goes there; a terminal with `unlocks` opens it too, and so counts for `unlock` objectives |
+| `"speed": 3.2` | metres a second (on any of its storeys) |
+| `"elevator": "platform"` | a bare platform with no walls or doors, for a yard or an arena (on any of its storeys) |
+
+For a whole level, in the sidecar: `"elevators": "platform"`; `"basements": 1` makes the lowest storey B1 and puts the
+street (the ground outside, the sky's floor) one storey up; `"storey_names": ["Boiler room", "Lobby"]`, lowest first, are on
+the panel. A theme's `elevator` sets its colours.
+
+Arriving somewhere with a player in it sends the story event `elevator` with `{"storey": "B1"}`, which objectives, quests
+and hints can wait for: `{"type": "event", "event": "elevator", "match": {"storey": "B1"}}`. In code: `GridLevel.elevators` by
+cell, `go_to(i)`, `call_to(i)`, `holds(node)`, the signal `arrived`; `Elevator.waiting_for(level, node)` says whether one should
+wait for somebody. Paths take them with `GridLevel.RIDE`. In an arena the host moves the cars.
+
+Building one: leave a free cell in front of each door, and somewhere else to go up or down if the fight could end up
+in the doorway. The validator finds floors nobody can get out at and locks without a card; the sample's `high_rise` has a
+passenger lift through four storeys, a goods lift for three, a basement and a locked top floor.
+
 ---
 
 ## 11. Level editor (`forge/editor/`)
@@ -744,7 +776,11 @@ F5 playtest, F walk (enemies frozen), F1 help.
 ### 11.2 Palette and panels
 Categories → folders → entries, each with a rendered 3D thumbnail, built from the core characters
 and every registry, so new content appears automatically; search; favourites (right-click);
-recent. Right panel: turning 3D brush preview and details; inspector for cell options and props.
+recent. **What the brush holds stands see-through under the cursor before you click** (`forge/editor/editor_ghost.gd`):
+the brush is really used, in a copy of the level, and what comes out different is built the way the game builds
+it, with everything that belongs to it: a ramp's hole and landing, an elevator's floors, the whole of a dragged
+rectangle. What has to go for it is left out of the picture meanwhile. New content gets a preview by itself.
+Right panel: turning 3D brush preview and details; inspector for cell options and props.
 Dialogs: settings, objectives / waves / radio, validation, resize, new, generate, report.
 
 **Areas & zones** in the palette: drag a rectangle to lay down an area (§10.8) or a music zone (§13.2);
@@ -755,7 +791,7 @@ stretches where nothing happens. The same from the command line is in §14.
 
 ### 11.3 Round trip
 F5 plays the level in its real rules (mission, arena or hub) and F5 there returns with the same
-data. Ramps place both halves, holes and landing; `E` places a whole shaft column.
+data. Ramps place both halves, holes and landing; `E` places the whole column, with its doors on the side Z / X picked.
 
 ---
 
@@ -918,7 +954,7 @@ godot --path . res://forge/tools/americano_test.tscn               # every body 
 godot --path . res://forge/tools/longlevel_test.tscn               # areas, sealed doors, checkpoints, campaigns, the report; whole long missions walked start to finish
 godot --path . res://forge/tools/fights_test.tscn                  # special moves, boss phases, companions
 godot --path . res://forge/tools/progress_test.tscn                # experience, upgrades and their screen, tutorial prompts
-godot --path . res://forge/tools/terrain_test.tscn                 # ladders, water, swimming, who drowns; the waterworks from the dive to the exit
+godot --path . res://forge/tools/terrain_test.tscn                 # ladders, water, swimming, who drowns, elevators and who rides them; the waterworks and the high rise to the end
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
@@ -933,7 +969,8 @@ before the screenshot, codes as in §13.5; settings aren't saved then), `--view=
 `--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
 Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,
-`--storey=<n>`, `--look=<camera mark>`, `--scenes[=<id>]`, `--report`.
+`--storey=<n>`, `--hover=x,y[,x2,y2]` (the cursor on a cell, or a rectangle being dragged), `--near=<metres>` (the camera
+on that cell), `--look=<camera mark>`, `--scenes[=<id>]`, `--report`.
 After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
 the class is registered.
 

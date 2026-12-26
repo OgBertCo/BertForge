@@ -13,6 +13,7 @@ const H := LevelData.STOREY
 ## What somebody can do to get where they're going, for find_path().
 const CLIMB := 1
 const SWIM := 2
+const RIDE := 4                 # elevators
 
 var data: LevelData
 var markers := {}              # char -> Array of {cell, pos, rot, opts}
@@ -69,8 +70,8 @@ func build() -> void:
 	_build_surroundings()
 	_scan_and_spawn()
 	_spawn_props()
-	_auto_lights()
 	_spawn_elevators()
+	_auto_lights()
 	Blood.warm(self)
 	if AmericanoLook.active:
 		AmericanoLook.dress(entities)
@@ -169,7 +170,8 @@ func _build_surroundings() -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Ground"
 		mi.mesh = _ground_mesh(w, d)
-		mi.material_override = _ground_material(g if g is String else data.theme_for(0))
+		mi.position.y = data.street() * LevelData.STOREY
+		mi.material_override = _ground_material(g if g is String else data.theme_for(data.street()))
 		geometry.add_child(mi)
 	if data.meta.get("fence", false) == true:
 		var body := StaticBody3D.new()
@@ -187,18 +189,19 @@ func _build_surroundings() -> void:
 		geometry.add_child(body)
 
 
-## Flat to the horizon, but for the cells where there's water.
+## Flat to the horizon, but for the cells where there's water, or a way down to a basement.
 func _ground_mesh(w: float, d: float) -> Mesh:
 	var far := 800.0
 	var rects: Array[Rect2] = []
-	if water.is_empty():
+	var f := data.street()
+	if water.is_empty() and f == 0:
 		rects.append(Rect2(w * 0.5 - far, d * 0.5 - far, far * 2.0, far * 2.0))
 	else:
 		rects = [Rect2(-far, -far, far * 2.0 + w, far), Rect2(-far, d, far * 2.0 + w, far), Rect2(-far, 0, far, d), Rect2(w, 0, far, d)]
 		for y in data.height:
 			var from := 0
 			for x in data.width + 1:
-				if x == data.width or water.cells.has(Vector3i(x, y, 0)):
+				if x == data.width or water.cells.has(Vector3i(x, y, f)) or f > 0 and data.ch(x, y, f) in ["_", "~", "E"]:
 					if x > from:
 						rects.append(Rect2(from * C, y * C, (x - from) * C, C))
 					from = x + 1
@@ -232,51 +235,65 @@ func _scan_and_spawn() -> void:
 				_spawn_cell(c, info)
 
 
-func _spawn_cell(c: String, info: Dictionary) -> void:
-	var pos: Vector3 = info.pos
-	var cell: Vector3i = info.cell
-	var o: Dictionary = info.opts
-	var node: Node3D = null
+## What the game puts in a cell for the characters that need no more than the level to be built: doors, glass, walls
+## that break, lamps, hazards, pickups, jump pads. null for the rest. The editor shows the same ones.
+static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> Node3D:
 	match c:
 		"D", "1", "2", "3":
-			var d := Door.new()
-			d.lock_color = LevelData.KEY_COLORS.get(c, "")
-			d.style = o.get("door", "swing")
-			d.paint = Registry.theme(data.theme_for(cell.z)).get("door", {})
-			d.along_z = LevelMesher.new(data).passage_along_z(cell.x, cell.y, cell.z)
-			d.cell = cell
-			doors[LevelData.key(cell.z, cell.x, cell.y)] = d
-			node = d
+			var door := Door.new()
+			door.lock_color = LevelData.KEY_COLORS.get(c, "")
+			door.style = o.get("door", "swing")
+			door.paint = Registry.theme(d.theme_for(cell.z)).get("door", {})
+			door.along_z = LevelMesher.new(d).passage_along_z(cell.x, cell.y, cell.z)
+			door.cell = cell
+			return door
 		"(", "[", "{":
 			var w := WindowPane.new()
 			w.sill = LevelData.WINDOW_SILL[c]
-			w.along_z = LevelMesher.new(data).passage_along_z(cell.x, cell.y, cell.z)
-			node = w
+			w.along_z = LevelMesher.new(d).passage_along_z(cell.x, cell.y, cell.z)
+			return w
 		"&":
 			var bw := BreakableWall.new()
 			bw.cell = cell
-			bw.theme_id = data.theme_for(cell.z)
-			node = bw
+			bw.theme_id = d.theme_for(cell.z)
+			return bw
 		"l":
-			node = _hanging_light(info)
+			return hanging_light(d, cell, o)
 		":":
-			node = Hazards.spawn(o.get("hazard", "oil"), o, info.rot)
-		"E":
-			return
+			return Hazards.spawn(o.get("hazard", "oil"), o, d.rot(cell.x, cell.y, cell.z))
 		"x":
-			node = ExplosiveBarrel.new()
+			return ExplosiveBarrel.new()
 		"h", "+", "a", "s", "*", "c", "!", "@", "$", "L":
 			var p := Pickup.new()
 			p.kind = {"h": "health", "+": "armor", "a": "ammo", "s": "ammo", "*": "ammo", "c": "ammo",
 				"!": "key", "@": "key", "$": "key", "L": "collectible"}[c]
 			p.id = {"a": "bullets", "s": "shells", "*": "rockets", "c": "cells", "!": "red", "@": "blue", "$": "gold"}.get(c, o.get("item", ""))
 			p.amount = float(o.get("amount", {"h": 25, "+": 25, "a": 40, "s": 12, "*": 3, "c": 30}.get(c, 1)))
-			p.respawn = float(o.get("respawn", data.meta.get("pickup_respawn", 0.0)))
-			node = p
+			p.respawn = float(o.get("respawn", d.meta.get("pickup_respawn", 0.0)))
+			return p
 		"J":
 			var jp := JumpPad.new()
 			jp.power = float(o.get("power", 16.0))
-			node = jp
+			return jp
+		_:
+			var lc: Dictionary = Registry.level_char(c)
+			if lc.get("kind", "") == "pickup":
+				var gp := Pickup.new()
+				gp.kind = "weapon" if Registry.weapons.has(lc.id) else "item"
+				gp.id = lc.id
+				gp.respawn = float(o.get("respawn", d.meta.get("pickup_respawn", 0.0)))
+				return gp
+	return null
+
+
+func _spawn_cell(c: String, info: Dictionary) -> void:
+	var pos: Vector3 = info.pos
+	var cell: Vector3i = info.cell
+	var o: Dictionary = info.opts
+	var node := fitting(data, cell, c, o)
+	if node is Door:
+		doors[LevelData.key(cell.z, cell.x, cell.y)] = node
+	match c:
 		"K":
 			var t := DestroyTarget.new()
 			t.hp = float(o.get("hp", 300.0))
@@ -328,13 +345,7 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 				node = npc
 		_:
 			var lc: Dictionary = Registry.level_char(c)
-			if lc.get("kind", "") == "pickup":
-				var gp := Pickup.new()
-				gp.kind = "weapon" if Registry.weapons.has(lc.id) else "item"
-				gp.id = lc.id
-				gp.respawn = float(o.get("respawn", data.meta.get("pickup_respawn", 0.0)))
-				node = gp
-			elif lc.get("kind", "") == "prop":
+			if lc.get("kind", "") == "prop":
 				node = Prop.create(lc.id, o)
 	if node == null:
 		return
@@ -345,10 +356,9 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 	entities.add_child(node)
 
 
-func _hanging_light(info: Dictionary) -> Node3D:
-	var th: Dictionary = Registry.theme(data.theme_for(info.cell.z))
+static func hanging_light(d: LevelData, cell: Vector3i, o: Dictionary) -> Node3D:
+	var th: Dictionary = Registry.theme(d.theme_for(cell.z))
 	var lt: Dictionary = th.get("light", {})
-	var o: Dictionary = info.opts
 	var root := Node3D.new()
 	var col := Color(o.get("color", lt.get("color", "#fff2dc")))
 	var l := OmniLight3D.new()
@@ -417,7 +427,7 @@ func _auto_lights() -> void:
 		var lt: Dictionary = th.get("light", {})
 		for y in range(1, data.height, step):
 			for x in range(1, data.width, step):
-				if not data.roofed(x, y, f) or data.ch(x, y, f) == "#":
+				if not data.roofed(x, y, f) or data.ch(x, y, f) in ["#", "E"]:
 					continue
 				var l := OmniLight3D.new()
 				l.light_color = Color(lt.get("color", "#fff2dc"))
@@ -439,6 +449,8 @@ func walkable(x: int, y: int, f: int, how := 0) -> bool:
 	if _broken.has(LevelData.key(f, x, y)):
 		return true
 	var c := data.ch(x, y, f)
+	if c == "E" and not data.elevator_is_platform(x, y, f):
+		return false                   # through its doors only: _link_elevators()
 	if data.blocks(x, y, f) or c == "=" or LevelData.is_void(c) or c == "K" or data.is_shaft_void(x, y, f) and c != "/" or c == "/" and not how & SWIM:
 		return false
 	return true
@@ -475,12 +487,24 @@ func build_graph() -> void:
 	_build_rooms()
 
 
-## The path graph for somebody who can do this much. Levels without ladders or deep water have only one.
+## An elevator goes to a floor it was locked for: the graphs with rides are made anew when somebody asks.
+func forget_rides() -> void:
+	for how: int in _graphs.keys():
+		if how & RIDE:
+			_graphs.erase(how)
+	astar = graph_for(CLIMB)
+
+
+## The path graph for somebody who can do this much. Levels without ladders, deep water or elevators have only one.
 func graph_for(how: int) -> AStar3D:
 	if ladders.is_empty():
 		how &= ~CLIMB
 	if water == null or not water.cells.values().any(func(w: Dictionary) -> bool: return w.deep):
 		how &= ~SWIM
+	if elevators.is_empty():
+		how &= ~RIDE
+	elif ai_elevators:
+		how |= RIDE
 	if not _graphs.has(how):
 		_graphs[how] = _make_graph(how)
 		for id: int in _blocked:
@@ -536,8 +560,7 @@ func _make_graph(how: int) -> AStar3D:
 			for e in l.exits:
 				if astar.has_point(pid(l.cell.x, l.cell.y, l.cell.z)) and astar.has_point(pid(e.x, e.y, e.z)):
 					astar.connect_points(pid(l.cell.x, l.cell.y, l.cell.z), pid(e.x, e.y, e.z))
-	if ai_elevators:
-		_link_elevators(astar)
+	_link_elevators(astar, how & RIDE != 0)
 	return astar
 
 
@@ -601,7 +624,15 @@ func reachable(from: Vector3, to: Vector3) -> bool:
 ## The middle of the nearest cell somebody could stand in.
 func nearest_floor(pos: Vector3) -> Vector3:
 	var id := astar.get_closest_point(pos)
-	return astar.get_point_position(id) if id >= 0 else pos
+	if id < 0:
+		return pos
+	var at := astar.get_point_position(id)
+	var el := elevator_at(at)
+	if el and el.car:                 # not where the car may not be: outside its doors
+		var c := LevelData.world_to_cell(at)
+		for s in data.elevator_doors(c.x, c.y, c.z):
+			return LevelData.cell_center(c.x + s.x, c.y + s.y, c.z)
+	return at
 
 
 func random_point_near(pos: Vector3, radius: float) -> Vector3:
@@ -609,7 +640,7 @@ func random_point_near(pos: Vector3, radius: float) -> Vector3:
 	for i in 8:
 		var p := pos + Vector3(randf_range(-radius, radius), 0, randf_range(-radius, radius))
 		var id := astar.get_closest_point(p)
-		if id >= 0:
+		if id >= 0 and elevator_at(astar.get_point_position(id)) == null:
 			best = astar.get_point_position(id)
 			if best.distance_to(pos) <= radius * 1.5:
 				return best
@@ -665,7 +696,7 @@ func _is_portal(id: int) -> bool:
 	var f := id / (data.width * data.height)
 	var rem := id % (data.width * data.height)
 	var c := data.ch(rem % data.width, rem / data.width, f)
-	return LevelData.is_door(c) or LevelData.is_ramp(c) or c == "_" or c == "|"
+	return LevelData.is_door(c) or LevelData.is_ramp(c) or c == "_" or c == "|" or c == "E" and not data.elevator_is_platform(rem % data.width, rem / data.width, f)
 
 
 func room_at(pos: Vector3) -> int:
@@ -763,8 +794,9 @@ func bounds() -> AABB:
 	return AABB(Vector3(0, -1, 0), Vector3(data.width * C, data.floors() * H + 2, data.height * C))
 
 
-## One Elevator per column of "E" cells, standing on the column's bottom storey.
+## One Elevator per column of "E" cells, standing at the lowest stop.
 func _spawn_elevators() -> void:
+	elevators.clear()
 	for f in data.floors():
 		for y in data.height:
 			for x in data.width:
@@ -773,12 +805,10 @@ func _spawn_elevators() -> void:
 				var stops := data.elevator_stops(x, y, f)
 				if stops.size() < 2:
 					continue
-				var el := Elevator.new()
-				el.cell = Vector2i(x, y)
-				el.stops = stops
-				el.position = LevelData.cell_center(x, y, f)
+				var el := Elevator.create(self, x, y, f)
 				entities.add_child(el)
 				elevators[Vector2i(x, y)] = el
+				placed[LevelData.key(f, x, y)] = el
 
 
 func elevator_at(pos: Vector3) -> Elevator:
@@ -786,19 +816,36 @@ func elevator_at(pos: Vector3) -> Elevator:
 	return elevators.get(Vector2i(c.x, c.y), null)
 
 
-## AI elevator hook: each upper stop of a column becomes a graph point linked to the stop below
-## and to the walkable cells beside it, so find_path() can route enemies through the shaft.
-func _link_elevators(astar: AStar3D) -> void:
-	for cell in elevators:
+## Every stop is a point of its own, joined to the cells its doors open to; a bare platform's to all four sides.
+## For those who ride (`ride`) the stops are joined to each other too, but not where a keycard is still needed.
+## The others only know the first door: they couldn't call the car to walk through.
+func _link_elevators(astar: AStar3D, ride: bool) -> void:
+	for cell: Vector2i in elevators:
 		var el: Elevator = elevators[cell]
+		if el.car == null and not ride:
+			continue
 		var prev := -1
-		for f in el.stops:
+		for i in el.stops.size():
+			var f: int = el.stops[i]
 			var id := pid(cell.x, cell.y, f)
 			if not astar.has_point(id):
 				astar.add_point(id, LevelData.cell_center(cell.x, cell.y, f))
-			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				if walkable(cell.x + d.x, cell.y + d.y, f):
-					astar.connect_points(id, pid(cell.x + d.x, cell.y + d.y, f))
-			if prev >= 0:
-				astar.connect_points(prev, id)
-			prev = id
+			var out := false
+			for d: Vector2i in (data.elevator_doors(cell.x, cell.y, f) if el.car else LevelData.SIDES.values()):
+				var n := pid(cell.x + d.x, cell.y + d.y, f)
+				if data.inside(cell.x + d.x, cell.y + d.y, f) and astar.has_point(n):
+					if ride or not out:
+						astar.connect_points(id, n)
+					out = true
+			if ride and not el.locks.has(i):
+				if prev >= 0:
+					astar.connect_points(prev, id)
+				prev = id
+
+
+## The elevator somebody is riding right now, null if they're on their own feet.
+func riding(who: Node3D) -> Elevator:
+	for el: Elevator in elevators.values():
+		if el.moving and el.holds(who):
+			return el
+	return null

@@ -6,6 +6,8 @@ extends CanvasLayer
 ## story lead line, hub money / clock / needs, a minimap and the end screen.
 ## Static helpers (HUD.toast, HUD.boss, ...) reach whichever HUD is current.
 
+const MAX_TOASTS := 6
+
 static var current: HUD
 
 var player: ForgePlayer
@@ -121,7 +123,7 @@ func _ready() -> void:
 	Sfx.subtitle_requested.connect(subtitle)
 	Game.settings_changed.connect(_fit)
 	_fit()
-	Story.notice.connect(func(t: String, c: Color) -> void: toast(t, c))
+	Story.notice.connect(_on_notice)     # a method, not a loose func: it goes when this HUD goes
 	_apply_mode()
 
 
@@ -287,6 +289,10 @@ static func set_objectives(lines: Array) -> void:
 		current._set_objectives(lines)
 
 
+func _on_notice(text: String, color: Color) -> void:
+	_toast(text, color, 3.5)
+
+
 func _toast(text: String, color: Color, time: float) -> void:
 	var l := UiKit.label(Keys.fill(text), 17, color)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -298,8 +304,10 @@ func _toast(text: String, color: Color, time: float) -> void:
 	tw.tween_interval(time)
 	tw.tween_property(l, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(l.queue_free)
-	if _toasts.get_child_count() > 6:
-		_toasts.get_child(0).queue_free()
+	while _toasts.get_child_count() > MAX_TOASTS:
+		var old := _toasts.get_child(0)
+		_toasts.remove_child(old)
+		old.queue_free()
 
 
 func subtitle(text: String, time := 3.0) -> void:

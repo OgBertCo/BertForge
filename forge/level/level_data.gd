@@ -67,6 +67,7 @@ const CORE := {
 const KEY_COLORS := {"1": "red", "2": "blue", "3": "gold", "!": "red", "@": "blue", "$": "gold"}
 const RAMP_DIR := {">": Vector2i(1, 0), "<": Vector2i(-1, 0), "V": Vector2i(0, 1), "^": Vector2i(0, -1)}
 const WINDOW_SILL := {"(": 0.0, "[": 1.1, "{": 2.2}
+const SIDES := {"n": Vector2i(0, -1), "e": Vector2i(1, 0), "s": Vector2i(0, 1), "w": Vector2i(-1, 0)}
 
 var path := ""
 var width := 0
@@ -395,6 +396,10 @@ func remove_storey(f: int) -> void:
 		for z: Dictionary in meta[table]:
 			if int(z.get("storey", -1)) > f:
 				z["storey"] = int(z.storey) - 1
+	if f < int(meta.get("basements", 0)):
+		meta["basements"] = int(meta.basements) - 1
+	if f < (meta.get("storey_names", []) as Array).size():
+		(meta.storey_names as Array).remove_at(f)
 
 
 func mode() -> String:
@@ -421,6 +426,108 @@ func elevator_stops(x: int, y: int, f: int) -> Array:
 	var out := []
 	var g := f
 	while g < floors() and ch(x, y, g) == "E":
-		out.append(g)
+		if opts(x, y, g).get("stop", true) != false:
+			out.append(g)
 		g += 1
 	return out
+
+
+## The lowest storey of the elevator column this cell is in.
+func elevator_foot(x: int, y: int, f: int) -> int:
+	while f > 0 and ch(x, y, f - 1) == "E":
+		f -= 1
+	return f
+
+
+## A bare platform you step on from any side, instead of a car with doors? "elevator": "platform" on any of its
+## cells, or "elevators": "platform" in the sidecar for all of them.
+func elevator_is_platform(x: int, y: int, f: int) -> bool:
+	var g := elevator_foot(x, y, f)
+	while ch(x, y, g) == "E":
+		var said := str(opts(x, y, g).get("elevator", ""))
+		if said != "":
+			return said == "platform"
+		g += 1
+	return str(meta.get("elevators", "")) == "platform"
+
+
+## The sides an elevator opens to on this storey: what its "doors" option says ("n", "e", "s", "w", or two of
+## them), else one side for every place around it that somebody could come from.
+func elevator_doors(x: int, y: int, f: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var o := opts(x, y, f)
+	if ch(x, y, f) != "E" or o.get("stop", true) == false:
+		return out
+	var said := str(o.get("doors", ""))
+	if said != "":
+		for s: String in SIDES:
+			if said.contains(s):
+				out.append(SIDES[s])
+		return out
+	var ways: Array = SIDES.values()
+	var from := elevator_foot(x, y, f)
+	var most := []                    # on how many storeys each side could open: the car needs fewer doors if they agree
+	for s: Vector2i in ways:
+		var n := 0
+		var g := from
+		while ch(x, y, g) == "E":
+			n += int(_beside_shaft(x + s.x, y + s.y, g))
+			g += 1
+		most.append(n)
+	var done := {}
+	for i in 4:
+		if done.has(i) or not _beside_shaft(x + ways[i].x, y + ways[i].y, f):
+			continue
+		# the sides you can walk between round the outside of the shaft share a door
+		var group := [i]
+		for turn: int in [1, 3]:
+			var at := i
+			for step in 3:
+				var to := (at + turn) % 4
+				var corner: Vector2i = ways[at] + ways[to]
+				if group.has(to) or not _beside_shaft(x + ways[to].x, y + ways[to].y, f) or not _beside_shaft(x + corner.x, y + corner.y, f):
+					break
+				group.append(to)
+				at = to
+		for g: int in group:
+			done[g] = true
+		group.sort_custom(func(a: int, b: int) -> bool: return most[a] > most[b] or most[a] == most[b] and a < b)
+		out.append(ways[group[0]])
+	return out
+
+
+func _beside_shaft(x: int, y: int, f: int) -> bool:
+	return ch(x, y, f) != "E" and Ladder.stands(self, Vector3i(x, y, f))
+
+
+## False if a shaft's wall is between these two neighbouring cells.
+func elevator_lets(a: Vector3i, b: Vector3i) -> bool:
+	for way: Array in [[a, b], [b, a]]:
+		var c: Vector3i = way[0]
+		var to: Vector3i = way[1]
+		if to.z != c.z or ch(c.x, c.y, c.z) != "E" or elevator_is_platform(c.x, c.y, c.z):
+			continue
+		if not elevator_doors(c.x, c.y, c.z).has(Vector2i(to.x - c.x, to.y - c.y)):
+			return false
+	return true
+
+
+## The storey at street level: the ones below it are basements ("basements" in the sidecar: how many).
+func street() -> int:
+	return clampi(int(meta.get("basements", 0)), 0, floors() - 1)
+
+
+## What a storey is called on buttons and signs: B2, B1, 1, 2 ...
+func storey_label(f: int) -> String:
+	var below := street()
+	return "B%d" % (below - f) if f < below else str(f - below + 1)
+
+
+## Its name, from the sidecar's "storey_names" (from the bottom up), "" without one.
+func storey_name(f: int) -> String:
+	var names: Array = meta.get("storey_names", [])
+	return str(names[f]) if f >= 0 and f < names.size() else ""
+
+
+func storey_title(f: int) -> String:
+	return storey_label(f) + ("  " + storey_name(f) if storey_name(f) != "" else "")

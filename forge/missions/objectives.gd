@@ -205,6 +205,9 @@ class Unlock:
 			var door := d as Door
 			if door.lock_color != "" and (col == "" or door.lock_color == col) and not door.unlocked:
 				return
+		for el: Elevator in tree().get_nodes_in_group("elevator"):
+			if not el.locks.is_empty() and (col == "" or el.locks.values().has(col)):
+				return
 		complete()
 
 
@@ -245,11 +248,13 @@ class Collect:
 		total = int(def.get("count", 0))
 		if total <= 0:
 			total = tree().get_nodes_in_group("pickup").filter(func(p: Node) -> bool: return p.kind == "collectible").size()
-		Story.event_fired.connect(func(n: String, d: Dictionary) -> void:
-			if active and n == "collect" and (not def.has("item") or d.get("id", "") == def.item):
-				got += 1)
+		Story.event_fired.connect(_on_event)
 		if total == 0:
 			complete()
+
+	func _on_event(n: String, d: Dictionary) -> void:
+		if active and n == "collect" and (not def.has("item") or d.get("id", "") == def.item):
+			got += 1
 
 	func tick(real: float) -> void:
 		if got >= total:

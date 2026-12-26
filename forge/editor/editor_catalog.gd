@@ -3,7 +3,8 @@ extends RefCounted
 ## Builds the editor palette from the engine's core characters and the game registries, so new
 ## enemies, weapons, props and NPCs appear without editor changes (BERT-FORGE §11.2).
 ## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "mark"), char, opts, model, color,
-## desc, glyph}. model: {type: "terrain" | "character" | "vox" | "marker", path, rig, size, char}.
+## desc, glyph}. model: {type: "terrain" | "character" | "vox" | "live" (what the game itself builds for that
+## character) | "marker", path, rig, size, char, opts}.
 
 const CATEGORY_ORDER := ["Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Areas & zones", "Cutscene marks"]
 const SUB_ORDER := {
@@ -74,13 +75,13 @@ static func entries() -> Array:
 		else:
 			desc += "%d-hit combo%s" % [(w.get("combo", []) as Array).size(), " · charge" if w.has("charge") else ""]
 		out.append({"id": "pickup:" + id, "label": w.get("name", id), "cat": "Weapons & pickups", "sub": "Weapons",
-			"kind": "cell", "char": ch, "opts": {}, "model": {"type": "vox", "path": Registry.vox("weapons", w.get("model", id)), "size": 0.012, "turn": 90.0},
+			"kind": "cell", "char": ch, "opts": {}, "model": {"type": "live", "char": ch},
 			"color": "#d0e0ff", "glyph": ch, "desc": desc})
 	# --- hazards: one cell char, the variant in opts
 	for hk: String in Hazards.KINDS:
 		var hz: Dictionary = Hazards.KINDS[hk]
 		out.append({"id": "hazard:" + hk, "label": hz.name, "cat": "Weapons & pickups", "sub": "Hazards", "kind": "cell",
-			"char": Hazards.CHAR, "opts": {"hazard": hk}, "model": {"type": "marker", "glyph": "!"}, "color": hz.color, "glyph": "!", "desc": hz.desc, "facing": true})
+			"char": Hazards.CHAR, "opts": {"hazard": hk}, "model": {"type": "live", "char": Hazards.CHAR, "opts": {"hazard": hk}}, "color": hz.color, "glyph": "!", "desc": hz.desc, "facing": true})
 	# --- props on the grid
 	for ch: String in Registry.prop_for:
 		var id: String = Registry.prop_for[ch]
@@ -150,6 +151,8 @@ static func _marker_model(c: String) -> Dictionary:
 			var ch: String = Registry.character_order[0] if not Registry.character_order.is_empty() else ""
 			var p: Dictionary = Registry.character(ch)
 			return {"type": "character", "kind": "characters", "body": p.get("body", ch), "rig": p.get("rig", ""), "tint": {"R": "#ff8080", "B": "#80a0ff"}.get(c, "")}
+		"h", "+", "a", "s", "*", "c", "!", "@", "$", "L", "l":
+			return {"type": "live", "char": c}
 	return {"type": "marker", "glyph": c}
 
 
@@ -196,7 +199,7 @@ static func _core_desc(c: String) -> String:
 		"!", "@", "$": return "Keycard."
 		"T": return "Training dummy: shows damage numbers."
 		"J": return "Jump pad. Option: power."
-		"E": return "Elevator shaft: placed on every storey of the column. Ride with E; call it from any stop."
+		"E": return "Elevator: a car, and doors on every storey of the column. Z / X picks the side they're on; cell options lock a floor or pass it by."
 		"O": return "Power-up spawn point (arena modes)."
 		"l": return "Hanging light. Options: color, energy, range."
 		"x": return "Explosive barrel: chain reactions."

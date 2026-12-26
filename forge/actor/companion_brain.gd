@@ -55,6 +55,9 @@ func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
 	var at := c.global_position
 	if not is_instance_valid(c.leader):
 		return Vector3.INF
+	var lift := Elevator.waiting_for(c.level, c)
+	if lift:
+		return lift.place_for(c)      # the player is in the elevator, with the doors open
 	var away := at.distance_to(c.leader.global_position)
 	if ordered != null:
 		return ordered.global_position if not fighting or c.weapons.is_melee() else Vector3.INF

@@ -181,13 +181,13 @@ func _flow(c: Vector3i, px: float, pz: float) -> Vector2:
 
 
 ## The surface of one storey's water, null if it has none.
-func surface(f: int) -> MeshInstance3D:
+func surface(f: int, only := {}) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var any := false
 	var step := C / N
 	for c: Vector3i in cells:
-		if c.z != f or cells[c].full:
+		if c.z != f or cells[c].full or not only.is_empty() and not only.has(c):
 			continue
 		any = true
 		var at_ := {}

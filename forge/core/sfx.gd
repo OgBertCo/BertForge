@@ -54,6 +54,9 @@ const RECIPES := {
 	"ui_hover": [{"w": "sine", "f0": 1800, "f1": 1800, "d": 0.02, "g": 0.12, "decay": 90}],
 	"ui_back": [{"w": "sine", "f0": 700, "f1": 500, "d": 0.06, "g": 0.3, "decay": 40}],
 	"door": [{"w": "noise", "d": 0.45, "g": 0.3, "lp": 700, "decay": 6, "a": 0.05}, {"w": "sine", "f0": 80, "f1": 60, "d": 0.4, "g": 0.3, "decay": 6}],
+	"lift_door": [{"w": "noise", "d": 0.6, "g": 0.3, "lp": 1100, "hp": 160, "decay": 4, "a": 0.12}, {"w": "sine", "f0": 150, "f1": 120, "d": 0.5, "g": 0.12, "decay": 5}],
+	"lift_hum": [{"w": "tri", "f0": 62, "f1": 62, "d": 0.9, "g": 0.32, "decay": 1.2, "a": 0.3, "lp": 500}, {"w": "noise", "d": 0.9, "g": 0.1, "lp": 420, "decay": 1.5, "a": 0.3}],
+	"lift_ding": [{"w": "sine", "f0": 880, "f1": 880, "d": 0.5, "g": 0.3, "decay": 7}, {"w": "sine", "f0": 698, "f1": 698, "d": 0.7, "g": 0.3, "decay": 6, "delay": 0.16}],
 	"door_locked": [{"w": "square", "f0": 220, "f1": 220, "d": 0.12, "g": 0.3, "decay": 15}, {"w": "square", "f0": 180, "f1": 180, "d": 0.16, "g": 0.3, "decay": 15, "delay": 0.13}],
 	"glass": [{"w": "noise", "d": 0.5, "g": 0.6, "hp": 3500, "decay": 7}, {"w": "sine", "f0": 4200, "f1": 3800, "d": 0.4, "g": 0.15, "decay": 9}],
 	"slowmo_in": [{"w": "sine", "f0": 600, "f1": 140, "d": 0.45, "g": 0.35, "decay": 5}],
@@ -81,7 +84,7 @@ const VOICE_LIFT := 6.0       # voices sit this far above the rest
 
 ## Per-key gain trims (dB) and pitch variation overrides.
 const GAIN := {"footstep": -8.0, "ui_hover": -6.0, "talk": -8.0}
-const VARY := {"reload_out": 0.02, "reload_in": 0.02, "pump": 0.02, "ui_click": 0.0, "objective": 0.0}
+const VARY := {"reload_out": 0.02, "reload_in": 0.02, "pump": 0.02, "ui_click": 0.0, "objective": 0.0, "lift_ding": 0.0, "lift_hum": 0.0}
 
 var _cache := {}
 var _pool2d: Array[AudioStreamPlayer] = []

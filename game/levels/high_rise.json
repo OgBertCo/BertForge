@@ -1,0 +1,259 @@
+{
+  "ai_elevators": true,
+  "auto_light_step": 5,
+  "auto_lights": true,
+  "basements": 1,
+  "combat_music": "synth:combat",
+  "companions": [
+    [
+      "mox",
+      "ida"
+    ]
+  ],
+  "env": {
+    "ambient": "#8c98bc",
+    "ambient_energy": 0.75,
+    "fog": "#1a2238",
+    "fog_density": 0.004,
+    "ground": "#0c0e14",
+    "sky_horizon": "#33406a",
+    "sky_top": "#0a1024",
+    "sun": "#a8c0ff",
+    "sun_angle": [
+      -40,
+      30
+    ],
+    "sun_energy": 0.45
+  },
+  "fence": true,
+  "ground": "warehouse",
+  "hints": [
+    {
+      "do": "event:elevator",
+      "late": 12.0,
+      "on": "start",
+      "text": "{key:interact} calls an elevator. Inside, {key:interact} again picks the floor",
+      "time": 12.0
+    }
+  ],
+  "id": "high_rise",
+  "mode": "mission",
+  "music": "synth:ambient",
+  "name": "High Rise",
+  "objectives": [
+    {
+      "event": "elevator",
+      "id": "down",
+      "match": {
+        "storey": "B1"
+      },
+      "stage": 0,
+      "text": "Take an elevator down to the boiler room",
+      "type": "event"
+    },
+    {
+      "color": "red",
+      "id": "red",
+      "stage": 1,
+      "text": "Find the red card, and use it in the elevator",
+      "type": "unlock"
+    },
+    {
+      "id": "books",
+      "max_waves": 1,
+      "stage": 2,
+      "tag": "books",
+      "text": "Copy the books on the director's floor",
+      "time": 35.0,
+      "type": "hack",
+      "wave_every": 18.0,
+      "wave_on_start": "guards",
+      "waves": [
+        "guards"
+      ]
+    },
+    {
+      "id": "out",
+      "stage": 3,
+      "text": "Bring the bookkeeper down to the street",
+      "type": "escort",
+      "watch": true
+    }
+  ],
+  "opts": {
+    "0:13:12": {
+      "hazard": "steam_valve"
+    },
+    "0:21:5": {
+      "doors": "w"
+    },
+    "0:9:12": {
+      "hazard": "steam_valve"
+    },
+    "1:21:5": {
+      "doors": "w"
+    },
+    "2:21:5": {
+      "doors": "w"
+    },
+    "3:11:2": {
+      "tag": "books"
+    },
+    "3:11:8": {
+      "lock": "red"
+    },
+    "3:3:2": {
+      "name": "Wendell",
+      "npc": "scientist"
+    }
+  },
+  "props": [
+    {
+      "pos": [
+        24.0,
+        1.6,
+        45.6
+      ],
+      "prop": "pipes",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        45.0,
+        1.6,
+        45.6
+      ],
+      "prop": "pipes",
+      "yaw": 180.0
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "Four floors, and somebody on the top one keeps two sets of books. The elevator won't go there without a card."
+        ],
+        [
+          "Control",
+          "The caretaker has one. Start in the basement."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Boiler room. The caretaker's store is on the north side."
+        ]
+      ],
+      "on": "objective:down"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "That's the top floor open. Whoever's with you: get in with them, it'll wait."
+        ]
+      ],
+      "on": "objective:red"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "They've seen it. Watch the elevator doors, they'll come up the same way you did."
+        ]
+      ],
+      "on": "hack_start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Got them. Wendell keeps them, and Wendell's still up there. Take the elevator down together."
+        ]
+      ],
+      "on": "objective:books",
+      "wave": "lobby"
+    }
+  ],
+  "reward": 1300,
+  "rots": {
+    "0:13:10": 1,
+    "0:14:14": 3,
+    "0:16:12": 3,
+    "0:18:5": 3,
+    "0:3:7": 1,
+    "0:7:13": 1,
+    "0:7:5": 2,
+    "1:12:1": 2,
+    "1:13:1": 2,
+    "1:16:12": 2,
+    "1:21:15": 3,
+    "1:21:8": 3,
+    "1:2:15": 1,
+    "1:3:2": 2,
+    "1:7:12": 2,
+    "1:7:14": 2,
+    "1:7:2": 2,
+    "1:8:14": 2,
+    "1:9:3": 2,
+    "2:12:2": 2,
+    "2:13:2": 2,
+    "2:14:5": 2,
+    "2:16:12": 1,
+    "2:16:15": 1,
+    "2:16:2": 2,
+    "2:17:13": 3,
+    "2:20:12": 1,
+    "2:20:15": 1,
+    "2:4:5": 1,
+    "2:5:12": 1,
+    "2:5:15": 1,
+    "2:6:13": 1,
+    "2:9:12": 1,
+    "2:9:15": 1,
+    "3:11:2": 2,
+    "3:14:12": 1,
+    "3:14:2": 2,
+    "3:16:12": 3,
+    "3:20:3": 3,
+    "3:3:2": 2,
+    "3:6:12": 1,
+    "3:8:12": 1,
+    "3:8:2": 2
+  },
+  "sequential": false,
+  "storey_names": [
+    "Boiler room",
+    "Lobby",
+    "Offices",
+    "Director's floor"
+  ],
+  "themes": [
+    "warehouse",
+    "atrium",
+    "facility",
+    "atrium"
+  ],
+  "waves": {
+    "guards": {
+      "count": 3,
+      "interval": 0.8,
+      "kinds": [
+        "trooper",
+        "gunner"
+      ]
+    },
+    "lobby": {
+      "count": 3,
+      "interval": 0.6,
+      "kinds": [
+        "trooper",
+        "skitter"
+      ]
+    }
+  }
+}

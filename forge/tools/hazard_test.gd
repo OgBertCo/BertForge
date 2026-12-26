@@ -112,7 +112,7 @@ func _run() -> void:
 	var el: Elevator = get_tree().get_nodes_in_group("elevator")[0]
 	check("an elevator spawned for the E column", el.stops == [0, 1])
 	el.go_to(1)
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(4.0).timeout      # it shuts its doors first
 	check("the elevator reaches the next storey", not el.moving and el.at == 1 and is_equal_approx(el._platform.position.y, LevelData.STOREY))
 	# 7. optional AI elevator hook: an enemy downstairs sent upstairs calls the car and rides it
 	check("ai_elevators links the shaft into the path graph", level.ai_elevators and level.find_path(LevelData.cell_center(10, 2, 0), LevelData.cell_center(10, 2, 1)).size() > 2)
@@ -124,7 +124,10 @@ func _run() -> void:
 	rider.post = LevelData.cell_center(10, 2, 1)
 	rider.state = "return"
 	rider._set_path(rider.post)
-	await get_tree().create_timer(9.0).timeout
+	for i in 40:
+		await get_tree().create_timer(0.5).timeout
+		if LevelData.world_to_cell(rider.global_position + Vector3.UP * 0.3).z == 1 and not el.holds(rider):
+			break
 	check("an enemy rides the elevator upstairs (storey %d)" % LevelData.world_to_cell(rider.global_position + Vector3.UP * 0.3).z, LevelData.world_to_cell(rider.global_position + Vector3.UP * 0.3).z == 1)
 	# 8. music: synth track renders and loops, beat phase runs
 	Sfx.play_music("synth:combat", 0.1)

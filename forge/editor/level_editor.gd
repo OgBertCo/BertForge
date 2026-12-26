@@ -30,6 +30,9 @@ var selection := {}
 var favorites: Array = []
 var recent: Array = []
 
+var lift_doors := ""               # the side an elevator is placed with: n, e, s, w, or "" for the level to work out
+var version := 0                  # goes up with every change
+
 var _undo: Array = []
 var _redo: Array = []
 var _hover := Vector3i(-1, -1, -1)
@@ -58,13 +61,14 @@ var top_down := false
 
 # scene nodes
 var _geo: Node3D
+var blocks := {}                  # the level as it's drawn: LevelMesher.block_of(cell) -> its node
+var drawn := 0                    # goes up when it's drawn again
 var _markers: Node3D
 var _props: Node3D
 var marks: EditorMarks            # cutscene marks
 var _grid: MeshInstance3D
 var _cursor: MeshInstance3D
-var _ghost: Node3D
-var _ghost_id := ""
+var ghost: EditorGhost            # the brush under the cursor, before it's placed
 var _sel_box: MeshInstance3D
 var _sel_arrow: Node3D           # facing of the selected free prop
 var _env: WorldEnvironment
@@ -119,7 +123,8 @@ func _ready() -> void:
 	select_brush(EditorCatalog.by_id("core:#"))
 	# screenshot helpers: --top (top-down, north up), --brush=<catalog id>, --rot=<0..3>,
 	# --look=<camera mark>, --scenes[=<id>] (the Cutscenes dialog), --select-mark=<name>,
-	# --report (the report dialog), --storey=<n>
+	# --report (the report dialog), --storey=<n>, --hover=x,y (the cursor on a cell, or x,y,x2,y2 on a rectangle),
+	# --near=<metres> (the camera on that cell)
 	top_down = Game.flag("top")
 	if Game.args.has("brush"):
 		select_brush(EditorCatalog.by_id(str(Game.args.brush)))
@@ -130,6 +135,10 @@ func _ready() -> void:
 		show_upper = Game.flag("upper")
 	if Game.args.has("storey"):
 		set_storey(int(Game.args.storey))
+	if Game.args.has("near"):
+		_pick()
+		cam_target = LevelData.cell_center(_hover.x, _hover.y, storey)
+		cam_dist = float(Game.args.near)
 	if Game.args.has("look") or Game.args.has("select-mark"):
 		for i in marks.list().size():
 			if marks.list()[i].name == str(Game.args.get("look", Game.args.get("select-mark", ""))):
@@ -186,6 +195,7 @@ func _self_test() -> void:
 	ok = ok and data.ch(8, 6, 0) == "E" and data.ch(8, 6, 1) == "E"
 	ok = ok and not EditorCatalog.by_id("hazard:gas_pipe").is_empty()
 	ok = _marks_test() and ok
+	ok = _ghost_test() and ok
 	var issues := LevelValidator.check(back)
 	var tpl := "rescue" if ProcGen.templates().has("rescue") else str(ProcGen.templates().keys()[0])
 	var gen := ProcGen.generate(tpl, 42, "small")
@@ -249,6 +259,79 @@ func _zones_test() -> bool:
 	return ok
 
 
+## The preview: every brush has one, it shows what a click would place, and it never touches the level.
+func _ghost_test() -> bool:
+	var wrong := []
+	var d := LevelData.blank(12, 10, 2, ",")
+	for y in 10:
+		for x in 12:
+			d.set_ch(x, y, 0, ",")
+	for x in range(1, 11):
+		d.set_ch(x, 7, 0, "#")
+	load_data(d, "")
+	var slow := 0
+	for e: Dictionary in EditorCatalog.entries():
+		select_brush(e)
+		_hover = Vector3i(5, 3, 0) if not str(e.get("char", "")) in [","] else Vector3i(5, 7, 0)
+		_rect_from = Vector3i(3, 3, 0) if e.kind == "zone" else Vector3i(-1, -1, -1)
+		var before := data.to_text() + JSON.stringify(data.meta)
+		var t := Time.get_ticks_msec()
+		var n := ghost.make()
+		slow = maxi(slow, Time.get_ticks_msec() - t)
+		if n:
+			add_child(n)
+		if n == null or PreviewRenderer.model_aabb(n).size.length() < 0.2:
+			wrong.append("nothing to see for " + str(e.id))
+		if data.to_text() + JSON.stringify(data.meta) != before:
+			wrong.append("it changed the level: " + str(e.id))
+		if n:
+			n.free()
+	var size := func(id: String, at: Vector3i, from := Vector3i(-1, -1, -1)) -> Vector3:
+		select_brush(EditorCatalog.by_id(id))
+		_hover = at
+		_rect_from = from
+		var n := ghost.make()
+		if n == null:
+			return Vector3.ZERO
+		add_child(n)
+		var s := PreviewRenderer.model_aabb(n).size
+		n.free()
+		return s
+	brush_rot = 0
+	lift_doors = ""
+	for s: Array in [
+			["a wall stands a storey high", size.call("core:#", Vector3i(5, 3, 0)).y > 4.4],
+			["over a wall that's there it's gone", size.call("core:#", Vector3i(5, 7, 0)) == Vector3.ZERO],
+			["a ramp shows both halves and its landing", size.call("core:>", Vector3i(5, 3, 0)).x > 8.9],
+			["a door in a wall shows its frame", size.call("core:D", Vector3i(5, 7, 0)).y > 4.4],
+			["an elevator shows every floor", size.call("core:E", Vector3i(5, 3, 0)).y > 8.5],
+			["a rectangle shows all of it", size.call("core:=", Vector3i(8, 5, 0), Vector3i(3, 3, 0)).x > 17.0]]:
+		if not s[1]:
+			wrong.append(s[0])
+	_rect_from = Vector3i(-1, -1, -1)
+	# a window in a wall: the wall steps aside while you look, and comes back
+	_rebuild_now()
+	select_brush(EditorCatalog.by_id("core:{"))
+	_hover = Vector3i(5, 7, 0)
+	ghost.refresh()
+	var there: Node3D = blocks[Vector3i(0, 0, 0)]
+	if there.visible or not ghost.shows():
+		wrong.append("the old wall hides a window's preview")
+	set_tool("select")
+	ghost.refresh()
+	if not there.visible or ghost.shows():
+		wrong.append("the wall comes back")
+	select_brush(EditorCatalog.by_id("core:E"))
+	_rotate(1, false)
+	_rotate(1, false)
+	_paint_at(Vector3i(5, 3, 0))
+	if lift_doors != "e" or data.elevator_doors(5, 3, 0) != [Vector2i(1, 0)] or data.elevator_doors(5, 3, 1) != [Vector2i(1, 0)]:
+		wrong.append("Z / X turns an elevator's doors")
+	lift_doors = ""
+	print("   previews: %s  (%d brushes, the slowest took %d ms)" % ["ok" if wrong.is_empty() else "FAILED: " + "; ".join(wrong), EditorCatalog.entries().size(), slow])
+	return wrong.is_empty()
+
+
 ## Marks: place, name, turn, move, look through (keep and cancel), undo, save, scenes and validation.
 func _marks_test() -> bool:
 	var ok := true
@@ -298,6 +381,7 @@ func _marks_test() -> bool:
 func load_data(d: LevelData, path: String) -> void:
 	data = d
 	data.path = path
+	version += 1
 	storey = clampi(storey, 0, data.floors() - 1)
 	_undo.clear()
 	_redo.clear()
@@ -352,6 +436,7 @@ func _after_history() -> void:
 
 func mark_dirty(geometry := true) -> void:
 	dirty = true
+	version += 1
 	if geometry:
 		_geo_dirty = true
 	_rebuild_t = 0.06
@@ -378,6 +463,9 @@ func _build_scene() -> void:
 	zones = EditorZones.new()
 	zones.ed = self
 	add_child(zones)
+	ghost = EditorGhost.new()
+	ghost.ed = self
+	add_child(ghost)
 	_grid = MeshInstance3D.new()
 	add_child(_grid)
 	_cursor = MeshInstance3D.new()
@@ -410,16 +498,23 @@ func _build_scene() -> void:
 
 func _rebuild_now() -> void:
 	_rebuild_t = -1.0
+	drawn += 1
 	if _geo_dirty:
 		_geo_dirty = false
 		for c in _geo.get_children():
 			c.queue_free()
+		blocks.clear()
 		AmericanoLook.begin(data)
 		var m := LevelMesher.new(data)
 		m.max_storey = data.floors() - 1 if show_upper else storey
 		m.hide_roof_storey = storey if hide_roofs else -1
-		m.build()
-		m.commit(_geo)
+		var last := LevelMesher.block_of(Vector3i(data.width - 1, data.height - 1, mini(data.floors() - 1, m.max_storey)))
+		for f in last.z + 1:
+			for y in last.y + 1:
+				for x in last.x + 1:
+					var b := Vector3i(x, y, f)
+					blocks[b] = m.block(b)
+					_geo.add_child(blocks[b])
 		_apply_env()
 	_rebuild_markers()
 	_rebuild_props()
@@ -459,26 +554,33 @@ func _rebuild_markers() -> void:
 			for x in data.width:
 				var ch := data.ch(x, y, f)
 				var core: Dictionary = LevelData.CORE.get(ch, {})
+				if ch == "E" and data.ch(x, y, f - 1) == "E" and f > 0:
+					continue                  # drawn from its lowest storey up
 				if LevelData.is_water(ch) and f == storey and (data.opts(x, y, f).has("flow") or data.meta.get("water", {}).has("flow")):
 					var way := PreviewRenderer.facing_arrow(Color("#bfe8ff"))
 					way.position = LevelData.cell_center(x, y, f)
 					way.rotation.y = -data.rot(x, y, f) * PI / 2.0
 					_markers.add_child(way)
-				if core.get("group", "") == "Terrain" and not LevelData.is_door(ch) and ch != "J":
+				if core.get("group", "") == "Terrain":
+					var stands := PreviewRenderer.stand_in(data, Vector3i(x, y, f), top, storey)
+					if stands:
+						stands.position = LevelData.cell_center(x, y, f)
+						stands.rotation.y = -data.rot(x, y, f) * PI / 2.0 if ch != "E" else 0.0
+						stands.set_meta("cell", Vector3i(x, y, f))
+						_markers.add_child(stands)
+					if ch == "E" and storey <= top:
+						for arrow in PreviewRenderer.door_arrows(data, Vector3i(x, y, storey)):
+							_markers.add_child(arrow)
 					continue
 				var opts := data.opts(x, y, f)
 				var e := EditorCatalog.for_cell(ch, opts)
 				if e.is_empty():
 					e = {"id": "unknown:" + ch, "glyph": ch, "color": "#ff00ff", "model": {"type": "marker"}}
 				var pos := LevelData.cell_center(x, y, f)
-				var n: Node3D
-				if LevelData.is_door(ch):
-					n = _door_marker(ch)
-					n.rotation.y = 0.0 if LevelMesher.new(data).passage_along_z(x, y, f) else PI / 2.0
-				else:
-					n = PreviewRenderer.build_model(e)
-					n.rotation.y = -data.rot(x, y, f) * PI / 2.0 + _art_turn(e)
+				var n := PreviewRenderer.build_model(e)
+				n.rotation.y = -data.rot(x, y, f) * PI / 2.0 + _art_turn(e)
 				n.position = pos
+				n.set_meta("cell", Vector3i(x, y, f))
 				_markers.add_child(n)
 				if e.get("facing", false) == true and f == storey:
 					var arrow := PreviewRenderer.facing_arrow(Color(e.get("color", "#ffffff")))
@@ -515,22 +617,6 @@ func _opts_hint(o: Dictionary) -> String:
 	return ("\n" + " ".join(bits)) if not bits.is_empty() else ""
 
 
-func _door_marker(ch: String) -> Node3D:
-	var n := Node3D.new()
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.9, 3.0, 0.1)
-	mi.mesh = bm
-	mi.position.y = 1.5
-	var m := StandardMaterial3D.new()
-	var col: Color = Door.LOCK_COLORS.get(LevelData.KEY_COLORS.get(ch, ""), Color(0.6, 0.65, 0.75))
-	m.albedo_color = Color(col, 0.55)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mi.material_override = m
-	n.add_child(mi)
-	return n
-
-
 func _dim(n: Node3D) -> void:
 	for g in n.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).set_instance_shader_parameter("fade", 0.5)
@@ -547,25 +633,7 @@ func _rebuild_props() -> void:
 		var n: Node3D
 		if p.has("light"):
 			var lc: Array = p.light
-			var col := Color(float(lc[0]), float(lc[1]), float(lc[2]))
-			n = Node3D.new()
-			var l := OmniLight3D.new()
-			l.light_color = col
-			l.light_energy = float(p.get("energy", 2.0))
-			l.omni_range = float(p.get("range", 9.0))
-			n.add_child(l)
-			var bulb := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.18
-			sm.height = 0.36
-			bulb.mesh = sm
-			var m := StandardMaterial3D.new()
-			m.albedo_color = col
-			m.emission_enabled = true
-			m.emission = col
-			m.emission_energy_multiplier = 3.0
-			bulb.material_override = m
-			n.add_child(bulb)
+			n = light_model(Color(float(lc[0]), float(lc[1]), float(lc[2])), float(p.get("energy", 2.0)), float(p.get("range", 9.0)))
 		else:
 			n = Prop.build_model(Registry.prop(p.get("prop", "")))
 			n.rotation.y = PI            # match the game: art faces -z at yaw 0
@@ -578,6 +646,33 @@ func _rebuild_props() -> void:
 		_props.add_child(n)
 		if n.position.y > (storey + 1) * H + 0.5 and not show_upper:
 			n.visible = false
+
+
+static func light_model(col: Color, energy: float, reach: float) -> Node3D:
+	var n := Node3D.new()
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = energy
+	l.omni_range = reach
+	n.add_child(l)
+	var bulb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.18
+	sm.height = 0.36
+	bulb.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 3.0
+	bulb.material_override = m
+	n.add_child(bulb)
+	return n
+
+
+## How high the brush hangs a free light.
+func light_height() -> float:
+	return storey * H + 2.6 + prop_height
 
 
 func _rebuild_grid() -> void:
@@ -616,6 +711,13 @@ func _mouse_ray() -> Array:
 
 
 func _pick() -> void:
+	if Game.args.has("hover"):
+		var at := str(Game.args.hover).split_floats(",")
+		_hover = Vector3i(int(at[0]), int(at[1]), storey)
+		_hover_point = LevelData.cell_center(_hover.x, _hover.y, storey)
+		if at.size() > 3:
+			_rect_from = Vector3i(int(at[2]), int(at[3]), storey)
+		return
 	var r := _mouse_ray()
 	var o: Vector3 = r[0]
 	var d: Vector3 = r[1]
@@ -683,7 +785,7 @@ func _process(delta: float) -> void:
 	if not over_ui:
 		_pick()
 	_update_cursor()
-	_update_ghost()
+	ghost.refresh()
 	if _grab and selection.get("type", "") in ["prop", "mark"]:
 		_move_selected_prop_to_cursor()
 	_msg_t -= delta
@@ -708,7 +810,7 @@ func _text_focus() -> bool:
 
 func _mouse_over_ui() -> bool:
 	var h := get_viewport().gui_get_hovered_control()
-	return h != null and h != ui and h.mouse_filter != Control.MOUSE_FILTER_IGNORE
+	return not Game.args.has("hover") and h != null and h != ui and h.mouse_filter != Control.MOUSE_FILTER_IGNORE
 
 
 func _update_cursor() -> void:
@@ -725,39 +827,8 @@ func _update_cursor() -> void:
 	var d := (b.y - a.y + 1) * C
 	(_cursor.mesh as BoxMesh).size = Vector3(w, 0.08, d)
 	_cursor.position = Vector3(a.x * C + w * 0.5, storey * H + 0.06, a.y * C + d * 0.5)
-	var col := Color(1, 0.3, 0.3, 0.35) if (tool == "erase" or _stroke_erase) else Color(1.0, 0.85, 0.2, 0.35)
+	var col := Color(1, 0.3, 0.3, 0.35) if (tool == "erase" or _stroke_erase) else Color(1.0, 0.85, 0.2, 0.1 if ghost.shows() else 0.35)
 	(_cursor.material_override as StandardMaterial3D).albedo_color = col
-
-
-## The brush under the cursor before it's placed: free props follow the mouse, and cell brushes
-## that face a way (spawns, enemies, NPCs, props) show on the hovered cell, both with an arrow.
-func _update_ghost() -> void:
-	var want := ""
-	var kind: String = brush.get("kind", "")
-	var cell_ghost: bool = kind == "cell" and brush.get("facing", false) == true and _hover.x >= 0
-	var free := kind == "prop" or kind == "mark"
-	if (free or cell_ghost) and not _mouse_over_ui() and tool == "paint":
-		want = brush.id
-	if want != _ghost_id:
-		if _ghost:
-			_ghost.queue_free()
-			_ghost = null
-		_ghost_id = want
-		if want != "":
-			_ghost = Node3D.new()
-			var model := PreviewRenderer.build_model(brush)
-			model.rotation.y = PI if kind == "prop" else (0.0 if free else _art_turn(brush))
-			_ghost.add_child(model)
-			_ghost.add_child(PreviewRenderer.facing_arrow(Color(brush.get("color", "#ffffff"))))
-			add_child(_ghost)
-			_dim(_ghost)
-	if _ghost:
-		if free:
-			_ghost.position = _prop_cursor() + (Vector3.UP * EditorMarks.EYE if brush.get("mark", "") == "camera" else Vector3.ZERO)
-			_ghost.rotation.y = deg_to_rad(prop_yaw)
-		else:
-			_ghost.position = LevelData.cell_center(_hover.x, _hover.y, storey)
-			_ghost.rotation.y = -brush_rot * PI / 2.0
 
 
 func _prop_cursor() -> Vector3:
@@ -961,7 +1032,11 @@ func _rotate(dir: int, big: bool) -> void:
 			prop_yaw = fposmod(prop_yaw + step * dir, 360.0)
 			_refresh_dial()
 		return
-	if LevelData.is_ramp(brush.get("char", "")):
+	if brush.get("char", "") == "E" and tool != "select":
+		lift_doors = _next_doors(lift_doors, dir)
+		_refresh_dial()
+		return
+	if LevelData.is_ramp(brush.get("char", "")) and tool != "select":
 		var order := [">", "V", "<", "^"]
 		var i := order.find(brush.char)
 		select_brush(EditorCatalog.by_id("core:" + order[posmod(i + dir, 4)]))
@@ -969,12 +1044,33 @@ func _rotate(dir: int, big: bool) -> void:
 	if selection.get("type", "") == "cell" and tool == "select":
 		var c: Vector3i = selection.cell
 		snapshot()
+		if data.ch(c.x, c.y, c.z) == "E":
+			_set_opt(c, "doors", _next_doors(str(data.opts(c.x, c.y, c.z).get("doors", "")), dir))
+			mark_dirty(false)
+			_refresh_inspector()
+			return
 		data.set_rot(c.x, c.y, c.z, data.rot(c.x, c.y, c.z) + dir)
 		mark_dirty(true)
 		_refresh_inspector()
 		return
 	brush_rot = posmod(brush_rot + dir, 4)
 	_refresh_dial()
+
+
+## Which side an elevator's doors are on: the level's own choice, then round the compass.
+static func _next_doors(now: String, dir: int) -> String:
+	var ring := ["", "n", "e", "s", "w"]
+	return ring[posmod(maxi(ring.find(now), 0) + dir, ring.size())]
+
+
+## Sets one option of a cell, or takes it out ("").
+func _set_opt(c: Vector3i, key: String, v: Variant) -> void:
+	var o := data.opts(c.x, c.y, c.z).duplicate()
+	if v is String and v == "":
+		o.erase(key)
+	else:
+		o[key] = v
+	data.set_opts(c.x, c.y, c.z, o)
 
 
 # ================================================================== editing
@@ -1016,7 +1112,7 @@ func _begin_paint() -> void:
 		var p := _prop_cursor()
 		if not data.meta.has("props"):
 			data.meta.props = []
-		data.meta.props.append({"light": brush.light, "pos": [p.x, storey * H + 2.6 + prop_height, p.z], "energy": 2.2, "range": 9.0})
+		data.meta.props.append({"light": brush.light, "pos": [p.x, light_height(), p.z], "energy": 2.2, "range": 9.0})
 		mark_dirty(false)
 		return
 	if _hover.x < 0:
@@ -1075,58 +1171,76 @@ func _paint_at(c: Vector3i) -> void:
 	var ch: String = brush.get("char", "")
 	if ch == "":
 		return
-	if LevelData.is_ramp(ch):
-		_place_ramp(c, ch)
-	elif ch == "E":
-		_place_shaft(c)
-	elif ch == "|":
-		_place_ladder(c)
-	else:
-		data.set_ch(c.x, c.y, c.z, ch)
-		var o: Dictionary = brush.get("opts", {})
-		data.set_opts(c.x, c.y, c.z, o.duplicate())
-		data.set_rot(c.x, c.y, c.z, brush_rot)
-	mark_dirty(LevelData.CORE.get(ch, {}).get("group", "") == "Terrain")
+	var plain := data.ch(c.x, c.y, c.z)
+	put_brush(data, c)
+	mark_dirty(LevelData.CORE.get(ch, {}).get("group", "") == "Terrain" or LevelData.CORE.get(plain, {}).get("group", "") == "Terrain")
 	_add_recent(brush)
+
+
+## Puts what the brush holds in a cell of `d`, with everything that comes with it, and says which cells it wrote.
+## The preview does the same in a copy of the level.
+func put_brush(d: LevelData, c: Vector3i) -> Array[Vector3i]:
+	var ch: String = brush.get("char", "")
+	if ch == "":
+		return []
+	if LevelData.is_ramp(ch):
+		return _place_ramp(d, c, ch)
+	if ch == "E":
+		return _place_shaft(d, c)
+	if ch == "|":
+		return _place_ladder(d, c)
+	d.set_ch(c.x, c.y, c.z, ch)
+	var o: Dictionary = brush.get("opts", {})
+	d.set_opts(c.x, c.y, c.z, o.duplicate())
+	d.set_rot(c.x, c.y, c.z, brush_rot)
+	return [c]
+
+
+static func _storey_on_top(d: LevelData) -> void:
+	d.add_storey()
+	var ths: Array = d.meta.get("themes", [])
+	if not ths.is_empty():
+		ths.append(ths[ths.size() - 1])
 
 
 ## Ramps place both halves, the stairwell holes above them and the landing beyond (adding a
 ## storey on top if needed).
-func _place_ramp(c: Vector3i, ch: String) -> void:
-	var d: Vector2i = LevelData.RAMP_DIR[ch]
-	if c.z + 1 >= data.floors():
-		data.add_storey()
-		var ths: Array = data.meta.get("themes", [])
-		if not ths.is_empty():
-			ths.append(ths[ths.size() - 1])
+func _place_ramp(d: LevelData, c: Vector3i, ch: String) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	var way: Vector2i = LevelData.RAMP_DIR[ch]
+	if c.z + 1 >= d.floors():
+		_storey_on_top(d)
 	for i in 2:
-		var x := c.x + d.x * i
-		var y := c.y + d.y * i
-		data.set_ch(x, y, c.z, ch)
-		data.set_ch(x, y, c.z + 1, "_")
-	var lx := c.x + d.x * 2
-	var ly := c.y + d.y * 2
-	if LevelData.is_void(data.ch(lx, ly, c.z + 1)):
-		data.set_ch(lx, ly, c.z + 1, ",")
+		var x := c.x + way.x * i
+		var y := c.y + way.y * i
+		d.set_ch(x, y, c.z, ch)
+		d.set_ch(x, y, c.z + 1, "_")
+		out.append_array([Vector3i(x, y, c.z), Vector3i(x, y, c.z + 1)])
+	var lx := c.x + way.x * 2
+	var ly := c.y + way.y * 2
+	if LevelData.is_void(d.ch(lx, ly, c.z + 1)):
+		d.set_ch(lx, ly, c.z + 1, ",")
+		out.append(Vector3i(lx, ly, c.z + 1))
+	return out
 
 
 ## A ladder brings the hole it goes up through, and a landing if there's nowhere to step off.
-func _place_ladder(c: Vector3i) -> void:
-	if c.z + 1 >= data.floors():
-		data.add_storey()
-		var ths: Array = data.meta.get("themes", [])
-		if not ths.is_empty():
-			ths.append(ths[ths.size() - 1])
-	data.set_ch(c.x, c.y, c.z, "|")
-	data.set_opts(c.x, c.y, c.z, {})
-	data.set_rot(c.x, c.y, c.z, brush_rot)
-	if data.ch(c.x, c.y, c.z + 1) != "|":
-		data.set_ch(c.x, c.y, c.z + 1, "_")
-	var l := Ladder.new(data, c)
+func _place_ladder(d: LevelData, c: Vector3i) -> Array[Vector3i]:
+	var out: Array[Vector3i] = [c, c + Vector3i(0, 0, 1)]
+	if c.z + 1 >= d.floors():
+		_storey_on_top(d)
+	d.set_ch(c.x, c.y, c.z, "|")
+	d.set_opts(c.x, c.y, c.z, {})
+	d.set_rot(c.x, c.y, c.z, brush_rot)
+	if d.ch(c.x, c.y, c.z + 1) != "|":
+		d.set_ch(c.x, c.y, c.z + 1, "_")
+	var l := Ladder.new(d, c)
 	if l.exits.is_empty() or l.exits[0].z != c.z + l.storeys:
 		var to := c + Vector3i(roundi(l.dir.x), roundi(l.dir.z), l.storeys)
-		if LevelData.is_void(data.ch(to.x, to.y, to.z)):
-			data.set_ch(to.x, to.y, to.z, ",")
+		if LevelData.is_void(d.ch(to.x, to.y, to.z)):
+			d.set_ch(to.x, to.y, to.z, ",")
+			out.append(to)
+	return out
 
 
 func _erase_at(c: Vector3i) -> void:
@@ -1136,6 +1250,7 @@ func _erase_at(c: Vector3i) -> void:
 		for f in data.floors():
 			if data.ch(c.x, c.y, f) == "E":
 				data.set_ch(c.x, c.y, f, "." if f == 0 else ERASE_UPPER)
+				data.set_opts(c.x, c.y, f, {})
 		mark_dirty(true)
 		return
 	data.set_ch(c.x, c.y, c.z, "." if c.z == 0 else ERASE_UPPER)
@@ -1548,6 +1663,9 @@ func _refresh_header() -> void:
 		return
 	_header.text = "%s%s\n%s  ·  %s  ·  %d x %d" % [data.meta.get("name", "Untitled"), "  *" if dirty else "", data.path if data.path != "" else "(not saved)", data.mode(), data.width, data.height]
 	_storey_label.text = "Storey %d / %d" % [storey + 1, data.floors()]
+	_storey_label.tooltip_text = "Floor " + data.storey_title(storey)
+	if data.street() > 0 or data.storey_name(storey) != "":
+		_storey_label.text += "\n" + data.storey_title(storey)
 	var th := data.theme_for(storey)
 	var idx := Registry.themes.keys().find(th)
 	if idx >= 0:
@@ -1684,6 +1802,8 @@ func select_brush(e: Dictionary) -> void:
 		how = "LMB place a light 2.6 m up · [ ] height · RMB on it deletes"
 	elif LevelData.is_ramp(e.get("char", "")):
 		how = "LMB place · Z/X change direction"
+	elif e.get("char", "") == "E":
+		how = "LMB place on every storey · Z/X the side its doors are on · RMB takes all of it away"
 	_brush_desc.text = "%s\n%s%s" % [e.get("desc", ""), ("char '%s'  ·  " % e.char) if e.has("char") else "", how]
 	_refresh_dial()
 
@@ -1697,8 +1817,15 @@ func brush_facing_deg() -> float:
 func _refresh_dial() -> void:
 	if _facing_row == null:
 		return
-	_facing_row.visible = brush.get("facing", false) == true
+	_facing_row.visible = brush.get("facing", false) == true or brush.get("char", "") == "E"
 	var deg := brush_facing_deg()
+	if brush.get("char", "") == "E":
+		_dial.visible = lift_doors != ""
+		_dial.color = Color(brush.color).lightened(0.2)
+		_dial.degrees = maxi(["n", "e", "s", "w"].find(lift_doors), 0) * 90.0
+		_dial_label.text = "Doors: %s\nZ / X for another side" % ({"": "where there's floor", "n": "north", "e": "east", "s": "south", "w": "west"}[lift_doors])
+		return
+	_dial.visible = true
 	_dial.color = Color(brush.get("color", "#66ff99")).lightened(0.2)
 	_dial.degrees = deg
 	_dial_label.text = "Faces %s  (%d°)\nZ / X to turn%s" % [PreviewRenderer.facing_name(deg), roundi(deg),
@@ -1775,7 +1902,7 @@ func _inspect_cell(c: Vector3i) -> void:
 	var o := data.opts(c.x, c.y, c.z).duplicate()
 	var e := EditorCatalog.for_cell(ch, o)
 	_inspector.add_child(UiKit.label("%s   '%s'" % [e.get("label", "Cell"), ch], 17, Color(e.get("color", "#ffffff")).lightened(0.2)))
-	_inspector.add_child(UiKit.label("storey %d · cell %d, %d" % [c.z + 1, c.x, c.y], 13, UiKit.DIM))
+	_inspector.add_child(UiKit.label("storey %d · cell %d, %d" % [c.z + 1, c.x, c.y] + ("  ·  floor " + data.storey_title(c.z) if ch == "E" else ""), 13, UiKit.DIM))
 	var rr := UiKit.hbox(6)
 	var deg := float(data.rot(c.x, c.y, c.z) * 90)
 	if e.get("facing", false) == true:
@@ -1836,15 +1963,16 @@ func _fields_for(ch: String) -> Array:
 	match ch:
 		"D": return [["door", "choice", ["swing", "slide"]]]
 		"N", "H": return [["npc", "choice", [""] + Registry.npcs.keys()], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["name", "text"], ["pose", "choice", ["", "sit"]], ["companion", "choice", [""] + Registry.companions.keys()]]
-		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool"], ["checkpoint", "bool"], ["hint", "text"], ["hint_do", "text"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
+		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool", true], ["checkpoint", "bool"], ["hint", "text"], ["hint_do", "text"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
 		"Z": return [["zone", "text"], ["w", "number"], ["d", "number"]]
 		"?": return [["prompt", "text"], ["action", "text"], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["spot", "text"]]
 		"%": return [["tag", "text"], ["unlocks", "choice", ["", "red", "blue", "gold"]], ["dialogue", "choice", [""] + Registry.dialogues.keys()]]
 		"K": return [["tag", "text"], ["hp", "number"]]
 		"J": return [["power", "number"]]
+		"E": return [["doors", "choice", ["", "n", "e", "s", "w", "ns", "ew", "ne", "nw", "se", "sw"]], ["stop", "bool", true], ["lock", "choice", ["", "red", "blue", "gold"]], ["speed", "number"], ["elevator", "choice", ["", "platform"]]]
 		"'", "/": return [["flow", "number"], ["hurts", "number"]]
 		":": return [["hazard", "choice", Hazards.KINDS.keys()], ["radius", "number"]]
-		"l": return [["color", "text"], ["energy", "number"], ["range", "number"], ["shadow", "bool"], ["beat", "bool"]]
+		"l": return [["color", "text"], ["energy", "number"], ["range", "number"], ["shadow", "bool", true], ["beat", "bool"]]
 		"S": return [["runner", "choice", [""] + Registry.character_order]]
 		"h", "+", "a", "s", "*", "c": return [["amount", "number"], ["respawn", "number"]]
 		"L": return [["item", "text"]]
@@ -1880,8 +2008,9 @@ func _opt_field(c: Vector3i, o: Dictionary, f: Array) -> Control:
 			row.add_child(opt)
 		"bool":
 			var cb := CheckBox.new()
-			cb.button_pressed = bool(o.get(key, false))
-			cb.toggled.connect(func(on: bool) -> void: setv.call(on))
+			var by_itself: bool = f[2] if f.size() > 2 else false       # what the game takes it for without the option
+			cb.button_pressed = bool(o.get(key, by_itself))
+			cb.toggled.connect(func(on: bool) -> void: setv.call(on if on != by_itself else ""))
 			row.add_child(cb)
 		"number":
 			var le := LineEdit.new()
@@ -2024,7 +2153,7 @@ RMB  erase (or delete the prop under the cursor)
 Alt+LMB  pick the brush under the cursor (eyedropper)
 MMB drag / Alt+RMB  orbit     Shift+MMB  pan     wheel  zoom
 WASD / arrows  pan            Tab  top-down
-Z / X  turn the brush or selection (Shift = 90 for props)
+Z / X  turn the brush or selection (Shift = 90 for props); an elevator: the side of its doors
 [ / ]  prop / light height    G  grid snap (or move the selected prop)
 B paint  R rect  E erase  I pick  Q select    Del  delete selection
 PgUp / PgDn  storey           C  hide roofs    U  show upper storeys    L  labels
@@ -2061,14 +2190,17 @@ static func back_from_playtest(p: Dictionary) -> void:
 
 
 ## An elevator shaft runs through every storey at that cell (adding a storey if there's one).
-func _place_shaft(c: Vector3i) -> void:
-	if data.floors() < 2:
-		data.add_storey()
-		var ths: Array = data.meta.get("themes", [])
-		if not ths.is_empty():
-			ths.append(ths[ths.size() - 1])
-	for f in data.floors():
-		data.set_ch(c.x, c.y, f, "E")
+func _place_shaft(d: LevelData, c: Vector3i) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	if d.floors() < 2:
+		_storey_on_top(d)
+	for f in d.floors():
+		if d.ch(c.x, c.y, f) != "E":
+			d.set_ch(c.x, c.y, f, "E")
+			d.set_opts(c.x, c.y, f, {"doors": lift_doors} if lift_doors != "" else {})
+			d.set_rot(c.x, c.y, f, 0)
+		out.append(Vector3i(c.x, c.y, f))
+	return out
 
 
 # ================================================================== cutscenes

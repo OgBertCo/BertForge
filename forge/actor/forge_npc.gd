@@ -127,11 +127,18 @@ func _physics_process(delta: float) -> void:
 		body_model.crouching = _cower > 0.0
 	if following and leader and is_instance_valid(leader) and _cower <= 0.0:
 		var d := leader.global_position.distance_to(global_position)
-		if d > 2.6:
+		var lift := Elevator.waiting_for(level, self)
+		if lift:
+			var spot := lift.place_for(self)
+			_path = PackedVector3Array([spot] if lift.holds(self) else [Vector3(lift.global_position.x, spot.y, lift.global_position.z), spot])
+			_path_i = 0
+			_repath = 0.0
+			_follow(4.5, delta)
+		elif d > 2.6 or not Elevator.on_path(level, _path, _path_i).is_empty():
 			_repath -= delta
 			if _repath <= 0.0:
 				_repath = 0.5
-				_path = level.find_path(global_position, leader.global_position) if level else PackedVector3Array([leader.global_position])
+				_path = level.find_path(global_position, leader.global_position, GridLevel.CLIMB | GridLevel.RIDE) if level else PackedVector3Array([leader.global_position])
 				_path_i = 0
 			_follow(5.5 if d > 6.0 else 3.6, delta)
 		else:
@@ -159,6 +166,21 @@ func _physics_process(delta: float) -> void:
 
 
 func _follow(speed: float, delta: float) -> void:
+	var lift := Elevator.on_path(level, _path, _path_i)
+	if not lift.is_empty():
+		if (lift.el as Elevator).done(self, lift.to):
+			_path_i = lift.after
+			return
+		var to := (lift.el as Elevator).lead(self, lift.from, lift.to)
+		if to == Vector3.INF:
+			_stop(delta)
+		else:
+			var way := to - global_position
+			way.y = 0
+			velocity.x = move_toward(velocity.x, way.normalized().x * speed * 0.7, 20.0 * delta)
+			velocity.z = move_toward(velocity.z, way.normalized().z * speed * 0.7, 20.0 * delta)
+			_face(to, delta)
+		return
 	while _path_i < _path.size() and Vector2(_path[_path_i].x - global_position.x, _path[_path_i].z - global_position.z).length() < 0.6:
 		_path_i += 1
 	if _path_i >= _path.size():

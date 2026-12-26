@@ -32,14 +32,14 @@ static func check(d: LevelData) -> Array:
 						out.append(_e(wrong, Vector3i(x, y, f)))
 				if c == "/" and f > 0 and d.ch(x, y, f - 1) != "/" and d.ch(x, y, f - 1) != "#":
 					out.append(_w("Deep water hangs %.1f m into the room below: put walls (#) under it, or more water." % WaterMap.DEEP, Vector3i(x, y, f)))
-				if c == "E" and d.ch(x, y, f - 1) != "E" and d.elevator_stops(x, y, f).size() < 2:
-					out.append(_w("An elevator shaft needs E on at least two storeys in a column.", Vector3i(x, y, f)))
+				if c == "E":
+					_check_elevator(d, x, y, f, out)
 				if c == Hazards.CHAR and not Hazards.KINDS.has(str(d.opts(x, y, f).get("hazard", "oil"))):
 					out.append(_e("Unknown hazard '%s'." % d.opts(x, y, f).get("hazard", ""), Vector3i(x, y, f)))
 	_check_water(d, out)
 	# keycards and locked doors
 	for k in [["1", "!", "red"], ["2", "@", "blue"], ["3", "$", "gold"]]:
-		var doors := d.find_all(k[0])
+		var doors := d.find_all(k[0]) + d.find_all("E").filter(func(c: Vector3i) -> bool: return str(d.opts(c.x, c.y, c.z).get("lock", "")) == k[2])
 		var cards := d.find_all(k[1])
 		if not cards.is_empty() and doors.is_empty():
 			out.append(_w("A %s keycard but no %s door." % [k[2], k[2]], cards[0]))
@@ -178,6 +178,20 @@ static func _check_ramp(d: LevelData, x: int, y: int, f: int, c: String, out: Ar
 			out.append(_w("The ramp's top has no landing on the storey above.", Vector3i(x, y, f)))
 
 
+static func _check_elevator(d: LevelData, x: int, y: int, f: int, out: Array) -> void:
+	var c := Vector3i(x, y, f)
+	if d.ch(x, y, f - 1) != "E" and d.elevator_stops(x, y, f).size() < 2:
+		out.append(_w("An elevator shaft needs E on at least two storeys in a column.", c))
+	if d.opts(x, y, f).get("stop", true) == false or d.elevator_is_platform(x, y, f):
+		return
+	var doors := d.elevator_doors(x, y, f)
+	if doors.is_empty():
+		out.append(_w("This elevator stop has no way out: put floor beside it, or switch its \"stop\" off.", c))
+	for s in doors:
+		if not Ladder.stands(d, Vector3i(x + s.x, y + s.y, f)):
+			out.append(_w("An elevator door opens to where nobody can stand (its \"doors\" option).", c))
+
+
 ## Water that fills a storey to the ceiling has to be shut in.
 static func _check_water(d: LevelData, out: Array) -> void:
 	var w := WaterMap.new(d)
@@ -220,7 +234,7 @@ static func _flood(d: LevelData, from: Vector3i) -> Dictionary:
 			nbrs.append(Vector3i(c.x, c.y, c.z + 1))
 			nbrs.append(Vector3i(c.x, c.y, c.z - 1))
 		for n in nbrs:
-			if seen.has(n) or not d.inside(n.x, n.y, n.z):
+			if seen.has(n) or not d.inside(n.x, n.y, n.z) or not d.elevator_lets(c, n):
 				continue
 			var nc := d.ch(n.x, n.y, n.z)
 			if d.blocks(n.x, n.y, n.z) or LevelData.is_void(nc) or nc == "=":

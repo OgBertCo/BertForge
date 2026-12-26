@@ -189,6 +189,10 @@ func _save_checkpoint(label: String, area: String) -> void:
 		return
 	if area != "" and checkpoint.get("area", "") == area:
 		return                        # back at the one we came from
+	var el := level.riding(player)
+	if el:                            # between two floors: once they're out of the way of the doors
+		el.arrived.connect(func(_stop: int) -> void: _save_checkpoint(label, area), CONNECT_ONE_SHOT)
+		return
 	checkpoint = Checkpoint.take(self, label, area)
 	checkpoint["area"] = area
 	Campaign.keep_checkpoint(Game.params, checkpoint)

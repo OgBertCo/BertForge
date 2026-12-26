@@ -84,7 +84,7 @@ func _open(c: Vector3i) -> bool:
 	return ch == "&" or not (d.blocks(c.x, c.y, c.z) or LevelData.is_void(ch) or ch == "=")
 
 
-## Which cells lead where: neighbours, ramps, elevators, and off a ledge to the floor below.
+## Which cells lead where: neighbours, ramps, ladders, elevators, and off a ledge to the floor below.
 func _link() -> void:
 	for f in d.floors():
 		for y in d.height:
@@ -96,6 +96,8 @@ func _link() -> void:
 				var ch := d.ch(x, y, f)
 				for s: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
 					var n: Vector3i = c + s
+					if not d.elevator_lets(c, n):
+						continue
 					if _open(n):
 						to.append(n)
 					elif f > 0 and LevelData.is_void(d.ch(n.x, n.y, f)) and d.inside(n.x, n.y, f):
@@ -118,7 +120,11 @@ func _link() -> void:
 						if not _next.has(top):
 							_next[top] = []
 						_next[top].append(c)
-				if ch == "E" or ch == "/":
+				if ch == "E":
+					for g: int in d.elevator_stops(x, y, d.elevator_foot(x, y, f)):
+						if g != f:
+							to.append(Vector3i(x, y, g))
+				if ch == "/":
 					for g in [f - 1, f + 1]:
 						if d.ch(x, y, g) == ch and d.inside(x, y, g):
 							to.append(Vector3i(x, y, g))
@@ -258,6 +264,9 @@ func _waves(r: Dictionary, sec: float, every: float, out: Dictionary) -> void:
 
 func _passable(c: Vector3i) -> bool:
 	var ch := d.ch(c.x, c.y, c.z)
+	if ch == "E":
+		var lock := str(d.opts(c.x, c.y, c.z).get("lock", ""))
+		return lock == "" or _keys.has(lock)
 	return not (ch in ["1", "2", "3"]) or _keys.has(LevelData.KEY_COLORS[ch])
 
 

@@ -72,12 +72,23 @@ func think(input: ActorInput, real: float) -> void:
 	if _repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF):
 		_repath = repath_every
 		_goal = _choose_goal(p, fighting)
-		_path = p.level.find_path(p.global_position, _goal, GridLevel.CLIMB | GridLevel.SWIM) if _goal != Vector3.INF else PackedVector3Array()
+		_path = p.level.find_path(p.global_position, _goal, GridLevel.CLIMB | GridLevel.SWIM | GridLevel.RIDE) if _goal != Vector3.INF else PackedVector3Array()
 		_path_i = 0
-	while _path_i < _path.size() and Vector2(_path[_path_i].x - p.global_position.x, _path[_path_i].z - p.global_position.z).length() < 1.0:
+	var lift := Elevator.on_path(p.level, _path, _path_i)
+	if not lift.is_empty() and (lift.el as Elevator).done(p, lift.to):
+		_path_i = lift.after
+		lift = {}
+	var close := 0.5 if p.level.elevator_at(p.global_position) else 1.0      # in an elevator they go by the door, not the wall beside it
+	while lift.is_empty() and _path_i < _path.size() and Vector2(_path[_path_i].x - p.global_position.x, _path[_path_i].z - p.global_position.z).length() < close:
 		_path_i += 1
 	var move_dir := Vector3.ZERO
-	if _path_i < _path.size():
+	if not lift.is_empty():
+		var to := (lift.el as Elevator).lead(p, lift.from, lift.to)
+		if to != Vector3.INF:
+			move_dir = to - p.global_position
+			move_dir.y = 0
+			move_dir = move_dir.normalized()
+	elif _path_i < _path.size():
 		move_dir = _path[_path_i] - p.global_position
 		move_dir.y = 0
 		move_dir = move_dir.normalized()

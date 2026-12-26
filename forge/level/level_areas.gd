@@ -88,8 +88,8 @@ func _process(delta: float) -> void:
 	_check = CHECK
 	var here := {}
 	for p in get_tree().get_nodes_in_group("player"):
-		if p.has_method("is_alive") and not p.is_alive():
-			continue
+		if p.has_method("is_alive") and not p.is_alive() or level.riding(p) != null:
+			continue                      # floors they only pass in an elevator don't count
 		var c := LevelData.world_to_cell((p as Node3D).global_position)
 		for a: Dictionary in list:
 			if not awake(str(a.id)) and holds(a, c, NEAR):

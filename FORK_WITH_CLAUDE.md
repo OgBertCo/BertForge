@@ -335,7 +335,7 @@ visit, not a measurement: play it too.
 | Aim | Route | Enemies, waves included | Areas | Sample to look at |
 |---|---|---|---|---|
 | A skirmish, under 2 min | 150 m | 5 to 10 | 1 or 2 | `calibration` (26 x 16) |
-| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys) |
+| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys), `high_rise` (24 x 24, 4 storeys) |
 | A full mission, 5 to 10 min | 600 to 1000 m | 40 to 80 | 5 to 9 | `night_freight` (64 x 44, 2 storeys) |
 | Longer | 1200 m and up | 60 and up | 6 and up | ProcGen size `huge`, or a campaign |
 
@@ -436,7 +436,13 @@ Prompts for a level go in its `hints`, those for the whole game in `game/defs/hi
 moment it's needed, never more than two lines; the first mission needs moving, shooting, cover and one move that
 makes your game special. `calibration` in the sample is an example.
 
-### 4.17 Ladders and water
+### 4.17 Elevators
+`E` in the same cell on every storey (§10.10); the editor places the whole column, Z / X picks the side its doors are on. Reasons to
+have one: a floor that wants a card, a basement, a ride that ends in a fight, a way out for an escort. Always give a second
+way up (ramp or ladder) unless the elevator is the point of the level, and say with `ai_elevators` whether enemies follow.
+`high_rise` in `game/tools/gen_levels.gd` is an example; `_tower()` in `terrain_test` plays it.
+
+### 4.18 Ladders and water
 Paint `|`, `'` and `/` in the editor (Terrain: Vertical, Water), or write them (§10.9). `waterworks` in `game/tools/gen_levels.gd` has a stream,
 a basin with an island, a ladder to a gallery, a flooded culvert and an outfall, commented part by part. Walks in
 `longlevel_test` can't dive: if the only way leads under water, write a run like `_mission()` in `terrain_test`.

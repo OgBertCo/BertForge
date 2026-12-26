@@ -60,6 +60,11 @@ static func settings(ed: LevelEditor) -> void:
 	f.companions = _row(g, "Companions who come along (ids, with commas)", _line(", ".join((d.meta.companions as Array).filter(func(c: Variant) -> bool: return c is String)) if d.meta.get("companions") is Array else ""))
 	(f.companions as LineEdit).placeholder_text = ", ".join(Registry.companions.keys().slice(0, 3))
 	f.camera = _row(g, "Camera", _option(["", "fp", "tp", "toggle"], d.meta.get("camera", "")))
+	f.basements = _row(g, "Storeys below the street (B1, B2 on elevators)", _line(d.meta.get("basements", 0)))
+	f.storey_names = _row(g, "Names of the storeys, lowest first (with commas)", _line(", ".join(d.meta.get("storey_names", []))))
+	(f.storey_names as LineEdit).placeholder_text = "Boiler room, Lobby, Offices"
+	f.elevators = _row(g, "Elevators", _option(["car with doors", "platform"], "platform" if d.meta.get("elevators", "") == "platform" else "car with doors"))
+	f.ai_elevators = _row(g, "Enemies use the elevators", _check(d.meta.get("ai_elevators", false) == true))
 	f.reward = _row(g, "Reward", _line(d.meta.get("reward", 0)))
 	f.response_eta = _row(g, "Response squad after first shot (s, 0 = off)", _line(d.meta.get("response_eta", 0)))
 	f.response = _row(g, "Response squad wave name", _line(d.meta.get("response", "response")))
@@ -98,6 +103,13 @@ static func settings(ed: LevelEditor) -> void:
 		else:
 			d.meta.camera = cam
 		d.meta.reward = int((f.reward as LineEdit).text)
+		var names := Array((f.storey_names as LineEdit).text.split(",")).map(func(n: String) -> String: return n.strip_edges())
+		for opt: Array in [["basements", clampi(int((f.basements as LineEdit).text), 0, d.floors() - 1), 0], ["storey_names", names if names != [""] else [], []],
+				["elevators", "platform" if (f.elevators as OptionButton).selected == 1 else "", ""], ["ai_elevators", (f.ai_elevators as CheckBox).button_pressed, false]]:
+			if opt[1] == opt[2]:
+				d.meta.erase(opt[0])
+			else:
+				d.meta[opt[0]] = opt[1]
 		if (f.checkpoints as CheckBox).button_pressed:
 			d.meta.erase("checkpoints")
 		else:

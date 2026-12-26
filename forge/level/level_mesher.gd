@@ -6,6 +6,7 @@ extends RefCounted
 
 const SURFACE_SHADER := preload("res://forge/shaders/pixel_surface.gdshader")
 const SLAB := 0.3
+const BLOCK := 12              # editor: the level is drawn in blocks of this many cells a side
 const C := LevelData.CELL
 const H := LevelData.STOREY
 
@@ -19,6 +20,8 @@ var hide_roof_storey := -1     # editor: leave ceilings off this storey
 var max_storey := 999          # editor: build only up to this storey
 var water: WaterMap
 var skip := {}                 # "f:x:y" -> true for cells something else builds (broken walls)
+var only := {}                 # editor: Vector3i(x, y, storey) -> true, build these cells and no others
+var _hung: Array = []          # every ladder, once somebody asked
 
 
 func _init(d: LevelData) -> void:
@@ -106,8 +109,40 @@ func passage_along_z(x: int, y: int, f: int) -> bool:
 	return wx >= wz
 
 
+static func block_of(c: Vector3i) -> Vector3i:
+	return Vector3i(floori(float(c.x) / BLOCK), floori(float(c.y) / BLOCK), c.z)
+
+
+## Editor: one block of the level by itself, without the cells in `without`.
+func block(b: Vector3i, without := {}) -> Node3D:
+	only = {}
+	tools = {}
+	mats = {}
+	collision = PackedVector3Array()
+	for y in range(b.y * BLOCK, mini((b.y + 1) * BLOCK, data.height)):
+		for x in range(b.x * BLOCK, mini((b.x + 1) * BLOCK, data.width)):
+			if not without.has(Vector3i(x, y, b.z)):
+				only[Vector3i(x, y, b.z)] = true
+	var n := Node3D.new()
+	if not only.is_empty():
+		build()
+		commit(n)
+	return n
+
+
 func build() -> void:
-	for f in mini(data.floors(), max_storey + 1):
+	var lo := Vector3i.ZERO
+	var hi := Vector3i(data.width - 1, data.height - 1, mini(data.floors() - 1, max_storey))
+	if not only.is_empty():
+		var first: Vector3i = only.keys()[0]
+		var a := first
+		var b := first
+		for c: Vector3i in only:
+			a = a.min(c)
+			b = b.max(c)
+		lo = a
+		hi = hi.min(b)
+	for f in range(lo.z, hi.z + 1):
 		var th := data.theme_for(f)
 		var wall := _st(th, "wall")
 		var floor_st := _st(th, "floor")
@@ -117,8 +152,10 @@ func build() -> void:
 		# themes with a "ground" surface use it under the open sky, and "floor" indoors
 		var ground := _st(th, "ground") if Registry.theme(th).has("ground") else floor_st
 		var y0 := f * H
-		for y in data.height:
-			for x in data.width:
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				if not only.is_empty() and not only.has(Vector3i(x, y, f)):
+					continue
 				var c := data.ch(x, y, f)
 				var k := LevelData.key(f, x, y)
 				var mn := Vector3(x * C, y0, y * C)
@@ -135,7 +172,7 @@ func build() -> void:
 					if not _full_wall(x - 1, y, f): faces |= 2
 					if not _full_wall(x, y + 1, f): faces |= 16
 					if not _full_wall(x, y - 1, f): faces |= 32
-					if f + 1 >= data.floors() or data.ch(x, y, f + 1) != "#": faces |= 4
+					if f + 1 >= data.floors() or f == max_storey or data.ch(x, y, f + 1) != "#": faces |= 4
 					if f == 0 or data.ch(x, y, f - 1) != "#": faces |= 8
 					box(Vector3(mn.x, y0 - SLAB, mn.z), mx, wall, roof, wall, faces)
 				elif LevelData.is_door(c):
@@ -374,7 +411,7 @@ func commit(parent: Node3D) -> void:
 		mi.name = "Geo_" + k.replace("|", "_")
 		parent.add_child(mi)
 	for f in mini(data.floors(), max_storey + 1):
-		var w := water.surface(f)
+		var w := water.surface(f, only)
 		if w:
 			parent.add_child(w)
 	_ladders(parent)
@@ -384,8 +421,10 @@ func _ladders(parent: Node3D) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var any := false
-	for l in Ladder.all(data):
-		if l.cell.z <= max_storey:
+	if _hung.is_empty():
+		_hung = Ladder.all(data)
+	for l: Ladder in _hung:
+		if l.cell.z <= max_storey and (only.is_empty() or only.has(l.cell)):
 			l.build(st)
 			any = true
 	if not any:

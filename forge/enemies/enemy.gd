@@ -727,14 +727,11 @@ func _set_path_throttled(to: Vector3) -> void:
 
 
 func _follow_path(speed: float, delta: float) -> void:
-	if level and level.ai_elevators and _path_i + 1 < _path.size():
-		var a := _path[_path_i]
-		var b := _path[_path_i + 1]
-		if absf(a.y - b.y) > 2.0 and Vector2(a.x - b.x, a.z - b.z).length() < 0.3:
-			var el := level.elevator_at(a)
-			if el:
-				_ride_elevator(el, a, b, speed, delta)
-				return
+	if level and level.ai_elevators:
+		var lift := Elevator.on_path(level, _path, _path_i)
+		if not lift.is_empty():
+			_ride_elevator(lift, speed, delta)
+			return
 	while _path_i < _path.size() and Vector2(_path[_path_i].x - global_position.x, _path[_path_i].z - global_position.z).length() < 0.7:
 		_path_i += 1
 	if _path_i >= _path.size():
@@ -756,7 +753,7 @@ func _follow_path(speed: float, delta: float) -> void:
 
 ## What it can do to get somewhere: climb ladders (unless its row says "climbs": false), swim ("swims": true).
 func _can_do() -> int:
-	return (GridLevel.CLIMB if def.get("climbs", true) == true else 0) | (GridLevel.SWIM if def.get("swims", false) == true else 0)
+	return (GridLevel.CLIMB if def.get("climbs", true) == true else 0) | (GridLevel.SWIM if def.get("swims", false) == true else 0) | (GridLevel.RIDE if level.ai_elevators else 0)
 
 
 ## True while it's busy with a ladder. A blow that stuns or throws it knocks it off.
@@ -1237,30 +1234,22 @@ func _show_bubble(yes: bool) -> void:
 	add_child(_bubble)
 
 
-## AI elevator hook (GridLevel.ai_elevators): wait at the shaft, call the car, step on, ride.
-func _ride_elevator(el: Elevator, a: Vector3, b: Vector3, speed: float, delta: float) -> void:
-	var from_i := el.stops.find(LevelData.world_to_cell(a).z)
-	var to_i := el.stops.find(LevelData.world_to_cell(b).z)
-	var here := LevelData.world_to_cell(global_position + Vector3.UP * 0.3).z
-	var halt := func() -> void:
+## Elevators, in a level that lets enemies use them (GridLevel.ai_elevators): wait for it, get in, ride.
+func _ride_elevator(lift: Dictionary, speed: float, delta: float) -> void:
+	var el: Elevator = lift.el
+	if el.done(self, lift.to):
+		_path_i = lift.after
+		return
+	var to := el.lead(self, lift.from, lift.to)
+	if to == Vector3.INF:
 		velocity.x = move_toward(velocity.x, 0, 25.0 * delta)
 		velocity.z = move_toward(velocity.z, 0, 25.0 * delta)
-	if el.moving:
-		halt.call()
+		if not el.holds(self):
+			_face(el.global_position, delta, 8.0)
 		return
-	if here == el.stops[to_i] and el.at == to_i:
-		_path_i += 1                       # arrived: carry on from the upper stop
-		return
-	if el.at != from_i:
-		el.go_to(from_i)                   # call it, and don't step into an empty shaft
-		halt.call()
-		_face(a, delta, 8.0)
-		return
-	var to := Vector2(a.x - global_position.x, a.z - global_position.z)
-	if to.length() > 0.5:
-		var dir := Vector3(to.x, 0, to.y).normalized()
-		velocity.x = move_toward(velocity.x, dir.x * speed * 0.6, 25.0 * delta)
-		velocity.z = move_toward(velocity.z, dir.z * speed * 0.6, 25.0 * delta)
-		return
-	halt.call()
-	el.go_to(to_i)
+	var dir := to - global_position
+	dir.y = 0
+	dir = dir.normalized()
+	velocity.x = move_toward(velocity.x, dir.x * speed * 0.6, 25.0 * delta)
+	velocity.z = move_toward(velocity.z, dir.z * speed * 0.6, 25.0 * delta)
+	_face(global_position + dir, delta, 8.0)

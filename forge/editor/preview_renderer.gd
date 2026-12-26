@@ -165,11 +165,34 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 				root.add_child(vm)
 			else:
 				root.add_child(_marker(entry, thumb))
+		"live":
+			var d := LevelData.blank(3, 3, 1, ",")
+			var n := GridLevel.fitting(d, Vector3i(1, 1, 0), str(m.get("char", "")), m.get("opts", {}))
+			if n:
+				n.process_mode = Node.PROCESS_MODE_DISABLED
+				root.add_child(n)
+			else:
+				root.add_child(_marker(entry, thumb))
 		"mark":
 			root.add_child(EditorMarks.build_model(str(m.get("mark", "actor"))))
 		_:
 			root.add_child(_marker(entry, thumb))
 	return root
+
+
+## What stands in a Terrain cell besides the level's own surfaces, as the game builds it: a door, glass, a wall
+## that breaks, a jump pad, the elevator whose column it is (up to storey `top`, its car near storey `at`). null
+## if there's nothing. It's only to be looked at: it doesn't run, and it makes no difference to the level.
+static func stand_in(d: LevelData, c: Vector3i, top := 99, at := 0) -> Node3D:
+	var ch := d.ch(c.x, c.y, c.z)
+	if ch == "E":
+		return Elevator.model(d, c.x, c.y, c.z, top, at)
+	if str(LevelData.CORE.get(ch, {}).get("group", "")) != "Terrain":
+		return null
+	var n := GridLevel.fitting(d, c, ch, d.opts(c.x, c.y, c.z))
+	if n:
+		n.process_mode = Node.PROCESS_MODE_DISABLED
+	return n
 
 
 ## A flat arrow lying on the floor, pointing along local -z (the way a placeable faces at rot 0),
@@ -200,6 +223,20 @@ static func facing_arrow(col: Color) -> Node3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(mi)
 	return n
+
+
+## An arrow out of every side an elevator opens to on this storey.
+static func door_arrows(d: LevelData, c: Vector3i) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	if d.ch(c.x, c.y, c.z) != "E" or d.elevator_is_platform(c.x, c.y, c.z):
+		return out
+	for s in d.elevator_doors(c.x, c.y, c.z):
+		var a := facing_arrow(Color(LevelData.CORE["E"].color))
+		a.scale = Vector3(0.6, 1.0, 0.6)
+		a.position = LevelData.cell_center(c.x, c.y, c.z) + Vector3(s.x, 0, s.y) * 2.5
+		a.rotation.y = atan2(-s.x, -s.y)
+		out.append(a)
+	return out
 
 
 ## Compass words for a facing in degrees clockwise from north (-z, the top of the map).
@@ -250,6 +287,12 @@ static func _terrain(c: String) -> Node3D:
 	var n := Node3D.new()
 	var ramp := LevelData.is_ramp(c)
 	var d := LevelData.blank(3, 3, 2 if ramp else 1, ",")
+	if c == "E":
+		d = LevelData.blank(1, 1, 1, ",")            # its walls say enough
+		d.set_ch(0, 0, 0, c)
+		d.set_opts(0, 0, 0, {"doors": "s"})
+		n.add_child(stand_in(d, Vector3i(0, 0, 0)))
+		return n
 	for y in 3:
 		for x in 3:
 			d.set_ch(x, y, 0, ",")
@@ -281,6 +324,10 @@ static func _terrain(c: String) -> Node3D:
 	m.build()
 	m.commit(n)
 	var center := Vector3(d.width * 1.5, 0, d.height * 1.5)
+	var inside := stand_in(d, Vector3i(1, 1, 0))
+	if inside:
+		inside.position = LevelData.cell_center(1, 1, 0)
+		n.add_child(inside)
 	for ch in n.get_children():
 		(ch as Node3D).position -= center
 	return n

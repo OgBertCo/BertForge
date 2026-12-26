@@ -24,6 +24,7 @@ func _ready() -> void:
 	_save_load()
 	await _mission()
 	await _mission_fail()
+	await _leftovers()
 	if FileAccess.file_exists(TEST_SAVE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 	for r in results:
@@ -623,3 +624,59 @@ func _mission_fail() -> void:
 	dir.queue_free()
 	level.queue_free()
 	await frames(2)
+
+
+## A level that's gone has let go of everything that outlives it. (One loose func on Story.notice put every
+## quest line on screen once for each level played.)
+func _leftovers() -> void:
+	var before := _lasting()
+	for i in 3:
+		await _come_and_go(false)
+	var after := _lasting()
+	var kept := []
+	for k: String in after:
+		if after[k] > int(before.get(k, 0)):
+			kept.append("%s +%d" % [k, after[k] - int(before.get(k, 0))])
+	check("levels leave nothing listening behind (%s)" % ", ".join(kept), kept.is_empty())
+	await _come_and_go(true)
+
+
+## How many listen to each signal of the parts that stay for the whole game.
+func _lasting() -> Dictionary:
+	var out := {}
+	for one: Node in [Game, Registry, Sfx, Story, Life, Net]:
+		for s: Dictionary in one.get_signal_list():
+			out["%s.%s" % [one.name, s.name]] = one.get_signal_connection_list(s.name).size()
+	return out
+
+
+func _come_and_go(look: bool) -> void:
+	var d := _mission_level()
+	d.meta.merge({"name": "come and go", "mode": "mission", "objectives": [{"type": "collect"}]}, true)
+	var level := GridLevel.create(d)
+	add_child(level)
+	var p := ForgePlayer.new()
+	p.setup(TestKit.hero(), null, false)
+	p.position = LevelData.cell_center(2, 5, 0) + Vector3.UP * 0.05
+	level.entities.add_child(p)
+	var hud := HUD.new()
+	hud.player = p
+	add_child(hud)
+	await frames(2)
+	var dir := MissionDirector.new()
+	add_child(dir)
+	dir.setup(level, p)
+	dir.begin()
+	await frames(2)
+	if look:
+		for l in hud._toasts.get_children():
+			l.free()
+		Story.notice.emit("Once", UiKit.ACCENT)
+		var lines := hud._toasts.get_children().map(func(l: Label) -> String: return l.text)
+		check("a quest line shows once, however many levels came before (%d)" % lines.size(), lines == ["Once"])
+		for i in 20:
+			Story.notice.emit("Line %d" % i, UiKit.ACCENT)
+		check("no more than %d at a time, the newest last" % HUD.MAX_TOASTS, hud._toasts.get_child_count() == HUD.MAX_TOASTS and (hud._toasts.get_child(-1) as Label).text == "Line 19")
+	for n: Node in [dir, hud, level]:
+		n.queue_free()
+	await frames(3)

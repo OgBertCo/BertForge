@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -19,6 +19,7 @@ func _ready() -> void:
 	_americano().save(DIR + "/americano.txt")
 	_freight().save(DIR + "/night_freight.txt")
 	_waterworks().save(DIR + "/waterworks.txt")
+	_high_rise().save(DIR + "/high_rise.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -1109,4 +1110,156 @@ static func _waterworks() -> LevelData:
 	prop(d, "outlet", 64.5, 3.4, 180.0, 1.6)
 	prop(d, "outlet", 49.5, 3.4, 180.0, 1.6)
 	prop(d, "outlet", 134.6, 15.0, 90.0, 1.6)
+	return d
+
+
+# ------------------------------------------------------------------ high rise (elevators: basements, a locked floor, people who ride along)
+
+## A tower over four storeys with a passenger elevator to all of them and a goods lift for the lower three. The
+## way goes down, up and out again, and whoever is on the other side uses the elevators too ("ai_elevators").
+static func _high_rise() -> LevelData:
+	var d := LevelData.blank(24, 24, 4)
+	d.meta = {"name": "High Rise", "id": "high_rise", "mode": "mission", "themes": ["warehouse", "atrium", "facility", "atrium"],
+		"basements": 1, "storey_names": ["Boiler room", "Lobby", "Offices", "Director's floor"], "ai_elevators": true,
+		"ground": "warehouse", "fence": true, "reward": 1300, "auto_lights": true, "auto_light_step": 5, "sequential": false,
+		"music": "synth:ambient", "combat_music": "synth:combat", "companions": [["mox", "ida"]],
+		"env": {"sky_top": "#0a1024", "sky_horizon": "#33406a", "ground": "#0c0e14", "ambient": "#8c98bc", "ambient_energy": 0.75, "sun": "#a8c0ff", "sun_energy": 0.45, "sun_angle": [-40, 30], "fog": "#1a2238", "fog_density": 0.004},
+		"objectives": [
+			{"type": "event", "id": "down", "event": "elevator", "match": {"storey": "B1"}, "text": "Take an elevator down to the boiler room", "stage": 0},
+			{"type": "unlock", "id": "red", "color": "red", "text": "Find the red card, and use it in the elevator", "stage": 1},
+			{"type": "hack", "id": "books", "tag": "books", "time": 35.0, "text": "Copy the books on the director's floor", "stage": 2,
+				"wave_on_start": "guards", "waves": ["guards"], "wave_every": 18.0, "max_waves": 1},
+			{"type": "escort", "id": "out", "text": "Bring the bookkeeper down to the street", "stage": 3, "watch": true},
+		],
+		"waves": {
+			"guards": {"count": 3, "kinds": ["trooper", "gunner"], "interval": 0.8},
+			"lobby": {"count": 3, "kinds": ["trooper", "skitter"], "interval": 0.6},
+		},
+		"hints": [
+			{"on": "start", "text": "{key:interact} calls an elevator. Inside, {key:interact} again picks the floor", "do": "event:elevator", "late": 12.0, "time": 12.0},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Control", "Four floors, and somebody on the top one keeps two sets of books. The elevator won't go there without a card."],
+				["Control", "The caretaker has one. Start in the basement."]]},
+			{"on": "objective:down", "lines": [["Control", "Boiler room. The caretaker's store is on the north side."]]},
+			{"on": "objective:red", "lines": [["Control", "That's the top floor open. Whoever's with you: get in with them, it'll wait."]]},
+			{"on": "hack_start", "lines": [["Control", "They've seen it. Watch the elevator doors, they'll come up the same way you did."]]},
+			{"on": "objective:books", "wave": "lobby", "lines": [["Control", "Got them. Wendell keeps them, and Wendell's still up there. Take the elevator down together."]]},
+		]}
+	# --- B1: the boiler room, the caretaker's store with the card, the goods lift
+	fill(d, 0, 0, 23, 23, 0, "#")
+	fill(d, 5, 9, 18, 15, 0, ".")
+	fill(d, 3, 3, 9, 7, 0, ".")
+	fill(d, 14, 4, 20, 7, 0, ".")
+	put(d, 7, 8, 0, "D")
+	put(d, 16, 8, 0, "D")
+	put(d, 4, 4, 0, "!")
+	for e: Array in [[7, 13, "k", 1], [16, 12, "e", 3], [14, 14, "k", 3], [7, 5, "e", 2], [18, 5, "g", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	hz(d, 9, 12, 0, "steam_valve")
+	hz(d, 13, 12, 0, "steam_valve")
+	put(d, 6, 15, 0, "0")
+	put(d, 17, 15, 0, "b")
+	put(d, 17, 14, 0, "x")
+	put(d, 9, 14, 0, "=")
+	put(d, 13, 10, 0, "=", {}, 1)
+	put(d, 3, 7, 0, "r", {}, 1)
+	put(d, 9, 3, 0, "h")
+	put(d, 15, 7, 0, "a")
+	put(d, 5, 9, 0, "s")
+	prop(d, "pipes", 24.0, 45.6, 180.0, 1.6)
+	prop(d, "pipes", 45.0, 45.6, 180.0, 1.6)
+	# --- 1: the street, the lobby, a back office with the goods lift
+	room(d, 0, 0, 23, 18, 1)
+	fill(d, 0, 19, 23, 23, 1, ",")
+	put(d, 11, 18, 1, "D")
+	put(d, 12, 18, 1, "D")
+	for x: int in [3, 4, 5, 6, 17, 18, 19, 20]:
+		put(d, x, 18, 1, "(")
+	put(d, 11, 22, 1, "S")
+	put(d, 17, 22, 1, "X")
+	put(d, 7, 14, 1, "y", {}, 2)
+	put(d, 8, 14, 1, "y", {}, 2)
+	put(d, 2, 15, 1, "p", {}, 1)
+	put(d, 21, 15, 1, "p", {}, 3)
+	put(d, 2, 17, 1, "o")
+	put(d, 21, 17, 1, "o")
+	put(d, 9, 9, 1, "o")
+	put(d, 14, 9, 1, "o")
+	put(d, 21, 8, 1, "v", {}, 3)
+	for x in range(1, 23):
+		d.set_ch(x, 6, 1, "#")
+	put(d, 5, 6, 1, "D")
+	put(d, 17, 6, 1, "D")
+	put(d, 7, 12, 1, "e", {}, 2)
+	put(d, 16, 12, 1, "g", {}, 2)
+	put(d, 9, 3, 1, "e", {}, 2)
+	put(d, 3, 2, 1, "d", {}, 2)
+	put(d, 7, 2, 1, "d", {}, 2)
+	put(d, 12, 1, 1, "r", {}, 2)
+	put(d, 13, 1, 1, "r", {}, 2)
+	put(d, 2, 5, 1, "h")
+	put(d, 15, 2, 1, "a")
+	put(d, 3, 9, 1, "W")
+	put(d, 20, 10, 1, "W")
+	put(d, 18, 2, 1, "W")
+	# --- 2: offices, all glass and half walls
+	room(d, 0, 0, 23, 18, 2)
+	for x: int in [3, 4, 5, 8, 9, 14, 15, 18, 19, 20]:
+		put(d, x, 18, 2, "(")
+		put(d, x, 0, 2, "{")
+	for x: int in [4, 8, 15, 19]:
+		for y: int in [12, 15]:
+			put(d, x, y, 2, "d", {}, 0)
+			put(d, x + 1, y, 2, "=", {}, 1)
+	for y in range(1, 6):
+		d.set_ch(8, y, 2, "[" if y != 3 else "D")
+	fill(d, 1, 6, 8, 6, 2, "#")
+	put(d, 4, 3, 2, "z")
+	put(d, 2, 2, 2, "Q")
+	put(d, 6, 5, 2, "+")
+	put(d, 12, 2, 2, "q", {}, 2)
+	put(d, 13, 2, 2, "q", {}, 2)
+	put(d, 16, 2, 2, "q", {}, 2)
+	put(d, 18, 8, 2, "h")
+	put(d, 3, 9, 2, "a")
+	put(d, 21, 16, 2, "o")
+	put(d, 2, 16, 2, "o")
+	for e: Array in [[6, 13, "e", 1], [17, 13, "g", 3], [14, 5, "e", 2], [4, 5, "g", 1], [11, 16, "e", 0]]:
+		put(d, e[0], e[1], 2, e[2], {}, e[3])
+	# --- 3: the director's floor, on a red lock
+	room(d, 0, 0, 23, 18, 3)
+	for x in range(1, 23):
+		d.set_ch(x, 6, 3, "#")
+	put(d, 4, 6, 3, "D")
+	put(d, 18, 6, 3, "D")
+	for x: int in [3, 4, 5, 6, 10, 11, 12, 13, 17, 18, 19, 20]:
+		put(d, x, 18, 3, "(")
+		put(d, x, 0, 3, "(")
+	put(d, 11, 2, 3, "%", {"tag": "books"}, 2)
+	put(d, 8, 2, 3, "d", {}, 2)
+	put(d, 14, 2, 3, "d", {}, 2)
+	put(d, 3, 2, 3, "H", {"npc": "scientist", "name": "Wendell"}, 2)
+	put(d, 20, 3, 3, "u", {}, 3)
+	put(d, 8, 4, 3, "=")
+	put(d, 14, 4, 3, "=")
+	put(d, 6, 12, 3, "e", {}, 1)
+	put(d, 16, 12, 3, "g", {}, 3)
+	put(d, 11, 15, 3, "p", {}, 0)
+	put(d, 5, 16, 3, "o")
+	put(d, 18, 16, 3, "o")
+	put(d, 8, 12, 3, "=", {}, 1)
+	put(d, 14, 12, 3, "=", {}, 1)
+	put(d, 2, 9, 3, "h")
+	put(d, 21, 9, 3, "a")
+	put(d, 21, 5, 3, "+")
+	# --- the shafts, with walls of their own
+	for f in 4:
+		for c: Vector2i in [Vector2i(10, 7), Vector2i(11, 7), Vector2i(12, 7), Vector2i(10, 8), Vector2i(12, 8)]:
+			d.set_ch(c.x, c.y, f, "#")
+		put(d, 11, 8, f, "E", {"lock": "red"} if f == 3 else {})
+	for f in 3:
+		put(d, 21, 5, f, "E", {"doors": "w"})
+		for c: Vector2i in [Vector2i(21, 4), Vector2i(22, 4), Vector2i(22, 5)]:
+			d.set_ch(c.x, c.y, f, "#")
 	return d
