@@ -60,6 +60,28 @@ const DIALOGUE := {
 		"thanks": {"text": "PERFECT. These are perfect. You're my favourite operator. Don't tell the others.", "next": ""},
 		"build": {"text": "A turret. A friendly turret. It only shoots people I don't like, which is currently nobody, so it's very relaxing.", "do": [["affection", "tink", 2]], "next": "start"},
 	},
+	"mox": {
+		"start": {"if": {"with": "mox"}, "else": "alone",
+			"text": "Ready when you are. I've already stretched. Twice.", "choices": [
+				{"text": "Sit this one out.", "do": [["leave", "mox"]], "next": "bye"},
+				{"text": "Soon.", "next": ""}]},
+		"alone": {"text": "Slow day. Nobody wants anything delivered to a place that's on fire, apparently.", "choices": [
+			{"text": "Come with me on the next job.", "do": [["join", "mox"]], "next": "in"},
+			{"text": "See you around.", "next": ""}]},
+		"in": {"text": "Finally! Half the pay, half the bullets. Deal.", "next": ""},
+		"bye": {"text": "Fine. I'll be here. Being fast at nothing.", "next": ""},
+	},
+	"ida": {
+		"start": {"if": {"with": "ida"}, "else": "alone",
+			"text": "I'm with you. Mind the crossfire and we'll get along.", "choices": [
+				{"text": "I'll handle the next one alone.", "do": [["leave", "ida"]], "next": "bye"},
+				{"text": "Good.", "next": ""}]},
+		"alone": {"text": "Out of my county, out of my jurisdiction. Doesn't mean I've stopped looking.", "choices": [
+			{"text": "I could use somebody with a rifle.", "do": [["join", "ida"]], "next": "in"},
+			{"text": "As you were, Sheriff.", "next": ""}]},
+		"in": {"text": "Then you've got one.", "next": ""},
+		"bye": {"text": "Suit yourself. Holler if it goes wrong.", "next": ""},
+	},
 	"breach_terminal": {
 		"start": {"speaker": "Override Terminal", "color": "#60ffe0",
 			"text": "SECTOR C OVERRIDE. Uploading will restore the security grid and alert every hostile unit on this floor. Proceed?",

@@ -122,7 +122,7 @@ question notes what it changes, so you can explain why you're asking.
    (`chibi.rig.json`), **Chibi no Americano** (big-headed cartoon people in ink and flat colour,
    with faces that act; §9.7), or a new rig (creatures, mechs, tall/short)? Voxels: hand-painted in
    MagicaVoxel by the user, or painted from code by you, or both? Styles can be mixed.
-4. **NPCs:** shopkeepers, quest givers, companions, hostages?
+4. **NPCs:** shopkeepers, quest givers, hostages? **Companions** who fight along (§7.11): who, and how do they join?
 
 ### Round 4: Combat
 1. **Weapon fantasy:** guns, bows, magic, thrown things, melee, gadgets? Realistic or absurd?
@@ -142,8 +142,8 @@ question notes what it changes, so you can explain why you're asking.
 1. **Factions** (1–3 to start) and what makes each distinct.
 2. **For each enemy:** name, role (grunt, skirmisher, sniper, heavy, rusher, turret, boss), look,
    weapon or attack, material (flesh, synthetic, machine), health, speed, special behaviour.
-3. **Bosses:** how many, what phases or gimmicks? (Phases need an ability-style script or an
-   `Enemy` subclass; ask if wanted.)
+3. **Bosses:** how many, what phases or gimmicks? (Phases and special moves are
+   rows, §7.12: what sets each boss off, what changes, who comes to help?)
 4. **AI difficulty and density:** how long should each kind take to react to seeing you (→ `rank`,
    `reaction`, §7.3)? And should enemies use elevators? (off by default, `ai_elevators`)
 
@@ -160,10 +160,12 @@ question notes what it changes, so you can explain why you're asking.
 5. **How long should a mission last?** Two minutes, five, fifteen? One long level, or several in a row
    (a campaign, §7.9)? Agents tend to build levels that are far too small, so settle this in minutes
    and check it with the level report (§4.6 below).
+   Ladders, water to wade, swim or dive in (§10.9)?
 6. **First level to build together:** small, to try the look and the feel. The next one is full size.
 
 ### Round 7: Modes and systems
 1. **Story campaign?** Premise, protagonist arc, acts, how missions are chosen.
+   Does the player get stronger between missions: levels, points, upgrades (§7.10), or only better gear?
 2. **Side quests** and their flavour (bounties, favours, collectibles, relationships).
 3. **Life-sim layer?** Money, shops, needs, sleep and a day cycle, relationships and gifts,
    job board? Or none (pure action)? → `Life`, hub scene.
@@ -277,6 +279,10 @@ enemies (`"model": "<name>"`).
 3. Level char in `ENEMY_FOR`, or place it in the editor with the `role` option.
 4. Loot: `"loot": [{"item": "x", "chance": 0.3, "quest": "optional_quest_id"}]`.
 
+5. A boss: `"boss": true`, one or two `moves` and one to three `phases` (§7.12). Give each phase one new idea and a
+   line to say, and leave a way to dodge every move: look at the marks on the ground from the player's eyes.
+   `"moves"` on an ordinary enemy makes an elite.
+
 ### 4.4 An ability
 1. Row in `game/defs/abilities.gd` (§8.2): cooldown / active / toggle / passive / cost, `glyph`
    and `color` for the HUD. For its picture, add a recipe to `game/defs/ability_icons.gd` and run
@@ -329,7 +335,7 @@ visit, not a measurement: play it too.
 | Aim | Route | Enemies, waves included | Areas | Sample to look at |
 |---|---|---|---|---|
 | A skirmish, under 2 min | 150 m | 5 to 10 | 1 or 2 | `calibration` (26 x 16) |
-| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys) |
+| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys) |
 | A full mission, 5 to 10 min | 600 to 1000 m | 40 to 80 | 5 to 9 | `night_freight` (64 x 44, 2 storeys) |
 | Longer | 1200 m and up | 60 and up | 6 and up | ProcGen size `huge`, or a campaign |
 
@@ -393,14 +399,14 @@ Place `:` cells with `opts.hazard` (§6.11). New hazard: a row in `forge/level/h
 ### 4.12 Settings and keys
 Everything goes in `game/defs/settings.gd`; the settings screen picks it up (`docs/ENGINE.md` §13.4, §13.5).
 ```gdscript
-const SETTINGS := {"hints": {"page": "game", "name": "Hints", "kind": "toggle", "default": true,
-	"hint": "Short tips in the first missions."}}
+const SETTINGS := {"compass": {"page": "game", "name": "Compass", "kind": "toggle", "default": true,
+	"hint": "A strip at the top that shows where north is."}}
 const DEFAULTS := {"fov": 95.0, "crouch_mode": "toggle"}     # other starting values
 const HIDDEN := ["bob"]                                      # not offered in this game
 const ACTIONS := {"lamp": {"name": "Lamp", "group": "other", "keys": [KEY_L, "joy:13"]}}
 const HIDDEN_ACTIONS := ["pair"]                             # no dual wielding here
 ```
-- Read them with `Game.settings.hints` and `Input.is_action_just_pressed("lamp")`. A key already in use
+- Read them with `Game.settings.compass` and `Input.is_action_just_pressed("lamp")`. A key already in use
   has to come off its old action (`"ability_4": {"keys": [KEY_4]}` here): `settings_test` reports clashes.
 - Write keys into texts as `{key:interact}`, never as "E": the player may have moved them, or hold a
   controller. That goes for objectives, radio, dialogue, cutscenes and descriptions.
@@ -412,6 +418,28 @@ const HIDDEN_ACTIONS := ["pair"]                             # no dual wielding 
 - A menu of another kind needs one line, `MenuNav.add(root)`. Use a `TabRow` for tabs. `docs/ENGINE.md` §13.6.
 - Try it without a mouse: `-- --autoshot=... --press=joy:6,joy:12,joy:0` presses buttons before the
   picture. Add the panel to `_reach()` in `menu_test`, which walks it and names every control it can't get to.
+
+### 4.14 Getting stronger between missions
+Rows in `game/defs/upgrades.gd` switch it on (§7.10); an empty table leaves it out. Start with six to ten upgrades
+in three groups. Numbers of 5 to 15 % a rank are felt without breaking the balance; one or two that change how
+somebody plays (a roll, a new gun, a perk) are worth more than another 10 %. Set `XP` so that the first level
+comes at the end of the first mission. `progress_test` checks every row.
+
+### 4.15 A companion
+1. A playable character (4.1), and a row in `game/defs/companions.gd` with a few lines for each situation (§7.11).
+2. For one mission: `"companions": ["<id>"]` in its sidecar. For the story: an NPC row with `"companion": "<id>"` and a
+   dialogue with `["join", "<id>"]` (`mox` in the sample's `npcs.gd` and `dialogue.gd`).
+3. Play it: do they keep up, do they stand in your way, do they win the fight for you? `near`, `leash`, `damage`.
+
+### 4.16 Teaching the player
+Prompts for a level go in its `hints`, those for the whole game in `game/defs/hints.gd` (§13.7). One at a time, at the
+moment it's needed, never more than two lines; the first mission needs moving, shooting, cover and one move that
+makes your game special. `calibration` in the sample is an example.
+
+### 4.17 Ladders and water
+Paint `|`, `'` and `/` in the editor (Terrain: Vertical, Water), or write them (§10.9). `waterworks` in `game/tools/gen_levels.gd` has a stream,
+a basin with an island, a ladder to a gallery, a flooded culvert and an outfall, commented part by part. Walks in
+`longlevel_test` can't dive: if the only way leads under water, write a run like `_mission()` in `terrain_test`.
 
 ---
 

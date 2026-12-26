@@ -82,9 +82,10 @@ There's nothing to set up. Results are under **Actions** on the repository's pag
 |---|---|
 | `project` | every script compiles, the repository check, generated levels, data tables and story, the editor, and **the packed game** (below) |
 | `play` | hazards, movement, weapons, abilities, enemies |
+| `more` | special moves and boss phases, companions, upgrades, tutorial prompts, ladders and water |
 | `menus` | settings and keys, menus with a controller, the drawn art style, cutscenes |
 | `levels` | areas, checkpoints, campaigns, four long missions walked from start to finish |
-| `starter` | only in the engine's own repository: makes a new game from it and checks that. In a game it does nothing |
+| `starter` | only in the engine's own repository: makes a new game from it, takes a newer engine into that, and checks the result. In a game it does nothing |
 
 The same on your own computer (on Windows, in Git Bash):
 

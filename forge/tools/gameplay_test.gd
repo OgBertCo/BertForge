@@ -646,6 +646,7 @@ func _reactions() -> void:
 	for i in kinds.size():
 		var way := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 3.0)
 		es.append(_enemy(kinds[i], p.global_position + way * 9.0, false, atan2(way.x, way.z)))
+		(es[i] as Enemy)._moves.clear()          # this is about their guns
 	var first: Array = await _first_shots(es, p)
 	for i in kinds.size():
 		var want: float = (es[i] as Enemy).reaction_time()

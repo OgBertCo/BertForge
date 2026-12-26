@@ -17,11 +17,13 @@ var mats := {}                 # material key -> Material
 var collision := PackedVector3Array()
 var hide_roof_storey := -1     # editor: leave ceilings off this storey
 var max_storey := 999          # editor: build only up to this storey
+var water: WaterMap
 var skip := {}                 # "f:x:y" -> true for cells something else builds (broken walls)
 
 
 func _init(d: LevelData) -> void:
 	data = d
+	water = WaterMap.new(d)
 
 
 ## Shader material for one theme surface ("wall", "floor", "ground", "ceiling", "roof", "low_wall", "trim").
@@ -122,7 +124,9 @@ func build() -> void:
 				var mn := Vector3(x * C, y0, y * C)
 				var mx := Vector3((x + 1) * C, y0 + H, (y + 1) * C)
 				# --- floor slab under every cell that has a floor
-				if not LevelData.is_void(c) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c) and not data.is_shaft_void(x, y, f):
+				if LevelData.is_water(c) and not water.cells[Vector3i(x, y, f)].full and not data.is_shaft_void(x, y, f):
+					_pool(x, y, f, _st(th, "pool") if Registry.theme(th).has("pool") else (floor_st if data.roofed(x, y, f) else ground), wall, ceil)
+				elif not LevelData.is_void(c) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c) and not data.is_shaft_void(x, y, f):
 					box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0, mx.z), wall, floor_st if data.roofed(x, y, f) else ground, ceil if f > 0 else wall, _slab_faces(x, y, f))
 				# --- walls
 				if c == "#" and not skip.has(k):
@@ -157,9 +161,73 @@ func _slab_faces(x: int, y: int, f: int) -> int:
 	for bit: int in dirs:
 		var d: Vector2i = dirs[bit]
 		var n := data.ch(x + d.x, y + d.y, f)
-		if LevelData.is_void(n) or LevelData.is_ramp(n) or not data.inside(x + d.x, y + d.y, f):
+		if LevelData.is_void(n) or LevelData.is_ramp(n) or data.is_shaft_void(x + d.x, y + d.y, f) or not data.inside(x + d.x, y + d.y, f):
 			faces |= bit
 	return faces
+
+
+## The bottom and sides of one cell of water (WaterMap.dig says how deep), and on the upper storeys the tank
+## it hangs in, seen from the room below.
+func _pool(x: int, y: int, f: int, st: SurfaceTool, wall: SurfaceTool, ceil: SurfaceTool) -> void:
+	var c := Vector3i(x, y, f)
+	var y0 := f * H
+	var step := C / WaterMap.N
+	var p := {}
+	var low := 0.0
+	for i in WaterMap.N + 1:
+		for j in WaterMap.N + 1:
+			var px := x * C + i * step
+			var pz := y * C + j * step
+			var dig := water.dig(c, px, pz)
+			low = maxf(low, dig)
+			p[Vector2i(i, j)] = Vector3(px, y0 - dig, pz)
+	for i in WaterMap.N:
+		for j in WaterMap.N:
+			var a: Vector3 = p[Vector2i(i, j)]
+			var b: Vector3 = p[Vector2i(i, j + 1)]
+			var d: Vector3 = p[Vector2i(i + 1, j + 1)]
+			var e: Vector3 = p[Vector2i(i + 1, j)]
+			_tri(st, a, b, d)
+			_tri(st, a, d, e)
+	# straight sides where there's a wall, or dry floor beside deep water
+	for s: Vector2i in WaterMap.SIDES:
+		var n := Vector3i(x + s.x, y + s.y, f)
+		if water.cells.has(n):
+			continue
+		for i in WaterMap.N:
+			var a: Vector3
+			var b: Vector3
+			if s.x != 0:
+				a = p[Vector2i(WaterMap.N if s.x > 0 else 0, i)]
+				b = p[Vector2i(WaterMap.N if s.x > 0 else 0, i + 1)]
+			else:
+				a = p[Vector2i(i, WaterMap.N if s.y > 0 else 0)]
+				b = p[Vector2i(i + 1, WaterMap.N if s.y > 0 else 0)]
+			if minf(a.y, b.y) > y0 - 0.01:
+				continue
+			var ta := Vector3(a.x, y0, a.z)
+			var tb := Vector3(b.x, y0, b.z)
+			var normal := Vector3(-s.x, 0, -s.y)
+			if (b - a).cross(tb - a).dot(normal) > 0.0:
+				quad(st, a, b, tb, ta, normal)
+			else:
+				quad(st, b, a, ta, tb, normal)
+	if f > 0:
+		var faces := 8
+		var bits := {1: Vector2i(1, 0), 2: Vector2i(-1, 0), 16: Vector2i(0, 1), 32: Vector2i(0, -1)}
+		for bit: int in bits:
+			var s: Vector2i = bits[bit]
+			if not water.cells.has(Vector3i(x + s.x, y + s.y, f)) or water.is_deep(c) != water.is_deep(Vector3i(x + s.x, y + s.y, f)):
+				faces |= bit
+		box(Vector3(x * C, y0 - low - 0.2, y * C), Vector3((x + 1) * C, y0 - SLAB if _slab_faces(x, y, f) == 12 else y0, (y + 1) * C), wall, null, ceil, faces)
+
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var n := (b - a).cross(c - a).normalized()
+	for v: Vector3 in [a, c, b]:
+		st.set_normal(n)
+		st.add_vertex(v)
+		collision.append(v)
 
 
 func _door_frame(x: int, y: int, f: int, wall: SurfaceTool) -> void:
@@ -305,6 +373,35 @@ func commit(parent: Node3D) -> void:
 		mi.mesh = mesh
 		mi.name = "Geo_" + k.replace("|", "_")
 		parent.add_child(mi)
+	for f in mini(data.floors(), max_storey + 1):
+		var w := water.surface(f)
+		if w:
+			parent.add_child(w)
+	_ladders(parent)
+
+
+func _ladders(parent: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var any := false
+	for l in Ladder.all(data):
+		if l.cell.z <= max_storey:
+			l.build(st)
+			any = true
+	if not any:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "Ladders"
+	mi.mesh = st.commit()
+	var th := Registry.theme(data.theme_for(0))
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(th.get("ladder", "#d8a83a"))
+	m.metallic = 0.3
+	m.roughness = 0.55
+	mi.material_override = m
+	if AmericanoLook.active:
+		AmericanoLook.dress(mi)
+	parent.add_child(mi)
 
 
 func collision_body(parent: Node3D) -> StaticBody3D:

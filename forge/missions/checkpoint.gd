@@ -36,7 +36,7 @@ static func take(m: MissionScene, label := "", area := "") -> Dictionary:
 			others.append({"kind": e.kind, "opts": e.opts, "pos": e.global_position, "area": e.area})
 	return {"level": stamp(m.data), "label": label, "gone": gone, "states": states, "broken": lv._broken.keys(), "alive": alive,
 		"others": others, "areas": lv.areas.save_state(area) if lv.areas else {}, "player": player_state(m.player),
-		"mission": m.director.save_state()}
+		"mission": m.director.save_state(), "earned": m.earned, "party": m.party.save_state(), "hints": m.hints.save_state()}
 
 
 ## Tells one version of a level from another: a snapshot of a level that has been edited since is no use.

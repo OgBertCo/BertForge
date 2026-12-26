@@ -422,12 +422,14 @@ func _process(delta: float) -> void:
 			gun_rot = rot
 		pos += bob * (1.0 if together else -1.0) + Vector3(-_sway.x, _sway.y, 0) * (1.0 - ads * 0.7)
 		pos.y -= raise * 0.35
+		if player.hands_busy():
+			pos.y -= 0.5
 		rot.x -= raise * 0.6
 		if sprint_k > 0.0 and (key != "" or together):
 			var lean := side if key != "" else 1.0
 			pos += Vector3(-0.04 * lean, -0.06, 0.04)
 			rot += Vector3(-0.35, 0.55 * lean, 0.15 * lean)
-		a.position = a.position.lerp(pos, minf(delta * 24.0, 1.0))
+		a.position = a.position.lerp(pos, minf(delta * (24.0 if a.position.y > -0.45 or not player.hands_busy() else 10.0), 1.0))
 		a.rotation = a.rotation.lerp(rot, minf(delta * 20.0, 1.0))
 
 

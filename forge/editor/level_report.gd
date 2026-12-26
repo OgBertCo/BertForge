@@ -112,9 +112,15 @@ func _link() -> void:
 						if not _next.has(top):
 							_next[top] = []
 						_next[top].append(c)
-				if ch == "E":
+				if ch == "|" and (f == 0 or d.ch(x, y, f - 1) != "|"):
+					for top: Vector3i in Ladder.new(d, c).exits:
+						to.append(top)
+						if not _next.has(top):
+							_next[top] = []
+						_next[top].append(c)
+				if ch == "E" or ch == "/":
 					for g in [f - 1, f + 1]:
-						if d.ch(x, y, g) == "E" and d.inside(x, y, g):
+						if d.ch(x, y, g) == ch and d.inside(x, y, g):
 							to.append(Vector3i(x, y, g))
 				_next[c] = _next.get(c, []) + to
 

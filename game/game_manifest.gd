@@ -18,6 +18,9 @@ const DEFS := {
 	"npcs": "res://game/defs/npcs.gd",
 	"dialogue": "res://game/defs/dialogue.gd",
 	"quests": "res://game/defs/quests.gd",
+	"upgrades": "res://game/defs/upgrades.gd",
+	"companions": "res://game/defs/companions.gd",
+	"hints": "res://game/defs/hints.gd",
 	"cutscenes": "res://game/defs/cutscenes.gd",
 	"bodies": "res://game/defs/bodies.gd",
 	"sculpts": "res://game/defs/sculpts.gd",
@@ -56,8 +59,10 @@ const BLOOD := true
 ## Default movement for every character (each profile can override any key). Remove a key to
 ## keep the engine default. Speeds in m/s, gravity in m/s². Toggles switch parkour moves off
 ## for slower games: slide, wall_kick, mantle, kick (enemy and door kicks), hurdle, reflex.
+## climb and swim are speeds, breath is seconds under water (0: nobody needs any).
 const MOVEMENT := {
 	"walk": 8.0, "sprint": 10.5, "ads_speed": 4.8, "jump": 6.2, "gravity": 20.0,
+	"climb": 3.6, "swim": 4.4, "breath": 18.0,
 	"slide": true, "wall_kick": true, "mantle": true, "kick": true, "hurdle": true, "reflex": true,
 }
 

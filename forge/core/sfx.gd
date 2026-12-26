@@ -37,6 +37,11 @@ const RECIPES := {
 	"pickup": [{"w": "sine", "f0": 660, "f1": 660, "d": 0.08, "g": 0.4, "decay": 20}, {"w": "sine", "f0": 990, "f1": 990, "d": 0.12, "g": 0.4, "decay": 16, "delay": 0.07}],
 	"pickup_health": [{"w": "sine", "f0": 520, "f1": 780, "d": 0.25, "g": 0.4, "decay": 9}],
 	"footstep": [{"w": "noise", "d": 0.06, "g": 0.25, "lp": 700, "decay": 50}],
+	"splash": [{"w": "noise", "d": 0.55, "g": 0.7, "lp": 2600, "hp": 250, "decay": 7, "a": 0.01}, {"w": "sine", "f0": 320, "f1": 90, "d": 0.16, "g": 0.4, "decay": 16}],
+	"wade": [{"w": "noise", "d": 0.22, "g": 0.4, "lp": 1500, "hp": 300, "decay": 15, "a": 0.03}],
+	"stroke": [{"w": "noise", "d": 0.4, "g": 0.3, "lp": 900, "hp": 150, "decay": 7, "a": 0.12}],
+	"rung": [{"w": "sine", "f0": 420, "f1": 380, "d": 0.09, "g": 0.22, "decay": 38}, {"w": "noise", "d": 0.05, "g": 0.25, "lp": 1600, "decay": 50}],
+	"gasp": [{"w": "noise", "d": 0.45, "g": 0.35, "lp": 2600, "hp": 700, "decay": 5, "a": 0.16}],
 	"jump": [{"w": "noise", "d": 0.08, "g": 0.18, "lp": 900, "decay": 40}],
 	"land": [{"w": "noise", "d": 0.1, "g": 0.35, "lp": 500, "decay": 35}, {"w": "sine", "f0": 90, "f1": 50, "d": 0.08, "g": 0.4, "decay": 40}],
 	"kick": [{"w": "noise", "d": 0.15, "g": 0.85, "lp": 900, "decay": 25}, {"w": "sine", "f0": 140, "f1": 45, "d": 0.14, "g": 0.9, "decay": 22}],
@@ -88,6 +93,7 @@ var _music: AudioStreamPlayer
 var _music_b: AudioStreamPlayer
 var _muffle_tween: Tween
 var _lowpass: AudioEffectLowPassFilter
+var _under := false               # the camera is under water
 
 
 func _exit_tree() -> void:
@@ -194,8 +200,19 @@ func muffle(duration := 1.5) -> void:
 	_muffle_tween.tween_property(_lowpass, "cutoff_hz", 650.0, 0.2)
 	_muffle_tween.parallel().tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(w, v), 0.0, -7.0, 0.2)
 	_muffle_tween.tween_interval(duration)
-	_muffle_tween.tween_property(_lowpass, "cutoff_hz", 20000.0, 0.8)
-	_muffle_tween.parallel().tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(w, v), -7.0, 0.0, 0.8)
+	_muffle_tween.tween_property(_lowpass, "cutoff_hz", 520.0 if _under else 20000.0, 0.8)
+	_muffle_tween.parallel().tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(w, v), -7.0, -3.0 if _under else 0.0, 0.8)
+
+
+## The world as it sounds from under water, for as long as you're there (UnderWater).
+func under_water(on: bool) -> void:
+	_under = on
+	if _lowpass == null:
+		return
+	if _muffle_tween:
+		_muffle_tween.kill()
+	_lowpass.cutoff_hz = 520.0 if on else 20000.0
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("World"), -3.0 if on else 0.0)
 
 
 var _music_id := ""

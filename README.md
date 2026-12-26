@@ -20,6 +20,8 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 | 3D level editor with live models and facing arrows | Systemic hazards: oil, fire, gas, shock, traps | Chibi no Americano: ink lines, flat colour, faces that act |
 | ![Six Chibi no Americano characters side by side](docs/images/americano_cast.jpg) | ![A cutscene close-up with subtitles](docs/images/cutscene.jpg) | ![Holding a drawn tommy gun outside the diner](docs/images/americano_fp.jpg) |
 | The sample cast, built from recipes in a data table | In-engine cutscenes from a list of steps | Guns drawn in the style, in first person |
+| ![Climbing out of a basin onto an island with a pump](docs/images/waterworks.jpg) | ![A boss leaping, with a red ring on the floor where it will land](docs/images/boss.jpg) | ![The screen where points are spent](docs/images/upgrades.jpg) |
+| Water to wade, swim and dive in | Bosses with phases, and attacks you can see coming | Experience and upgrades between missions |
 
 ---
 
@@ -78,6 +80,7 @@ hand, basic Godot and GDScript help.
 | **Missions → Firing Range** | Every weapon on the racks, damage-number dummies, a parkour yard with a wall-kick shaft and a mantle ledge. The best place to learn the movement. |
 | **Missions → Containment Breach** | A mission using every objective type: keycards, an escort, a destroy target, hack-and-defend, radio dialogue, a boss and the exit. |
 | **Missions → Night Freight** | The long one: a freight depot at night in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch. Also the last mission of the **Facility 7** campaign, which starts at the top of the same page. |
+| **Missions → Waterworks** | A flooded pump station: wade, swim, dive under a wall nobody can open, climb ladders, with a companion at your side and a boss that changes halfway. |
 | **Missions → The Americano** | A diner, a sunset and a repo crew, drawn in the *Chibi no Americano* style: opening and closing cutscenes, a stand-off in the lot, waves and a boss. Play it as **Mox**. |
 | **Missions → Procedural contract** | A freshly generated facility (1 to 4 storeys) with a random job. Pick a template, size and seed. |
 | **Story → New game** | The third-person hub: talk to NPCs, shop, eat, sleep, take jobs from the board, follow the main quest into first-person missions and back. |
@@ -101,6 +104,8 @@ level.
 | Crouch / slide | Ctrl (while sprinting: slide) |
 | Fire / aim | Left / right mouse (right mouse with a blade: block) |
 | Reload, interact, quick melee | R, E, F |
+| Climb / swim | walk into a ladder; in deep water look down and swim (or Ctrl) to dive, Space to come up |
+| Companions | G sends them where you look or at whom, held down it calls them back |
 | Abilities | 1 to 5 |
 | Weapons | Mouse wheel; Q cycles the left-hand gun (Q + 1-5 picks one) |
 | Camera | V first / third person, B swap shoulder |
@@ -131,8 +136,13 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Melee** | Combos, charged finishers, blocking, quick melee, cleave, marks. | `gameplay_test` |
 | **Abilities** | Five slots per character: cooldowns, active timers, toggles, passives, charges, and hooks into kills, hits, damage taken, lethal hits, jumps and kicks. Seventeen sample abilities, each with an icon in pixel art and in ink. | `gameplay_test` |
 | **Enemies and AI** | Reaction times by rank (minions slowest, bosses about as quick as a good player), sight cones, hearing that travels by room, chase to last seen, burst fire, marksman lasers, melee rushers, turrets, mortars that lob, bosses with health bars, armour, headshots, ragdolls, loot, optional elevator riding. | `gameplay_test`, `hazard_test` |
+| **Boss fights** | Bosses with phases: as their health goes down they change name, colour, weapon, speed and attacks, call for help and hide behind it. Six special moves with a warning on the ground (slam, charge, leap, barrage, volley, summon) that any enemy can have, and a hook for your own. | `fights_test` |
+| **Companions** | Any playable character can come along and fight: brought by a level, or asked in the story. They keep up, climb and swim, take orders, go down and get helped back up. | `fights_test` |
+| **Experience and upgrades** | Kills, objectives and missions earn experience, levels give points, and points buy what your table says: stats, weapon and ability numbers, new weapons, perks. Each character has their own, and a game without the table has none of it. | `progress_test` |
+| **Tutorial prompts** | A line with the player's own keys, shown in the right place or situation until they've done it once, on the keyboard or the controller. | `progress_test` |
 | **Blood** | Splats on walls and floors that depend on what did it, drops, pools under bodies, bodies that react to being hit again. Pixel art in voxel levels, ink in drawn ones, any colour per creature, and a switch in Settings (or none at all, set by the game). | `gameplay_test`, `americano_test` |
 | **Levels** | Text-grid levels with a JSON sidecar: storeys, ramps, elevators, swing / sliding / locked doors, windows, breakable walls, pixel-art surface themes, path and room graphs. | `hazard_test`, editor test |
+| **Ladders and water** | Ladders over any number of storeys that everybody can use; shallow water to wade, deep water to swim and dive in, with breath, currents, flooded tunnels, banks that slope, and enemies that drown. Drawn as pixel water or in ink, with fountains and running pipes for props. | `terrain_test` |
 | **Hazards** | Fire that spreads through flammable props, oil that soaks and ignites, gas that hurts and blocks sight, steam, shock boxes, spike plates, caltrops, tripwires, explosive barrels. | `hazard_test` |
 | **Long levels** | Named areas whose enemies wait until you arrive, fights behind locked doors, checkpoints that remember the whole level, campaigns that carry your weapons along and save progress, and a report that measures a mission's route, rough play time and empty stretches. | `longlevel_test` |
 | **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, in five sizes up to six linked sections, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
@@ -347,12 +357,15 @@ godot --path . res://forge/tools/systems_test.tscn                 # "systems te
 godot --path . res://forge/tools/cutscene_test.tscn                # "cutscene test: N checks, 0 failed"
 godot --path . res://forge/tools/americano_test.tscn               # "americano test: N checks, 0 failed"
 godot --path . res://forge/tools/longlevel_test.tscn               # "long level test: N checks, 0 failed"
+godot --path . res://forge/tools/fights_test.tscn                  # "fights test: N checks, 0 failed"
+godot --path . res://forge/tools/progress_test.tscn                # "progress test: N checks, 0 failed"
+godot --path . res://forge/tools/terrain_test.tscn                 # "terrain test: N checks, 0 failed"
 godot --path . res://forge/tools/settings_test.tscn                # "settings test: N checks, 0 failed"
 godot --path . res://forge/tools/menu_test.tscn                    # "menu test: N checks, 0 failed"
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
-Run like this, the last nine open a window (they render). With `--headless` they run too, and leave out
+Run like this, the last twelve open a window (they render). With `--headless` they run too, and leave out
 the nine checks that need a picture or a window (`SKIP`). A failing check prints `FAIL  <what>` lines
 above the summary. All of it in one go, headless: `GODOT=<godot> bash .github/run_checks.sh`.
 
@@ -426,7 +439,7 @@ user how to try it.
 
 | Flag | Effect |
 |---|---|
-| `--autoshot=<png> --wait=<s>` | screenshot after `s` seconds, then quit |
+| `--autoshot=<png> --wait=<s>` | screenshot `s` seconds after the first picture, then quit |
 | `--autoplay` | a bot plays the mission |
 | `--level=<path>` / `--procgen=<template> --seed=<n> --size=<s> --storeys=<n>` | which level to load or generate |
 | `--runner=<id>` | which character to play |
@@ -442,7 +455,7 @@ user how to try it.
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
 | `--level=<id or path>`, `--procgen=<template> --size=<s> --seed=<n>`, `--min-seconds=<n>` | on `forge/tools/level_report.tscn` (headless): how long a mission is and where nothing happens; with the last one it fails if it's shorter |
 | `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>`, `--storey=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk) `settings_test` (tables, file, sound, display, play, screen) or `menu_test` (reach, use, keys, play, talk) |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, water, flooded, mission), `settings_test` (tables, file, sound, display, play, screen) or `menu_test` (reach, use, keys, play, talk) |
 
 ---
 
@@ -457,13 +470,16 @@ user how to try it.
 | `systems_test` (41 checks) | a cross-reference audit of every data table, quests, dialogue trees, life-sim rules, the shop, save / load, a mission with all 11 objective types completed in order, mission failure |
 | `cutscene_test` (59 checks) | every scene's steps, marks, actors and moods; every scene played through with no camera going through a wall; opening a level from black; cameras, walking, talking, choices, skipping, replays and handing control back, in the hub and in first person |
 | `americano_test` (40 checks) | every body, prop and gun recipe builds; heights, soles, arms and grips; first-person hands closing on every gun; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off, and blood showing on it |
-| `longlevel_test` (59 checks) | areas and sealed doors, sleeping enemies, checkpoints put back piece by piece, campaigns, the level report; four long missions walked from start to finish, one of them again from a checkpoint |
+| `longlevel_test` (60 checks) | areas and sealed doors, sleeping enemies, checkpoints put back piece by piece, campaigns, the level report; four long missions walked from start to finish, one of them again from a checkpoint |
+| `fights_test` (54 checks) | every special move's warning, reach and damage, calling them off, boss phases one by one and what they change, guards; companions following, fighting, taking orders, going down and getting up, joining and leaving |
+| `progress_test` (61 checks) | experience and levels, every kind of upgrade and what it does to a running game, points, both books and saving, the screen; tutorial prompts by event and situation, what makes them go, what's remembered |
+| `terrain_test` (65 checks) | climbing up, down and off, wading, swimming, diving, breath, currents, water that hurts, climbing out; who drowns; enemies, companions and bots finding their way over ladders and round or through water; the waterworks from the dive to the exit |
 | `settings_test` (92 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
 | `menu_test` (72 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, areas and music zones, the report, generation |
 | `build_check` (13 checks) | run by an exported game itself (`--check-build`): every table, level, model, script and icon was packed; the menu, a mission, the hub and an arena start without an error |
 | `repo_check` | a game made from the engine can't be pushed to the engine's repository |
-| the `starter` group (`.github/run_checks.sh`) | only in the engine's own repository: a new game can be made from it, and passes these checks itself |
+| the `starter` group (`.github/run_checks.sh`) | only in the engine's own repository: a new game can be made from it, can take in a newer engine, and passes these checks itself |
 
 Every check prints `PASS` / `FAIL` per item and exits non-zero on failure. GitHub runs them on every push
 ([`docs/SHIPPING.md`](docs/SHIPPING.md) §2).
@@ -504,14 +520,14 @@ in long matches, the sample story beyond its first quest, and online play.
 ```
 forge/                engine
   americano/          the Chibi no Americano style: bodies, props, level look
-  actor/              player, weapons, viewmodel, projectiles, abilities, NPCs, brains
+  actor/              player, weapons, viewmodel, projectiles, abilities, NPCs, companions, climbing and swimming, brains
   camera/             third-person camera, hub explorer
   core/               registry, game state, combat rules, sound and music synth, effects, blood
   editor/             level editor, palette catalogue, previews, validation
   enemies/            enemy AI
-  level/              level format, mesher, doors, hazards, elevators, procedural generator
+  level/              level format, mesher, doors, hazards, elevators, ladders, water, procedural generator
   match/  net/        arena rules, bots, ENet networking
-  missions/           mission director and objective types
+  missions/           mission director, objective types, checkpoints, experience and upgrades, tutorial prompts
   story/  life/       quests, dialogue, cutscenes, life-sim
   ui/                 HUD, menus, shop, inventory, dialogue box, lobby
   tools/              checks, art tools, new_game, engine_update

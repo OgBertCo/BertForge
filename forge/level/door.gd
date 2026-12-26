@@ -135,7 +135,7 @@ func _actor_in_panel() -> bool:
 
 
 func _actors() -> Array:
-	var out := get_tree().get_nodes_in_group("player")
+	var out := get_tree().get_nodes_in_group("player") + get_tree().get_nodes_in_group("companion")
 	out.append_array(get_tree().get_nodes_in_group("enemy"))
 	out.append_array(get_tree().get_nodes_in_group("npc"))
 	return out

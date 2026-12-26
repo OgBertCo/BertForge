@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -18,6 +18,7 @@ func _ready() -> void:
 	_refinery().save(DIR + "/refinery.txt")
 	_americano().save(DIR + "/americano.txt")
 	_freight().save(DIR + "/night_freight.txt")
+	_waterworks().save(DIR + "/waterworks.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -123,6 +124,8 @@ static func _range() -> LevelData:
 	fill(d, 14, 15, 17, 17, 0, "#")                    # a solid block with a rooftop on storey 1
 	fill(d, 14, 15, 17, 17, 1, ",")
 	d.set_ch(14, 16, 1, ",")
+	put(d, 18, 16, 0, "|", {}, 0)                      # the easy way up
+	d.set_ch(18, 16, 1, "_")
 	put(d, 20, 13, 0, "#")                             # the kick shaft: two wall columns 1 cell apart
 	put(d, 20, 14, 0, "#")
 	put(d, 20, 15, 0, "#")
@@ -149,6 +152,15 @@ static func _calibration() -> LevelData:
 			{"on": "enemies_left:2", "lines": [["Control", "Two left. Don't get sloppy."]]},
 			{"on": "objective:clear", "lines": [["Control", "Wing's quiet. Lift's at the far end."]]},
 			{"on": "trigger:window", "lines": [["Control", "Glass breaks. So do they."]]},
+		],
+		# the first five minutes of somebody who has never played one of these (docs/ENGINE.md §13.7)
+		"hints": [
+			{"on": "start", "text": "{key:move} to walk, and look around", "do": ["move", "look"], "late": 4.0},
+			{"on": "start", "text": "{key:interact} opens doors", "do": "interact", "late": 3.0},
+			{"on": "trigger:wing", "text": "{key:fire} shoots, {key:aim} takes aim", "do": "fire"},
+			{"on": "trigger:wing", "text": "{key:crouch} behind a low wall keeps your head down", "do": "crouch", "late": 6.0, "time": 8.0},
+			{"on": "trigger:yard", "text": "Hold {key:sprint} to run. {key:crouch} while you're running slides", "do": "slide"},
+			{"on": "trigger:window", "text": "Jump at something chest-high to climb over it", "time": 6.0},
 		]}
 	walls(d, 0, 0, 25, 15, 0)
 	# start room / corridor / two rooms / exit
@@ -159,6 +171,7 @@ static func _calibration() -> LevelData:
 	room(d, 6, 0, 15, 6, 0)
 	put(d, 6, 3, 0, "D")
 	put(d, 11, 3, 0, "e", {"tag": "wing"})
+	put(d, 7, 3, 0, ";", {"trigger": "wing"})
 	put(d, 13, 5, 0, "e")
 	put(d, 9, 2, 0, "b", {}, 2)
 	put(d, 12, 4, 0, "=", {}, 0)
@@ -180,6 +193,8 @@ static func _calibration() -> LevelData:
 	put(d, 5, 12, 0, "=")
 	put(d, 11, 12, 0, "=")
 	put(d, 3, 9, 0, "M")
+	put(d, 4, 7, 0, ";", {"trigger": "yard"})
+	put(d, 14, 12, 0, ";", {"trigger": "yard"})
 	room(d, 15, 8, 25, 15, 0)
 	put(d, 20, 8, 0, "D")
 	put(d, 15, 12, 0, "D")
@@ -402,6 +417,8 @@ static func _hub() -> LevelData:
 	put(d, 6, 1, 0, "f", {}, 2)
 	put(d, 5, 3, 0, "p", {}, 3)
 	put(d, 1, 4, 0, "?", {"prompt": "Save game", "action": "save", "spot": "save"})
+	put(d, 3, 4, 0, "?", {"prompt": "Training plan", "action": "upgrades", "spot": "training"})
+	prop(d, "training_dummy", 10.5, 14.2)
 	# commissary top-right: Bram behind the counter, vending machine
 	room(d, 16, 0, 23, 5, 0)
 	put(d, 19, 5, 0, "D")
@@ -421,6 +438,9 @@ static func _hub() -> LevelData:
 	put(d, 15, 9, 0, "j", {}, 1)
 	# Tink wanders the garden
 	put(d, 8, 11, 0, "N", {"npc": "tink"})
+	# Mox and Ida between jobs: they come along if you ask (docs/ENGINE.md §7.11)
+	put(d, 9, 6, 0, "N", {"npc": "mox"}, 2)
+	put(d, 16, 11, 0, "N", {"npc": "ida"}, 3)
 	put(d, 7, 6, 0, "o", {}, 2)
 	put(d, 16, 6, 0, "o", {}, 2)
 	put(d, 7, 13, 0, "o", {}, 2)
@@ -944,4 +964,149 @@ static func _freight() -> LevelData:
 	put(d, 60, 5, 0, "X")
 	prop(d, "light_post", 160.0, 40.0)
 	prop(d, "light_post", 178.0, 14.0)
+	return d
+
+
+# ------------------------------------------------------------------ the waterworks (water, ladders, a companion, a boss with phases)
+
+## The pump station under the facility: a basin to wade and swim, a ladder up to the filter gallery, a flooded
+## culvert under a door nobody can open, the pump keeper in his hall, and the outfall behind it.
+static func _waterworks() -> LevelData:
+	var d := LevelData.blank(46, 32, 2)
+	fill(d, 0, 0, 45, 31, 0, "#")
+	d.meta = {"name": "Waterworks", "id": "waterworks", "mode": "mission", "themes": ["waterworks"],
+		"reward": 1100, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "synth:ambient", "combat_music": "synth:combat",
+		"companions": [["mox", "ida"]],                   # whoever of them isn't the one being played
+		"areas": [
+			{"id": "intake", "name": "Intake", "rect": [1, 1, 9, 8], "storey": 0},
+			{"id": "basin", "name": "Settling Basin", "rect": [11, 1, 28, 15], "storey": 0},
+			{"id": "gallery", "name": "Filter Gallery", "rect": [11, 16, 28, 24], "storey": 1},
+			{"id": "hall", "name": "Pump Hall", "rect": [31, 14, 44, 30], "storey": 1, "seal": true},
+			{"id": "outfall", "name": "The Outfall", "rect": [31, 1, 44, 12], "storey": -1},
+		],
+		"music_zones": [{"rect": [31, 14, 44, 30], "storey": 1, "track": "synth:tension"}],
+		"objectives": [
+			{"type": "destroy", "id": "pumps", "tag": "pump", "text": "Shut down the two feed pumps", "stage": 0},
+			{"type": "event", "id": "way", "event": "trigger", "match": {"id": "hall"}, "text": "Find a way into the pump hall", "stage": 1},
+			{"type": "boss", "id": "keeper", "tag": "keeper", "text": "Stop the Pumpkeeper", "stage": 2},
+			{"type": "reach", "id": "out", "text": "Leave by the outfall", "stage": 3},
+		],
+		"waves": {
+			"wet": {"count": 3, "kinds": ["skitter", "gunner"], "interval": 1.0},
+			"filters": {"count": 3, "kinds": ["trooper", "gunner"], "interval": 1.2},
+		},
+		"hints": [
+			{"on": "area:basin", "text": "The light water you can wade, the dark water you swim. {key:jump} takes you up, {key:crouch} down", "do": "swim", "late": 2.0, "time": 12.0},
+			{"on": "objective:pumps", "text": "Look down and swim under the wall. Mind your breath", "do": "trigger:hall", "late": 14.0, "time": 12.0},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Control", "The pump station's taking on water, and something down there likes it that way."],
+				["Control", "Two pumps feed it: one out in the basin, one up in the filter gallery. Break them both."]]},
+			{"on": "area:basin", "lines": [["Control", "Most of the security units can't swim. I'd remember that if I were you."]]},
+			{"on": "area:gallery", "wave": "filters", "lines": [["Control", "Gallery. The pump's at the far end, and they've noticed."]]},
+			{"on": "objective:pumps", "wave": "wet", "lines": [["Control", "Both down. The pump hall's door is welded shut, but the old culvert runs right under it."],
+				["Control", "It's the flooded shaft at the east end of the gallery. Take a breath first."]]},
+			{"on": "trigger:hall", "lines": [["Control", "That's the keeper. It was a maintenance unit once."]]},
+			{"on": "phase:pumpkeeper:2", "lines": [["Control", "It's calling for help. Keep moving!"]]},
+			{"on": "objective:keeper", "lines": [["Control", "Water's going down. Out through the north door, and down the ladder."]]},
+		]}
+	# --- the intake: a tunnel with a stream along it
+	fill(d, 1, 2, 9, 7, 0, ".")
+	for x in range(1, 11):
+		put(d, x, 6, 0, "'", {"flow": 1.6}, 1)
+	put(d, 2, 3, 0, "S", {}, 1)
+	put(d, 4, 2, 0, "s")
+	put(d, 7, 4, 0, "b")
+	put(d, 8, 7, 0, "e", {}, 0)
+	put(d, 10, 4, 0, "D")
+	# --- the settling basin: open sky, shallows round a deep middle with the first pump on an island
+	fill(d, 11, 1, 28, 14, 0, ",")
+	fill(d, 14, 3, 25, 12, 0, "'")
+	for x in [16, 21]:                                   # under the outlets
+		for y in [1, 2]:
+			put(d, x, y, 0, "'", {"flow": 1.2}, 2)
+	fill(d, 17, 5, 23, 10, 0, "/")
+	fill(d, 19, 7, 21, 8, 0, ",")
+	for x in range(11, 14):
+		put(d, x, 6, 0, "'", {"flow": 1.6}, 1)
+	put(d, 20, 7, 0, "K", {"tag": "pump", "hp": 240})
+	put(d, 21, 8, 0, "e", {}, 3)
+	for e: Array in [[13, 2, "g", 2], [26, 3, "e", 3], [27, 8, "m", 3], [23, 13, "e", 0], [15, 13, "k", 0]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 12, 10, 0, "=", {}, 1)
+	put(d, 26, 6, 0, "=", {}, 1)
+	put(d, 13, 14, 0, "b")
+	put(d, 27, 1, 0, "h")
+	put(d, 11, 1, 0, "a")
+	put(d, 28, 14, 0, "x")
+	put(d, 11, 13, 0, "Q")
+	put(d, 21, 14, 0, "|")                               # up the south wall to the gallery
+	d.set_ch(21, 14, 1, "_")
+	# --- the filter gallery, over the south wall: beds of filter water, the second pump at the west end
+	room(d, 10, 15, 29, 25, 1)
+	for x in range(12, 28):
+		d.set_ch(x, 15, 1, "=" if x != 21 else ".")
+	for x0 in [14, 20]:
+		fill(d, x0, 19, x0 + 3, 22, 1, "'")
+	put(d, 12, 20, 1, "K", {"tag": "pump", "hp": 240})
+	for e: Array in [[16, 17, "e", 1], [18, 23, "g", 0], [13, 23, "e", 0]]:
+		put(d, e[0], e[1], 1, e[2], {}, e[3])
+	put(d, 19, 17, 1, "=", {}, 1)
+	put(d, 24, 17, 1, "=", {}, 1)
+	put(d, 11, 24, 1, "h")
+	put(d, 11, 16, 1, "G")
+	put(d, 28, 16, 1, "s")
+	put(d, 24, 24, 1, "+")
+	put(d, 26, 24, 1, "a")
+	put(d, 12, 24, 1, "W")
+	put(d, 24, 23, 1, "W")
+	# the culvert: down one shaft, along under the wall, up the other
+	fill(d, 27, 20, 28, 22, 1, "/")
+	fill(d, 27, 20, 33, 22, 0, "/")
+	for x in range(29, 32):
+		put(d, x, 20, 0, "#")
+		put(d, x, 22, 0, "#")
+	# --- the pump hall: drains across the floor, and the keeper
+	room(d, 30, 13, 45, 31, 1)
+	fill(d, 32, 20, 33, 22, 1, "/")
+	fill(d, 36, 15, 37, 29, 1, "'")
+	fill(d, 38, 21, 43, 22, 1, "'")
+	put(d, 34, 21, 1, ";", {"trigger": "hall", "w": 3, "d": 5, "checkpoint": true})
+	put(d, 41, 25, 1, "]", {"tag": "keeper"}, 3)
+	for c: Vector2i in [Vector2i(35, 17), Vector2i(35, 26), Vector2i(40, 18), Vector2i(40, 28)]:
+		put(d, c.x, c.y, 1, "#")
+	put(d, 39, 24, 1, "=")
+	put(d, 42, 19, 1, "=")
+	put(d, 31, 14, 1, "h")
+	put(d, 44, 30, 1, "h")
+	put(d, 31, 30, 1, "a")
+	put(d, 44, 14, 1, "+")
+	put(d, 31, 28, 1, "Y")
+	put(d, 44, 16, 1, "W")
+	put(d, 44, 28, 1, "W")
+	put(d, 32, 29, 1, "W")
+	put(d, 38, 13, 1, "D")
+	# --- the outfall: a balcony, a ladder down, a race of water, daylight
+	fill(d, 31, 1, 44, 9, 0, ",")
+	fill(d, 31, 10, 44, 12, 1, ",")
+	put(d, 36, 10, 1, "=")
+	put(d, 40, 10, 1, "=")
+	put(d, 43, 9, 0, "|")
+	d.set_ch(43, 9, 1, "_")
+	for x in range(31, 45):
+		for y in [4, 5]:
+			put(d, x, y, 0, "/", {"flow": 1.8}, 3)
+	for x in [38, 39]:                                   # a sluice you can walk over
+		for y in [4, 5]:
+			put(d, x, y, 0, "'", {"flow": 1.8}, 3)
+	for e: Array in [[33, 2, "e", 2], [42, 2, "g", 2]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 36, 7, 0, "b")
+	put(d, 35, 7, 0, "b")
+	put(d, 32, 8, 0, "h")
+	put(d, 32, 1, 0, "X")
+	prop(d, "pipes", 84.0, 42.4, 180.0, 5.0)
+	prop(d, "outlet", 64.5, 3.4, 180.0, 1.6)
+	prop(d, "outlet", 49.5, 3.4, 180.0, 1.6)
+	prop(d, "outlet", 134.6, 15.0, 90.0, 1.6)
 	return d

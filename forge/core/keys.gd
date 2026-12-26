@@ -41,6 +41,7 @@ const ACTIONS := {
 	"ability_4": {"name": "Ability 4", "group": "ability", "keys": [KEY_4, "joy:13"]},
 	"ability_5": {"name": "Ability 5", "group": "ability", "keys": [KEY_5]},
 	"interact": {"name": "Use, talk, open", "group": "other", "keys": [KEY_E, "joy:3"]},
+	"command": {"name": "Companions: go there (hold: come back)", "group": "other", "keys": [KEY_G], "in": ["mission"], "needs": "companions"},
 	"toggle_view": {"name": "First / third person", "group": "other", "keys": [KEY_V]},
 	"swap_shoulder": {"name": "Swap shoulder", "group": "other", "keys": [KEY_B]},
 	"quest_log": {"name": "Quest log", "group": "other", "keys": [KEY_J, "joy:4"], "in": ["mission", "hub"]},
@@ -96,6 +97,10 @@ static func actions() -> Dictionary:
 				rows[id]["keys"] = []
 				rows[id]["hidden"] = true
 		for id: String in rows:
+			# nothing in this game that would listen to it
+			if rows[id].has("needs") and (Registry.get(str(rows[id].needs)) as Dictionary).is_empty():
+				rows[id]["keys"] = []
+				rows[id]["hidden"] = true
 			var list := []
 			for k: Variant in rows[id].get("keys", []):
 				var c := _code(k)

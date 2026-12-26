@@ -272,7 +272,7 @@ To have it on GitHub as well, checked on every push, and built for Windows and L
 ## The sample
 
 The engine's own repository has a bigger game in it, *Test Facility 7*: thirteen weapons, seventeen abilities, six
-characters, a hub with a story, an arena, cutscenes and a long mission. It's the best place to see how something
+characters, a hub with a story, an arena, cutscenes, a flooded pump station and a long mission. It's the best place to see how something
 is done. Clone the engine a second time, next to your game, and play it there. To read one of its tables from
 inside your game:
 
@@ -289,7 +289,7 @@ Would you rather start from all of that and change it bit by bit? In a fresh clo
 
 - **Decide what the game is,** and write it down in `GAME_DESIGN.md`. With a coding agent, say: *"Read
   FORK_WITH_CLAUDE.md and help me with my game."* It asks the right questions and fills it in.
-- **More of everything:** `FORK_WITH_CLAUDE.md` Part 4 has a recipe for each kind of thing: abilities, props, places,
-  story, shops, cutscenes, sounds.
+- **More of everything:** `FORK_WITH_CLAUDE.md` Part 4 has a recipe for each kind of thing: abilities, bosses, companions,
+  upgrades, tutorial prompts, ladders and water, props, places, story, shops, cutscenes, sounds.
 - **A mission that lasts:** the pacing guide, in the same file, §4.6.
 - **How it all works:** `docs/ENGINE.md`.

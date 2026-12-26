@@ -8,6 +8,35 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.9.0
+
+- **Experience and upgrades** (`docs/ENGINE.md` §7.10): kills, objectives and missions earn experience, levels give
+  points, and points buy whatever your table says: health, speed, weapon and ability numbers, new weapons, perks.
+- **Boss phases and special moves** (§7.12): slam, charge, leap, barrage, volley and summon, each with a warning on
+  the ground, for any enemy; bosses that change name, colour, weapon, speed and moves as they lose health, call a
+  wave and hide behind it.
+- **Companions who fight** (§7.11): any playable character can come along, by the level or by joining in the story.
+  They take orders, go down, and get helped up.
+- **Tutorial prompts** (§13.7): shown in the right place or situation, with the player's own keys, until they've
+  done it once. A setting turns them off.
+- **Ladders and water** (§4.11, §10.9): new level characters `|` (ladder), `'` (shallow) and `/` (deep). Wading, swimming,
+  diving, breath, currents, flooded tunnels, enemies that drown, and water in both art styles. Enemies, companions
+  and bots use ladders.
+- New tests: `fights_test`, `progress_test`, `terrain_test`. New sample mission: the Waterworks, with all of it.
+- `--wait` counts from the first picture, so a slow start no longer gives a black screenshot.
+- **Fixed: taking in an update** could stop with *path is unmerged* and leave conflict marks in `game/`, whenever the
+  engine had changed a sample file that the game no longer has. `docs/UPDATING.md` §2 and `engine_update` have new
+  commands for it. **The tool in 1.8.0 still prints the old one,** so follow the guide for this update; if you're stuck
+  halfway, its last two commands get you out.
+
+**New tables:** `upgrades`, `companions`, `hints`. `engine_update -- --add` puts empty ones in place; empty, they
+change nothing.
+
+**For your game:** if your own `level_chars.gd` uses `|`, `'` or `/`, pick other characters (the engine
+says so when it starts, and leaves yours out) and replace them in your levels. The key G is now `command`, listed
+only when you have companions; if you use G for something of your own, give `command` another key in
+`game/defs/settings.gd`. Bosses are as they were until their rows have `moves` or `phases`.
+
 ## 1.8.0
 
 - **Start a clean game with one command** (`forge/tools/new_game.tscn`): it takes the sample out, puts in a

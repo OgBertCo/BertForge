@@ -29,6 +29,9 @@ const PROPS := {
 	"crate": {"name": "Crate", "group": "Industrial", "hp": 70.0, "color": "#a0804a", "cover": true},
 	"crate_stack": {"name": "Crate stack", "group": "Industrial", "hp": 0.0, "color": "#a0804a", "solid": true, "cover": true},
 	"explosive_barrel": {"name": "Explosive barrel (decor)", "group": "Industrial", "hp": 0.0, "color": "#c03020"},
+	# water running out of a wall for ever ("water": docs/ENGINE.md §10.9)
+	"outlet": {"name": "Outlet pipe", "group": "Industrial", "model": "pipes", "hp": 0.0, "color": "#7a8088", "metal": true,
+		"water": {"pour": [0.0, 0.2, -0.5], "wide": 0.5, "push": [0, 0, -1.6]}},
 	"pipes": {"name": "Pipe run", "group": "Industrial", "hp": 0.0, "color": "#7a8088", "metal": true},
 	"cone": {"name": "Traffic cone", "group": "Industrial", "hp": 5.0, "color": "#ff7a20", "collide": false},
 	"barrier": {"name": "Jersey barrier", "group": "Industrial", "hp": 0.0, "color": "#b0b0a8", "cover": true},

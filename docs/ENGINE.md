@@ -37,12 +37,14 @@ res://
     core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), music_synth.gd,
                     fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
-                    ability_base.gd, character_kit.gd, brains, forge_npc.gd, turret, shield wall
+                    ability_base.gd, character_kit.gd, brains, forge_npc.gd, companion.gd, party.gd,
+                    ladder_climb.gd, swimmer.gd, turret, shield wall
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
-    enemies/        enemy.gd
+    enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
-                    pickups, props, terminals, triggers, hazards, fire, elevators, procgen, music
-    missions/       mission_scene.gd, mission_director.gd, objectives
+                    pickups, props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music
+    missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
+                    progress.gd (experience and upgrades), hints.gd (tutorial prompts)
     story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
     match/          arena_match.gd, bot_brain.gd
@@ -50,15 +52,16 @@ res://
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, validator, dialogs
     ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory, lobby
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
-    shaders/        voxel, voxel_viewmodel, pixel_surface, americano*
+    shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
-                    cutscene_test, americano_test, longlevel_test, settings_test, menu_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
+                    cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test,
+                    settings_test, menu_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
     defs/           weapons, characters, abilities, ability_icons, enemies, themes, props, level_chars, items,
-                    npcs, dialogue, quests, cutscenes, bodies, sculpts, settings
+                    npcs, companions, dialogue, quests, cutscenes, upgrades, hints, bodies, sculpts, settings
     abilities/      AbilityBase scripts
     assets/vox/     characters/ (+ rigs), weapons/, props/
     assets/sfx/     optional recorded sounds (<key>.ogg) that replace synthesized ones
@@ -130,6 +133,9 @@ remote players therefore run the same movement and combat code as the local play
 | `ads_speed` | 4.8 m/s | while aiming a gun |
 | `jump` | 6.2 m/s | |
 | `gravity` | 20 m/s² | heavier than real: snappy arcs |
+| `climb` | 3.6 m/s | up and down a ladder (§4.11) |
+| `swim` | 4.4 m/s | |
+| `breath` | 18 s | under water; 0: nobody needs any |
 | `slide`, `wall_kick`, `mantle`, `kick`, `hurdle`, `reflex` | true | switch parkour moves off |
 
 Fixed: ground acceleration 70 m/s², air 22, crouch ×0.5, hip / ADS FOV from settings / weapon,
@@ -174,6 +180,16 @@ mantle → landing → camera → footsteps → weapons (faster in bullet time) 
 ### 4.10 Status effects
 `stun(sec)` (×0.35 speed), `slow(sec, k)`, `flashbang(sec)`, `iframe_t`. Profile flags:
 `charge_jump` (hold Jump, launch the way you look), `dodge_roll` (double-tap a direction).
+
+### 4.11 Climbing and swimming
+**Ladders** (`LadderClimb`): walk into one to climb it, forwards is up, looking down and forwards is down.
+At the top you step off by yourself; walking onto the hole from above takes you down it. Jump lets go
+with a push away from the wall, crouch slides. The hands are busy: no shooting, and the gun is put away.
+
+**Water** (`Swimmer`, `Wading`): shallow water slows you a little, more the deeper it is, and puts out fire. In deep
+water you float with your head out and can still shoot; look down and swim, or crouch, to dive, jump to
+come up, and swim against the side to climb out. Under water the hands are busy, sound is muffled and
+`breath` runs down (a bar appears); after that it hurts. Falling into deep water never does.
 
 ---
 
@@ -299,7 +315,8 @@ Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns
 `name, group (editor folder), model, rig, tint, scale, height, radius, hp, speed, weapon, damage,
 cooldown, burst, accuracy, range, material (organic | synthetic | machine)`. Flags: `melee`,
 `marksman` (+ `telegraph`), `turret` (+ `traverse`), `boss`, `armored`, `dazable`, `patrol`,
-`shield_hp`, `armor`, `drop_chance`, `loot [{item, chance, quest}]`, `rank` (`minion`, the default, or
+`shield_hp`, `armor`, `drop_chance`, `climbs: false` (won't use ladders), `swims: true` (at home in deep
+water), `moves` and `phases` (§7.12), `loot [{item, chance, quest}]`, `rank` (`minion`, the default, or
 `miniboss`; `boss: true` is its own), `reaction` (seconds, instead of the rank's), `blood` (colour).
 
 ### 7.2 Roles
@@ -327,7 +344,7 @@ are done). Types: `exterminate` (all, a `tag`, or a `count`), `boss`, `escort`, 
 (run from the start, count at its stage), `script` (your own ObjectiveBase). Also `waves`,
 `response_eta`, and `radio`: lines, dialogues, waves or flags fired on `start`,
 `objective:<id>`, `stage:<n>`, `trigger:<id>`, `area:<id>` (walked in), `cleared:<id>` (everyone there
-is down), `time:<s>`, `enemies_left:<n>`, `hack_start`, `complete`, `fail`. Waves arrive at the `W`
+is down), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `hack_start`, `complete`, `fail`. Waves arrive at the `W`
 markers of the area the player is in, if it has any, and wait while a cutscene plays.
 
 ### 7.5 NPCs and escorts
@@ -360,6 +377,84 @@ Each opens the next, the end screen offers "Next: ...", and the Missions page sh
 times and "Start over". `carry` brings weapons, ammo and armour along; `free` opens them all at once.
 Progress is in `user://campaign.dat`, apart from the story's save. `Campaign.is_done(campaign, mission)`,
 `upcoming(campaign)` and `best(mission)` are there for your own screens.
+
+### 7.10 Experience and upgrades (`forge/missions/progress.gd`)
+A game whose `upgrades` table has rows has them; without rows there's no experience, no bar and no menu.
+Kills, objectives and won missions earn experience (`XP`), levels give points (`LEVELS`), and points buy
+upgrades: on the end screen, on the main menu, or wherever the story opens the screen (`UpgradesUI.open()`,
+the dialogue action `["upgrades"]`, a `?` cell with `"action": "upgrades"`).
+
+```gdscript
+const LEVELS := {"first": 100, "more": 60, "max": 20, "points": 1, "shared": false, "respec": true}
+const XP := {"minion": 8, "miniboss": 35, "boss": 120, "objective": 30, "optional": 50, "mission": 80, "again": 0.5}
+const UPGRADES := {
+	"vest": {"name": "Plated vest", "group": "Body", "ranks": 3, "cost": [1, 1, 2], "add": {"hp": 15}, "desc": "..."},
+	"reload": {"name": "Quick hands", "group": "Guns", "ranks": 3, "weapons": {"*": {"reload": -0.1}}, "desc": "..."},
+}
+```
+
+| Key | Does, once per rank |
+|---|---|
+| `add` / `mult` / `set` | changes the character's row (§8.1) or its movement (§4.1): an amount, a share, a new value |
+| `weapons` | shares on weapon rows, by weapon, by type (`hitscan`), by ammo (`shells`) or `"*"` for all |
+| `abilities` | the same for ability rows |
+| `give` | `{"weapons": [ids], "ability": [id, slot]}` in the starting kit |
+| `perk` | an ability script that runs without a slot (`game/abilities/second_wind.gd`) |
+| `ranks`, `cost`, `money` | how often, and the price in points (one number, or one per rank) and in story money |
+| `level`, `needs`, `who` | from which level, after which other upgrade, for which characters |
+
+`first` is the experience for the second level and `more` what each one after takes on top; `shared` gives
+everybody one level together; `again` is the share for a mission won before. The story keeps its own book in
+its save; everything played from the Missions page shares `user://progress.dat`. Quests can reward `xp` and
+`points`, and so can dialogue (`["xp", 50]`, `["points", 1]`).
+
+### 7.11 Companions (`forge/actor/companion.gd`)
+`game/defs/companions.gd`: `COMPANIONS {id: row}` and `MAX`. An id is a character's: their body, weapons and
+abilities, driven by a `CompanionBrain`. They keep close, fight what fights you, climb, swim, and catch up by
+themselves when they've lost you. They set off no triggers, take no pickups, and nobody's shots hit a friend.
+Down, they get up after a while (`gets_up`), sooner if you go and help.
+
+- *Row:* `character` (if the id isn't one), `name, damage` (0.6 of a player's), `skill` (0 to 2), `near`,
+  `leash, gets_up, lines` `{join, fight, down, up, wait, come, go, leave: [...]}`, and anything of the
+  character's row to have differently.
+- *On a mission:* `"companions": ["mox", ["ida", "juniper"]]` in the sidecar; of a list in the list the first who
+  isn't the one being played comes. `false`: nobody may. In the story the ones who joined come as well.
+- *Joining:* dialogue actions `["join", id]` and `["leave", id]`, conditions `with` and `without`. An NPC with
+  `"companion": id` in its row (or its cell's `opts`) isn't standing there while they're with you; joining in a
+  mission, they get up and come along.
+- *Orders:* the `command` key sends them where you look or at whom, held down it calls them back. Off for a
+  game without companions.
+- Story events `companion_joined`, `companion_down`, `companion_up` `{id}`; the radio's `down:<id>`.
+
+### 7.12 Special moves and boss phases (`forge/enemies/enemy_move.gd`)
+`moves` in any enemy's row are attacks bigger than its gun that you can see coming: the enemy rears up, the
+ground shows where it will hit, and stunning it in time calls it off (`"steady": true`: it doesn't).
+
+| Move | Is |
+|---|---|
+| `slam` | the ground around it: `damage, radius` |
+| `charge` | a run in a straight line, stunned if it ends at a wall: `length, speed, width, stun` |
+| `leap` | a jump to where you are: `radius, air` |
+| `barrage` | shells on and around you: `count, gap, fuse, spread` |
+| `volley` | rings or fans of shots: `count, arc, times, gap` |
+| `summon` | a wave: `count, kinds` |
+
+Every one has `every` (seconds between), `first` (seconds into the fight), `range [near, far]`, `windup` and
+`recover`; the standard numbers are in `EnemyMove.NUMBERS`. One of your own is `{"script": path}`, a script that
+extends `EnemyMove` and overrides `wind_up()`, `act()` and `strike()`.
+
+`phases` change a boss as its health goes down, each at a share of it:
+```gdscript
+"phases": [
+	{"at": 0.66, "name": "The Warden, off its leash", "say": "I have found the switch.", "speed": 4.6,
+		"moves": [{"move": "charge", "first": 1.5}, {"move": "slam"}], "wave": {"count": 2, "kinds": ["skitter"]}},
+	{"at": 0.33, "tint": "#ff7090", "guard": true, "wave": {"count": 3, "kinds": ["trooper"]}, "event": "warden_last"}]
+```
+Any key of an enemy's row can be in a phase and counts from then on. Besides: `pause` (seconds it stands there,
+untouchable, 1.2), `say` (over the radio), `shove` (how hard it pushes you away), `wave` (a name from the sidecar,
+or `{count, kinds}`), `guard` (it can't be hurt while that wave lives) and `event`. One hit never skips a phase.
+The boss bar has a mark at each. Others hear of it by the story event `boss_phase {kind, tag, phase}`, the radio's
+`phase:<kind>:<n>` and `Enemy.phase_changed`; the phase it starts in is 1.
 
 ---
 
@@ -544,6 +639,7 @@ starting with `---`; all rows and storeys the same size. Cell centre:
 | `L` | collectible | `T` | training dummy |
 | `O` | power-up spawn | `l` | hanging light (`color`, `energy`, `range`, `beat`) |
 | `x` | explosive barrel | `:` | hazard (`hazard`, §6.11) |
+| `|` | ladder (§10.9; a hole above it) | `'` `/` | shallow / deep water (`flow`, `hurts`, §10.9) |
 | `h +` | health / armour | `a s * c` | bullets / shells / rockets / cells |
 
 ### 10.3 Game characters
@@ -552,7 +648,7 @@ collide with a core character. Prefer one character per role and the variant in 
 
 ### 10.4 Sidecar (`<level>.json`)
 `name, id, mode (mission | arena | hub), themes [per storey], runner, camera, reward, reflex,
-look, env, ground, fence, marks, cutscenes, areas, checkpoints,
+look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints,
 auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
 collide, destructible} | {light, pos, energy, range}]`.
@@ -560,7 +656,7 @@ collide, destructible} | {light, pos, energy, range}]`.
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
 values of the theme's light and sky (§10.5) for this level: `night_freight` uses it to make it night.
-`areas` are in §10.8 and `checkpoints` in §7.8. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
+`areas` are in §10.8, `checkpoints` in §7.8, `companions` in §7.11, `water` in §10.9 and `hints` in §13.7. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
 
 **Facing.** Everything that faces a way (spawns, enemies, NPCs, props, terminals, dummies)
 faces north (-z, the top of the map) at `rot` 0, turning clockwise: 1 east, 2 south, 3 west.
@@ -571,7 +667,8 @@ a compass dial in the Brush panel and the Inspector.
 
 ### 10.5 Themes (`game/defs/themes.gd`)
 Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, glow, grime, rough,
-metal, band_h, stripes`; optional `ground` (a surface for floors under open sky), `door`
+metal, band_h, stripes`; optional `ground` (a surface for floors under open sky), `pool` (one for the ground under water),
+`ladder` (a colour), `water` (colours, §10.9), `door`
 (`color, strip, glow`) and `look` (§9.7); `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
 storey can have its own theme.
 
@@ -608,6 +705,31 @@ What makes a long level work. Sidecar `areas`, a list; where two overlap, the fi
 - `"wave"` sends that wave the first time you walk in; give the area `W` markers so it arrives there.
 
 Radio events `area:<id>` and `cleared:<id>`; signals `entered` and `cleared` on `GridLevel.areas`.
+
+### 10.9 Ladders and water
+**A ladder** is a `|` cell with a hole (`_`) above it and floor beside the hole; more `|` on top of each other
+make a longer one. It hangs on the wall below the floor it leads to; where there are several, `rot` picks. Enemies,
+NPCs, companions and bots climb them, one at a time (`"climbs": false` in an enemy's row: not that one).
+
+**Water** is a level character like any floor. `'` is shallow: you wade. `/` is deep: you swim, and enemies
+drown unless they're bosses or their row says `"swims": true`, so kicking someone in counts. They keep out of it by
+themselves and walk round. Banks slope into shallow water and shallow into deep; next to a wall, and where
+deep water meets dry floor, the side drops straight, and you climb out over it.
+
+- *A current:* `"flow": 1.6` (m/s) in the cell's `opts`, running the way its `rot` points. It carries bodies and foam.
+- *Bad water:* `"hurts": 10` (damage a second).
+- *A tunnel to dive through:* deep water with deep water on the storey above it is a shaft, and the deep cells
+  joined to its foot are full to the ceiling. Two shafts with a row between them go under a wall. Companions
+  can't dive and catch up on the other side; `terrain_test` plays one.
+- *For a whole level,* sidecar `water`: `deep, shallow, foam` (colours), `murk` (0 clear to 1 thick), `glow`, `surface`
+  (0.15 m below the floor), `wade` (0.55), `depth` (2.4, at most 3.4), `flow, hurts`. A theme's `water` sets the
+  colours for every level that uses it. Both art styles draw it their own way.
+- *Moving water on a prop:* its row's `water` `{pool, shape, fountain, pour, wide, push}` makes basins, fountains and
+  pipes that run (`outlet` in `game/defs/props.gd`; the arguments are in `forge/level/water_fx.gd`).
+- *In code:* `GridLevel.water.at(pos)` is the cell's water or `{}`, `WaterFX.splash(...)` a splash.
+
+`level.find_path(a, b, GridLevel.CLIMB | GridLevel.SWIM)` says which ways count. The validator finds ladders that lead
+nowhere, and deep water over a room; the level report counts both as ways through.
 
 ---
 
@@ -759,6 +881,28 @@ what the buttons do, and a move of the mouse takes over again.
 - A press that closes a menu isn't seen by the game (`LocalBrain.let_go_first`): B doesn't also crouch.
 - The level editor needs a mouse and a keyboard. It says so, and B goes back to the menu.
 
+### 13.7 Tutorial prompts (`forge/missions/hints.gd`)
+A line with the player's own keys in it, shown when it's of use and gone as soon as they've done what it says.
+What somebody has done once, they aren't told again (`user://hints.dat`; the setting, off and on again, starts over).
+
+```json
+"hints": [
+	{"on": "start", "text": "{key:move} to walk, and look around", "do": ["move", "look"], "late": 4},
+	{"on": "trigger:yard", "text": "Hold {key:sprint} to run", "do": "sprint"}
+]
+```
+
+- *Where:* a level's sidecar; a `;` cell with `hint` and `hint_do`; the dialogue action `["hint", text, do]`;
+  `Hints.tell({...})`; and `game/defs/hints.gd` for the ones that go with a situation anywhere in the game.
+- `on`: any radio event (§7.4). `when`: a situation instead: `hurt, empty` (the magazine), `dry` (no ammunition left),
+  `hunted, ladder, water, under_water, companion, companion_down` or `flag:<x>`.
+- `do`: an action of §13.5, or `move, look, sprint, aim, swim, climb, slide, mantle, hurdle, roll, wall_kick, reflex, dive,
+  kill, trigger:<id>, objective:<id>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
+- `late` seconds pass first, so nobody is told what they were about to do anyway; `time` limits how long it stays,
+  `count` how often it has to be done, `again` shows it every time.
+
+One is on screen at a time, never during a cutscene or a menu. `systems_test` and the validator check the rows.
+
 ---
 
 ## 14. Tests and tools
@@ -772,6 +916,9 @@ godot --path . res://forge/tools/systems_test.tscn                 # data audit,
 godot --path . res://forge/tools/cutscene_test.tscn                # every scene is sound; playing, skipping, replaying
 godot --path . res://forge/tools/americano_test.tscn               # every body and sculpt builds; moods, feet, hair, hands, the level look
 godot --path . res://forge/tools/longlevel_test.tscn               # areas, sealed doors, checkpoints, campaigns, the report; whole long missions walked start to finish
+godot --path . res://forge/tools/fights_test.tscn                  # special moves, boss phases, companions
+godot --path . res://forge/tools/progress_test.tscn                # experience, upgrades and their screen, tutorial prompts
+godot --path . res://forge/tools/terrain_test.tscn                 # ladders, water, swimming, who drowns; the waterworks from the dive to the exit
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
@@ -781,7 +928,7 @@ godot --headless --path . res://forge/tools/level_report.tscn      # how long is
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
-`--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--press=joy:12,joy:0` (pressed one after the other
+`--time-scale`, `--autoplay`, `--autoshot`, `--wait` (seconds from the first picture), `--press=joy:12,joy:0` (pressed one after the other
 before the screenshot, codes as in §13.5; settings aren't saved then), `--view=tp`, `--weapon=<key>` (start holding it),
 `--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
@@ -801,10 +948,11 @@ picture or a window calls `seen()` in place of `check()`, and is left out. Never
 
 - **Story** (`Story`): flags; quests with steps that complete on events
   (`{"event": "mission_complete", "job": "x"}`, optional `count`); rewards (money, items, flags,
-  affection, follow-up quests); `Story.emit_event(name, data)` from anywhere; save / load.
+  affection, experience, follow-up quests); `Story.emit_event(name, data)` from anywhere; save / load.
 - **Dialogue** (`DialogueRunner`): node trees with `speaker, text, choices, next, if, do`;
-  conditions (`flag, quest, step, money, affection, item, time, tier`); actions (`flag,
-  quest_start, money, item, affection, shop, jobs, job, sleep, heal, event, goto, end`).
+  conditions (`flag, quest, step, money, affection, item, time, tier, with, without`); actions (`flag,
+  quest_start, money, item, affection, shop, jobs, job, sleep, heal, event, upgrades, xp, points, join, leave,
+  hint, goto, end`).
   `DialogueRunner.radio()` for non-blocking mission chatter.
 - **Life** (`Life`): money, clock (sleep, rest), needs (hunger / energy / mood), inventory,
   items with effects and next-mission buffs, shops, relationships, job board launching missions

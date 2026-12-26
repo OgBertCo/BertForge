@@ -47,13 +47,17 @@ Then, with the version you want in place of `1.8.0`:
 ```
 git fetch engine --tags
 git merge --no-commit --no-ff engine-1.8.0
-git restore --source=HEAD --staged --worktree game README.md
+git rm -rfq game README.md
+git checkout HEAD -- game README.md
 ```
 
 - The **merge** brings the changes in and stops before committing. It will probably talk about conflicts;
   that's expected.
-- The **restore** puts your `game/` folder and README back exactly as they were. That settles every conflict
-  about sample files, and takes out sample files the merge added.
+- The **rm** takes out `game/` and the README as the merge left them, with every conflict about sample files.
+  The **checkout** puts yours back exactly as they were in your last commit. Run them right after each other.
+
+(The tool in 1.8.0 prints a `git restore` line instead of these two. It can stop with *path is unmerged*;
+then just run these two.)
 
 See what's left:
 

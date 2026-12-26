@@ -38,6 +38,9 @@ const JOBS := {
 	"holdout": {"name": "Hold the Line", "giver": "board", "type": "survival", "reward": 800,
 		"level": "res://game/levels/holdout.txt", "requires": {"flags": {"orientation_done": true}},
 		"desc": "Hold the uplink zone while waves of synthetics try to retake it."},
+	"waterworks": {"name": "Waterworks", "giver": "board", "type": "sabotage", "reward": 1100,
+		"level": "res://game/levels/waterworks.txt", "requires": {"flags": {"orientation_done": true}},
+		"desc": "The pump station is flooding the lower levels. Break the feed pumps, find a way into the pump hall and switch off whatever's running it. Bring somebody, and a towel."},
 	"contract": {"name": "Freelance Contract", "giver": "board", "type": "procedural", "reward": 0,
 		"procgen": {"template": "random", "size": "medium", "hazards": 0.3},
 		"desc": "A fresh contract every time: a generated facility with a random job (sweep, rescue, hack and hold, sabotage). Pay scales with size and difficulty."},
@@ -53,6 +56,7 @@ const MISSIONS := {
 	"breach": {"name": "Containment Breach", "level": "res://game/levels/breach.txt", "desc": "Every objective type in one mission: keycards, escort, destroy, hack-and-defend, dialogue, a boss and the exit."},
 	"holdout": {"name": "Hold the Line", "level": "res://game/levels/holdout.txt", "desc": "Survival: hold the zone against waves."},
 	"refinery": {"name": "Refinery", "level": "res://game/levels/refinery.txt", "desc": "Fire and hazards: oil puddles, gas pipes, steam, shock boxes, traps, burning crates, an elevator and music zones."},
+	"waterworks": {"name": "Waterworks", "level": "res://game/levels/waterworks.txt", "desc": "A flooded pump station: wade, swim and dive, climb ladders, fight with a companion at your side, and meet a boss that changes its mind halfway."},
 	"night_freight": {"name": "Night Freight", "level": "res://game/levels/night_freight.txt", "desc": "The long one: a freight depot in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch."},
 	"americano": {"name": "The Americano", "level": "res://game/levels/americano.txt", "desc": "A diner, a sunset and a repo crew, in the drawn Chibi no Americano look: ink lines, two flat tones and people who act with their faces."},
 }
@@ -60,6 +64,6 @@ const MISSIONS := {
 ## Missions in a row, on the Missions page above the single ones. "carry": weapons, ammo and armour come
 ## along to the next. "free": play them in any order.
 const CAMPAIGNS := {
-	"facility": {"name": "Facility 7", "missions": ["calibration", "breach", "refinery", "night_freight"], "carry": true,
-		"desc": "One shift that goes wrong: a drill, a breach, a fire and the last train out. What you carry at the end of a mission is what you start the next one with."},
+	"facility": {"name": "Facility 7", "missions": ["calibration", "breach", "waterworks", "refinery", "night_freight"], "carry": true,
+		"desc": "One shift that goes wrong: a drill, a breach, a flood, a fire and the last train out. What you carry at the end of a mission is what you start the next one with."},
 }

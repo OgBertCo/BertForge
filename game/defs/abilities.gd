@@ -5,6 +5,9 @@ extends RefCounted
 const ICON_DIR := "res://game/assets/ui/abilities/"
 
 const ABILITIES := {
+	# perks: bought in upgrades.gd, and running without a slot
+	"second_wind": {"name": "Second Wind", "passive": true, "back": 0.33, "script": "res://game/abilities/second_wind.gd"},
+	"scavenger": {"name": "Waste Not", "passive": true, "share": 0.2, "script": "res://game/abilities/scavenger.gd"},
 	# Nova (Vanguard)
 	"frag_grenade": {"name": "Frag Grenade", "glyph": "FG", "color": "#ff9a3d", "cooldown": 10.0,
 		"script": "res://game/abilities/frag_grenade.gd"},

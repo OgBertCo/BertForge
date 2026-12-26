@@ -15,6 +15,7 @@ var _hp: ProgressBar
 var _armor: ProgressBar
 var _gauge: ProgressBar
 var _meter: ProgressBar
+var _xp: Label
 var _portrait: ColorRect
 var _face: Label
 var _ammo: Label
@@ -33,6 +34,8 @@ var _sub_t := 0.0
 var _vignette: ColorRect
 var _flash: ColorRect
 var _overlay: Overlay
+var _friends: Friends
+var _breath: ProgressBar
 var _hub_info: Label
 var _minimap: Minimap
 var _end: Control
@@ -169,6 +172,11 @@ func _build_vitals() -> void:
 	_face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_face.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_portrait.add_child(_face)
+	_friends = Friends.new()
+	_friends.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_friends.position = Vector2(20, -140)
+	_friends.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_friends)
 	var bars := UiKit.vbox(5)
 	box.add_child(bars)
 	_hp = UiKit.bar(UiKit.DANGER, 260, 16)
@@ -179,6 +187,14 @@ func _build_vitals() -> void:
 	bars.add_child(_gauge)
 	_meter = UiKit.bar(UiKit.WARN, 200, 8)
 	bars.add_child(_meter)
+	_breath = UiKit.bar(Color(0.75, 0.93, 1.0), 200, 8)
+	_breath.visible = false
+	bars.add_child(_breath)
+	_xp = UiKit.label("", 14, UiKit.GOLD)
+	_xp.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_xp.add_theme_constant_override("outline_size", 4)
+	_xp.visible = false
+	bars.add_child(_xp)
 
 
 func _build_ammo() -> void:
@@ -209,6 +225,15 @@ func bind(p: ForgePlayer) -> void:
 	p.damaged.connect(_on_damaged)
 	_meter.visible = p.profile.has("meter")
 	_apply_mode()
+
+
+## The level and what this mission has earned so far. It lights up when that grows.
+func experience(level: int, earned: int) -> void:
+	_xp.visible = true
+	_xp.text = "Level %d" % level + ("   +%d" % earned if earned > 0 else "")
+	if earned > 0:
+		_xp.modulate = Color(2, 2, 1.6)
+		_xp.create_tween().set_ignore_time_scale(true).tween_property(_xp, "modulate", Color(1, 1, 1, 0.8), 0.8)
 
 
 func set_mode(m: String) -> void:
@@ -251,10 +276,10 @@ static func subtitle_line(text: String, time := 3.0) -> void:
 		current.subtitle(text, time)
 
 
-## Shows / updates a boss bar. ratio < 0 removes it.
-static func boss(who: Node, label: String, ratio: float, color := UiKit.DANGER) -> void:
+## Shows / updates a boss bar. ratio < 0 removes it. `marks`: where on it something happens (a boss's phases).
+static func boss(who: Node, label: String, ratio: float, color := UiKit.DANGER, marks := []) -> void:
 	if current:
-		current._boss(who, label, ratio, color)
+		current._boss(who, label, ratio, color, marks)
 
 
 static func set_objectives(lines: Array) -> void:
@@ -282,7 +307,7 @@ func subtitle(text: String, time := 3.0) -> void:
 	_sub_t = time
 
 
-func _boss(who: Node, label: String, ratio: float, color: Color) -> void:
+func _boss(who: Node, label: String, ratio: float, color: Color, marks: Array) -> void:
 	var key := who.get_instance_id() if who else 0
 	if ratio < 0.0:
 		if _boss_rows.has(key):
@@ -291,14 +316,30 @@ func _boss(who: Node, label: String, ratio: float, color: Color) -> void:
 		return
 	if not _boss_rows.has(key):
 		var v := UiKit.vbox(2)
-		v.add_child(UiKit.label(label, 18, color.lightened(0.3)))
+		var l := UiKit.label(label, 18)
+		l.name = "Name"
+		v.add_child(l)
 		var b := UiKit.bar(color, 520, 14)
 		b.name = "Bar"
 		v.add_child(b)
+		for m: float in marks:
+			var tick := ColorRect.new()
+			tick.color = Color(1, 1, 1, 0.75)
+			tick.anchor_left = m
+			tick.anchor_right = m
+			tick.anchor_bottom = 1.0
+			tick.offset_left = -1.0
+			tick.offset_right = 1.0
+			tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(tick)
 		_bosses.add_child(v)
 		_boss_rows[key] = v
-	var bar: ProgressBar = (_boss_rows[key] as Control).get_node("Bar")
+	var row: Control = _boss_rows[key]
+	var bar: ProgressBar = row.get_node("Bar")
 	bar.value = ratio * 100.0
+	(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = color
+	(row.get_node("Name") as Label).text = label
+	(row.get_node("Name") as Label).add_theme_color_override("font_color", color.lightened(0.3))
 
 
 func _set_objectives(lines: Array) -> void:
@@ -360,6 +401,8 @@ func _process(delta: float) -> void:
 	if mode == "hub":
 		var n := Life.needs
 		_hub_info.text = "%s\nMoney  %d\nHunger %d  Energy %d  Mood %d" % [Life.time_string(), Life.money, int(n.hunger), int(n.energy), int(n.mood)]
+		if not Life.party.is_empty():
+			_hub_info.text += "\nWith you: " + ", ".join(Life.party.map(Party.name_of))
 	if timer_value >= 0.0:
 		_timer.text = "%d:%02d" % [int(timer_value) / 60, int(timer_value) % 60]
 	else:
@@ -373,6 +416,9 @@ func _process(delta: float) -> void:
 	_gauge.max_value = p.gauge_max
 	_gauge.value = p.gauge
 	_meter.value = p.meter
+	_breath.visible = p.swim.breath_max > 0.0 and p.swim.breath < p.swim.breath_max - 0.05
+	_breath.value = 100.0 * p.swim.breath / maxf(p.swim.breath_max, 0.1)
+	_breath.modulate = Color(1.0, 0.4, 0.4) if p.swim.breath < 5.0 and fmod(Time.get_ticks_msec() * 0.001, 0.5) < 0.25 else Color.WHITE
 	var hurt := 1.0 - p.hp / p.max_hp
 	_portrait.color = Color(p.profile.get("color", "#3de0ff")).lerp(Color(0.6, 0.05, 0.05), hurt * 0.7)
 	_flash.color.a = clampf(p.flash_t, 0.0, 1.0)
@@ -393,6 +439,7 @@ func _process(delta: float) -> void:
 	_cross.queue_redraw()
 	_slots.queue_redraw()
 	_overlay.queue_redraw()
+	_friends.queue_redraw()
 	_minimap.queue_redraw()
 
 
@@ -530,6 +577,33 @@ class AbilitySlots:
 			draw_colored_polygon(pts, c)
 
 
+## The companions, above the player's own bars: name, health, and what they're up to.
+class Friends:
+	extends Control
+	const ROW := 34.0
+
+	func _draw() -> void:
+		if Party.current == null:
+			return
+		var font := get_theme_default_font()
+		var y := -ROW * Party.current.members.size()
+		for c in Party.current.members:
+			var col := c.color() if not c.dead else UiKit.WARN
+			var note := ""
+			if c.dead:
+				note = "down   %d" % ceili(c.down_t) if c.down_t > 0.0 else "needs help"
+			elif c.waiting:
+				note = "waiting"
+			elif (c.brain as CompanionBrain).ordered != null:
+				note = "on it"
+			var text := c.display_name + ("   " + note if note != "" else "")
+			draw_string_outline(font, Vector2(0, y + 13), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
+			draw_string(font, Vector2(0, y + 13), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+			draw_rect(Rect2(0, y + 18, 150, 6), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(0, y + 18, 150.0 * clampf(c.hp / c.max_hp, 0.0, 1.0), 6), col)
+			y += ROW
+
+
 class Overlay:
 	extends Control
 	var hud: HUD
@@ -576,6 +650,10 @@ class Minimap:
 					col = Color(0.75, 0.78, 0.85, 0.9)
 				elif LevelData.is_door(ch):
 					col = Color(0.9, 0.6, 0.2, 0.9)
+				elif LevelData.is_water(ch):
+					col = Color(0.2, 0.55, 0.85, 0.75) if ch == "/" else Color(0.4, 0.72, 0.85, 0.6)
+				elif ch == "|":
+					col = Color(0.95, 0.8, 0.3, 0.9)
 				elif LevelData.is_void(ch):
 					continue
 				else:
@@ -592,6 +670,11 @@ class Minimap:
 			if rel.length() < size.x * 0.5:
 				var st: String = en.get("state")
 				draw_circle(c + rel, 2.5, Color(1, 0.3, 0.3) if st == "chase" else (Color(1, 0.8, 0.3) if st == "search" else Color(0.7, 0.7, 0.7)))
+		if Party.current:
+			for m in Party.current.members:
+				var mr := Vector2(m.global_position.x - p.global_position.x, m.global_position.z - p.global_position.z) / LevelData.CELL * PX
+				if mr.length() < size.x * 0.5:
+					draw_circle(c + mr, 2.5, UiKit.WARN if m.dead else Color(0.4, 1.0, 0.5))
 		var fwd := -p.global_basis.z
 		var tip := Vector2(fwd.x, fwd.z).normalized() * 7.0
 		draw_line(c, c + tip, UiKit.ACCENT, 2.0)

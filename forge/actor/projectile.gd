@@ -145,6 +145,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(source):       # (a freed object == null, so test validity, not null)
 		source = null                     # the shooter died or left while this was in flight
 	var excl: Array = [source] if _armed < 0.15 and source is CollisionObject3D else []
+	excl.append_array(Combat.friends(source))
 	if _hitbox:
 		excl.append(_hitbox)
 	for h in _hit_set:

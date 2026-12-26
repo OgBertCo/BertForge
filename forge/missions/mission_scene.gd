@@ -4,16 +4,19 @@ extends Node3D
 ## spawns the chosen character at the Player Start, enemies at their markers, the HUD and the
 ## mission director, and handles the end of the mission (rewards, retry, back to hub / editor).
 ## Params (Game.params or --args): level, runner, job, story, return_scene, from_editor, buffs,
-## mission and campaign (ids: §7.9), checkpoint (a snapshot to pick up from: §7.8).
+## companions ([ids]: §7.11), mission and campaign (ids: §7.9), checkpoint (a snapshot to pick up from: §7.8).
 
 var level: GridLevel
 var player: ForgePlayer
 var director: MissionDirector
+var party: Party
+var hints: Hints
 var hud: HUD
 var data: LevelData
 var level_path := ""
 var from_editor := false
 var checkpoint := {}            # the last snapshot, {} before the first
+var earned := 0                 # experience so far; it only counts once the mission is won (Progress)
 
 
 func _ready() -> void:
@@ -21,6 +24,7 @@ func _ready() -> void:
 	if level_path != "" and not level_path.begins_with("res://") and not level_path.begins_with("user://"):
 		level_path = "res://game/levels/%s.txt" % level_path
 	from_editor = bool(Game.params.get("from_editor", false))
+	Progress.in_story = Game.params.get("story", false) == true
 	if Game.params.has("procgen") or Game.args.has("procgen"):
 		var pg: Dictionary = Game.params.get("procgen", {"template": str(Game.args.get("procgen", "random")), "seed": int(Game.args.get("seed", randi() % 100000)), "size": str(Game.args.get("size", "medium")), "storeys": int(Game.args.get("storeys", 1))})
 		Game.params["procgen"] = pg
@@ -44,10 +48,16 @@ func _ready() -> void:
 	hud.set_mode("mission")
 	add_child(hud)
 	_spawn_player()
+	_spawn_party()
 	_spawn_enemies()
 	director = MissionDirector.new()
 	add_child(director)
 	director.setup(level, player)
+	hints = Hints.new()
+	add_child(hints)
+	hints.setup(level, player, hud, checkpoint.get("hints", []))
+	if Game.flag("autoplay"):
+		hints.set_physics_process(false)
 	director.mission_complete.connect(_on_complete)
 	director.mission_failed.connect(_on_failed)
 	director.checkpoint_reached.connect(_save_checkpoint)
@@ -93,6 +103,7 @@ func _spawn_player() -> void:
 		bb.difficulty = 2
 		brain = bb
 	player.setup(runner, brain, true)
+	Progress.equip(player.profile, runner)
 	_set_reflex()
 	Game.settings_changed.connect(_set_reflex)
 	player.position = start.pos + Vector3.UP * 0.1
@@ -114,6 +125,38 @@ func _spawn_player() -> void:
 		if st.has("hp"):
 			player.hp = clampf(float(st.hp), 25.0, player.max_hp)
 	Checkpoint.restore_player(player, back if not back.is_empty() else Campaign.kit_for(Game.params), back.is_empty())
+	player.weapons.give_gifts(player.profile)
+	earned = int(checkpoint.get("earned", 0))
+	if Progress.on():
+		Story.event_fired.connect(_on_story)
+		_earn(0)
+
+
+func _on_story(ev: String, d: Dictionary) -> void:
+	if ev == "enemy_killed":
+		_earn(Progress.bounty(d.kind))
+	elif ev == "objective_done":
+		_earn(int(Progress.worth("optional" if d.get("optional", false) == true else "objective")))
+
+
+func _earn(n: int) -> void:
+	earned += n
+	hud.experience(Progress.level(player.char_id), earned)
+
+
+func _spawn_party() -> void:
+	party = Party.new()
+	add_child(party)
+	party.setup(level, player)
+	if checkpoint.is_empty():
+		for id: String in Party.ids_for(Game.params, data.meta, player.char_id):
+			party.join(id, Vector3.INF, 0.0, true)
+	else:
+		party.load_state(checkpoint.get("party", []))
+	# whoever is with you already isn't also standing there waiting to be asked, and nobody meets themselves
+	for n: ForgeNPC in get_tree().get_nodes_in_group("npc"):
+		if n.companion != "" and (party.find(n.companion) != null or Party.character_of(n.companion) == player.char_id):
+			n.queue_free()
 
 
 func _spawn_enemies() -> void:
@@ -156,12 +199,35 @@ func _on_complete() -> void:
 	var reward := int(data.meta.get("reward", 0))
 	var t := "%d:%02d" % [int(director.elapsed) / 60, int(director.elapsed) % 60]
 	Game.state_for(player.char_id)["hp"] = player.hp
+	var got := _bank()
 	Campaign.finished(Game.params, {"time": director.elapsed, "kills": player.kills}, Checkpoint.player_state(player))
 	var last := Campaign.of(Game.params) != "" and Campaign.next(Game.params) == ""
-	hud.end_screen("CAMPAIGN COMPLETE" if last else "MISSION COMPLETE", "%s\nTime %s   Kills %d%s" % [data.meta.get("name", ""), t, player.kills, ("   Reward %d" % reward) if reward > 0 else ""], true, _end_buttons(true))
+	_results("CAMPAIGN COMPLETE" if last else "MISSION COMPLETE", "%s\nTime %s   Kills %d%s%s" % [data.meta.get("name", ""), t, player.kills, ("   Reward %d" % reward) if reward > 0 else "", got])
 	get_tree().paused = false
 	player.brain.set("enabled", false)
 	_report(true)
+
+
+func _results(head: String, text: String) -> void:
+	var b := _end_buttons(true)
+	if Progress.on() and not from_editor:
+		b.push_front([UpgradesUI.button_text(player.char_id), func() -> void:
+			UpgradesUI.open(player.char_id).closed.connect(func() -> void: _results(head, text))])
+	hud.end_screen(head, text, true, b)
+
+
+## What the mission paid, and a line about it. Trying a level from the editor pays nothing.
+func _bank() -> String:
+	if not Progress.on() or from_editor:
+		return ""
+	var first := Game.params.has("procgen") or Campaign.best(str(Game.params.get("mission", "-"))).is_empty()
+	if Game.params.get("story", false) == true:
+		first = Game.params.has("procgen") or Story.get_flag("job_done_" + str(Game.params.get("job", ""))) != true
+	elif not Game.params.has("mission") and not Game.params.has("procgen"):
+		first = false                 # a level file opened by hand: nobody knows whether you've been here
+	var n := Progress.pay(earned, data.meta, first)
+	var up := Progress.add_xp(player.char_id, n)
+	return "\n+%d experience%s" % [n, "   Level %d!" % Progress.level(player.char_id) if up > 0 else ""]
 
 
 func _on_failed(reason: String) -> void:

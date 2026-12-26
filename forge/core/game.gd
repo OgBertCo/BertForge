@@ -68,6 +68,8 @@ func _ready() -> void:
 ## Test harness (§14): --autoshot=<png> [--wait=s] [--view=tp] saves a screenshot and quits.
 ## --press=joy:12,joy:0 (codes as in Keys) presses those first, one after the other. Settings aren't saved then.
 func _autoshot() -> void:
+	for i in 3:                                  # the wait counts from the first picture, not from while it's loading
+		await get_tree().process_frame
 	await get_tree().create_timer(float(args.get("wait", 3.0)), true, false, true).timeout
 	if args.get("view", "") == "tp":
 		for p in get_tree().get_nodes_in_group("player"):
@@ -146,6 +148,8 @@ func set_setting(id: String, value: Variant) -> void:
 		Keys.set_deadzone(float(settings.pad_deadzone))
 	elif id == "blood" and settings.blood == false:
 		Blood.clear()
+	elif id == "hints" and settings.hints == true:
+		(load("res://forge/missions/hints.gd") as GDScript).call("forget_all")      # not by name: this file loads before nearly everything
 	elif id == "show_fps":
 		_ensure_fps_label()
 	touch_settings()

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The project's checks without a screen, as GitHub runs them (docs/SHIPPING.md §2):
-#   GODOT=/path/to/godot bash .github/run_checks.sh [project|play|menus|levels|starter ...]     (no name: all of them)
+#   GODOT=/path/to/godot bash .github/run_checks.sh [project|play|more|menus|levels|starter ...]     (no name: all of them)
 # A check passes when it exits with 0 and no script broke on the way.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -41,6 +41,37 @@ packed() {
 	done < <(sed -n 's/^name="\(.*\)"/\1/p' export_presets.cfg)
 }
 
+# Takes a newer engine into a game with the very commands engine_update prints (docs/UPDATING.md §2). In that
+# engine every sample file has changed, those the game rewrote and those it doesn't have any more.
+update() {                      # update <the game's folder>
+	local to="$1" newer="$logs/newer" log="$logs/update.log" at
+	git clone -q . "$newer"
+	for at in "$to" "$newer"; do git -C "$at" config user.name checks; git -C "$at" config user.email checks@localhost; done
+	(
+		cd "$newer" || exit 1
+		git ls-files game README.md | grep -E '\.(gd|txt|json|tscn|md)$' | while read -r f; do echo >> "$f"; done
+		echo "# new" > game/defs/brand_new.gd
+		sed -i 's/^const VERSION := .*/const VERSION := "99.0.0"/' forge/version.gd
+		git add -A; git commit -qm "A newer engine"; git tag engine-99.0.0
+	)
+	(
+		cd "$to" || exit 1
+		git add -A; git commit -qm "A game"
+		git remote remove engine; git remote add engine "$newer"
+		"$GODOT" --headless --path . res://forge/tools/engine_update.tscn | tr -d '\r' | grep '^  git ' > "$logs/update.sh"
+		bash -x "$logs/update.sh"
+		grep -q 99.0.0 forge/version.gd && [ -z "$(git status --porcelain game README.md)" ] \
+			&& [ -z "$(git diff --name-only --diff-filter=U)" ] && git commit -qm "Take in the newer engine"
+	) > "$log" 2>&1
+	if [ $? -eq 0 ]; then
+		echo "ok      update               a newer engine goes in, and the game's own files stay as they were"
+		return
+	fi
+	failed=$((failed + 1))
+	echo "FAILED  update               taking a newer engine into a game (docs/UPDATING.md §2):"
+	tail -30 "$log" | sed 's/^/        /'
+}
+
 # Can a new game still be made from the engine (forge/tools/new_game.gd), and does it pass its own checks?
 starter() {
 	if [ -f GAME_DESIGN.md ]; then
@@ -50,7 +81,8 @@ starter() {
 	local to="$logs/new-game"
 	git clone -q . "$to" && "$GODOT" --headless --path "$to" --import > "$logs/import.log" 2>&1
 	check new-game 240 --path "$to" res://forge/tools/new_game.tscn -- --name="New Game"
-	bash "$to/.github/run_checks.sh" project play menus | sed "s/^/  /"
+	update "$to"
+	bash "$to/.github/run_checks.sh" project play more menus | sed "s/^/  /"
 	[ "${PIPESTATUS[0]}" -eq 0 ] || failed=$((failed + 1))
 }
 
@@ -66,6 +98,10 @@ group() {
 		play)
 			tool hazard 240 hazard_test
 			tool gameplay 420 gameplay_test ;;
+		more)
+			tool fights 300 fights_test
+			tool progress 240 progress_test
+			tool terrain 300 terrain_test ;;
 		menus)
 			tool settings 180 settings_test
 			tool menu 180 menu_test
@@ -81,7 +117,7 @@ group() {
 	esac
 }
 
-for g in "${@:-project play menus levels starter}"; do
+for g in "${@:-project play more menus levels starter}"; do
 	for one in $g; do group "$one"; done
 done
 echo

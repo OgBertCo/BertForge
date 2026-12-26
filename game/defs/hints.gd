@@ -1,0 +1,14 @@
+extends RefCounted
+## Tutorial prompts for the whole game (docs/ENGINE.md §13.7): each shows in its situation until the player has
+## done it once. Those of one level are in its sidecar ("hints") or on its trigger cells.
+
+const HINTS := [
+	{"id": "reload", "when": "empty", "text": "Empty. {key:reload} reloads", "do": "reload"},
+	{"id": "swap", "when": "dry", "text": "Out of ammunition. {key:weapon_next} takes the next weapon", "do": "weapon_next"},
+	{"id": "hurt", "when": "hurt", "text": "You're badly hurt. Red crosses heal you, and cover costs nothing", "time": 5.0},
+	{"id": "companion", "when": "companion", "text": "{key:command} sends your companions where you look, or at whom\nHold it to call them back", "do": "command", "time": 12.0},
+	{"id": "help_up", "when": "companion_down", "text": "Somebody's down. Go to them and press {key:interact}", "do": "event:companion_up"},
+	{"id": "ladder", "when": "ladder", "text": "Walk into a ladder to climb it. {key:jump} lets go", "do": "climb"},
+	{"id": "dive", "when": "water", "text": "Look down and swim to dive. {key:jump} takes you up", "do": "dive", "time": 10.0},
+	{"id": "breath", "when": "under_water", "text": "Watch your breath: {key:jump} takes you up", "time": 5.0},
+]

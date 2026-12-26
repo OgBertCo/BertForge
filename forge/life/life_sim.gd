@@ -24,6 +24,7 @@ var carried := {}
 var stash := {}
 var affection := {}
 var buffs := {}
+var party: Array = []             # ids of the companions who come along on jobs (Party)
 var current_job := ""
 
 
@@ -40,6 +41,7 @@ func reset() -> void:
 	stash.clear()
 	affection.clear()
 	buffs.clear()
+	party.clear()
 	current_job = ""
 
 
@@ -145,7 +147,8 @@ func apply_item(id: String) -> void:
 			if p.has_method("heal"):
 				p.heal(float(fx.hp))
 		var st := Game.state_for(Game.runner)
-		st["hp"] = minf(float(st.get("hp", 100.0)) + float(fx.hp), 100.0)
+		var full := Progress.full_hp(Game.runner)
+		st["hp"] = minf(float(st.get("hp", full)) + float(fx.hp), full)
 	if fx.has("buff"):
 		var b: Dictionary = fx.buff
 		buffs[b.get("id", id)] = b.duplicate()
@@ -223,6 +226,8 @@ func do_action(action: String, from: Node = null) -> void:
 			Story.save_game()
 		"inventory":
 			open_inventory()
+		"upgrades":
+			UpgradesUI.open()
 		"event":
 			Story.emit_event(parts[1] if parts.size() > 1 else "action", {})
 		"cutscene":
@@ -306,7 +311,7 @@ func mission_finished(result: Dictionary) -> void:
 
 func to_dict() -> Dictionary:
 	return {"money": money, "day": day, "minutes": minutes, "needs": needs, "carried": carried,
-		"stash": stash, "affection": affection, "buffs": buffs}
+		"stash": stash, "affection": affection, "buffs": buffs, "party": party}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -318,5 +323,6 @@ func from_dict(d: Dictionary) -> void:
 	stash = d.get("stash", {})
 	affection = d.get("affection", {})
 	buffs = d.get("buffs", {})
+	party = d.get("party", [])
 	money_changed.emit(money)
 	time_changed.emit(day, minutes)

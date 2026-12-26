@@ -4,7 +4,7 @@ extends RefCounted
 ## BotBrain (arena AI) or a network brain. The body never reads Input directly, so bots and remote
 ## players drive exactly the same movement and combat code as the local player.
 
-const BUTTONS := ["jump", "crouch", "sprint", "fire", "aim", "reload", "interact", "pair", "melee",
+const BUTTONS := ["jump", "crouch", "sprint", "fire", "aim", "reload", "interact", "command", "pair", "melee",
 	"toggle_view", "swap_shoulder", "weapon_next", "weapon_prev",
 	"ability_1", "ability_2", "ability_3", "ability_4", "ability_5"]
 

@@ -59,6 +59,9 @@ godot --path . res://forge/tools/systems_test.tscn
 godot --path . res://forge/tools/cutscene_test.tscn
 godot --path . res://forge/tools/americano_test.tscn
 godot --path . res://forge/tools/longlevel_test.tscn
+godot --path . res://forge/tools/fights_test.tscn
+godot --path . res://forge/tools/progress_test.tscn
+godot --path . res://forge/tools/terrain_test.tscn
 godot --path . res://forge/tools/settings_test.tscn
 godot --path . res://forge/tools/menu_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test

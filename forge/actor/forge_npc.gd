@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## A non-combat character ("N" and "H" cells): talks (dialogue tree), idles / sits / wanders, and
 ## as an escort ("H") follows the player once freed, cowers under fire, and must reach the exit
 ## (BERT-FORGE §7.5). NPC rows (Registry.npcs): name, model, rig, dialogue, color, pose, wander,
-## hp, voice, shop.
+## hp, voice, shop, companion (an id: they can come along and fight, §7.11).
 
 signal freed(npc: ForgeNPC)
 signal arrived(npc: ForgeNPC)
@@ -13,6 +13,7 @@ var npc_id := ""
 var def := {}
 var opts := {}
 var escort := false
+var companion := ""             # who they become if they come along
 var following := false
 var arrived_exit := false
 var leader: Node3D
@@ -25,6 +26,8 @@ var body_model: VoxelCharacter
 var level: GridLevel
 var _path := PackedVector3Array()
 var _path_i := 0
+var _ride: LadderRide
+var wading: Wading
 var _repath := 0.0
 var _cower := 0.0
 var _wander := 0.0
@@ -42,6 +45,10 @@ func _ready() -> void:
 	if escort:
 		add_to_group("escort")
 	def = Registry.npc(npc_id) if npc_id != "" else {}
+	companion = str(opts.get("companion", def.get("companion", "")))
+	if def.is_empty() and companion != "":
+		var p := Registry.character(Party.character_of(companion))
+		def = {"name": Party.name_of(companion), "model": p.get("body", ""), "rig": p.get("rig", ""), "color": p.get("color", "#ffd0f0")}
 	if def.is_empty():
 		def = {"name": opts.get("name", "Hostage" if escort else "Stranger"), "model": opts.get("model", "")}
 	hp = float(def.get("hp", opts.get("hp", 60.0)))
@@ -93,8 +100,26 @@ func _process(_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
-	if not is_on_floor():
+	if _ride:
+		var on_it := _ride.tick(delta, 3.0)
+		_ride.pose(body_model)
+		_yaw = atan2(-_ride.ladder.dir.x, -_ride.ladder.dir.z)
+		rotation.y = _yaw
+		if not on_it:
+			_ride = null
+			_path_i += 1
+			if body_model:
+				body_model.stance = ""
+		return
+	if wading == null:
+		wading = Wading.new(self, level)
+	wading.tick(delta)
+	if wading.depth > Wading.OVER:
+		wading.float_up(delta)
+	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
+	if body_model:
+		body_model.stance = "swim" if wading.depth > Wading.OVER else ""
 	_cower = maxf(_cower - delta, 0.0)
 	_talk_t = maxf(_talk_t - delta, 0.0)
 	if body_model:
@@ -139,6 +164,11 @@ func _follow(speed: float, delta: float) -> void:
 	if _path_i >= _path.size():
 		_stop(delta)
 		return
+	if _path_i > 0:
+		_ride = LadderRide.between(self, level, _path[_path_i - 1], _path[_path_i])
+		if _ride:
+			return
+	speed *= wading.mult()
 	var dir := _path[_path_i] - global_position
 	dir.y = 0
 	dir = dir.normalized()
@@ -212,6 +242,8 @@ func interact_prompt(actor: Node) -> String:
 	var dlg: String = opts.get("dialogue", def.get("dialogue", ""))
 	if dlg != "":
 		return "Talk to %s" % def.get("name", "")
+	if companion != "":
+		return "Ask %s to %s" % [def.get("name", ""), "stay here" if Party.has(companion) else "come along"]
 	return ""
 
 
@@ -239,6 +271,11 @@ func interact(actor: Node) -> void:
 		# after start(): the box has picked its opening line, so a quest step waiting on this talk
 		# still counts as current while the "step" conditions are read
 		Story.emit_event("talked", {"npc": npc_id})
+	elif companion != "":
+		if Party.has(companion):
+			Party.dismiss(companion)
+		else:
+			Party.recruit(companion)
 
 
 ## A line over the head plus a subtitle, without stopping the game.

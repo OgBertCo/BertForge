@@ -44,6 +44,16 @@ static func hostile(a: Node, b: Node) -> bool:
 	return ta != tb
 
 
+## The player and their companions don't get in each other's line of fire: what a shot of `a`'s should pass.
+static func friends(a: Node) -> Array:
+	if a == null or not is_instance_valid(a) or not a.is_inside_tree() or not (a.is_in_group("companion") or a.is_in_group("player")):
+		return []
+	var list := a.get_tree().get_nodes_in_group("companion")
+	if list.is_empty():
+		return []
+	return (list + a.get_tree().get_nodes_in_group("player")).filter(func(n: Node) -> bool: return n != a and not hostile(a, n))
+
+
 static func apply(target: Node, info: Dictionary) -> Dictionary:
 	if target == null or not is_instance_valid(target) or not target.has_method("take_damage"):
 		return {}

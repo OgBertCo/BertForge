@@ -7,7 +7,7 @@ extends RefCounted
 
 const CATEGORY_ORDER := ["Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Areas & zones", "Cutscene marks"]
 const SUB_ORDER := {
-	"Terrain": ["Structure", "Openings", "Vertical", "Destructible"],
+	"Terrain": ["Structure", "Openings", "Vertical", "Water", "Destructible"],
 	"Gameplay": ["Spawns", "Objectives", "Logic"],
 	"Weapons & pickups": ["Weapons", "Health & armour", "Ammo", "Hazards"],
 	"Lights": ["Fixtures", "Free lights"],

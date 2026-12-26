@@ -15,6 +15,7 @@ func _ready() -> void:
 	data = Game.params.level_data if Game.params.has("level_data") else LevelData.load_file(path)
 	if data == null:
 		data = LevelData.blank(10, 10)
+	Progress.in_story = true
 	if not Story.started:
 		if not Story.load_game():
 			Story.new_game()
@@ -31,11 +32,15 @@ func _ready() -> void:
 	hud = HUD.new()
 	add_child(hud)
 	hud.set_mode("hub")
+	var hints := Hints.new()
+	add_child(hints)
+	hints.setup(level, player, hud)
 	Life.clock_running = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if bool(Game.params.get("returning", false)):
 		HUD.toast("Back at %s. %s" % [data.meta.get("name", "the hub"), Life.time_string()], UiKit.ACCENT)
 	Story.emit_event("entered", {"scene": data.meta.get("id", "hub")})
+	hints._events["start"] = 1.0
 
 
 func _exit_tree() -> void:
@@ -55,6 +60,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	elif e.is_action_pressed("pause"):
 		var extra := [["Save game", Story.save_game], ["Change operator", _change_runner]]
+		if Progress.on():
+			extra.push_front([UpgradesUI.button_text(Game.runner), UpgradesUI.open])
 		if bool(Game.params.get("from_editor", false)):
 			extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(Game.params)])
 		PauseMenu.open_menu(extra)

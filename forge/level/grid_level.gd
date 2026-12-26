@@ -10,10 +10,15 @@ signal cell_changed(cell: Vector3i)
 
 const C := LevelData.CELL
 const H := LevelData.STOREY
+## What somebody can do to get where they're going, for find_path().
+const CLIMB := 1
+const SWIM := 2
 
 var data: LevelData
 var markers := {}              # char -> Array of {cell, pos, rot, opts}
-var astar := AStar3D.new()
+var astar := AStar3D.new()      # for somebody who walks and climbs ladders; others: graph_for()
+var water: WaterMap
+var ladders: Array[Ladder] = []
 var room_of := {}              # point id -> room index
 var room_links := {}           # room -> {room: true}
 var placed := {}               # "f:x:y", or "prop:<n>" for the sidecar's -> the node made for it
@@ -56,6 +61,8 @@ func build() -> void:
 	entities = Node3D.new()
 	entities.name = "Entities"
 	add_child(entities)
+	water = WaterMap.new(data)
+	ladders = Ladder.all(data)
 	AmericanoLook.begin(data)
 	_build_geometry()
 	_build_environment()
@@ -68,6 +75,8 @@ func build() -> void:
 	if AmericanoLook.active:
 		AmericanoLook.dress(entities)
 	build_graph()
+	if not water.is_empty() and not Game.no_screen:
+		add_child(UnderWater.new(self))
 	if not preview:
 		var md := MusicDirector.new()
 		md.name = "Music"
@@ -159,10 +168,7 @@ func _build_surroundings() -> void:
 	if g is String or g == true:
 		var mi := MeshInstance3D.new()
 		mi.name = "Ground"
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(1600, 1600)
-		mi.mesh = pm
-		mi.position = Vector3(w * 0.5, -0.04, d * 0.5)
+		mi.mesh = _ground_mesh(w, d)
 		mi.material_override = _ground_material(g if g is String else data.theme_for(0))
 		geometry.add_child(mi)
 	if data.meta.get("fence", false) == true:
@@ -181,6 +187,30 @@ func _build_surroundings() -> void:
 		geometry.add_child(body)
 
 
+## Flat to the horizon, but for the cells where there's water.
+func _ground_mesh(w: float, d: float) -> Mesh:
+	var far := 800.0
+	var rects: Array[Rect2] = []
+	if water.is_empty():
+		rects.append(Rect2(w * 0.5 - far, d * 0.5 - far, far * 2.0, far * 2.0))
+	else:
+		rects = [Rect2(-far, -far, far * 2.0 + w, far), Rect2(-far, d, far * 2.0 + w, far), Rect2(-far, 0, far, d), Rect2(w, 0, far, d)]
+		for y in data.height:
+			var from := 0
+			for x in data.width + 1:
+				if x == data.width or water.cells.has(Vector3i(x, y, 0)):
+					if x > from:
+						rects.append(Rect2(from * C, y * C, (x - from) * C, C))
+					from = x + 1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in rects:
+		for p: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(r.position.x + r.size.x * p.x, -0.04, r.position.y + r.size.y * p.y))
+	return st.commit()
+
+
 # ------------------------------------------------------------------ entities
 
 func _scan_and_spawn() -> void:
@@ -191,7 +221,7 @@ func _scan_and_spawn() -> void:
 		for y in data.height:
 			for x in data.width:
 				var c := data.ch(x, y, f)
-				if c == "#" or c == "." or c == "," or c == "~" or c == "_" or c == "=" or LevelData.is_ramp(c):
+				if c == "#" or c == "." or c == "," or c == "~" or c == "_" or c == "=" or c == "|" or LevelData.is_water(c) or LevelData.is_ramp(c):
 					continue
 				var cell := Vector3i(x, y, f)
 				var pos := LevelData.cell_center(x, y, f)
@@ -403,13 +433,13 @@ func pid(x: int, y: int, f: int) -> int:
 	return (f * data.height + y) * data.width + x
 
 
-func walkable(x: int, y: int, f: int) -> bool:
+func walkable(x: int, y: int, f: int, how := 0) -> bool:
 	if not data.inside(x, y, f):
 		return false
 	if _broken.has(LevelData.key(f, x, y)):
 		return true
 	var c := data.ch(x, y, f)
-	if data.blocks(x, y, f) or c == "=" or LevelData.is_void(c) or c == "K" or data.is_shaft_void(x, y, f):
+	if data.blocks(x, y, f) or c == "=" or LevelData.is_void(c) or c == "K" or data.is_shaft_void(x, y, f) and c != "/" or c == "/" and not how & SWIM:
 		return false
 	return true
 
@@ -421,21 +451,55 @@ func _point_pos(x: int, y: int, f: int) -> Vector3:
 		var d: Vector2i = LevelData.RAMP_DIR[c]
 		var part := 1 if data.ch(x - d.x, y - d.y, f) == c else 0
 		p.y += H * (0.25 + part * 0.5)
+	elif LevelData.is_water(c):
+		var w: Dictionary = water.cells.get(Vector3i(x, y, f), {})
+		if c == "/":
+			p.y += H * 0.35 if w.get("full", false) else -water.below - Wading.FLOAT
+		else:
+			p.y -= water.dig(Vector3i(x, y, f), p.x, p.z)
 	return p
 
 
+var _graphs := {}                # what somebody can do (CLIMB | SWIM) -> their graph
+var _blocked := {}               # point id -> true
+
+
 func build_graph() -> void:
-	astar.clear()
+	_graphs.clear()
 	ai_elevators = bool(data.meta.get("ai_elevators", ProjectSettings.get_setting("bert_forge/ai_elevators", false)))
+	astar = graph_for(CLIMB)
+	for k in doors:
+		var d: Door = doors[k]
+		if d.lock_color != "" and not d.unlocked:
+			set_cell_blocked(d.cell, true)
+	_build_rooms()
+
+
+## The path graph for somebody who can do this much. Levels without ladders or deep water have only one.
+func graph_for(how: int) -> AStar3D:
+	if ladders.is_empty():
+		how &= ~CLIMB
+	if water == null or not water.cells.values().any(func(w: Dictionary) -> bool: return w.deep):
+		how &= ~SWIM
+	if not _graphs.has(how):
+		_graphs[how] = _make_graph(how)
+		for id: int in _blocked:
+			if (_graphs[how] as AStar3D).has_point(id):
+				_graphs[how].set_point_disabled(id, true)
+	return _graphs[how]
+
+
+func _make_graph(how: int) -> AStar3D:
+	var astar := AStar3D.new()
 	for f in data.floors():
 		for y in data.height:
 			for x in data.width:
-				if walkable(x, y, f):
+				if walkable(x, y, f, how):
 					astar.add_point(pid(x, y, f), _point_pos(x, y, f))
 	for f in data.floors():
 		for y in data.height:
 			for x in data.width:
-				if not walkable(x, y, f):
+				if not walkable(x, y, f, how):
 					continue
 				var a := pid(x, y, f)
 				var c := data.ch(x, y, f)
@@ -443,44 +507,71 @@ func build_graph() -> void:
 					var d: Vector2i = LevelData.RAMP_DIR[c]
 					var part := 1 if data.ch(x - d.x, y - d.y, f) == c else 0
 					if part == 0:
-						if walkable(x - d.x, y - d.y, f):
+						if walkable(x - d.x, y - d.y, f, how):
 							astar.connect_points(a, pid(x - d.x, y - d.y, f))
 						if data.ch(x + d.x, y + d.y, f) == c:
 							astar.connect_points(a, pid(x + d.x, y + d.y, f))
 					else:
 						var lx := x + d.x
 						var ly := y + d.y
-						if walkable(lx, ly, f + 1):
+						if walkable(lx, ly, f + 1, how):
 							astar.connect_points(a, pid(lx, ly, f + 1))
 					continue
 				for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:
 					var nx := x + d.x
 					var ny := y + d.y
-					if not walkable(nx, ny, f) or LevelData.is_ramp(data.ch(nx, ny, f)):
+					if not walkable(nx, ny, f, how) or LevelData.is_ramp(data.ch(nx, ny, f)):
 						continue
 					if d.x != 0 and d.y != 0:
-						if not walkable(x + d.x, y, f) or not walkable(x, y + d.y, f):
+						if not walkable(x + d.x, y, f, how) or not walkable(x, y + d.y, f, how):
 							continue
 						if LevelData.is_door(c) or LevelData.is_door(data.ch(nx, ny, f)):
 							continue
 					astar.connect_points(a, pid(nx, ny, f))
-	for k in doors:
-		var d: Door = doors[k]
-		if d.lock_color != "" and not d.unlocked:
-			set_cell_blocked(d.cell, true)
+				# up and down through deep water
+				if c == "/" and data.ch(x, y, f + 1) == "/" and f + 1 < data.floors():
+					astar.connect_points(a, pid(x, y, f + 1))
+	if how & CLIMB:
+		for l in ladders:
+			for e in l.exits:
+				if astar.has_point(pid(l.cell.x, l.cell.y, l.cell.z)) and astar.has_point(pid(e.x, e.y, e.z)):
+					astar.connect_points(pid(l.cell.x, l.cell.y, l.cell.z), pid(e.x, e.y, e.z))
 	if ai_elevators:
-		_link_elevators()
-	_build_rooms()
+		_link_elevators(astar)
+	return astar
 
 
 func set_cell_blocked(cell: Vector3i, blocked: bool) -> void:
 	var id := pid(cell.x, cell.y, cell.z)
-	if astar.has_point(id):
-		astar.set_point_disabled(id, blocked)
+	if blocked:
+		_blocked[id] = true
+	else:
+		_blocked.erase(id)
+	for g: AStar3D in _graphs.values():
+		if g.has_point(id):
+			g.set_point_disabled(id, blocked)
 
 
-## Waypoints from one world position to another along the grid graph.
-func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+## The ladder that joins these two points of a path, null if they aren't its foot and one of its exits.
+func ladder_between(a: Vector3, b: Vector3) -> Ladder:
+	if absf(a.y - b.y) < 2.0:
+		return null
+	for l in ladders:
+		var low := a if a.y < b.y else b
+		var high := b if a.y < b.y else a
+		var foot := LevelData.cell_center(l.cell.x, l.cell.y, l.cell.z)
+		if absf(low.x - foot.x) + absf(low.z - foot.z) > 0.6 or absf(low.y - foot.y) > 1.0:
+			continue
+		for e in l.exits:
+			var p := LevelData.cell_center(e.x, e.y, e.z)
+			if absf(high.x - p.x) + absf(high.z - p.z) < 0.6 and absf(high.y - p.y) < 1.0:
+				return l
+	return null
+
+
+## Waypoints from one world position to another along the grid graph, for somebody who can do `how`.
+func find_path(from: Vector3, to: Vector3, how := CLIMB) -> PackedVector3Array:
+	var astar := graph_for(how)
 	if astar.get_point_count() == 0:
 		return PackedVector3Array()
 	var a := astar.get_closest_point(from)
@@ -491,7 +582,7 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	# The path starts at the graph point nearest `from` (our cell's centre). If we're already past
 	# it toward the next point, drop it: walking back to it on every replan pinned slow walkers
 	# (brutes, escorts) inside their first cell.
-	if path.size() > 1:
+	if path.size() > 1 and ladder_between(path[0], path[1]) == null:
 		var ab := Vector2(path[1].x - path[0].x, path[1].z - path[0].z)
 		var ap := Vector2(from.x - path[0].x, from.z - path[0].z)
 		if ab.dot(ap) > 0.0 and absf(from.y - path[0].y) < 1.5:
@@ -574,7 +665,7 @@ func _is_portal(id: int) -> bool:
 	var f := id / (data.width * data.height)
 	var rem := id % (data.width * data.height)
 	var c := data.ch(rem % data.width, rem / data.width, f)
-	return LevelData.is_door(c) or LevelData.is_ramp(c) or c == "_"
+	return LevelData.is_door(c) or LevelData.is_ramp(c) or c == "_" or c == "|"
 
 
 func room_at(pos: Vector3) -> int:
@@ -697,7 +788,7 @@ func elevator_at(pos: Vector3) -> Elevator:
 
 ## AI elevator hook: each upper stop of a column becomes a graph point linked to the stop below
 ## and to the walkable cells beside it, so find_path() can route enemies through the shaft.
-func _link_elevators() -> void:
+func _link_elevators(astar: AStar3D) -> void:
 	for cell in elevators:
 		var el: Elevator = elevators[cell]
 		var prev := -1

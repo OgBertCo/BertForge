@@ -58,8 +58,8 @@ func _saw(name: String) -> bool:
 func _data_audit() -> void:
 	var bad: Array = []
 	var actions := ["flag", "quest_start", "quest_advance", "quest_complete", "money", "item", "take_item",
-		"affection", "shop", "jobs", "job", "sleep", "heal", "event", "buff", "cutscene", "goto", "end"]
-	var conds := ["flag", "not_flag", "quest", "step", "money", "affection", "tier", "item", "time"]
+		"affection", "shop", "jobs", "job", "sleep", "heal", "event", "buff", "cutscene", "goto", "end", "upgrades", "xp", "points", "join", "leave", "hint"]
+	var conds := ["flag", "not_flag", "quest", "step", "money", "affection", "tier", "item", "time", "with", "without"]
 	for did in Registry.dialogues:
 		var tree: Dictionary = Registry.dialogues[did]
 		if not tree.has("start"):
@@ -90,6 +90,8 @@ func _data_audit() -> void:
 					bad.append("dialogue %s/%s: missing job '%s'" % [did, nid, a[1]])
 				elif verb == "cutscene" and Registry.cutscene(str(a[1])).is_empty():
 					bad.append("dialogue %s/%s: missing cutscene '%s'" % [did, nid, a[1]])
+				elif verb in ["join", "leave"] and Registry.companion(str(a[1])).is_empty():
+					bad.append("dialogue %s/%s: '%s' isn't a companion" % [did, nid, a[1]])
 				elif verb == "affection" and Registry.npc(str(a[1])).is_empty():
 					bad.append("dialogue %s/%s: missing npc '%s'" % [did, nid, a[1]])
 			for cond: Dictionary in ifs:
@@ -98,6 +100,8 @@ func _data_audit() -> void:
 						bad.append("dialogue %s/%s: unknown condition '%s'" % [did, nid, k])
 					elif (k == "quest" or k == "step") and Registry.quest(str(cond[k][0])).is_empty():
 						bad.append("dialogue %s/%s: condition on missing quest '%s'" % [did, nid, cond[k][0]])
+					elif k in ["with", "without"] and Registry.companion(str(cond[k])).is_empty():
+						bad.append("dialogue %s/%s: '%s' isn't a companion" % [did, nid, cond[k]])
 					elif k == "item" and Registry.item(str(cond[k])).is_empty():
 						bad.append("dialogue %s/%s: condition on missing item '%s'" % [did, nid, cond[k]])
 	for qid in Registry.quests:
@@ -179,12 +183,59 @@ func _data_audit() -> void:
 			bad.append("enemy %s: unknown rank '%s'" % [eid, e.rank])
 		if e.has("blood") and not Color.html_is_valid(str(e.blood)):
 			bad.append("enemy %s: blood '%s' isn't a colour" % [eid, e.blood])
+	bad.append_array(_upgrade_problems())
+	var ids := []
+	for h: Dictionary in Registry.hints:
+		var wrong := Hints.problem(h)
+		if wrong != "" or not h.has("id") or ids.has(h.id):
+			bad.append("hint '%s': %s" % [h.get("id", h.get("text", "")), wrong if wrong != "" else "it needs an id of its own"])
+		ids.append(h.get("id", ""))
+	for id: String in Registry.companions:
+		var c: Dictionary = Registry.companions[id]
+		if Registry.character(str(c.get("character", id))).is_empty():
+			bad.append("companion %s: missing character '%s'" % [id, c.get("character", id)])
+		for w: String in c.get("start_weapons", []):
+			if Registry.weapon(w).is_empty():
+				bad.append("companion %s: missing weapon '%s'" % [id, w])
+		for k: String in c.get("lines", {}):
+			if not k in ["join", "fight", "down", "up", "wait", "come", "go", "leave"]:
+				bad.append("companion %s: nobody ever says the '%s' lines" % [id, k])
+	for id: String in Registry.npcs:
+		if Registry.npcs[id].has("companion") and Registry.companion(str(Registry.npcs[id].companion)).is_empty():
+			bad.append("npc %s: missing companion '%s'" % [id, Registry.npcs[id].companion])
 	var sq: String = Registry.manifest.get_script_constant_map().get("START_QUEST", "") if Registry.manifest else ""
 	if sq != "" and Registry.quest(sq).is_empty():
 		bad.append("manifest START_QUEST '%s' is missing" % sq)
 	for b in bad:
 		print("   data: ", b)
 	check("every data reference resolves (%d problems)" % bad.size(), bad.is_empty())
+
+
+func _upgrade_problems() -> Array:
+	var bad := []
+	var keys := ["name", "desc", "group", "ranks", "cost", "money", "level", "needs", "who", "add", "mult", "set", "weapons", "abilities", "give", "perk"]
+	var kinds := ["*", "hitscan", "projectile", "melee"] + Registry.max_reserve.keys()
+	for id: String in Registry.upgrades:
+		var u: Dictionary = Registry.upgrades[id]
+		for k: String in u:
+			if not keys.has(k):
+				bad.append("upgrade %s: '%s' means nothing" % [id, k])
+		for k: String in u.get("add", {}).keys() + u.get("mult", {}).keys():
+			if not Progress.PLAIN.has(k):
+				bad.append("upgrade %s: no number called '%s' in a character's row" % [id, k])
+		for n: String in ([u.needs] if u.get("needs", []) is String else u.get("needs", [])):
+			if not Registry.upgrades.has(n):
+				bad.append("upgrade %s needs a missing one, '%s'" % [id, n])
+		for w: String in u.get("weapons", {}).keys() + u.get("give", {}).get("weapons", []):
+			if not kinds.has(w) and Registry.weapon(w).is_empty():
+				bad.append("upgrade %s: missing weapon '%s'" % [id, w])
+		for a: String in u.get("abilities", {}).keys() + ([u.perk] if u.has("perk") else []) + u.get("give", {}).get("ability", ["*"]).slice(0, 1):
+			if a != "*" and Registry.ability(a).is_empty():
+				bad.append("upgrade %s: missing ability '%s'" % [id, a])
+		for c: String in u.get("who", []):
+			if Registry.character(c).is_empty():
+				bad.append("upgrade %s: missing character '%s'" % [id, c])
+	return bad
 
 
 # ================================================================== story

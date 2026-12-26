@@ -1,7 +1,7 @@
 extends Node
 ## Story: flags, the main story and side quests, and the game-wide event bus that advances them.
 ## Quest rows (Registry.quests): name, type ("main" | "side"), steps [{text, on: {event, ...match},
-## count}], reward {money, items {id: n}, flags {k: v}, affection {npc: n}, start [quest ids]},
+## count}], reward {money, xp, points, items {id: n}, flags {k: v}, affection {npc: n}, start [quest ids]},
 ## requires {flags...}. Anything can call Story.emit_event(name, data); a quest step completes
 ## when its "on" matches (every key in "on" except "event" must equal the same key in data).
 ## Saves story and life-sim state together in user://save.json.
@@ -82,6 +82,10 @@ func complete(id: String) -> void:
 	var r: Dictionary = q.get("reward", {})
 	if r.has("money"):
 		Life.add_money(int(r.money))
+	if r.has("xp"):
+		Progress.add_xp(Game.runner, int(r.xp))
+	if r.has("points"):
+		Progress.add_points(Game.runner, int(r.points))
 	for it in r.get("items", {}):
 		Life.add_item(it, int(r.items[it]))
 	for f in r.get("flags", {}):
@@ -173,6 +177,7 @@ func new_game() -> void:
 	flags.clear()
 	quests.clear()
 	Life.reset()
+	Progress.story_book = {}
 	started = true
 	var first: String = Registry.manifest.get_script_constant_map().get("START_QUEST", "") if Registry.manifest else ""
 	if first != "":
@@ -184,7 +189,7 @@ func has_save() -> bool:
 
 
 func save_game() -> void:
-	var d := {"flags": flags, "quests": quests, "life": Life.to_dict(), "chars": Game.char_state, "runner": Game.runner}
+	var d := {"flags": flags, "quests": quests, "life": Life.to_dict(), "chars": Game.char_state, "runner": Game.runner, "progress": Progress.story_book}
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d, "  "))
@@ -204,6 +209,7 @@ func load_game() -> bool:
 	quests = d.get("quests", {})
 	Life.from_dict(d.get("life", {}))
 	Game.char_state = d.get("chars", {})
+	Progress.story_book = d.get("progress", {})
 	Game.runner = d.get("runner", Game.runner)
 	started = true
 	return true

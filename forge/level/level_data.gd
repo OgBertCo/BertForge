@@ -24,6 +24,9 @@ const CORE := {
 	"^": {"name": "Ramp up toward -Z", "group": "Terrain", "sub": "Vertical", "color": "#9a8a50"},
 	"J": {"name": "Jump pad", "group": "Terrain", "sub": "Vertical", "color": "#40e0a0"},
 	"E": {"name": "Elevator shaft", "group": "Terrain", "sub": "Vertical", "color": "#c0a0ff"},
+	"|": {"name": "Ladder (to the storey above)", "group": "Terrain", "sub": "Vertical", "color": "#c0a070"},
+	"'": {"name": "Shallow water", "group": "Terrain", "sub": "Water", "color": "#6ab8d0"},
+	"/": {"name": "Deep water", "group": "Terrain", "sub": "Water", "color": "#2a6a9a"},
 	"D": {"name": "Door", "group": "Terrain", "sub": "Openings", "color": "#b08040"},
 	"1": {"name": "Locked door (red)", "group": "Terrain", "sub": "Openings", "color": "#e04040"},
 	"2": {"name": "Locked door (blue)", "group": "Terrain", "sub": "Openings", "color": "#4070e0"},
@@ -295,6 +298,10 @@ static func is_door(c: String) -> bool:
 	return c == "D" or c == "1" or c == "2" or c == "3"
 
 
+static func is_water(c: String) -> bool:
+	return c == "'" or c == "/"
+
+
 ## Cells that have no floor slab of their own.
 static func is_void(c: String) -> bool:
 	return c == "~" or c == "_"
@@ -310,12 +317,17 @@ func roofed(x: int, y: int, f: int) -> bool:
 		return ch(x, y, f + 1) != "E"
 	if c == "," or c == "~" or c == "_" or c == "J" or is_ramp(c):
 		return false
+	if c == "|" and (is_void(ch(x, y, f + 1)) or ch(x, y, f + 1) == "|") or c == "/" and ch(x, y, f + 1) == "/":
+		return false
 	if c == "#" or c == "&" or is_window(c):
 		return false
 	var dots := 0
 	var commas := 0
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		var n := ch(x + d.x, y + d.y, f)
+		var at := Vector2i(x, y) + d
+		while is_water(ch(at.x, at.y, f)):          # a pool is as open as its banks
+			at += d
+		var n := ch(at.x, at.y, f)
 		if n == ".":
 			dots += 1
 		elif n == "," or n == "~":
@@ -398,9 +410,10 @@ func theme_for(f: int) -> String:
 	return Registry.default_theme
 
 
-## An elevator shaft cell above the bottom of its column has no floor of its own.
+## An elevator shaft, ladder or deep water above another of the same has no floor of its own.
 func is_shaft_void(x: int, y: int, f: int) -> bool:
-	return ch(x, y, f) == "E" and ch(x, y, f - 1) == "E"
+	var c := ch(x, y, f)
+	return (c == "E" or c == "|" or c == "/") and ch(x, y, f - 1) == c
 
 
 ## The storeys an elevator column at (x, y) stops on, bottom to top, starting at storey f.

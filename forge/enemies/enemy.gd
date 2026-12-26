@@ -6,10 +6,12 @@ extends CharacterBody3D
 ## Hearing travels by room, chases go to where the target was last seen (no cheating), marksmen
 ## telegraph with a laser, melee rushers close in, turrets traverse slowly. Damage follows §6.8
 ## (shields, headshots, marks, armour, machine plating), deaths become ragdolls. Those with nothing
-## to do sleep: far from every player, or in an area nobody has reached yet (§10.8).
+## to do sleep: far from every player, or in an area nobody has reached yet (§10.8). "moves" in a row are
+## special attacks with a warning (EnemyMove), and "phases" change a boss as its health goes down (§7.12).
 
 signal died(enemy: Enemy, killer: Node)
 signal alerted(enemy: Enemy)
+signal phase_changed(enemy: Enemy, phase: int)
 
 const GRAVITY := 20.0
 const LEASH := 16.0
@@ -43,10 +45,15 @@ var wave := false
 var boss := false
 var placed := Vector3i(-1, -1, -1)  # the cell of the level it was placed in, if it was
 var area := ""                      # the level area it was placed in (§10.8)
+var phase := 1                      # 1 from the start, 2 after the first of its "phases", and so on
 var asleep := false                 # not thinking or moving; hurting it, or waking its area, ends that
 
 var _path := PackedVector3Array()
 var _path_i := 0
+var _ride: LadderRide
+var wading: Wading
+var _drown := 0.0
+var _pushed_by: Node            # whoever hit it last, for what drowning counts as
 var _repath := 0.0
 var _burst_left := 0
 var _burst_t := 0.0
@@ -84,6 +91,13 @@ var _react_t := 0.0                 # still taking in what it sees
 var _unseen := 99.0                 # seconds since the target was last in view
 var _startled := false              # was minding its own business a moment ago
 var _nap_t := 0.0
+var _moves: Array = []              # of EnemyMove
+var _move: EnemyMove                # the one it's busy with
+var _shift_t := 0.0                 # changing phase: standing there, and nothing gets through
+var _guard := ""                   # the tag of the people who have to go before it can be hurt again
+var _guard_t := 0.0
+var _bubble: MeshInstance3D
+var _gun: Node3D
 
 static var _hunted: Array = []      # everyone an enemy may go after, gathered once a tick for all of them
 static var _hunted_at := -1
@@ -116,6 +130,7 @@ func _ready() -> void:
 	_shield = float(def.get("shield_hp", 0.0))
 	tag = opts.get("tag", def.get("tag", ""))
 	weapon = Registry.weapon(def.get("weapon", ""))
+	_learn(def.get("moves", []))
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = float(def.get("radius", 0.38))
@@ -172,16 +187,27 @@ func _build_model() -> void:
 			_model_root.scale = Vector3.ONE * float(def.scale)
 		if def.has("tint"):
 			body_model.call_deferred("set_tint", Color(def.tint))
-		if not weapon.is_empty() and weapon.get("type", "") != "melee":
-			var holder := Node3D.new()
-			var gun := BodyUtil.gun_for(body_model, weapon)
-			holder.add_child(gun)
-			_muzzle = Node3D.new()
-			_muzzle.position = gun.position + (BodyUtil.gun_points(gun, weapon).muzzle as Vector3)
-			holder.add_child(_muzzle)
-			body_model.call_deferred("attach", "hand_r", holder)
+		_arm()
 	else:
 		_model_root.add_child(BodyUtil.placeholder(Color(def.get("color", "#a04040")), float(def.get("height", 1.8))))
+
+
+## Puts its weapon in its hand, and what was there before away.
+func _arm() -> void:
+	if body_model == null:
+		return
+	if is_instance_valid(_gun):
+		_gun.queue_free()
+	_gun = null
+	if weapon.is_empty() or weapon.get("type", "") == "melee":
+		return
+	_gun = Node3D.new()
+	var gun := BodyUtil.gun_for(body_model, weapon)
+	_gun.add_child(gun)
+	_muzzle = Node3D.new()
+	_muzzle.position = gun.position + (BodyUtil.gun_points(gun, weapon).muzzle as Vector3)
+	_gun.add_child(_muzzle)
+	body_model.call_deferred("attach", "hand_r", _gun)
 
 
 # ------------------------------------------------------------------ per frame
@@ -189,17 +215,26 @@ func _build_model() -> void:
 func _physics_process(delta: float) -> void:
 	if state == "dead":
 		return
-	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
+	_wet(delta)
 	if frozen:
 		velocity.x = 0
 		velocity.z = 0
 		move_and_slide()
 		return
 	_timers(delta)
+	if _ride and _on_ladder(delta):
+		return
 	if _sleeping(delta):
 		return
+	if _shift_t > 0.0 and _stun <= 0.0:
+		_stand(delta)
+		move_and_slide()
+		_animate(delta)
+		return
 	if _stun > 0.0:
+		if _move and _move.stage == "windup" and _move.row.get("steady", false) != true:
+			_move.cancel()
+			_move = null
 		velocity.x = move_toward(velocity.x, 0, 12.0 * delta)
 		velocity.z = move_toward(velocity.z, 0, 12.0 * delta)
 		move_and_slide()
@@ -211,6 +246,12 @@ func _physics_process(delta: float) -> void:
 		_animate(delta)
 		return
 	_perceive(delta)
+	if _move:
+		if not _move.tick(delta):
+			_move = null
+		move_and_slide()
+		_animate(delta)
+		return
 	match state:
 		"idle", "patrol":
 			_idle(delta)
@@ -271,6 +312,15 @@ func _timers(delta: float) -> void:
 	_flinch = maxf(_flinch - delta, 0.0)
 	_slow_t = maxf(_slow_t - delta, 0.0)
 	_panic_t = maxf(_panic_t - delta, 0.0)
+	if _shift_t > 0.0:
+		_shift_t -= delta
+		if _shift_t <= 0.0 and body_model:
+			body_model.stance = ""
+	if _guard != "":
+		_check_guard(delta)
+	if state == "chase":
+		for m: EnemyMove in _moves:
+			m.cool = maxf(m.cool - delta, 0.0)
 	_unseen += delta
 	_repath -= delta
 	if _mark_t > 0.0:
@@ -378,7 +428,7 @@ func _become_alert() -> void:
 			level.alert_near(global_position, 18.0, self)
 		if boss and not _boss_bar_shown:
 			_boss_bar_shown = true
-			HUD.boss(self, def.get("name", kind), 1.0)
+			_bar()
 
 
 func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
@@ -460,6 +510,8 @@ func _chase(delta: float) -> void:
 	var seeing := target != null and is_instance_valid(target) and _sight_t <= 0.12 and _can_see_cached()
 	var ready := _ready_for(seeing, delta)
 	var speed := _spd()
+	if ready and _pick_move():
+		return
 	if bool(def.get("melee", false)):
 		_melee_behaviour(delta, speed, seeing, ready)
 		return
@@ -662,7 +714,7 @@ func _set_path(to: Vector3) -> void:
 	if level == null:
 		_path = PackedVector3Array([to])
 	else:
-		_path = level.find_path(global_position, to)
+		_path = level.find_path(global_position, to, _can_do())
 		if _path.size() > 0:
 			_path[_path.size() - 1] = to if level.astar.get_point_count() > 0 and to.distance_to(_path[_path.size() - 1]) < 2.5 else _path[_path.size() - 1]
 	_path_i = 0
@@ -689,6 +741,10 @@ func _follow_path(speed: float, delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, 20.0 * delta)
 		velocity.z = move_toward(velocity.z, 0, 20.0 * delta)
 		return
+	if _path_i > 0 and is_on_floor():
+		_ride = LadderRide.between(self, level, _path[_path_i - 1], _path[_path_i])
+		if _ride:
+			return
 	var wp := _path[_path_i]
 	var dir := wp - global_position
 	dir.y = 0
@@ -696,6 +752,64 @@ func _follow_path(speed: float, delta: float) -> void:
 	velocity.x = move_toward(velocity.x, dir.x * speed, 25.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * speed, 25.0 * delta)
 	_face(global_position + dir, delta, 8.0)
+
+
+## What it can do to get somewhere: climb ladders (unless its row says "climbs": false), swim ("swims": true).
+func _can_do() -> int:
+	return (GridLevel.CLIMB if def.get("climbs", true) == true else 0) | (GridLevel.SWIM if def.get("swims", false) == true else 0)
+
+
+## True while it's busy with a ladder. A blow that stuns or throws it knocks it off.
+func _on_ladder(delta: float) -> bool:
+	if _stun > 0.0 or velocity.length() > 4.0:
+		_ride.let_go()
+		_ride = null
+	elif not _ride.tick(delta, _spd()):
+		_ride = null
+		_path_i += 1
+	if body_model:
+		if _ride:
+			_ride.pose(body_model)
+		else:
+			body_model.stance = ""
+	if _ride:
+		_yaw = lerp_angle(_yaw, atan2(-_ride.ladder.dir.x, -_ride.ladder.dir.z), minf(delta * 10.0, 1.0))
+		rotation.y = _yaw
+	return _ride != null
+
+
+## Gravity, or water: those who swim float, the rest go under and drown.
+func _wet(delta: float) -> void:
+	if wading == null:
+		wading = Wading.new(self, level)
+	var was := wading.depth
+	wading.tick(delta)
+	var deep := wading.depth > Wading.OVER
+	if deep:
+		wading.float_up(delta)
+	elif not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	if body_model and _move == null and _ride == null and (deep or was > Wading.OVER):
+		body_model.stance = "swim" if deep else ""
+	if deep and not def.get("swims", false) == true and not boss and not str(def.get("rank", "")) in ["boss", "miniboss"]:
+		_stun = maxf(_stun, 0.3)
+		_drown -= delta
+		if _drown <= 0.0:
+			_drown = 0.6
+			take_damage({"amount": max_hp * 0.25, "kind": "drown", "point": global_position + Vector3.UP, "dir": Vector3.UP, "source": _pushed_by if is_instance_valid(_pushed_by) else null})
+	elif wading.level and not wading.level.water.is_empty() and not deep and is_on_floor():
+		_keep_out()
+
+
+## Dodging about on foot, it doesn't step into water it can't stand in.
+func _keep_out() -> void:
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	if flat.length() < 0.3 or flat.length() > 9.0 or def.get("swims", false) == true:
+		return
+	var c := LevelData.world_to_cell(global_position + flat.normalized() * 0.9 + Vector3.UP * 0.6)
+	if level.water.is_deep(c):
+		velocity.x = 0.0
+		velocity.z = 0.0
 
 
 func _face(p: Vector3, delta: float, rate: float) -> void:
@@ -756,11 +870,17 @@ func _animate(delta: float) -> void:
 func take_damage(info: Dictionary) -> Dictionary:
 	if state == "dead":
 		return {}
+	if untouchable():
+		Fx.sparks(self, info.get("point", aim_point()), -(info.get("dir", Vector3.FORWARD) as Vector3))
+		Sfx.play_at("hit_metal", info.get("point", aim_point()), -6.0)
+		return {"dealt": 0.0}
 	var amt := float(info.get("amount", 0.0))
 	var kind_d: String = info.get("kind", "bullet")
 	var dir: Vector3 = info.get("dir", Vector3.FORWARD)
 	var p: Vector3 = info.get("point", aim_point())
 	var src: Node = info.get("source", null)
+	if src != null:
+		_pushed_by = src
 	# 1. shield from the front, except blasts and kicks
 	if _shield > 0.0 and kind_d != "blast" and kind_d != "kick" and (-global_basis.z).dot(dir) < -0.3:
 		_shield -= amt
@@ -809,11 +929,16 @@ func take_damage(info: Dictionary) -> Dictionary:
 
 
 func _apply_raw(amt: float, src: Node, launch: Vector3) -> bool:
-	if state == "dead":
+	if state == "dead" or untouchable():
 		return false
 	hp -= amt
+	var next := _next_phase()
+	if not next.is_empty() and hp <= max_hp * float(next.at):
+		hp = max_hp * float(next.at)          # one big hit can't skip a phase
+		_enter_phase(next)
+		return false
 	if boss:
-		HUD.boss(self, def.get("name", kind), maxf(hp, 0.0) / max_hp)
+		_bar()
 	if hp <= 0.0:
 		_die(src, launch)
 		return true
@@ -855,6 +980,9 @@ func blood_color() -> Color:
 func _die(killer: Node, launch: Vector3) -> void:
 	state = "dead"
 	_laser.visible = false
+	if _move:
+		_move.cancel()
+		_move = null
 	collision_layer = 0
 	collision_mask = 0
 	Sfx.play_at("robot_die" if material != "organic" else "death", eye(), 0.0)
@@ -922,7 +1050,7 @@ func alert_to(pos: Vector3) -> void:
 
 
 func _spd() -> float:
-	return float(def.get("speed", 4.0)) * (_slow_k if _slow_t > 0.0 else 1.0)
+	return float(def.get("speed", 4.0)) * (_slow_k if _slow_t > 0.0 else 1.0) * (wading.mult() if wading and def.get("swims", false) != true else 1.0)
 
 
 func slow(sec: float, k: float) -> void:
@@ -949,6 +1077,164 @@ func _panic(delta: float) -> void:
 		body_model.flinch()
 	if _panic_t <= 0.0:
 		state = "chase" if target else "search"
+
+
+# ------------------------------------------------------------------ moves and phases (§7.12)
+
+func _learn(rows: Array) -> void:
+	if _move:
+		_move.cancel()
+		_move = null
+	_moves = rows.map(func(r: Dictionary) -> EnemyMove: return EnemyMove.create(self, r))
+
+
+## Starts one of its special moves if one is ready and the target is where it wants them.
+func _pick_move() -> bool:
+	if _moves.is_empty() or _melee_t > 0.0 or not is_on_floor():
+		return false
+	var d := target.global_position.distance_to(global_position)
+	var can := _moves.filter(func(m: EnemyMove) -> bool: return m.fits(d))
+	if can.is_empty():
+		return false
+	_move = can.pick_random()
+	_burst_left = 0
+	_laser_t = 0.0
+	_laser.visible = false
+	_move.start()
+	return true
+
+
+## Nothing hurts it now: it's changing phase, or somebody is still guarding it.
+func untouchable() -> bool:
+	return _shift_t > 0.0 or _guard != ""
+
+
+func _next_phase() -> Dictionary:
+	var list: Array = def.get("phases", [])
+	return list[phase - 1] if phase - 1 < list.size() else {}
+
+
+func _bar() -> void:
+	HUD.boss(self, str(def.get("name", kind)), maxf(hp, 0.0) / max_hp, Color(0.55, 0.6, 0.7) if untouchable() else UiKit.DANGER,
+		(def.get("phases", []) as Array).map(func(p: Dictionary) -> float: return float(p.at)))
+
+
+## Its health is down to a phase's "at": it stops, takes in what the row says, and goes on differently.
+func _enter_phase(p: Dictionary) -> void:
+	phase += 1
+	_shift_t = float(p.get("pause", 1.2))
+	_stun = 0.0
+	_burst_left = 0
+	_cool = 0.5
+	_laser.visible = false
+	for k: String in p:
+		if not k in ["at", "pause", "wave", "guard", "say", "shove", "event"]:
+			def[k] = p[k]
+	material = def.get("material", "organic")
+	_shield = maxf(_shield, float(p.get("shield_hp", 0.0)))
+	if p.has("weapon"):
+		weapon = Registry.weapon(str(p.weapon))
+		_arm()
+	if p.has("tint") and body_model:
+		body_model.set_tint(Color(p.tint))
+	if p.has("moves") or _move:
+		_learn(def.get("moves", []))
+	if body_model:
+		body_model.flash()
+		body_model.stance = "raise"
+	Sfx.play_at("enemy_alert", eye(), 4.0)
+	Game.shake(0.4)
+	_shove(float(p.get("shove", 5.0)))
+	if p.has("say"):
+		DialogueRunner.radio(str((Registry.enemies.get(kind, def) as Dictionary).get("name", kind)), str(p.say))
+	if p.has("wave"):
+		var guards := call_wave(p.wave, "guard:%d" % get_instance_id() if p.get("guard", false) == true else "")
+		if p.get("guard", false) == true and guards > 0:
+			_guard = "guard:%d" % get_instance_id()
+			_guard_t = 1.0
+			_show_bubble(true)
+	if str(p.get("event", "")) != "":
+		Story.emit_event(str(p.event), {})
+	Story.emit_event("boss_phase", {"kind": kind, "tag": tag, "phase": phase})
+	if MissionDirector.current:
+		MissionDirector.current.radio_event("phase:%s:%d" % [kind, phase])
+	phase_changed.emit(self, phase)
+	if boss:
+		_bar()
+
+
+## Whoever is close is pushed out of the way, unhurt.
+func _shove(radius: float) -> void:
+	if radius <= 0.0:
+		return
+	Fx.ring(self, global_position, radius, Color(1.0, 0.9, 0.7), 0.3)
+	for t: Node3D in _targets():
+		var away := t.global_position - global_position
+		away.y = 0.0
+		if away.length() < radius and t is CharacterBody3D:
+			(t as CharacterBody3D).velocity += away.normalized() * 9.0 + Vector3.UP * 4.0
+			if t.get("momentum") != null:
+				t.set("momentum", true)
+
+
+## Sends for help: a wave of the level's by name, or one described here. In a mission it comes from the wave
+## spawns, elsewhere from round about. Returns how many are coming.
+func call_wave(wave_: Variant, tag_ := "") -> int:
+	if MissionDirector.current:
+		return MissionDirector.current.spawn_wave(wave_, "", tag_)
+	if not wave_ is Dictionary or level == null:
+		return 0
+	var kinds: Array = wave_.get("kinds", [kind])
+	for i in int(wave_.get("count", 3)):
+		var e := Enemy.create(str(kinds[i % kinds.size()]), {"tag": tag_})
+		e.wave = true
+		e.area = area
+		level.entities.add_child(e)
+		e.global_position = level.random_point_near(global_position, 8.0) + Vector3.UP * 0.1
+		if is_instance_valid(target):
+			e.alert_to(target.global_position)
+	return int(wave_.get("count", 3))
+
+
+func _check_guard(delta: float) -> void:
+	_guard_t -= delta
+	if _guard_t > 0.0:
+		return
+	_guard_t = 0.3
+	if MissionDirector.current and MissionDirector.current.expects(_guard):
+		return
+	if get_tree().get_nodes_in_group("enemy").any(func(e: Enemy) -> bool: return e.is_alive() and e.tag == _guard):
+		return
+	_guard = ""
+	_show_bubble(false)
+	Sfx.play_at("glass", eye(), 2.0)
+	if boss:
+		_bar()
+
+
+## The shell around it while it's guarded.
+func _show_bubble(yes: bool) -> void:
+	if is_instance_valid(_bubble):
+		_bubble.queue_free()
+	_bubble = null
+	if not yes:
+		return
+	_bubble = MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = float(def.get("height", 1.8)) * 0.62
+	s.height = s.radius * 2.0
+	s.radial_segments = 16
+	s.rings = 8
+	_bubble.mesh = s
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.6, 0.85, 1.0, 0.22)
+	m.rim_enabled = true
+	_bubble.material_override = m
+	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bubble.position.y = float(def.get("height", 1.8)) * 0.5
+	add_child(_bubble)
 
 
 ## AI elevator hook (GridLevel.ai_elevators): wait at the shaft, call the car, step on, ride.

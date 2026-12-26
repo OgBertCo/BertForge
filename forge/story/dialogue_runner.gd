@@ -4,11 +4,12 @@ extends RefCounted
 ## A dialogue is {node_id: node}; it starts at "start". Node keys:
 ##   speaker, text, color, choices [{text, next, if, do}], next (auto-continue), do [actions], if
 ## Conditions ("if", every key must pass): flag, not_flag, quest [id, state], step [id, n],
-##   money (>=), affection [npc, min], item, time ("day" | "night"), tier [npc, tier]
+##   money (>=), affection [npc, min], item, time ("day" | "night"), tier [npc, tier],
+##   with (companion id: they've joined), without
 ## Actions ("do", list of arrays): [flag, k, v] [quest_start, id] [quest_advance, id]
 ##   [quest_complete, id] [money, n] [item, id, n] [take_item, id, n] [affection, npc, n]
 ##   [shop, id] [jobs, giver] [job, id] [sleep] [heal, n] [event, name, {data}] [buff, item]
-##   [cutscene, id] [goto, scene] [end]
+##   [hint, text, do?] [join, companion] [leave, companion] [upgrades] [xp, n] [points, n] [cutscene, id] [goto, scene] [end]
 ## Text can use {name} {money} {time} {player}.
 
 
@@ -72,6 +73,12 @@ static func check(cond: Dictionary) -> bool:
 			"item":
 				if not Life.has_item(str(v)):
 					return false
+			"with":
+				if not Party.has(str(v)):
+					return false
+			"without":
+				if Party.has(str(v)):
+					return false
 			"time":
 				if (v == "night") != Life.is_night():
 					return false
@@ -105,6 +112,16 @@ static func run(actions: Array) -> bool:
 			"job":
 				Life.take_job(str(act[1]))
 				keep = false
+			"upgrades":
+				UpgradesUI.open()
+				keep = false
+			"xp": Progress.add_xp(Game.runner, int(act[1]))
+			"points": Progress.add_points(Game.runner, int(act[1]))
+			"hint":
+				if Hints.current:
+					Hints.current.tell({"text": str(act[1]), "do": act[2] if act.size() > 2 else "", "again": true})
+			"join": Party.recruit(str(act[1]))
+			"leave": Party.dismiss(str(act[1]))
 			"sleep": Life.sleep()
 			"heal":
 				for p in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("player"):

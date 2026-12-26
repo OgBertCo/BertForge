@@ -40,7 +40,8 @@ func _newer(here: String) -> void:
 		print("To take it in (docs/UPDATING.md), with everything of your own committed:")
 		print("  git fetch %s --tags" % from)
 		print("  git merge --no-commit --no-ff %s%s" % [TAG, newest])
-		print("  git restore --source=HEAD --staged --worktree game README.md")
+		print("  git rm -rfq game README.md")
+		print("  git checkout HEAD -- game README.md")
 
 
 ## The highest version among the engine's tags, as `git ls-remote` lists them. "" if there's none.

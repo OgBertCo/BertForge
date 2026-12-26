@@ -40,6 +40,7 @@ var _spiral_rest := 0.0
 var _spiral_off := Vector2.ZERO
 var _quick := false            # quick melee (F) in progress
 var _body_holders := []
+var _stowed := false              # out of the way while the hands are busy with a ladder or under water
 
 
 func _ready() -> void:
@@ -59,7 +60,7 @@ func def_of(key: String) -> Dictionary:
 	if key == "":
 		return {}
 	if not defs.has(key):
-		defs[key] = Registry.weapon(key)
+		defs[key] = Progress.tuned_weapon(Registry.weapon(key), player.profile)
 	return defs[key]
 
 
@@ -121,6 +122,13 @@ func load_state(d: Dictionary) -> void:
 	_refresh_models()
 	weapon_changed.emit(right, left)
 	ammo_changed.emit()
+
+
+## Guns that came with an upgrade, for somebody who starts with what they carried before it.
+func give_gifts(profile: Dictionary) -> void:
+	for key: String in profile.get("gifts", []):
+		if not owned.has(key):
+			_add_owned(key)
 
 
 func _add_owned(key: String) -> void:
@@ -309,6 +317,19 @@ func update(wdelta: float, real: float) -> void:
 		if _spiral_rest > 0.25:
 			_spiral_n = 0
 			_spiral_off = Vector2.ZERO
+	var busy := player.hands_busy()
+	if busy != _stowed:
+		_stowed = busy
+		for holder: Variant in _body_holders:
+			if is_instance_valid(holder):
+				(holder as Node3D).visible = not busy
+	if busy:
+		if hands.r.reloading or hands.l.reloading:
+			_cancel_reloads()
+		blocking = false
+		if viewmodel:
+			viewmodel.update(real)
+		return
 	if inp.just_pressed("weapon_next"):
 		cycle(1)
 	if inp.just_pressed("weapon_prev"):
@@ -489,6 +510,7 @@ func _shoot(h: String, key: String, d: Dictionary) -> void:
 	player.yaw += rng.randf_range(-1.0, 1.0) * kick * 0.04
 	bloom = minf(bloom + float(d.get("bloom", 0.9)) * mult, 8.0)
 	var space := player.get_world_3d().direct_space_state
+	var past := [player] + Combat.friends(player)
 	var pellets := int(d.get("pellets", 1))
 	var typ: String = d.get("type", "hitscan")
 	var tracer_col := Color(d.get("tracer", "#ffd890"))
@@ -496,7 +518,7 @@ func _shoot(h: String, key: String, d: Dictionary) -> void:
 		var dir := Combat.spread_dir(basis, spread, rng)
 		if typ == "projectile":
 			var target := origin + dir * float(d.get("range", 200.0))
-			var hit := Combat.ray(space, origin, target, [player])
+			var hit := Combat.ray(space, origin, target, past)
 			if not hit.is_empty():
 				target = hit.position
 			var from := muzzle
@@ -505,7 +527,7 @@ func _shoot(h: String, key: String, d: Dictionary) -> void:
 			var pr := Projectile.spawn(player, from, (target - from).normalized(), d.get("projectile", {}), player, float(d.get("damage", 20.0)))
 			pr.weapon = key
 		else:
-			_hitscan(space, origin, dir, d, key, muzzle, tracer_col, pellets, tp)
+			_hitscan(space, origin, dir, d, key, muzzle, tracer_col, pellets, tp, past)
 	Sfx.play_at(d.get("sound", "pistol"), muzzle, 0.0 if player.is_local else -2.0, 90.0)
 	if player.is_local:
 		Sfx.play(d.get("sound", "pistol"), -8.0)
@@ -523,11 +545,11 @@ func _shoot(h: String, key: String, d: Dictionary) -> void:
 
 
 func _hitscan(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, d: Dictionary, key: String,
-		muzzle: Vector3, col: Color, pellets: int, tp: bool) -> void:
+		muzzle: Vector3, col: Color, pellets: int, tp: bool, past: Array) -> void:
 	var rng_m := float(d.get("range", 90.0))
 	var from := origin
 	var to := origin + dir * rng_m
-	var excl: Array = [player]
+	var excl := past.duplicate()
 	if tp:
 		# third person: find the aim point from the camera, then fire from the muzzle at it (§12.3)
 		var aim_hit := Combat.ray(space, origin, to, excl)
@@ -564,6 +586,10 @@ func _hitscan(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, d
 			Fx.splat(player, hit.position, hit.normal, Color(0.05, 0.05, 0.06, 0.8), 0.12)
 			break
 	if pellets == 1 or rng.randf() < 0.6:
+		if player.level and player.level.water:
+			var wet := player.level.water.crossing(muzzle, end)
+			if wet != Vector3.INF:
+				WaterFX.splash(player, wet, player.level.water.at(wet + Vector3.DOWN * 0.05), 0.3)
 		if d.get("kind", "bullet") == "energy" or bool(d.get("beam", false)):
 			Fx.beam(player, muzzle, end, col, float(d.get("beam_width", 0.06)), 0.25)
 		else:
@@ -687,7 +713,7 @@ func _melee_hit(d: Dictionary, mv: Dictionary) -> void:
 	var origin := player.head.global_position
 	var dir := -at.basis.z
 	var reach := float(mv.get("reach", d.get("reach", 2.2)))
-	var targets := Combat.sweep(player, origin, dir, reach, float(mv.get("radius", 0.55)), [player])
+	var targets := Combat.sweep(player, origin, dir, reach, float(mv.get("radius", 0.55)), [player] + Combat.friends(player))
 	var cleave := int(d.get("cleave", 1))
 	var dmg := float(mv.get("damage", 15.0)) * float(player.profile.get("melee", 1.0))
 	var charged: bool = melee.charged

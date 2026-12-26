@@ -459,6 +459,11 @@ func _rebuild_markers() -> void:
 			for x in data.width:
 				var ch := data.ch(x, y, f)
 				var core: Dictionary = LevelData.CORE.get(ch, {})
+				if LevelData.is_water(ch) and f == storey and (data.opts(x, y, f).has("flow") or data.meta.get("water", {}).has("flow")):
+					var way := PreviewRenderer.facing_arrow(Color("#bfe8ff"))
+					way.position = LevelData.cell_center(x, y, f)
+					way.rotation.y = -data.rot(x, y, f) * PI / 2.0
+					_markers.add_child(way)
 				if core.get("group", "") == "Terrain" and not LevelData.is_door(ch) and ch != "J":
 					continue
 				var opts := data.opts(x, y, f)
@@ -1074,6 +1079,8 @@ func _paint_at(c: Vector3i) -> void:
 		_place_ramp(c, ch)
 	elif ch == "E":
 		_place_shaft(c)
+	elif ch == "|":
+		_place_ladder(c)
 	else:
 		data.set_ch(c.x, c.y, c.z, ch)
 		var o: Dictionary = brush.get("opts", {})
@@ -1103,6 +1110,25 @@ func _place_ramp(c: Vector3i, ch: String) -> void:
 		data.set_ch(lx, ly, c.z + 1, ",")
 
 
+## A ladder brings the hole it goes up through, and a landing if there's nowhere to step off.
+func _place_ladder(c: Vector3i) -> void:
+	if c.z + 1 >= data.floors():
+		data.add_storey()
+		var ths: Array = data.meta.get("themes", [])
+		if not ths.is_empty():
+			ths.append(ths[ths.size() - 1])
+	data.set_ch(c.x, c.y, c.z, "|")
+	data.set_opts(c.x, c.y, c.z, {})
+	data.set_rot(c.x, c.y, c.z, brush_rot)
+	if data.ch(c.x, c.y, c.z + 1) != "|":
+		data.set_ch(c.x, c.y, c.z + 1, "_")
+	var l := Ladder.new(data, c)
+	if l.exits.is_empty() or l.exits[0].z != c.z + l.storeys:
+		var to := c + Vector3i(roundi(l.dir.x), roundi(l.dir.z), l.storeys)
+		if LevelData.is_void(data.ch(to.x, to.y, to.z)):
+			data.set_ch(to.x, to.y, to.z, ",")
+
+
 func _erase_at(c: Vector3i) -> void:
 	_last_painted = c
 	var was := data.ch(c.x, c.y, c.z)
@@ -1115,7 +1141,7 @@ func _erase_at(c: Vector3i) -> void:
 	data.set_ch(c.x, c.y, c.z, "." if c.z == 0 else ERASE_UPPER)
 	data.set_opts(c.x, c.y, c.z, {})
 	data.set_rot(c.x, c.y, c.z, 0)
-	if LevelData.is_ramp(was) and c.z + 1 < data.floors() and data.ch(c.x, c.y, c.z + 1) == "_":
+	if (LevelData.is_ramp(was) or was == "|") and c.z + 1 < data.floors() and data.ch(c.x, c.y, c.z + 1) == "_":
 		data.set_ch(c.x, c.y, c.z + 1, ERASE_UPPER)
 	mark_dirty(true)
 
@@ -1809,13 +1835,14 @@ func _fields_for(ch: String) -> Array:
 		return [["respawn", "number"]]
 	match ch:
 		"D": return [["door", "choice", ["swing", "slide"]]]
-		"N", "H": return [["npc", "choice", [""] + Registry.npcs.keys()], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["name", "text"], ["pose", "choice", ["", "sit"]]]
-		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool"], ["checkpoint", "bool"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
+		"N", "H": return [["npc", "choice", [""] + Registry.npcs.keys()], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["name", "text"], ["pose", "choice", ["", "sit"]], ["companion", "choice", [""] + Registry.companions.keys()]]
+		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool"], ["checkpoint", "bool"], ["hint", "text"], ["hint_do", "text"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
 		"Z": return [["zone", "text"], ["w", "number"], ["d", "number"]]
 		"?": return [["prompt", "text"], ["action", "text"], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["spot", "text"]]
 		"%": return [["tag", "text"], ["unlocks", "choice", ["", "red", "blue", "gold"]], ["dialogue", "choice", [""] + Registry.dialogues.keys()]]
 		"K": return [["tag", "text"], ["hp", "number"]]
 		"J": return [["power", "number"]]
+		"'", "/": return [["flow", "number"], ["hurts", "number"]]
 		":": return [["hazard", "choice", Hazards.KINDS.keys()], ["radius", "number"]]
 		"l": return [["color", "text"], ["energy", "number"], ["range", "number"], ["shadow", "bool"], ["beat", "bool"]]
 		"S": return [["runner", "choice", [""] + Registry.character_order]]

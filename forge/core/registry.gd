@@ -29,6 +29,9 @@ var prop_for := {}           # level char -> prop id
 var items := {}
 var shops := {}
 var npcs := {}
+var hints: Array = []           # tutorial prompts for the whole game (Hints)
+var companions := {}            # who can come along and fight (Companion)
+var companion_max := 2         # how many at a time, in the story
 var dialogues := {}
 var quests := {}
 var jobs := {}
@@ -40,6 +43,10 @@ var _defs := {}                    # table name -> script path, from the manifes
 var cutscenes := {}
 var cutscene_poses := {}     # the game's own named poses, on top of CutsceneActor.POSES
 var cutscene_starts := {}    # Story event -> [ids of the scenes that start on it]
+var upgrades := {}           # what players can buy with experience (Progress); {} = this game has none
+var upgrade_groups: Array = []
+var upgrade_levels := {}
+var upgrade_xp := {}
 var procgen := {}            # the game's own templates for generated levels (ProcGen), {} = the engine's
 var vox_dirs := {}
 var movement := {}            # manifest MOVEMENT: default movement tuning / toggles
@@ -97,6 +104,10 @@ func load_all() -> void:
 	items = it.get("ITEMS", {})
 	shops = it.get("SHOPS", {})
 	npcs = _consts(defs, "npcs").get("NPCS", {})
+	hints = _consts(defs, "hints").get("HINTS", [])
+	var co := _consts(defs, "companions")
+	companions = co.get("COMPANIONS", {})
+	companion_max = int(co.get("MAX", 2))
 	dialogues = _consts(defs, "dialogue").get("DIALOGUE", {})
 	var q := _consts(defs, "quests")
 	quests = q.get("QUESTS", {})
@@ -107,6 +118,11 @@ func load_all() -> void:
 	sculpts = _consts(defs, "sculpts").get("SCULPTS", {})
 	settings_table = _consts(defs, "settings")
 	procgen = _consts(defs, "procgen").get("TEMPLATES", {})
+	var up := _consts(defs, "upgrades")
+	upgrades = up.get("UPGRADES", {})
+	upgrade_groups = up.get("GROUPS", [])
+	upgrade_levels = up.get("LEVELS", {})
+	upgrade_xp = up.get("XP", {})
 	var cs := _consts(defs, "cutscenes")
 	cutscenes = cs.get("CUTSCENES", {})
 	cutscene_poses = cs.get("POSES", {})
@@ -193,6 +209,10 @@ func item(id: String) -> Dictionary:
 
 func npc(id: String) -> Dictionary:
 	return _copy(npcs, id)
+
+
+func companion(id: String) -> Dictionary:
+	return _copy(companions, id)
 
 
 func quest(id: String) -> Dictionary:

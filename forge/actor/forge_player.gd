@@ -149,6 +149,9 @@ var cam: Camera3D
 var body_model: VoxelCharacter
 var weapons: WeaponHandler
 var kit := CharacterKit.new()
+var wading := Wading.new(self, null)
+var climb := LadderClimb.new(self)
+var swim := Swimmer.new(self)
 var tp_cam: TPCamera
 var level: GridLevel
 
@@ -165,8 +168,8 @@ func setup(id: String, b: ActorBrain, local := true) -> void:
 
 
 func _ready() -> void:
-	add_to_group("player")
-	add_to_group("combatant")
+	for g: String in _groups():
+		add_to_group(g)
 	collision_layer = Layers.PLAYER
 	collision_mask = Layers.MOVE_MASK
 	floor_max_angle = deg_to_rad(46.0)
@@ -205,6 +208,10 @@ func _ready() -> void:
 		_setup_cameras()
 	weapons.give_start_kit(profile)
 	yaw = rotation.y
+
+
+func _groups() -> Array:
+	return ["player", "combatant"]
 
 
 func _build_body() -> void:
@@ -317,6 +324,7 @@ func enter_cutscene() -> void:
 	hurdling = false
 	aiming = false
 	crouch_amt = 0.0
+	climb.on = null
 	focus = null
 	focus_prompt = ""
 	input.clear()
@@ -379,6 +387,11 @@ func _physics_process(delta: float) -> void:
 		_update_camera(real)
 		return
 	_update_status(real)
+	wading.level = level if is_instance_valid(level) else null
+	wading.tick(real)
+	if climb.tick(delta, real) or swim.tick(delta, real):
+		_held_up(delta, real)
+		return
 	aiming = input.is_held("aim") and weapons.can_aim() and not rolling
 	_update_sprint(real)
 	_update_reflex(real)
@@ -387,7 +400,7 @@ func _physics_process(delta: float) -> void:
 	_maybe_start_slide()
 	_update_crouch(real)
 	_detect_dodge(real)
-	var speed := _base_speed() * boost * lerpf(1.0, 0.5, crouch_amt if not sliding else 0.0) * _status_mult() * kit.move_mult()
+	var speed := _base_speed() * boost * lerpf(1.0, 0.5, crouch_amt if not sliding else 0.0) * _status_mult() * kit.move_mult() * wading.mult()
 	if charging:
 		speed *= 0.35
 	var on_floor := is_on_floor()
@@ -420,6 +433,29 @@ func _physics_process(delta: float) -> void:
 	if is_local:
 		_update_interact()
 	_update_body_model(real)
+
+
+## The rest of a frame on a ladder or swimming, where they move by themselves.
+func _held_up(delta: float, real: float) -> void:
+	aiming = input.is_held("aim") and weapons.can_aim() and not hands_busy()
+	_update_sprint(real)
+	_update_reflex(real)
+	_update_crouch(real, false)
+	kit.tick(real)
+	if not hands_busy():
+		_ability_input()
+	_air_t = 0.0
+	coyote_t = 0.0
+	_update_camera(real)
+	weapons.update(_weapon_delta(delta), real)
+	if is_local:
+		_update_interact()
+	_update_body_model(real)
+
+
+## Holding on to a ladder, or under water: no weapons, no abilities.
+func hands_busy() -> bool:
+	return climb.on != null or swim.under
 
 
 func _apply_look() -> void:
@@ -484,7 +520,7 @@ func _update_sprint(real: float) -> void:
 func _maybe_start_slide() -> void:
 	if sliding or not can_slide or not input.just_pressed("crouch"):
 		return
-	if (sprint_on() or rolling) and is_on_floor() and hspeed() > 4.0:
+	if (sprint_on() or rolling) and is_on_floor() and hspeed() > 4.0 and wading.depth < 0.6:
 		sliding = true
 		rolling = false
 		slide_t = SLIDE_TIME
@@ -496,8 +532,8 @@ func _maybe_start_slide() -> void:
 		Sfx.play_at("slide", global_position, -4.0)
 
 
-func _update_crouch(real: float) -> void:
-	var want := 1.0 if (input.is_held("crouch") or sliding) else 0.0
+func _update_crouch(real: float, may := true) -> void:
+	var want := 1.0 if may and (input.is_held("crouch") or sliding) else 0.0
 	if want < crouch_amt and _ceiling_blocked():
 		want = crouch_amt
 	var rate := 12.0 if sliding else 7.0
@@ -885,7 +921,7 @@ func _update_scripted_move(real: float) -> void:
 func _landing(pre_vel: Vector3) -> void:
 	var on := is_on_floor()
 	if on and not _was_floor:
-		if pre_vel.y < -4.0:
+		if pre_vel.y < -4.0 and wading.depth < 0.2:
 			Sfx.play_at("land", global_position, clampf((-pre_vel.y - 4.0) * 0.8 - 6.0, -8.0, 4.0))
 		if pre_vel.y < -14.0 and level:
 			Game.shake(0.25)
@@ -1000,6 +1036,7 @@ func _update_body_model(real: float) -> void:
 	if body_model == null:
 		return
 	body_model.move_speed = hspeed()
+	body_model.stance = "swim" if swim.active else ""
 	body_model.airborne = not is_on_floor() and _air_t > 0.1
 	body_model.crouching = (crouch_amt > 0.5 and not sliding) or sliding
 	var gun := weapons != null and not weapons.is_melee()
@@ -1015,6 +1052,8 @@ func _update_body_model(real: float) -> void:
 		want = atan2(-local.x, -local.z)
 	_body_yaw = lerp_angle(_body_yaw, want, minf(real * 12.0, 1.0))
 	body_model.rotation.y = PI + _body_yaw
+	if climb.on:
+		climb.pose(body_model)
 	if body_model.parts.has("head"):
 		var hp_node: Node3D = body_model.parts.head
 		hp_node.rotation.x = lerpf(hp_node.rotation.x, -pitch * 0.5, 0.3)
@@ -1122,7 +1161,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 	amt = kit.on_damaged(amt, from)
 	if amt <= 0.0:
 		return {"dealt": 0.0}
-	if armor > 0.0 and info.get("kind", "") != "fall":
+	if armor > 0.0 and not info.get("kind", "") in ["fall", "drown"]:
 		var absorbed := minf(armor, amt * 0.66)
 		armor -= absorbed
 		amt -= absorbed
@@ -1175,6 +1214,7 @@ func die(killer: Node = null) -> void:
 	deaths += 1
 	sliding = false
 	charging = false
+	climb.on = null
 	Sfx.play_at("death", global_position)
 	if is_local:
 		Sfx.muffle(2.0)
@@ -1209,6 +1249,9 @@ func respawn(pos: Vector3, face := 0.0) -> void:
 	gauge = gauge_max
 	global_position = pos
 	velocity = Vector3.ZERO
+	climb.on = null
+	swim.active = false
+	swim.breath = swim.breath_max
 	yaw = face
 	pitch = 0.0
 	rotation.y = yaw
@@ -1282,6 +1325,10 @@ func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
 	crouch_amt = 1.0 if flags & 1 else 0.0
 	sliding = bool(flags & 2)
 	aiming = bool(flags & 4)
+	if body_model:
+		body_model.stance = "climb" if flags & 8 else ("swim" if flags & 16 else "")
+		body_model.climb_step = global_position.y
+	swim.active = bool(flags & 16)
 
 
 func _puppet_update(delta: float) -> void:
@@ -1291,15 +1338,15 @@ func _puppet_update(delta: float) -> void:
 
 
 func net_flags() -> int:
-	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2)
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4)
 
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character
-## profile. Keys: walk, sprint, ads_speed, jump, gravity (numbers); slide, wall_kick, mantle,
+## profile. Keys: walk, sprint, ads_speed, jump, gravity, climb, swim (m/s), breath (seconds under water, 0 = no need to breathe); slide, wall_kick, mantle,
 ## kick, hurdle, reflex (true / false). Anything missing keeps the engine default.
 func _apply_tuning() -> void:
 	var t: Dictionary = Registry.movement.duplicate()
-	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex"]:
+	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "climb", "swim", "breath", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex"]:
 		if profile.has(k):
 			t[k] = profile[k]
 	walk = float(t.get("walk", WALK))
@@ -1307,6 +1354,10 @@ func _apply_tuning() -> void:
 	ads_speed = float(t.get("ads_speed", ADS_SPEED))
 	jump_velocity = float(t.get("jump", JUMP))
 	gravity = float(t.get("gravity", GRAVITY))
+	climb.speed = float(t.get("climb", 3.6))
+	swim.speed = float(t.get("swim", 4.4))
+	swim.breath_max = float(t.get("breath", 18.0))
+	swim.breath = swim.breath_max
 	can_slide = bool(t.get("slide", true))
 	can_wall_kick = bool(t.get("wall_kick", true))
 	can_mantle = bool(t.get("mantle", true))

@@ -332,7 +332,7 @@ func _enter() -> void:
 	_to = v
 	_apply(v)
 	camera.current = true
-	for p in get_tree().get_nodes_in_group("player"):
+	for p in get_tree().get_nodes_in_group("player") + get_tree().get_nodes_in_group("companion"):
 		if p.has_method("enter_cutscene"):
 			p.enter_cutscene()
 	_hold_enemies()
@@ -373,7 +373,7 @@ func _leave() -> void:
 			Sfx.stop_music()
 		else:
 			Sfx.play_music(_music_was)
-	for p in get_tree().get_nodes_in_group("player"):
+	for p in get_tree().get_nodes_in_group("player") + get_tree().get_nodes_in_group("companion"):
 		if p.has_method("leave_cutscene"):
 			p.leave_cutscene()
 	camera.current = false
@@ -700,6 +700,9 @@ func _find_node(name: String) -> Node3D:
 	for n in get_tree().get_nodes_in_group("npc"):
 		if n is ForgeNPC and ((n as ForgeNPC).npc_id == name or str((n as ForgeNPC).opts.get("tag", "")) == name or (n as ForgeNPC).speaker_name() == name):
 			return n
+	for c: Companion in get_tree().get_nodes_in_group("companion"):
+		if c.id == name:
+			return c
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if e is Enemy and (e as Enemy).tag == name and (e as Enemy).is_alive():
 			return e
@@ -967,7 +970,7 @@ func _framed(d: Dictionary) -> Dictionary:
 
 ## Someone other than `a` stands between the camera and what it films.
 func _blocked(from: Vector3, to: Vector3, a: CutsceneActor) -> bool:
-	var who: Array = get_tree().get_nodes_in_group("player") + get_tree().get_nodes_in_group("npc") + get_tree().get_nodes_in_group("enemy")
+	var who: Array = get_tree().get_nodes_in_group("player") + get_tree().get_nodes_in_group("npc") + get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("companion")
 	for o: CutsceneActor in actors.values():
 		if o.alive() and not who.has(o.node):
 			who.append(o.node)

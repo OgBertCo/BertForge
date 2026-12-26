@@ -32,6 +32,7 @@ var _heard := []
 func _ready() -> void:
 	Campaign.save_path = "user://campaign_test.dat"
 	Campaign.reload()
+	Progress.save_path = "user://progress_longlevel.dat"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campaign.save_path))
 	var only := str(Game.args.get("only", ""))
 	if only == "" or only == "areas" or only == "checkpoints":
@@ -46,6 +47,7 @@ func _ready() -> void:
 			if (not Game.args.has("walk") or int(Game.args.walk) == i) and not (WALKS[i].has("level") and TestKit.lacks("a walk", {"levels": [WALKS[i].level]})):
 				await _walk(WALKS[i])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campaign.save_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.save_path))
 	for r in results:
 		print(("PASS  " if r[1] else "FAIL  ") + str(r[0]))
 	var fails := results.filter(func(r: Array) -> bool: return not r[1]).size()
@@ -99,6 +101,7 @@ func _put(x: int, y: int) -> void:
 func _kill(list: Array) -> void:
 	for e: Enemy in list:
 		if is_instance_valid(e) and e.is_alive():
+			e.def["phases"] = []          # fights_test sees to those
 			e.take_damage({"amount": 9999.0, "point": e.global_position + Vector3.UP, "dir": Vector3.FORWARD, "source": scene.player, "kind": "blast"})
 
 

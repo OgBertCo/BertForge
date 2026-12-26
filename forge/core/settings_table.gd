@@ -39,6 +39,8 @@ const ROWS := {
 		"hint": "Health, ammo, abilities, objectives and the map."},
 	"text_scale": {"page": "game", "name": "Subtitle size", "kind": "slider", "default": 1.0, "min": 0.8, "max": 1.6, "step": 0.1, "show": "%",
 		"hint": "Radio lines and the words spoken in cutscenes."},
+	"hints": {"page": "game", "name": "Tutorial prompts", "kind": "toggle", "default": true,
+		"hint": "What to press, the first time it matters. Off and on again shows them all once more."},
 	"show_fps": {"page": "game", "name": "Show frame rate", "kind": "toggle", "default": false, "hint": "In the top left corner (F3)."},
 	# ---------------------------------------------------------------- controls
 	"mouse_sens": {"page": "controls", "name": "Mouse speed", "kind": "slider", "default": 0.0022, "min": 0.0003, "max": 0.0066, "step": 0.0001, "show": "ratio",

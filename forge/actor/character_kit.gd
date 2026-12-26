@@ -4,30 +4,39 @@ extends RefCounted
 
 var player: Node3D
 var slots: Array = [null, null, null, null, null]     # AbilityBase or null
+var perks: Array = []                                 # abilities without a slot, from upgrades (Progress)
 
 
 func setup(p: Node3D, ability_ids: Array) -> void:
 	player = p
 	for i in 5:
-		slots[i] = null
-		if i >= ability_ids.size() or str(ability_ids[i]) == "":
-			continue
-		var row: Dictionary = Registry.ability(str(ability_ids[i]))
-		if row.is_empty():
-			push_warning("CharacterKit: unknown ability %s" % ability_ids[i])
-			continue
-		var script_path: String = row.get("script", "")
-		var a: AbilityBase
-		if script_path != "" and ResourceLoader.exists(script_path):
-			a = (load(script_path) as GDScript).new()
-		else:
-			a = AbilityBase.new()
-		a.setup(p, row, i)
-		slots[i] = a
+		slots[i] = _make(str(ability_ids[i]), i) if i < ability_ids.size() and str(ability_ids[i]) != "" else null
+	perks = []
+	for k: Array in _profile().get("perks", []):
+		var a := _make(str(k[0]), -1)
+		if a:
+			a.row["rank"] = k[1]
+			perks.append(a)
+
+
+func _profile() -> Dictionary:
+	var d: Variant = player.get("profile")
+	return d if d is Dictionary else {}
+
+
+func _make(id: String, slot: int) -> AbilityBase:
+	var row := Progress.tuned_ability(Registry.ability(id), _profile())
+	if row.is_empty():
+		push_warning("CharacterKit: unknown ability %s" % id)
+		return null
+	var script_path: String = row.get("script", "")
+	var a: AbilityBase = (load(script_path) as GDScript).new() if script_path != "" and ResourceLoader.exists(script_path) else AbilityBase.new()
+	a.setup(player, row, slot)
+	return a
 
 
 func each() -> Array:
-	return slots.filter(func(a: Variant) -> bool: return a != null)
+	return slots.filter(func(a: Variant) -> bool: return a != null) + perks
 
 
 func use(i: int) -> void:

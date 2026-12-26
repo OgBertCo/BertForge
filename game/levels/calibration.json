@@ -1,5 +1,44 @@
 {
   "auto_lights": true,
+  "hints": [
+    {
+      "do": [
+        "move",
+        "look"
+      ],
+      "late": 4.0,
+      "on": "start",
+      "text": "{key:move} to walk, and look around"
+    },
+    {
+      "do": "interact",
+      "late": 3.0,
+      "on": "start",
+      "text": "{key:interact} opens doors"
+    },
+    {
+      "do": "fire",
+      "on": "trigger:wing",
+      "text": "{key:fire} shoots, {key:aim} takes aim"
+    },
+    {
+      "do": "crouch",
+      "late": 6.0,
+      "on": "trigger:wing",
+      "text": "{key:crouch} behind a low wall keeps your head down",
+      "time": 8.0
+    },
+    {
+      "do": "slide",
+      "on": "trigger:yard",
+      "text": "Hold {key:sprint} to run. {key:crouch} while you're running slides"
+    },
+    {
+      "on": "trigger:window",
+      "text": "Jump at something chest-high to climb over it",
+      "time": 6.0
+    }
+  ],
   "id": "calibration",
   "mode": "mission",
   "name": "Calibration Run",
@@ -22,6 +61,15 @@
     },
     "0:11:3": {
       "tag": "wing"
+    },
+    "0:14:12": {
+      "trigger": "yard"
+    },
+    "0:4:7": {
+      "trigger": "yard"
+    },
+    "0:7:3": {
+      "trigger": "wing"
     }
   },
   "radio": [

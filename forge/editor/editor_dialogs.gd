@@ -57,6 +57,8 @@ static func settings(ed: LevelEditor) -> void:
 	f.mode = _row(g, "Mode", _option(["mission", "arena", "hub"], d.mode()))
 	var runners: Array = [""] + Registry.character_order
 	f.runner = _row(g, "Player start: operator", _option(runners, d.meta.get("runner", "")))
+	f.companions = _row(g, "Companions who come along (ids, with commas)", _line(", ".join((d.meta.companions as Array).filter(func(c: Variant) -> bool: return c is String)) if d.meta.get("companions") is Array else ""))
+	(f.companions as LineEdit).placeholder_text = ", ".join(Registry.companions.keys().slice(0, 3))
 	f.camera = _row(g, "Camera", _option(["", "fp", "tp", "toggle"], d.meta.get("camera", "")))
 	f.reward = _row(g, "Reward", _line(d.meta.get("reward", 0)))
 	f.response_eta = _row(g, "Response squad after first shot (s, 0 = off)", _line(d.meta.get("response_eta", 0)))
@@ -83,6 +85,13 @@ static func settings(ed: LevelEditor) -> void:
 			d.meta.erase("runner")
 		else:
 			d.meta.runner = r
+		var said := (f.companions as LineEdit).text
+		if d.meta.get("companions") == null or d.meta.companions is Array and (d.meta.companions as Array).all(func(c: Variant) -> bool: return c is String):
+			var ids := Array(said.split(",", false)).map(func(c: String) -> String: return c.strip_edges())
+			if ids.is_empty():
+				d.meta.erase("companions")
+			else:
+				d.meta["companions"] = ids
 		var cam: String = ["", "fp", "tp", "toggle"][(f.camera as OptionButton).selected]
 		if cam == "":
 			d.meta.erase("camera")

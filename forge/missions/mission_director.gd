@@ -10,6 +10,8 @@ extends Node
 ##   radio: [{on, cutscene, lines [[speaker, text, seconds?]], dialogue, wave, flag, event, once}]
 ##       on: "start" | "objective:<id>" | "stage:<n>" | "trigger:<id>" | "time:<s>" |
 ##           "area:<id>" (first visit) | "cleared:<id>" (everyone in it is dead) |
+##           "phase:<enemy>:<n>" (a boss enters its second, third... phase) |
+##           "down:<companion>" |
 ##           "enemies_left:<n>" | "alarm" | "hack_start" | "complete" | "fail" | any radio_event()
 ##       a cutscene plays first; the rest of its row (and other radio lines) wait until it ends
 ##   fail_on_death: true (default)
@@ -22,6 +24,8 @@ signal mission_failed(reason: String)
 signal objectives_changed
 ## Somewhere worth going back to. `area` is the one just walked into, if that's what it is.
 signal checkpoint_reached(label: String, area: String)
+
+static var current: MissionDirector      # the mission being played, for whoever wants to send for a wave
 
 var level: GridLevel
 var player: ForgePlayer
@@ -38,7 +42,13 @@ var _alarm := false
 var _timer := -1.0
 
 
+func _exit_tree() -> void:
+	if current == self:
+		current = null
+
+
 func setup(lv: GridLevel, p: ForgePlayer) -> void:
+	current = self
 	level = lv
 	player = p
 	var meta := level.data.meta
@@ -223,7 +233,7 @@ func on_objective_done(o: ObjectiveBase) -> void:
 	Sfx.play("objective", -2.0, 0.0)
 	HUD.toast("Objective complete: " + o.text, UiKit.OK)
 	radio_event("objective:" + o.id)
-	Story.emit_event("objective_done", {"id": o.id, "mission": level.data.meta.get("id", "")})
+	Story.emit_event("objective_done", {"id": o.id, "mission": level.data.meta.get("id", ""), "optional": o.optional})
 	_check_stage()
 	objectives_changed.emit()
 
@@ -304,7 +314,8 @@ func waves_pending() -> int:
 
 ## Spawns a wave by name from the sidecar "waves" table: at the W markers of the area the player is in if
 ## it has any, otherwise at the ones furthest away. "at": "P" uses the response squad's markers.
-func spawn_wave(name: Variant, at := "") -> void:
+## Returns how many are coming. `tag`: marks them all, whatever the wave says.
+func spawn_wave(name: Variant, at := "", tag := "") -> int:
 	var waves: Dictionary = level.data.meta.get("waves", {})
 	var w: Dictionary = waves.get(str(name), {}) if name is String else name
 	if w.is_empty():
@@ -314,7 +325,7 @@ func spawn_wave(name: Variant, at := "") -> void:
 	if points.is_empty():
 		points = level.spawn_points("W")
 	if points.is_empty():
-		return
+		return 0
 	var ppos := player.global_position if player else Vector3.ZERO
 	points = _near_the_action(points, ppos)
 	points.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.pos as Vector3).distance_to(ppos) > (b.pos as Vector3).distance_to(ppos))
@@ -322,9 +333,15 @@ func spawn_wave(name: Variant, at := "") -> void:
 	var interval := float(w.get("interval", 0.8))
 	for i in int(w.get("count", 4)):
 		var pt: Dictionary = points[i % mini(points.size(), int(w.get("spread", 3)))]
-		_queue.append({"t": interval * i, "kind": kinds[i % kinds.size()], "tag": w.get("tag", ""), "pos": pt.pos,
+		_queue.append({"t": interval * i, "kind": kinds[i % kinds.size()], "tag": tag if tag != "" else str(w.get("tag", "")), "pos": pt.pos,
 			"area": str(LevelAreas.of(level.data, pt.cell).get("id", ""))})
 	_expect()
+	return int(w.get("count", 4))
+
+
+## Are any with this tag still on their way?
+func expects(tag: String) -> bool:
+	return _queue.any(func(q: Dictionary) -> bool: return q.tag == tag)
 
 
 ## A wave that has to cross a long level to reach you is no wave: once a level has areas, the one you're

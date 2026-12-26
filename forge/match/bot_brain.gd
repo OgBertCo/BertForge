@@ -17,6 +17,8 @@ const SKILL := [
 
 var difficulty := 1
 var enabled := true
+var repath_every := 0.8
+var eager := 0.4                  # with a gun in a fight: how much it goes for its goal rather than dodging about
 var target: Node3D
 var _seen_t := 0.0
 var _react := 0.0
@@ -35,6 +37,10 @@ var _scan := 0.0
 var _fire_hold := 0.0
 var _pause := 0.0
 var _aim := Vector3.INF          # where the bot thinks the target is (trails the real one)
+
+
+func _init() -> void:
+	dives = false
 
 
 func skill() -> Dictionary:
@@ -63,10 +69,10 @@ func think(input: ActorInput, real: float) -> void:
 	_seen_t -= real
 	# --- where to go
 	_repath -= real
-	if _repath <= 0.0 or _path.is_empty():
-		_repath = 0.8
+	if _repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF):
+		_repath = repath_every
 		_goal = _choose_goal(p, fighting)
-		_path = p.level.find_path(p.global_position, _goal)
+		_path = p.level.find_path(p.global_position, _goal, GridLevel.CLIMB | GridLevel.SWIM) if _goal != Vector3.INF else PackedVector3Array()
 		_path_i = 0
 	while _path_i < _path.size() and Vector2(_path[_path_i].x - p.global_position.x, _path[_path_i].z - p.global_position.z).length() < 1.0:
 		_path_i += 1
@@ -103,7 +109,7 @@ func think(input: ActorInput, real: float) -> void:
 			input.tap("weapon_prev")
 		var right := p.global_basis.x
 		var fwd := -p.global_basis.z
-		var desired := move_dir * (0.4 if not melee else 1.0) + right * _strafe * 0.8
+		var desired := move_dir * (eager if not melee else 1.0) + right * _strafe * 0.8
 		if not melee and dist < 6.0:
 			desired -= fwd * 0.6
 		move_dir = desired.normalized() if desired.length() > 0.1 else Vector3.ZERO
@@ -137,9 +143,16 @@ func think(input: ActorInput, real: float) -> void:
 	else:
 		_react = float(sk.reaction)
 		_aim = Vector3.INF
+		want_yaw = _calm(p, input, move_dir.length() > 0.1)
 		if move_dir.length() > 0.1:
 			want_yaw = atan2(-move_dir.x, -move_dir.z)
-		input.set_held("sprint", true)
+		else:
+			move_dir = _aside(p)
+	if p.climb.on:
+		_on_ladder(p, input)
+		return
+	if p.swim.active:
+		_in_water(p, input)
 	if p.weapons.mag("r") <= 0 and not p.weapons.is_melee():
 		input.set_held("reload", true)
 	# --- turn toward want (limited turn rate)
@@ -164,6 +177,47 @@ func think(input: ActorInput, real: float) -> void:
 	input.commit()
 
 
+## Up or down, whichever way the path goes on.
+func _on_ladder(p: ForgePlayer, input: ActorInput) -> void:
+	for b in ActorInput.BUTTONS:
+		input.set_held(b, false)
+	var i := _path_i
+	if i + 1 < _path.size() and p.level.ladder_between(_path[i], _path[i + 1]) == p.climb.on:
+		i += 1                      # it starts from the end of the ladder they've just left
+	var next := _path[i].y if i < _path.size() else p.climb.on.top
+	input.move = Vector2(0, -1.0 if next > p.global_position.y + 0.05 else 1.0)
+	input.look = Vector2(0, p.pitch * 0.2)
+	_stuck_t = 0.0
+	input.commit()
+
+
+## At the surface, or to the depth the path is at.
+func _in_water(p: ForgePlayer, input: ActorInput) -> void:
+	if _path_i >= _path.size():
+		return
+	var up := _path[_path_i].y - p.global_position.y
+	if up > 0.5 and p.swim.under:
+		input.set_held("jump", true)
+	elif up < -0.7:
+		input.set_held("crouch", true)
+
+
+## Nobody to fight: how fast to go. Returns which way to look while standing still.
+func _calm(p: ForgePlayer, input: ActorInput, _going: bool) -> float:
+	input.set_held("sprint", true)
+	return p.yaw
+
+
+## Standing about: a step out of somebody's way, if need be.
+func _aside(_p: ForgePlayer) -> Vector3:
+	return Vector3.ZERO
+
+
+## How much it wants this hostile in sight for a target, `d` away: the lowest wins, INF means not at all.
+func _wants(_p: ForgePlayer, _n: Node3D, d: float) -> float:
+	return d if d < 60.0 else INF
+
+
 func _has_gun(p: ForgePlayer) -> bool:
 	for k in p.weapons.owned:
 		if not p.weapons.is_melee_key(k):
@@ -173,7 +227,7 @@ func _has_gun(p: ForgePlayer) -> bool:
 
 func _pick_target(p: ForgePlayer) -> void:
 	var best: Node3D = null
-	var bd := 60.0
+	var bd := INF
 	var space := p.get_world_3d().direct_space_state
 	for c in p.get_tree().get_nodes_in_group("combatant"):
 		if c == p or not c.has_method("is_alive") or not c.is_alive() or not Combat.hostile(p, c):
@@ -181,10 +235,11 @@ func _pick_target(p: ForgePlayer) -> void:
 		var n := c as Node3D
 		var tp: Vector3 = c.aim_point() if c.has_method("aim_point") else n.global_position + Vector3.UP
 		var d := tp.distance_to(p.head.global_position)
-		if d < bd and Combat.line_clear(space, p.head.global_position, tp, [p, c]):
+		var want := _wants(p, n, d)
+		if want < bd and Combat.line_clear(space, p.head.global_position, tp, [p, c]):
 			if c.get("kit") != null and c.kit.hides_player() and d > 1.3:
 				continue
-			bd = d
+			bd = want
 			best = n
 	if best:
 		if best != target:
@@ -194,6 +249,7 @@ func _pick_target(p: ForgePlayer) -> void:
 		_seen_t = 1.5
 
 
+## Where to walk. Vector3.INF: nowhere.
 func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
 	if fighting:
 		return target.global_position

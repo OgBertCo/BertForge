@@ -3,7 +3,7 @@ extends Node3D
 ## A decor prop from Registry.props: a voxel model (or a Chibi no Americano sculpt by that name) with optional collider, health (breaks into
 ## voxel chunks), light, and an E-to-interact action (beds, fridges, shop counters, job boards).
 ## Row keys: name, model, size (m per voxel), collide, solid (grid char blocks paths), hp, metal,
-## light {color, energy, range, y}, interact {prompt, action, dialogue}, group.
+## light {color, energy, range, y}, water (WaterFX), interact {prompt, action, dialogue}, group.
 
 var prop_id := ""
 var def := {}
@@ -72,6 +72,8 @@ func _ready() -> void:
 		l.position.y = float(lt.get("y", 1.0))
 		l.shadow_enabled = bool(lt.get("shadow", false))
 		add_child(l)
+	if def.has("water"):
+		WaterFX.dress(self, def.water)
 	if def.has("interact"):
 		var it: Dictionary = def.interact
 		var spot := InteractSpot.new()

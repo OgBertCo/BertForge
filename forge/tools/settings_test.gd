@@ -492,7 +492,8 @@ func _screen() -> void:
 	v.open("keys")
 	await get_tree().process_frame
 	var k := v._scroll.get_child(0) as KeysView
-	check("a row for every action", k._boxes.size() == Keys.actions().size())
+	var offered := Keys.actions().keys().filter(func(id: String) -> bool: return not Keys.actions()[id].get("hidden", false))
+	check("a row for every action this game has", k._boxes.size() == offered.size() and k._boxes.has_all(offered))
 	await _ask(k, "jump", 0, ["key:K"])
 	check("press a key into a box", Keys.codes("jump")[0] == "key:K" and (k._boxes.jump[0] as Button).text == "K")
 	await _ask(k, "jump", 0, ["key:Escape"])

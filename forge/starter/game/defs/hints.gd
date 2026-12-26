@@ -1,0 +1,10 @@
+extends RefCounted
+## Tutorial prompts for the whole game (docs/ENGINE.md §13.7): each shows in its situation ("when") until the
+## player has done it once ("do"). Those of one level are in its sidecar ("hints") or on its trigger cells.
+
+const HINTS := [
+	{"id": "reload", "when": "empty", "text": "Empty. {key:reload} reloads", "do": "reload"},
+	#{"id": "swap", "when": "dry", "text": "Out of ammunition. {key:weapon_next} takes the next weapon", "do": "weapon_next"},
+	#{"id": "ladder", "when": "ladder", "text": "Walk into a ladder to climb it. {key:jump} lets go", "do": "climb"},
+	#{"id": "dive", "when": "water", "text": "Look down and swim to dive. {key:jump} takes you up", "do": "dive"},
+]

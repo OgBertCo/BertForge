@@ -15,5 +15,8 @@ const NPCS := {
 		"tint": "#c8d0e8", "hp": 70.0, "freed_line": "You came for us! Lead the way, I'll keep my head down."},
 	"dot": {"name": "Dot Calloway", "model": "dot", "color": "#8fd3b6", "dialogue": "dot"},
 	"rooster": {"name": "Rooster Mabry", "model": "rooster", "color": "#e08a4a", "dialogue": "rooster"},
+	# playable people who come along when asked (game/defs/companions.gd); once they do, they're not standing here
+	"mox": {"name": "Mox Okafor", "model": "mox", "color": "#f2b632", "dialogue": "mox", "companion": "mox"},
+	"ida": {"name": "Sheriff Ida Quill", "model": "ida", "color": "#e0b060", "dialogue": "ida", "companion": "ida"},
 	"control": {"name": "Control", "color": "#3de0ff"},
 }

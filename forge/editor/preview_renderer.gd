@@ -254,6 +254,10 @@ static func _terrain(c: String) -> Node3D:
 		for x in 3:
 			d.set_ch(x, y, 0, ",")
 	d.set_ch(1, 1, 0, c)
+	if c == "|":
+		d.add_storey()
+		d.set_ch(1, 0, 0, "#")
+		d.set_ch(1, 0, 1, ",")
 	if LevelData.is_door(c) or LevelData.is_window(c):
 		d.set_ch(0, 1, 0, "#")
 		d.set_ch(2, 1, 0, "#")

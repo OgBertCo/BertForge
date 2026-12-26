@@ -10,6 +10,7 @@ var _char_label: Label
 var _char_desc: Label
 var _char_icons: AbilityIcon.Row
 var _mission_level := ""
+var _upgrades: Button             # on the Missions page, for the operator picked on the right
 var _arena := {"mode": "ffa", "bots": 5, "difficulty": 1, "map": "", "score": 15, "time": 300}
 var _status: Label
 var _scenes_found: Array = []
@@ -20,6 +21,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
+	Progress.in_story = false
 	var bg := ColorRect.new()
 	bg.color = UiKit.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -197,11 +199,18 @@ func _select_char(id: String) -> void:
 			holder.add_child(BodyUtil.weapon_model(w, 0.012, body is AmericanoCharacter))
 			body.call_deferred("attach", "hand_r", holder)
 		body.combat = w.get("type", "") == "melee"
-	_char_label.text = "%s  ·  %s" % [p.get("name", id), p.get("role", "")]
+	_show_level()
 	_char_label.add_theme_color_override("font_color", Color(p.get("color", "#ffffff")))
 	_char_icons.show_for(p)
 	_char_desc.text = "%s\nSignature: %s" % [Keys.fill(p.get("desc", "")), Registry.weapon(p.get("signature", "")).get("name", "-")]
 	Sfx.ui()
+
+
+func _show_level() -> void:
+	var p := Registry.character(Game.runner)
+	_char_label.text = "%s  ·  %s" % [p.get("name", Game.runner), p.get("role", "")] + ("  ·  level %d" % Progress.level(Game.runner) if Progress.on() else "")
+	if _upgrades and is_instance_valid(_upgrades):
+		_upgrades.text = UpgradesUI.button_text(Game.runner)
 
 
 func _process(delta: float) -> void:
@@ -244,7 +253,14 @@ func _new_game() -> void:
 
 func _missions_page() -> Control:
 	var v := _page()
-	v.add_child(UiKit.label("Missions", 24, UiKit.GOLD))
+	var head := UiKit.hbox(12)
+	v.add_child(head)
+	var h := UiKit.label("Missions", 24, UiKit.GOLD)
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(h)
+	if Progress.on():
+		_upgrades = UiKit.button("Upgrades", func() -> void: UpgradesUI.open(Game.runner).closed.connect(_show_level))
+		head.add_child(_upgrades)
 	v.add_child(UiKit.label("First person by default (V toggles third person). Pick an operator on the right.", 14, UiKit.DIM))
 	if Campaign.has_saved():
 		var on := UiKit.button("Continue  ·  %s" % Campaign.saved_name(), Campaign.resume)
@@ -331,7 +347,8 @@ func _campaign_card(id: String) -> Control:
 			_pages.missions.queue_free()
 			var fresh := _missions_page()
 			_pages.missions.get_parent().add_child(fresh)
-			_pages.missions = fresh))
+			_pages.missions = fresh
+			_show_level()))
 	var picks := HFlowContainer.new()
 	v.add_child(picks)
 	for i in ids.size():
