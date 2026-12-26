@@ -788,6 +788,12 @@ func message(t: String) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if ModalPanel.any_open():
 		return
+	if e is InputEventJoypadButton and e.is_pressed():
+		if e.is_action("pause") or e.is_action("ui_cancel"):
+			_exit()
+		else:
+			message("The editor needs a mouse and a keyboard. %s: back to the menu." % Keys.code_label("joy:1"))
+		return
 	if marks.looking >= 0:
 		marks.handle(e)
 		return

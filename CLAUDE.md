@@ -22,6 +22,7 @@ into my game"), read `FORK_WITH_CLAUDE.md` and follow it: interview first, recor
   `FORK_WITH_CLAUDE.md` §4.6). Bigger ones need `areas` (§10.8).
 - Settings and actions are rows (`forge/core/settings_table.gd`, `keys.gd`; a game's own in
   `game/defs/settings.gd`, §13.4). Never write a key into a text: `{key:interact}` shows the one the player has.
+- A new menu extends `ModalPanel`, or calls `MenuNav.add(root)`, so it works with a controller (§13.6).
 - GDScript is statically typed where it can be. `:=` on a Variant (dictionary lookups, `get()`)
   fails to compile: write `var x: float = d["k"]`. Don't wrap a possibly-missing property in
   `bool()`; compare with `== true`.
@@ -38,6 +39,7 @@ godot --path . res://forge/tools/cutscene_test.tscn
 godot --path . res://forge/tools/americano_test.tscn
 godot --path . res://forge/tools/longlevel_test.tscn
 godot --path . res://forge/tools/settings_test.tscn
+godot --path . res://forge/tools/menu_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
 Launch any scene with `-- --autoshot=res://screenshots/x.png --wait=5` to capture it, and

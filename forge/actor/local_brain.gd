@@ -9,6 +9,7 @@ var enabled := true
 var _mouse := Vector2.ZERO
 var _on := {}                      # ONCE buttons now switched on
 var _slid := false
+static var _spent := {}           # buttons that did something in a menu: nothing more until they're let go
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -41,15 +42,25 @@ func think(input: ActorInput, real: float) -> void:
 	_mouse = Vector2.ZERO
 	input.move = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	input.latch_sprint = s.sprint_mode != "hold"
+	for b: String in _spent.keys():
+		if not Input.is_action_pressed(b) and not Input.is_action_just_pressed(b):
+			_spent.erase(b)
 	for b in ActorInput.BUTTONS:
 		if InputMap.has_action(b):
 			input.set_held(b, _once(b) if ONCE.has(b) and s[ONCE[b]] == "toggle" else _down(b))
 	input.commit()
 
 
+## The press that closed a menu belongs to the menu.
+static func let_go_first() -> void:
+	for b: String in ActorInput.BUTTONS:
+		if Input.is_action_just_pressed(b):
+			_spent[b] = true
+
+
 ## A turn of the wheel, or a very quick tap, is over before the next tick: it still counts as one.
 func _down(b: String) -> bool:
-	return Input.is_action_pressed(b) or Input.is_action_just_pressed(b)
+	return not _spent.has(b) and (Input.is_action_pressed(b) or Input.is_action_just_pressed(b))
 
 
 ## "Press once" buttons: on with one press, off with the next.
@@ -57,7 +68,7 @@ func _once(b: String) -> bool:
 	if b == "aim" and body and body.get("weapons") and body.weapons.is_melee():
 		_on.erase(b)
 		return _down(b)                # blocking
-	if Input.is_action_just_pressed(b):
+	if Input.is_action_just_pressed(b) and not _spent.has(b):
 		_on[b] = not _on.get(b, false)
 	if b == "crouch":
 		var sliding: bool = body != null and body.get("sliding") == true

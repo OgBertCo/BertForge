@@ -48,7 +48,7 @@ res://
     match/          arena_match.gd, bot_brain.gd
     net/            net.gd (autoload Net)
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, validator, dialogs
-    ui/             hud.gd, menus, settings and key binding, dialogue box, shop, job board, inventory, lobby
+    ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory, lobby
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
@@ -734,6 +734,30 @@ from another, and the page says so; `in` lists the places an action is used, and
   radio lines, toasts, dialogue, cutscenes and character descriptions. In code: `Keys.fill(text)`,
   `Keys.label("interact")`, `Keys.prompt("interact", "Open")`.
 
+### 13.6 Menus without a mouse (`forge/ui/menu_nav.gd`)
+Every menu works with a controller, and with the arrow keys and Enter. `MenuNav` looks after the menu
+that opened last: the first press picks a control and draws a ring round it, a line in the corner says
+what the buttons do, and a move of the mouse takes over again.
+
+| Button | Does |
+|---|---|
+| D-pad, left stick | next control that way; on a slider or a number, left and right change it. Held down, it repeats. |
+| A / B | choose / back |
+| LB RB, LT RT | turn the tabs, and the tabs inside them |
+| X | an extra action, where there is one (empty a key's box, delete a letter) |
+
+- *Panels* (`ModalPanel`) and end screens are looked after by themselves. For a menu of another kind:
+  `MenuNav.add(root)` once it's in the tree, and close it on `ui_cancel`. `wait` (seconds) keeps a panel that
+  appears in the middle of a fight from being clicked away; `MenuNav.rest(0.3)` does the same for new choices.
+- *Controls:* anything Godot has works as it is, and a control of your own does with
+  `focus_mode = FOCUS_ALL`. The next one is found by where things are on screen; set Godot's
+  `focus_neighbor_*` where that picks the wrong one. Lists in a `ScrollContainer` scroll along.
+- *Tabs:* use a `TabRow` (`add(id, text)`, `turned`). *X:* `control.set_meta("pad_x", ["Empty", callable])`,
+  or on the menu's root for all of it.
+- *Text fields* open `TypePad`, letters to pick with a controller; number fields get digits.
+- A press that closes a menu isn't seen by the game (`LocalBrain.let_go_first`): B doesn't also crouch.
+- The level editor needs a mouse and a keyboard. It says so, and B goes back to the menu.
+
 ---
 
 ## 14. Tests and tools
@@ -748,12 +772,14 @@ godot --path . res://forge/tools/cutscene_test.tscn                # every scene
 godot --path . res://forge/tools/americano_test.tscn               # every body and sculpt builds; moods, feet, hair, hands, the level look
 godot --path . res://forge/tools/longlevel_test.tscn               # areas, sealed doors, checkpoints, campaigns, the report; whole long missions walked start to finish
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
+godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 godot --headless --path . res://forge/tools/level_report.tscn      # how long is every mission? --level=<id or path>, --procgen=<template> --size=<s> --seed=<n>, --min-seconds=<n>
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
-`--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--view=tp`, `--weapon=<key>` (start holding it),
+`--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--press=joy:12,joy:0` (pressed one after the other
+before the screenshot, codes as in §13.5; settings aren't saved then), `--view=tp`, `--weapon=<key>` (start holding it),
 `--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
 Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,

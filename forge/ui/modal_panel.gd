@@ -1,7 +1,7 @@
 class_name ModalPanel
 extends CanvasLayer
 ## Base for pop-up panels (dialogue, shops, job board, inventory, quest log): pauses the game,
-## frees the mouse, closes on the menu key. Panels can chain (a dialogue choice opening a shop): the game
+## frees the mouse, closes on the menu key, works with a controller (MenuNav). Panels can chain (a dialogue choice opening a shop): the game
 ## stays paused until the last one closes, then everything goes back the way it was.
 
 signal closed
@@ -34,6 +34,7 @@ func _ready() -> void:
 	root.theme = UiKit.theme()
 	add_child(root)
 	_build(root)
+	MenuNav.add(root)
 
 
 ## Default layout: a centred panel. Override for custom layouts.
@@ -66,6 +67,7 @@ func close() -> void:
 		return
 	_closed = true
 	open_count = maxi(open_count - 1, 0)
+	LocalBrain.let_go_first()         # B closed it: that isn't a crouch
 	if open_count == 0:
 		get_tree().paused = _base_paused
 		if _base_captured:

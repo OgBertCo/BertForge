@@ -340,6 +340,7 @@ func end_screen(title_text: String, sub: String, success: bool, buttons: Array) 
 	v.add_child(s)
 	for b in buttons:
 		v.add_child(UiKit.button(str(b[0]), b[1]))
+	MenuNav.add(_end, false, 0.7)      # not right under a thumb that's still jumping
 
 
 func hide_end_screen() -> void:

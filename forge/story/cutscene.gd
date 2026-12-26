@@ -283,7 +283,7 @@ func _input(e: InputEvent) -> void:
 	Keys.notice(e)                # it keeps events from everyone else, Game included
 	if _over or not _begun or get_tree().paused:
 		return
-	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"):
+	if e.is_action_pressed("pause") or (e.is_action_pressed("ui_cancel") and not e is InputEventJoypadButton):      # B is too easily pressed
 		if def.get("skip", true) != false:
 			get_viewport().set_input_as_handled()
 			skip()

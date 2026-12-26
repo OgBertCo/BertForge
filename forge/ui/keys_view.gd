@@ -1,11 +1,12 @@
 class_name KeysView
 extends VBoxContainer
 ## The Keys page of the settings (BERT-FORGE §13.5): two keys or mouse buttons and one controller button
-## for every action. Click a box and press the new key, right-click a box to empty it.
+## for every action. Click a box and press the new key, right-click a box to empty it; with a controller,
+## A on a box and X.
 
 const NAME_W := 176.0
 const BOX_W := 118.0
-const HELP := "Click a box and press the new key. Right-click a box to empty it."
+const PATIENCE := 8.0              # a controller has no Esc: its box stops waiting after this
 
 var view: SettingsView
 var waiting := ""                  # the action whose box waits for a key
@@ -13,6 +14,7 @@ var slot := 0
 var _boxes := {}                   # id -> [Button, Button, Button]
 var _undo := {}                    # id -> the button that brings the standard keys back
 var _skip_frame := -1
+var _until := 0                    # when the controller's box stops waiting
 
 
 func _ready() -> void:
@@ -39,7 +41,7 @@ func _ready() -> void:
 		for id: String in ids:
 			_add_row(id)
 	refresh()
-	_say(HELP)
+	_say(_help())
 
 
 ## Groups only the game's own actions use.
@@ -62,6 +64,7 @@ func _add_row(id: String) -> void:
 		b.gui_input.connect(func(e: InputEvent) -> void:
 			if waiting == "" and e is InputEventMouseButton and e.is_pressed() and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
 				empty(id, i))
+		b.set_meta("pad_x", ["Empty", func() -> void: empty(id, i)])
 		h.add_child(b)
 		list.append(b)
 	_boxes[id] = list
@@ -87,6 +90,12 @@ func refresh() -> void:
 		(_undo[id] as Button).disabled = not Keys.is_changed(id)
 
 
+func _help() -> String:
+	if MenuNav.on and Keys.using_pad:
+		return "%s on a box, then the new key or button. %s empties a box." % [Keys.code_label("joy:0"), Keys.code_label("joy:2")]
+	return "Click a box and press the new key. Right-click a box to empty it."
+
+
 func _say(text: String, color := UiKit.DIM) -> void:
 	if view:
 		view.hint(text, color)
@@ -99,8 +108,21 @@ func ask(id: String, slot_: int) -> void:
 	waiting = id
 	slot = slot_
 	_skip_frame = Engine.get_process_frames()
+	_until = Time.get_ticks_msec() + int(PATIENCE * 1000.0)
 	refresh()
-	_say("Press a %s for \"%s\". Esc: leave it as it is." % ["controller button" if slot == Keys.PAD_SLOT else "key or mouse button", _name(id)], UiKit.GOLD)
+	_say("Press a %s for \"%s\". %s" % ["controller button" if slot == Keys.PAD_SLOT else "key or mouse button", _name(id), _way_out()], UiKit.GOLD)
+
+
+func _way_out() -> String:
+	if slot == Keys.PAD_SLOT:
+		return "Esc, or wait: leave it as it is."
+	return ("%s: leave it as it is." % Keys.code_label("joy:1")) if Keys.using_pad else "Esc: leave it as it is."
+
+
+func _process(_d: float) -> void:
+	if waiting != "" and slot == Keys.PAD_SLOT and Time.get_ticks_msec() > _until:
+		stop()
+		_say(_help())
 
 
 func stop() -> void:
@@ -114,7 +136,7 @@ func empty(id: String, slot_: int) -> void:
 	Keys.clear(id, slot_)
 	_changed()
 	var none := Keys.in_slot(id, slot_ if slot_ == Keys.PAD_SLOT else 0) == ""
-	_say("\"%s\" has no %s now." % [_name(id), "controller button" if slot_ == Keys.PAD_SLOT else "key"] if none else HELP, UiKit.WARN if none else UiKit.DIM)
+	_say("\"%s\" has no %s now." % [_name(id), "controller button" if slot_ == Keys.PAD_SLOT else "key"] if none else _help(), UiKit.WARN if none else UiKit.DIM)
 
 
 func restore(id: String) -> void:
@@ -137,15 +159,16 @@ func _input(e: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	Keys.notice(e)
+	Game.menu_nav.note(e)
 	var code := Keys.code_of(e)
 	if code == "":
 		return
-	if code == Keys.MENU_KEY:
+	if code == Keys.MENU_KEY or (code == "joy:1" and slot != Keys.PAD_SLOT):
 		stop()
-		_say(HELP)
+		_say(_help())
 		return
 	if Keys.is_pad(code) != (slot == Keys.PAD_SLOT):
-		_say("This column is for a controller. Esc: leave it as it is." if slot == Keys.PAD_SLOT else "Controller buttons go in the third column. Esc: leave it as it is.", UiKit.WARN)
+		_say(("This column is for a controller. " if slot == Keys.PAD_SLOT else "Controller buttons go in the third column. ") + _way_out(), UiKit.WARN)
 		return
 	var no := Keys.refusal(code)
 	if no != "":

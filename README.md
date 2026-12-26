@@ -100,12 +100,13 @@ level.
 | Abilities | 1 to 5 |
 | Weapons | Mouse wheel; Q cycles the left-hand gun (Q + 1-5 picks one) |
 | Camera | V first / third person, B swap shoulder |
-| Menus | Esc pause, Tab scoreboard, J quest log, I inventory |
+| Menus | Esc pause, Tab scoreboard, J quest log, I inventory; mouse, or arrow keys and Enter |
 | Debug | F3 fps, F7 / F8 slow / fast time, F12 screenshot |
 
 Every key can be changed in **Settings → Keys**, including the mouse wheel and a controller's buttons.
 On a controller: sticks to move and look, triggers to aim and fire, A jump, B crouch, X reload, Y use,
-the D-pad for abilities 1 to 4, the bumpers for weapons.
+the D-pad for abilities 1 to 4, the bumpers for weapons. In menus: D-pad or left stick to move, A to
+choose, B to go back, the bumpers for tabs.
 
 **Reflex Time:** aim while sprinting, sliding or flying through the air and the world slows to
 30 % while you keep most of your speed. It runs on a gauge that refills when you stop.
@@ -140,6 +141,7 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
 | **Chibi no Americano** | A third art style with no model files: big-headed characters with ink outlines, two flat tones, expressive faces, and hair and cloth that trail, built from recipes in a data table (proportions, colours, hair, a wardrobe of clothes). Props and guns work the same way, and a level can be drawn in the style too. Mixes freely with voxel characters. | `americano_test` |
 | **Settings and keys** | Five pages in the main menu and in the pause menu: camera and comfort (field of view, shake, bob, HUD and subtitle size), controls (speeds, hold or press once), keys and controller buttons, display, sound. Prompts and texts name the key the player has. A game adds its own settings and actions as table rows. | `settings_test` |
+| **Controller menus** | Every menu works without a mouse: controller, or arrow keys and Enter. Tabs on the bumpers, sliders and lists, letters to pick for text fields, a line that says what the buttons do. New panels get it by themselves. | `menu_test` |
 | **Audio** | Every sound effect and four music styles synthesised in code, music zones, combat music, beat-synced lights. Drop in recordings to replace any sound. | `hazard_test` (music) |
 
 ---
@@ -298,10 +300,11 @@ godot --path . res://forge/tools/cutscene_test.tscn                # "cutscene t
 godot --path . res://forge/tools/americano_test.tscn               # "americano test: N checks, 0 failed"
 godot --path . res://forge/tools/longlevel_test.tscn               # "long level test: N checks, 0 failed"
 godot --path . res://forge/tools/settings_test.tscn                # "settings test: N checks, 0 failed"
+godot --path . res://forge/tools/menu_test.tscn                    # "menu test: N checks, 0 failed"
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
-The last eight open a window (they render); the first three can run headless. A failing check
+The last nine open a window (they render); the first three can run headless. A failing check
 prints `FAIL  <what>` lines above the summary.
 
 **Step 3: see it running.** Capture screenshots and look at them:
@@ -354,6 +357,7 @@ user how to try it.
 | `--runner=<id>` | which character to play |
 | `--weapon=<key>` | start holding a weapon |
 | `--at=x,y[,rot[,storey]]` | start on a grid cell, facing north / east / south / west |
+| `--press=<codes>` | with `--autoshot`: press these before the picture, one after the other, e.g. `joy:6,joy:12,joy:0` or `key:Down`. Settings aren't saved. |
 | `--view=tp` | third-person camera |
 | `--tab=<page>`, `--settings=<page>` | open a main menu page, and with `--tab=settings` a page of the settings (`game`, `controls`, `keys`, `display`, `sound`) |
 | `--host [--bots=n]` / `--join=<ip>` | host or join an online match |
@@ -363,7 +367,7 @@ user how to try it.
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
 | `--level=<id or path>`, `--procgen=<template> --size=<s> --seed=<n>`, `--min-seconds=<n>` | on `forge/tools/level_report.tscn` (headless): how long a mission is and where nothing happens; with the last one it fails if it's shorter |
 | `--editor-test`, `--top`, `--brush=<id>`, `--rot=<n>`, `--storey=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk) or `settings_test` (tables, file, sound, display, play, screen) |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk) `settings_test` (tables, file, sound, display, play, screen) or `menu_test` (reach, use, keys, play, talk) |
 
 ---
 
@@ -380,6 +384,7 @@ user how to try it.
 | `americano_test` (40 checks) | every body, prop and gun recipe builds; heights, soles, arms and grips; first-person hands closing on every gun; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off, and blood showing on it |
 | `longlevel_test` (59 checks) | areas and sealed doors, sleeping enemies, checkpoints put back piece by piece, campaigns, the level report; four long missions walked from start to finish, one of them again from a checkpoint |
 | `settings_test` (92 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
+| `menu_test` (72 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, areas and music zones, the report, generation |
 
 Every check prints `PASS` / `FAIL` per item and exits non-zero on failure, so they can run in CI.
@@ -401,8 +406,8 @@ in long matches, the sample story beyond its first quest, and online play.
   one machine with one client.
 - **Enemies stay off elevators** unless a level sets `"ai_elevators": true` (or the project
   setting `bert_forge/ai_elevators`).
-- **Menus need a mouse.** A controller plays the game, and opens and closes the menu, but can't move
-  through the buttons yet. Controller input is tested with simulated events, not on real hardware.
+- **Controllers are tested with simulated events,** not on real hardware. The level editor needs a mouse
+  and a keyboard.
 - **Editor walk mode** playtests with enemies frozen.
 - **Procedural templates and arena modes** are tables inside the engine (`forge/`) rather than
   game data.

@@ -376,6 +376,13 @@ const HIDDEN_ACTIONS := ["pair"]                             # no dual wielding 
   controller. That goes for objectives, radio, dialogue, cutscenes and descriptions.
 - Turning a feature off in the manifest (`BLOOD`, `CAMERA`, `MOVEMENT.reflex`) removes its setting too.
 
+### 4.13 New menus
+- Make a panel by extending `ModalPanel` and filling `body` in `_build()` (`forge/ui/shop_ui.gd` is a short
+  example). It pauses the game, closes on Esc or B, and works with a controller without further code.
+- A menu of another kind needs one line, `MenuNav.add(root)`. Use a `TabRow` for tabs. `docs/ENGINE.md` §13.6.
+- Try it without a mouse: `-- --autoshot=... --press=joy:6,joy:12,joy:0` presses buttons before the
+  picture. Add the panel to `_reach()` in `menu_test`, which walks it and names every control it can't get to.
+
 ---
 
 ## Part 5: Removing the sample

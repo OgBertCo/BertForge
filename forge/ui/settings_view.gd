@@ -11,7 +11,7 @@ static var last_page := "game"
 var size_wanted := Vector2(600, 380)
 var page := ""
 var controls := {}                 # id -> its Control, on the page that's showing
-var _tabs: HBoxContainer
+var _tabs: TabRow
 var _scroll: ScrollContainer
 var _hint: Label
 var _reset: Button
@@ -23,16 +23,13 @@ func _init(size_ := Vector2(600, 380)) -> void:
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
-	_tabs = UiKit.hbox(4)
+	_tabs = TabRow.new()
 	add_child(_tabs)
 	for p: Array in SettingsTable.pages():
 		if p[0] != "keys" and SettingsTable.on_page(p[0]).is_empty():
 			continue
-		var id: String = p[0]
-		var b := UiKit.button(str(p[1]), func() -> void: open(id))
-		b.toggle_mode = true
-		b.set_meta("page", id)
-		_tabs.add_child(b)
+		_tabs.add(p[0], str(p[1]))
+	_tabs.turned.connect(open)
 	_scroll = ScrollContainer.new()
 	_scroll.custom_minimum_size = size_wanted
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -52,12 +49,11 @@ func _ready() -> void:
 
 
 func open(id: String) -> void:
-	if not _tabs.get_children().any(func(b: Button) -> bool: return b.get_meta("page") == id):
+	if not _tabs.ids().has(id):
 		id = "game"
 	page = id
 	last_page = id
-	for b: Button in _tabs.get_children():
-		b.set_pressed_no_signal(b.get_meta("page") == id)
+	_tabs.mark(id)
 	controls.clear()
 	for c in _scroll.get_children():
 		_scroll.remove_child(c)
@@ -106,8 +102,10 @@ func _row(id: String) -> Control:
 	var c := _control(id, r, h)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	controls[id] = c
-	for n: Control in [h, c]:
-		n.mouse_entered.connect(func() -> void: hint(str(r.get("hint", ""))))
+	var about := func() -> void: hint(str(r.get("hint", "")))
+	h.mouse_entered.connect(about)
+	c.mouse_entered.connect(about)
+	c.focus_entered.connect(about)
 	return h
 
 

@@ -43,6 +43,7 @@ static func theme() -> Theme:
 	t.set_stylebox("disabled", "Button", style(Color(0.1, 0.1, 0.13), Color(0.18, 0.18, 0.22), 4, 1))
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
+	t.set_color("font_focus_color", "Button", Color.WHITE)
 	t.set_color("font_pressed_color", "Button", ACCENT)
 	t.set_color("font_disabled_color", "Button", DIM)
 	t.set_stylebox("panel", "Panel", style(PANEL, LINE, 6, 1))

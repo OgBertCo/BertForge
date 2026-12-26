@@ -70,12 +70,7 @@ func _press(code: String, sec := 0.0) -> void:
 
 
 func _send(code: String, down: bool) -> void:
-	var e := Keys.event_for(code)
-	if e is InputEventJoypadMotion:
-		(e as InputEventJoypadMotion).axis_value *= 1.0 if down else 0.0
-	else:
-		e.set("pressed", down)
-	Input.parse_input_event(e)
+	Input.parse_input_event(Keys.press_event(code, down))
 
 
 # ------------------------------------------------------------------ tables

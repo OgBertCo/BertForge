@@ -16,13 +16,14 @@ static func open(p := "inventory") -> void:
 func _build(root: Control) -> void:
 	super(root)
 	panel.custom_minimum_size = Vector2(680, 420)
-	var tabs := UiKit.hbox(6)
+	var tabs := TabRow.new("Page", 6)
 	body.add_child(tabs)
-	for p in ["inventory", "quests", "people"]:
-		var pp: String = p
-		tabs.add_child(UiKit.button(p.capitalize(), func() -> void:
-			page = pp
-			_fill()))
+	for p: String in ["inventory", "quests", "people"]:
+		tabs.add(p, p.capitalize())
+	tabs.mark(page)
+	tabs.turned.connect(func(p: String) -> void:
+		page = p
+		_fill())
 	var content := UiKit.vbox(6)
 	content.name = "Content"
 	body.add_child(content)

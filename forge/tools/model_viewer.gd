@@ -60,8 +60,8 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	var cl := CanvasLayer.new()
-	add_child(cl)
+	var cl := UiKit.root(self)
+	MenuNav.add(cl)
 	var p := UiKit.panel(Vector2(300, 0))
 	p.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	cl.add_child(p)
@@ -248,7 +248,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pitch = clampf(_pitch - (e as InputEventMouseMotion).relative.y * 0.01, -1.4, 0.4)
 	elif e is InputEventKey and e.pressed and (e as InputEventKey).physical_keycode == KEY_F5:
 		_reload()
-	elif e is InputEventKey and e.pressed and (e as InputEventKey).physical_keycode == KEY_ESCAPE:
+	elif e.is_action_pressed("ui_cancel") or e.is_action_pressed("pause"):
 		Game.goto_menu()
 
 

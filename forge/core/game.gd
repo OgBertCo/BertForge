@@ -23,6 +23,7 @@ var reflex_scale := 1.0          # what Reflex Time wants (1 = normal)
 
 var _hitstop_until := 0
 var _fps_label: Label
+var menu_nav: MenuNav              # menus with a controller (§13.6)
 var _save_in := -1.0              # a changed setting is written once the player lets go of it
 var is_tool := false              # a scene from forge/tools: it runs on the standard settings and keys
 
@@ -41,6 +42,8 @@ func _ready() -> void:
 	else:
 		load_settings()
 	apply_settings()
+	menu_nav = MenuNav.new()
+	add_child(menu_nav)
 	if args.has("time-scale"):
 		speed = clampf(float(args["time-scale"]), 0.05, 4.0)
 	if args.has("runner"):
@@ -59,6 +62,7 @@ func _ready() -> void:
 
 
 ## Test harness (§14): --autoshot=<png> [--wait=s] [--view=tp] saves a screenshot and quits.
+## --press=joy:12,joy:0 (codes as in Keys) presses those first, one after the other. Settings aren't saved then.
 func _autoshot() -> void:
 	await get_tree().create_timer(float(args.get("wait", 3.0)), true, false, true).timeout
 	if args.get("view", "") == "tp":
@@ -66,6 +70,12 @@ func _autoshot() -> void:
 			if p.has_method("toggle_view") and p.get("camera_mode") == "fp":
 				p.toggle_view()
 		await get_tree().create_timer(1.0, true, false, true).timeout
+	for code in str(args.get("press", "")).split(",", false):
+		for down: bool in [true, false]:
+			Input.parse_input_event(Keys.press_event(code, down))
+			await get_tree().create_timer(0.1, true, false, true).timeout
+	if args.has("press"):
+		await get_tree().create_timer(0.5, true, false, true).timeout
 	screenshot(str(args.autoshot))
 	await get_tree().process_frame
 	get_tree().quit()
@@ -110,6 +120,8 @@ func load_settings() -> void:
 ## Only what the player changed is written, so a game's new defaults still reach them.
 func save_settings() -> void:
 	_save_in = -1.0
+	if args.has("press"):
+		return
 	var cf := ConfigFile.new()
 	for id: String in settings:
 		var row := SettingsTable.row(id)
@@ -268,6 +280,7 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	Keys.notice(e)
+	menu_nav.handle(e)
 
 
 func _unhandled_input(e: InputEvent) -> void:

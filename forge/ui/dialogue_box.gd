@@ -105,6 +105,7 @@ func _show_choices() -> void:
 		var b := UiKit.button("Continue  [%s]" % Keys.label("jump"), _continue)
 		_choices.add_child(b)
 		return
+	MenuNav.rest(0.3)                  # whoever was hurrying the text along hasn't read them yet
 	var i := 1
 	for c: Dictionary in choices:
 		var ch := c

@@ -3,6 +3,7 @@ extends Control
 ## settings. A turntable 3D preview shows the selected operator.
 
 var _pages := {}
+var _nav: TabRow
 var _preview_root: Node3D
 var _preview_body: Node3D
 var _char_label: Label
@@ -31,13 +32,13 @@ func _ready() -> void:
 	var c: Dictionary = Registry.manifest.get_script_constant_map() if Registry.manifest else {}
 	left.add_child(UiKit.label(c.get("TITLE", Registry.title), 44, UiKit.ACCENT))
 	left.add_child(UiKit.label(c.get("SUBTITLE", "BERT-FORGE"), 17, UiKit.DIM))
-	var nav := UiKit.hbox(6)
-	left.add_child(nav)
+	_nav = TabRow.new("Menu", 6)
+	left.add_child(_nav)
 	for p in [["Story", "story"], ["Missions", "missions"], ["Arena", "arena"], ["Create", "create"], ["Scenes", "scenes"], ["Settings", "settings"]]:
 		if p[1] == "scenes" and _scene_list().is_empty():
 			continue
-		var pid: String = p[1]
-		nav.add_child(UiKit.button(p[0], func() -> void: _show(pid)))
+		_nav.add(p[1], p[0])
+	_nav.turned.connect(_show)
 	var page_holder := UiKit.panel(Vector2(640, 540))   # fits the widest page (procedural row)
 	left.add_child(page_holder)
 	# A container (not a bare Control) so the panel grows to wrap whichever page is showing:
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_show(str(Game.params.get("tab", Game.args.get("tab", "story"))))   # --tab=missions etc. for screenshots
 	_select_char(Game.runner)
 	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
+	MenuNav.add(self, false)
 	_cli_net()
 
 
@@ -78,6 +80,7 @@ func _cli_net() -> void:
 
 
 func _show(id: String) -> void:
+	_nav.mark(id)
 	for k in _pages:
 		(_pages[k] as Control).visible = k == id
 
@@ -493,6 +496,14 @@ func _settings_page() -> Control:
 
 
 func _pick_file(cb: Callable) -> void:
+	if MenuNav.on:
+		var l := LevelList.new()       # a file window is no fun with a controller
+		l.files = _level_files().filter(func(p: String) -> bool:
+			var data := LevelData.load_file(p)
+			return data != null and data.mode() == "mission")
+		l.picked = cb
+		add_child(l)
+		return
 	var fd := FileDialog.new()
 	fd.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	fd.access = FileDialog.ACCESS_RESOURCES if OS.has_feature("editor") else FileDialog.ACCESS_USERDATA
@@ -501,3 +512,27 @@ func _pick_file(cb: Callable) -> void:
 	fd.file_selected.connect(func(p: String) -> void: cb.call(p))
 	add_child(fd)
 	fd.popup_centered(Vector2i(800, 560))
+
+
+## Every mission file, the player's own included, to choose from without a file window.
+class LevelList extends ModalPanel:
+	var files := []
+	var picked: Callable
+
+	func _build(root: Control) -> void:
+		super(root)
+		title("Open a level file")
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(0, 380)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		body.add_child(scroll)
+		var list := UiKit.vbox(6)
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(list)
+		for p: String in files:
+			var b := UiKit.button(p.get_file().get_basename().capitalize(), func() -> void:
+				close()
+				picked.call(p))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			list.add_child(b)
+		body.add_child(UiKit.button("Back", close))

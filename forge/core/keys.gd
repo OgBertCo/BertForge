@@ -18,6 +18,7 @@ extends RefCounted
 const GROUPS := [["move", "Moving"], ["fight", "Fighting"], ["ability", "Abilities"], ["other", "Everything else"], ["look", "Looking with a stick or keys"]]
 const KEY_SLOTS := 2
 const PAD_SLOT := 2                        # the third box in a row on the Keys page
+const ANY_PAD := -1                        # any controller will do, not only the first one plugged in
 
 const ACTIONS := {
 	"move_forward": {"name": "Forward", "group": "move", "keys": [KEY_W, KEY_UP, "jaxis:1-"]},
@@ -169,6 +170,7 @@ static func event_for(code: String) -> InputEvent:
 				return null
 			var e := InputEventJoypadButton.new()
 			e.button_index = int(v) as JoyButton
+			e.device = ANY_PAD
 			return e
 		"jaxis":
 			var n := v.left(-1)
@@ -176,9 +178,24 @@ static func event_for(code: String) -> InputEvent:
 				return null
 			var e := InputEventJoypadMotion.new()
 			e.axis = int(n) as JoyAxis
+			e.device = ANY_PAD
 			e.axis_value = 1.0 if v.ends_with("+") else -1.0
 			return e
 	return null
+
+
+## Presses something, or lets it go, as the hardware would: for Input.parse_input_event (tests, --press).
+static func press_event(code: String, down: bool) -> InputEvent:
+	var e := event_for(code)
+	if e is InputEventJoypadMotion:
+		(e as InputEventJoypadMotion).axis_value *= 1.0 if down else 0.0
+	else:
+		e.set("pressed", down)
+	if e is InputEventKey:
+		(e as InputEventKey).keycode = (e as InputEventKey).physical_keycode      # Godot's own menu actions go by this one
+	elif is_pad(code):
+		e.device = 0
+	return e
 
 
 ## The code of something just pressed, "" for anything else (releases, repeats, a stick barely moved).
