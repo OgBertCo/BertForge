@@ -118,10 +118,11 @@ func load_all() -> void:
 
 
 ## Reads the tables from disk again, picking up edits made while the game runs (the model viewer's F5).
+## An exported game has no source files to read: its tables stay as they are.
 func refresh() -> void:
 	for p: String in _defs.values():
 		var s := load(p) as GDScript
-		if s:
+		if s and FileAccess.file_exists(p):
 			s.source_code = FileAccess.get_file_as_string(p)
 			s.reload()
 	load_all()

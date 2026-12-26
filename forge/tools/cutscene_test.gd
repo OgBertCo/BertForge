@@ -38,6 +38,14 @@ func check(name: String, ok: bool) -> void:
 	results.append([name, ok])
 
 
+## A check that needs a picture or a window. CI has neither (--headless), so there it's left out.
+func seen(name: String, ok: bool) -> void:
+	if Game.no_screen:
+		print("SKIP  ", name.get_slice(" (", 0))
+	else:
+		check(name, ok)
+
+
 func secs(t: float) -> void:
 	await get_tree().create_timer(t, false, true).timeout
 
@@ -110,16 +118,16 @@ func _opening() -> void:
 	var c := await _open_level([["fade", "out", 0.0], ["cut", "cam"], ["fade", "in", 1.0, {"wait": false}], ["wait", 1.2]])
 	var first := await _light()
 	var second := await _light()
-	check("opening a level: black from the first frame (%.3f, %.3f)" % [first, second], first < 0.01 and second < 0.04)
+	seen("opening a level: black from the first frame (%.3f, %.3f)" % [first, second], first < 0.01 and second < 0.04)
 	c._process(2.0)
 	check("a two-second hitch doesn't swallow the fade in (%.2f)" % c.overlay.fade_a, c.overlay.fade_a > 0.8)
 	await secs(1.0)
 	var lit := await _light()
-	check("then the picture comes up (%.2f)" % lit, lit > 0.15)
+	seen("then the picture comes up (%.2f)" % lit, lit > 0.15)
 	await over(3.0)
 	# the place has been seen now, so a scene cuts straight in
 	c = Cutscene.play_data({"key": "o2", "steps": [["wait", 0.1], ["fade", "out", 0.15], ["wait", 0.0], ["fade", "in", 0.4]]})
-	check("a scene in the middle of play doesn't flash black", await _light() > 0.15)
+	seen("a scene in the middle of play doesn't flash black", await _light() > 0.15)
 	var most := 0.0
 	while Cutscene.active() and not c._over:
 		most = maxf(most, c.overlay.fade_a)
@@ -130,7 +138,7 @@ func _opening() -> void:
 	c = await _open_level([["cut", "cam"], ["wait", 0.3]])
 	first = await _light()
 	second = await _light()
-	check("without a fade, the first picture is the first shot (%.2f, %.2f)" % [first, second], first < 0.01 and second > 0.15
+	seen("without a fade, the first picture is the first shot (%.2f, %.2f)" % [first, second], first < 0.01 and second > 0.15
 		and get_viewport().get_camera_3d() == c.camera and c.camera.global_position.distance_to(Vector3(12, 3, 26)) < 0.3)
 	await over(3.0)
 	level.queue_free()
@@ -146,6 +154,9 @@ func _open_level(steps: Array) -> Cutscene:
 
 ## How bright the next drawn frame is, 0 to 1.
 func _light() -> float:
+	if Game.no_screen:
+		await get_tree().process_frame
+		return 0.0
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)

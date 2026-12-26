@@ -1,0 +1,100 @@
+# Builds the game for Windows and Linux and starts both builds to see that they work (docs/SHIPPING.md §3).
+#   Actions → Build → Run workflow       a build to try, kept for two weeks
+#   git push origin v1.0.0  (a tag)      the same, plus a draft release to look over and publish
+# Everything it makes stays in the repository it runs in.
+name: Build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/godot
+        with:
+          templates: "true"
+
+      - name: Export
+        run: |
+          set -euo pipefail
+          game="$(sed -n 's/^config\/name="\(.*\)"/\1/p' project.godot | tr -cd '[:alnum:] _-' | tr ' ' '-')"
+          game="${game:-game}"
+          version="$GITHUB_REF_NAME"
+          [ "$GITHUB_REF_TYPE" = "tag" ] || version="${GITHUB_SHA::7}"
+          mkdir -p dist/windows dist/linux
+          export_() {
+            "$GODOT" --headless --path . --export-release "$1" "$2" 2>&1 | tee "$RUNNER_TEMP/export.log"
+            [ -s "$2" ] || { echo "::error::The $1 build wasn't made"; exit 1; }
+            ! grep -E "^(ERROR|SCRIPT ERROR)" "$RUNNER_TEMP/export.log" || exit 1
+          }
+          export_ Windows "$PWD/dist/windows/$game.exe"
+          export_ Linux "$PWD/dist/linux/$game.x86_64"
+          # both licences ask for their text to come along
+          for d in windows linux; do
+            cp LICENSE "dist/$d/LICENSE.txt"
+            for f in LICENSE COPYRIGHT; do
+              curl -fsSL --retry 3 -o "dist/$d/GODOT-$f.txt" "https://raw.githubusercontent.com/godotengine/godot/$GODOT_VERSION/$f.txt"
+            done
+          done
+          mkdir -p dist/out
+          (cd dist/windows && zip -q -r "../out/$game-$version-windows.zip" .)
+          tar -C dist/linux -czf "dist/out/$game-$version-linux.tar.gz" .
+          ls -la dist/windows dist/linux dist/out
+
+      - name: Start the Linux build
+        run: |
+          cd "$(mktemp -d)"
+          timeout 120 "$GITHUB_WORKSPACE"/dist/linux/*.x86_64 --headless -- --check-build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: builds
+          path: dist/out/
+          retention-days: 14
+          compression-level: 0
+
+  windows:
+    name: Start the Windows build
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+          path: builds
+      - shell: pwsh
+        run: |
+          Expand-Archive (Get-Item builds/*-windows.zip) game
+          $exe = Get-Item game/*.exe
+          $p = Start-Process $exe -ArgumentList '--headless', '--log-file', "$PWD/log.txt", '--', '--check-build' -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Get-Content log.txt; throw "It didn't finish" }
+          Get-Content log.txt
+          exit $p.ExitCode
+
+  release:
+    name: Draft release
+    needs: [build, windows]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: builds
+          path: builds
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" builds/* --repo "$GITHUB_REPOSITORY" --draft --generate-notes --title "$GITHUB_REF_NAME"

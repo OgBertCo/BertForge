@@ -25,6 +25,7 @@ var _hitstop_until := 0
 var _fps_label: Label
 var menu_nav: MenuNav              # menus with a controller (§13.6)
 var _save_in := -1.0              # a changed setting is written once the player lets go of it
+var no_screen := DisplayServer.get_name() == "headless"      # run with --headless, as CI does: nothing is ever drawn
 var is_tool := false              # a scene from forge/tools: it runs on the standard settings and keys
 
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_parse_args()
 	for a in OS.get_cmdline_args():
 		is_tool = is_tool or a.contains("forge/tools/")
+	is_tool = is_tool or args.has("check-build")
 	settings.merge(SettingsTable.defaults(), true)
 	Keys.setup()
 	if is_tool:
@@ -59,6 +61,8 @@ func _ready() -> void:
 		params["bots"] = int(args.bots)
 	if args.has("autoshot"):
 		_autoshot.call_deferred()
+	if args.has("check-build"):                 # an exported game doesn't take a scene from the command line
+		goto.call_deferred("res://forge/tools/build_check.tscn")
 
 
 ## Test harness (§14): --autoshot=<png> [--wait=s] [--view=tp] saves a screenshot and quits.

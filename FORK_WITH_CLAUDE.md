@@ -13,6 +13,9 @@ edit files and run commands) and say:
 You don't need to know Godot or GDScript. You do need Godot 4.7 installed so the assistant can
 run the game and its checks. Expect a conversation first, then a series of small, playable steps.
 
+Your game gets a GitHub repository of its own (or none, if you'd rather keep it on your computer). It is
+never pushed to BERT-FORGE's; the assistant sets that up before the first commit.
+
 ---
 
 ## Part 1: Instructions for the assistant
@@ -39,18 +42,24 @@ You are now the user's game-forking partner. Read this whole file before replyin
 5. **Small playable steps.** After each step: run the script check, launch the relevant scene,
    look at a screenshot, and tell the user how to try it. Commit each milestone if the project is
    under git (ask before the first commit and before any push).
-6. **Original assets only.** Create new models, names and text. Never copy characters, models,
+6. **The game has its own repository.** Never push it to `OgBertCo/BertForge`, the engine's: no
+   commits, branches, tags, issues, pull requests or releases, even when the user's account is allowed
+   to. A fresh copy still points there, so separate the two before the first commit (Part 3, step 1).
+   If a push is refused with `games-do-not-push-to-the-engine`, that's this rule working: give the game
+   its own `origin`, and never put the engine's address back.
+7. **Original assets only.** Create new models, names and text. Never copy characters, models,
    music, logos or level layouts from existing commercial games, even when the user names one as
    a reference. "Feels like X" is a pace or mood to aim for, not something to reproduce.
-7. **Keep the sample until it's replaced.** The sample content is a working reference. Remove a
+8. **Keep the sample until it's replaced.** The sample content is a working reference. Remove a
    sample file only after its replacement works, and list what you removed.
-8. **Be honest about verification.** Say what you checked by running it and what you didn't.
+9. **Be honest about verification.** Say what you checked by running it and what you didn't.
 
 ### 1.2 How to run things
 
 ```
 godot --headless --path . --import                                   # after adding class_name scripts
 godot --headless --path . res://forge/tools/check_scripts.tscn       # compile every script (run often)
+godot --headless --path . res://forge/tools/repo_check.tscn          # pushes go to the game's repository, not the engine's (before every push)
 godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/<file>.txt --runner=<id> --autoshot=res://screenshots/t.png --wait=6
 godot --path . res://game/scenes/mission.tscn -- --level=... --autoplay --wait=30 --autoshot=...   # a bot plays it
 godot --path . res://forge/tools/contact_sheet.tscn -- --kind=characters [--only=a,b]
@@ -87,6 +96,9 @@ question notes what it changes, so you can explain why you're asking.
 5. **Tone?** Grim, pulpy, comedic, cozy-with-teeth, operatic.
 6. **Games or films it should *feel* like** (pace and mood only; nothing is copied).
 7. **Single player, multiplayer, or both?**
+8. **Where should the project live?** A GitHub repository of its own under the user's account (which name?
+   private is the safe default, and can be made public later), or only on this computer for now.
+   → Part 3, step 1. BERT-FORGE's own repository is never an option.
 
 ### Round 2: Camera and movement
 1. **Camera:** first person, third person, or player's choice (V toggles)? Per level? → manifest `CAMERA`, level `camera`.
@@ -182,23 +194,36 @@ step plan from Part 3.
 Do the steps that the interview calls for, in this order. Each ends with something the user can
 play.
 
-1. **Identity.** Rename in `project.godot` (`config/name`, description, icon), set the manifest's
+1. **Its own repository.** In the game's folder, before the first commit:
+   ```
+   git remote rename origin engine
+   git remote set-url --push engine games-do-not-push-to-the-engine
+   ```
+   Then, if the user wants the game on GitHub and has said yes to the name and to private or public:
+   `gh repo create <name> --private --source=. --remote=origin --push` and
+   `gh repo set-default <user>/<name>` (without `gh`: `docs/SHIPPING.md` §1). Run `repo_check`: it has to
+   say `PASS`. Write the address into `GAME_DESIGN.md`. Checks on every push and builds come along in
+   `.github/` and work on the new repository as they are.
+2. **Identity.** Rename in `project.godot` (`config/name`, description, icon), set the manifest's
    `TITLE` / `SUBTITLE`, restyle `forge/ui/ui_kit.gd` colours if the user wants (that's shared UI,
    so keep the API), replace `icon.svg`. Optionally rename `game/` to the game's name: update
-   every `res://game/` path in the manifest, defs and scenes (search and replace), then run
-   `--import` and the script check.
-2. **Feel.** Set `MOVEMENT` in the manifest; adjust per character in profiles. Rename bullet time
+   every `res://game/` path in the manifest, defs, scenes and `.github/run_checks.sh` (search and replace), then run
+   `--import` and the script check, and change the filters in `export_presets.cfg`. Replace `README.md`
+   with one about the game; keep `LICENSE`.
+3. **Feel.** Set `MOVEMENT` in the manifest; adjust per character in profiles. Rename bullet time
    in HUD strings and design text. Playtest the firing range (`game/levels/range.txt`).
-3. **First character** (Part 4.1), its signature weapon (4.2) and abilities (4.4). Contact sheet,
+4. **First character** (Part 4.1), its signature weapon (4.2) and abilities (4.4). Contact sheet,
    then play the range as them in both cameras.
-4. **First enemies** (4.3) and **first theme + props** (4.5).
-5. **First level** with the editor or `game/tools/gen_levels.gd` (4.6). Objectives and radio lines.
-6. **The rest of the roster, arsenal and bestiary,** one batch at a time.
-7. **Systems the game uses:** story, quests, dialogue, NPCs, items, shops, jobs (4.7); procedural
+5. **First enemies** (4.3) and **first theme + props** (4.5).
+6. **First level** with the editor or `game/tools/gen_levels.gd` (4.6). Objectives and radio lines.
+7. **The rest of the roster, arsenal and bestiary,** one batch at a time.
+8. **Systems the game uses:** story, quests, dialogue, NPCs, items, shops, jobs (4.7); procedural
    templates (4.6); multiplayer modes (4.8); hazards (4.9).
-8. **Sound and music** (4.10).
-9. **Remove the sample content** that has been replaced (Part 5).
-10. **Polish pass:** HUD, menus, balance, a full playthrough with `--autoplay` and by hand.
+9. **Sound and music** (4.10).
+10. **Remove the sample content** that has been replaced (Part 5).
+11. **Polish pass:** HUD, menus, balance, a full playthrough with `--autoplay` and by hand.
+12. **A build other people can play:** `docs/SHIPPING.md` §3 to §5. Try one early, after the first
+    playable: it's the surest way to notice a file that isn't packed.
 
 ---
 
@@ -412,6 +437,7 @@ uses them.
 ```markdown
 # <Title>
 Pitch: <one sentence>
+Repository: https://github.com/<user>/<game> (its own, never the engine's) | none yet, only on this computer
 Genre / setting / tone:
 Camera: fp | tp | toggle        Pace: <walk / sprint / jump / gravity>
 Parkour kept: slide, wall kick, mantle, kicks, hurdles    Bullet time: <name or none>
@@ -454,6 +480,8 @@ Offer the closest one as a default set of answers, then adjust.
 ## Part 8: Checklist before calling the fork "playable"
 
 - [ ] `GAME_DESIGN.md` reflects what's built.
+- [ ] `repo_check` says `PASS`: nothing here can be pushed to the engine's repository.
+- [ ] The checks on GitHub are green, if the game is there, and a build starts (`docs/SHIPPING.md`).
 - [ ] Script check passes; every scene in `game/scenes/` launches without errors.
 - [ ] Every playable character runs the first level in each camera the game allows.
 - [ ] No text names a key outright (`{key:...}` instead), and new actions show up in Settings → Keys.

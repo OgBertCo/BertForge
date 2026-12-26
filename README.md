@@ -1,5 +1,7 @@
 # BERT-FORGE
 
+[![Checks](https://github.com/OgBertCo/BertForge/actions/workflows/checks.yml/badge.svg)](https://github.com/OgBertCo/BertForge/actions/workflows/checks.yml)
+
 **A Godot 4 foundation for voxel and cartoon action games: first-person boomer shooters, third-person action,
 and everything between.** Movement, gunplay, melee, abilities, enemy AI, hazards, missions,
 story, cutscenes and life-sim systems, procedural levels, arena multiplayer with bots, and a 3D
@@ -28,6 +30,7 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 - [What the engine solves](#what-the-engine-solves)
 - [How it fits together](#how-it-fits-together)
 - [Make your own game](#make-your-own-game)
+- [Ship it](#ship-it)
 - [Hooking it into other subgenres](#hooking-it-into-other-subgenres)
 - [For AI agents: automated setup](#for-ai-agents-automated-setup)
 - [Tests and the test harness](#tests-and-the-test-harness)
@@ -173,6 +176,16 @@ The full reference is [`docs/ENGINE.md`](docs/ENGINE.md); code comments cite it 
 
 ## Make your own game
 
+> **Your game gets its own GitHub repository.** A copy of this one still points here, so before your
+> game's first commit, run these in its folder:
+> ```
+> git remote rename origin engine
+> git remote set-url --push engine games-do-not-push-to-the-engine
+> ```
+> Then create a repository for the game and push there. The engine stays available for updates, and
+> nothing of your game can end up in it by accident. All the steps, with a check that they worked:
+> [`docs/SHIPPING.md`](docs/SHIPPING.md#1-the-games-own-repository).
+
 ### Option A: with an AI agent (recommended)
 
 Open your copy of the repository in a coding agent and say:
@@ -214,6 +227,18 @@ godot --headless --path . res://game/tools/gen_levels.tscn            # regenera
 
 Design levels in **Create**, set their objectives, waves and radio lines in the editor's dialogs,
 playtest with F5, and add them to the mission list in `game/defs/quests.gd`.
+
+---
+
+## Ship it
+
+[`docs/SHIPPING.md`](docs/SHIPPING.md) covers the way from your copy to a build that other people can play:
+
+- **The game's own repository,** and a lock that keeps it out of the engine's.
+- **Checks on every push:** GitHub runs the tests and starts the packed game. It's set up already.
+- **Builds for Windows and Linux,** made and started by GitHub: at the press of a button, or as a draft
+  release when you push a version such as `v1.0.0`.
+- **Building on your own computer,** and what to look at before you hand the game out.
 
 ---
 
@@ -304,8 +329,9 @@ godot --path . res://forge/tools/menu_test.tscn                    # "menu test:
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
-The last nine open a window (they render); the first three can run headless. A failing check
-prints `FAIL  <what>` lines above the summary.
+Run like this, the last nine open a window (they render). With `--headless` they run too, and leave out
+the nine checks that need a picture or a window (`SKIP`). A failing check prints `FAIL  <what>` lines
+above the summary. All of it in one go, headless: `GODOT=<godot> bash .github/run_checks.sh`.
 
 **Step 3: see it running.** Capture screenshots and look at them:
 
@@ -317,7 +343,28 @@ godot --path . res://game/scenes/mission.tscn -- --level=res://game/levels/breac
 
 `--autoplay` has a bot play the mission. `screenshots/` is ignored by git.
 
-**Step 4: start the user's game.** Don't start building yet. Run the interview in
+**Step 4: give the user's game its own repository.** Skip this only when the user is working on
+BERT-FORGE itself. A game is **never** pushed to `OgBertCo/BertForge`, whoever the user is and even if
+their account is allowed to. Before the first commit, in the game's folder:
+
+```
+git remote rename origin engine
+git remote set-url --push engine games-do-not-push-to-the-engine
+```
+
+Then ask what the game's repository should be called and whether it's private (recommended), or whether
+it stays on this computer for now. Create it only after the user says yes, under **their** account:
+`gh repo create <name> --private --source=. --remote=origin --push`, then
+`gh repo set-default <user>/<name>`. Verify with `repo_check`, which must print `PASS` once
+`GAME_DESIGN.md` exists:
+
+```
+godot --headless --path . res://forge/tools/repo_check.tscn
+```
+
+Details, and what to do without `gh`: [`docs/SHIPPING.md`](docs/SHIPPING.md) §1.
+
+**Step 5: start the user's game.** Don't start building yet. Run the interview in
 `FORK_WITH_CLAUDE.md` Part 2 (a few questions at a time, each with a recommended default),
 write `GAME_DESIGN.md`, agree a first milestone, then work in small playable steps. Safe first
 edits once the basics are decided:
@@ -343,6 +390,8 @@ user how to try it.
   `== true`.
 - Create original names, models and text. Don't reproduce characters, art, music or levels from
   existing games.
+- Push a game to its own repository only, never to `OgBertCo/BertForge`: no commits, tags, issues, pull
+  requests or releases there (step 4).
 - Ask before the first commit, before pushing, and before deleting sample content.
 - When you replace sample content, rewrite the sample-specific sections of `gameplay_test` and
   `systems_test` for the new content rather than deleting them.
@@ -386,8 +435,11 @@ user how to try it.
 | `settings_test` (92 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
 | `menu_test` (72 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevator shafts, areas and music zones, the report, generation |
+| `build_check` (13 checks) | run by an exported game itself (`--check-build`): every table, level, model, script and icon was packed; the menu, a mission, the hub and an arena start without an error |
+| `repo_check` | a game made from the engine can't be pushed to the engine's repository |
 
-Every check prints `PASS` / `FAIL` per item and exits non-zero on failure, so they can run in CI.
+Every check prints `PASS` / `FAIL` per item and exits non-zero on failure. GitHub runs them on every push
+([`docs/SHIPPING.md`](docs/SHIPPING.md) §2).
 
 ---
 
@@ -406,6 +458,8 @@ in long matches, the sample story beyond its first quest, and online play.
   one machine with one client.
 - **Enemies stay off elevators** unless a level sets `"ai_elevators": true` (or the project
   setting `bert_forge/ai_elevators`).
+- **Builds are checked for Windows and Linux.** macOS, web and mobile haven't been tried
+  ([`docs/SHIPPING.md`](docs/SHIPPING.md) §6).
 - **Controllers are tested with simulated events,** not on real hardware. The level editor needs a mouse
   and a keyboard.
 - **Editor walk mode** playtests with enemies frozen.
@@ -444,6 +498,9 @@ game/                 the sample game
   scenes/             menu, mission, hub, arena, editor, viewer, cutscene
   tools/              model and level generators
 docs/ENGINE.md        engine reference
+docs/SHIPPING.md      your own repository, checks on GitHub, builds and releases
+.github/              the workflows that check and build the game
+export_presets.cfg    what goes into a Windows and a Linux build
 FORK_WITH_CLAUDE.md   guide for turning this into your own game (any agent)
 AGENTS.md / CLAUDE.md project rules for coding agents
 LICENSE               MIT licence

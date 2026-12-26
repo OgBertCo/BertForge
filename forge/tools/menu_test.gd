@@ -47,6 +47,14 @@ func check(name: String, ok: bool) -> void:
 	results.append([name, ok])
 
 
+## A check that needs a picture or a window. CI has neither (--headless), so there it's left out.
+func seen(name: String, ok: bool) -> void:
+	if Game.no_screen:
+		print("SKIP  ", name.get_slice(" (", 0))
+	else:
+		check(name, ok)
+
+
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
@@ -288,7 +296,7 @@ func _use() -> void:
 	await _press("key:Down")
 	await _press("key:Down")
 	check("the arrow keys work as well, without the controller's line", _at("Model viewer") and not nav._hint.visible)
-	check("the pointer is out of the way", Input.mouse_mode == Input.MOUSE_MODE_HIDDEN)
+	seen("the pointer is out of the way", Input.mouse_mode == Input.MOUSE_MODE_HIDDEN)
 	await _press("key:W")
 	check("other keys leave it alone", _at("Model viewer"))
 	await _mouse()
@@ -386,7 +394,7 @@ func _play() -> void:
 	_send("joy:0", false)
 	await _wait(0.15)
 	check("A on Resume doesn't jump", not ModalPanel.any_open() and p.is_on_floor() and p.velocity.y < 0.5)
-	check("the mouse is the game's again", Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	seen("the mouse is the game's again", Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	await _press("joy:6")
 	await _mouse()
 	check("a push of the mouse brings the pointer", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and nav.picked() == null)

@@ -1,0 +1,57 @@
+name: Godot
+description: Installs Godot, checked against its published checksum, and imports the project.
+
+inputs:
+  templates:
+    description: "'true' also installs the export templates that a build needs"
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # Moving to another Godot: change the version and both checksums (on the release page, under Assets).
+    - shell: bash
+      run: |
+        {
+          echo "GODOT_VERSION=4.7.2-stable"
+          echo "GODOT_SHA256=cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4"
+          echo "TEMPLATES_SHA256=f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011"
+          echo "GODOT=$HOME/godot/godot"
+        } >> "$GITHUB_ENV"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/godot
+        key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_SHA256 }}
+
+    - if: inputs.templates == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.local/share/godot/export_templates
+        key: godot-templates-${{ env.GODOT_VERSION }}-${{ env.TEMPLATES_SHA256 }}
+
+    - shell: bash
+      env:
+        TEMPLATES: ${{ inputs.templates }}
+      run: |
+        set -euo pipefail
+        from="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
+        if [ ! -x "$GODOT" ]; then
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" "$from/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          echo "$GODOT_SHA256  $RUNNER_TEMP/godot.zip" | sha256sum -c -
+          mkdir -p "$HOME/godot"
+          unzip -q -o "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$GODOT"
+          chmod +x "$GODOT"
+        fi
+        # only the two that export_presets.cfg uses: the whole set is over a gigabyte
+        to="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+        if [ "$TEMPLATES" = "true" ] && [ ! -f "$to/version.txt" ]; then
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/templates.zip" "$from/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          echo "$TEMPLATES_SHA256  $RUNNER_TEMP/templates.zip" | sha256sum -c -
+          mkdir -p "$to"
+          unzip -q -o -j "$RUNNER_TEMP/templates.zip" templates/linux_release.x86_64 templates/windows_release_x86_64.exe templates/version.txt -d "$to"
+          rm "$RUNNER_TEMP/templates.zip"
+        fi
+        "$GODOT" --version
+        "$GODOT" --headless --path . --import > "$RUNNER_TEMP/import.log" 2>&1 || { cat "$RUNNER_TEMP/import.log"; exit 1; }

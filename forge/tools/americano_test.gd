@@ -35,6 +35,14 @@ func check(name: String, ok: bool) -> void:
 	results.append([name, ok])
 
 
+## A check that needs a picture or a window. CI has neither (--headless), so there it's left out.
+func seen(name: String, ok: bool) -> void:
+	if Game.no_screen:
+		print("SKIP  ", name.get_slice(" (", 0))
+	else:
+		check(name, ok)
+
+
 func frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
@@ -317,11 +325,11 @@ func _look() -> void:
 		(pool.texture_albedo as ImageTexture).get_size()
 		await get_tree().create_timer(1.6).timeout
 	var after := _pixel(cam, spot)
-	check("and shows on a drawn floor (%s, then %s)" % [before.to_html(false), after.to_html(false)], after.r > after.g * 2.2 and after.r > after.b * 2.0 and after.r > 0.3)
+	seen("and shows on a drawn floor (%s, then %s)" % [before.to_html(false), after.to_html(false)], after.r > after.g * 2.2 and after.r > after.b * 2.0 and after.r > 0.3)
 	Blood.set_on(false)
 	await _drawn()
 	var gone := _pixel(cam, spot)
-	check("switched off, it's gone from the floor", absf(gone.r - before.r) + absf(gone.g - before.g) + absf(gone.b - before.b) < 0.06)
+	seen("switched off, it's gone from the floor", absf(gone.r - before.r) + absf(gone.g - before.g) + absf(gone.b - before.b) < 0.06)
 	Blood.set_on(was)
 	cam.global_transform = cam_was
 	g.queue_free()
@@ -341,11 +349,15 @@ func _look() -> void:
 
 
 func _drawn() -> void:
+	if Game.no_screen:
+		return
 	for i in 4:
 		await RenderingServer.frame_post_draw
 
 
 func _pixel(cam: Camera3D, at: Vector3) -> Color:
+	if Game.no_screen:
+		return Color.BLACK
 	var img := get_viewport().get_texture().get_image()
 	var p := cam.unproject_position(at) * Vector2(img.get_size()) / get_viewport().get_visible_rect().size
 	return img.get_pixel(clampi(int(p.x), 0, img.get_width() - 1), clampi(int(p.y), 0, img.get_height() - 1))

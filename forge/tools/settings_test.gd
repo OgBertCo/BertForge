@@ -49,6 +49,14 @@ func check(name: String, ok: bool) -> void:
 	results.append([name, ok])
 
 
+## A check that needs a picture or a window. CI has neither (--headless), so there it's left out.
+func seen(name: String, ok: bool) -> void:
+	if Game.no_screen:
+		print("SKIP  ", name.get_slice(" (", 0))
+	else:
+		check(name, ok)
+
+
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec, true, false, true).timeout
 
@@ -261,7 +269,7 @@ func _display() -> void:
 	var size_was := root.size
 	Game.set_setting("window_size", "1280x720")
 	Game.set_setting("window_mode", "borderless")
-	check("tests and screenshots keep the window they were started in", Video.window_locked() and root.size == size_was and root.mode == Window.MODE_WINDOWED)
+	seen("tests and screenshots keep the window they were started in", Video.window_locked() and root.size == size_was and root.mode == Window.MODE_WINDOWED)
 	_fresh()
 
 
@@ -338,13 +346,13 @@ func _play() -> void:
 	# speeds
 	var turn := await _turn(p)
 	Game.set_setting("mouse_sens", 0.0044)
-	check("mouse speed", absf(await _turn(p) / turn - 2.0) < 0.05)
+	seen("mouse speed", absf(await _turn(p) / turn - 2.0) < 0.05)
 	Game.set_setting("mouse_sens", 0.0022)
 	Game.set_setting("aim_mode", "hold")
 	Game.set_setting("aim_sens", 0.5)
 	_send("mouse:2", true)
 	await _wait(0.3)
-	check("a speed of its own while aiming", absf(await _turn(p) / turn - 0.5) < 0.05)
+	seen("a speed of its own while aiming", absf(await _turn(p) / turn - 0.5) < 0.05)
 	_send("mouse:2", false)
 	await _wait(0.2)
 	Game.set_setting("pad_deadzone", 0.5)

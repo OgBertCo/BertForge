@@ -52,7 +52,7 @@ res://
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
-                    cutscene_test, americano_test, longlevel_test, settings_test, level_report, turnaround, gun_sheet, gen_icons, gen_blood
+                    cutscene_test, americano_test, longlevel_test, settings_test, menu_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
@@ -774,6 +774,8 @@ godot --path . res://forge/tools/longlevel_test.tscn               # areas, seal
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
+godot --headless --path . res://forge/tools/repo_check.tscn        # a game can't be pushed to the engine's repository
+godot --headless --path . -- --check-build                         # is every file there, and does it start? For exported games: <game> --headless -- --check-build
 godot --headless --path . res://forge/tools/level_report.tscn      # how long is every mission? --level=<id or path>, --procgen=<template> --size=<s> --seed=<n>, --min-seconds=<n>
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
@@ -786,6 +788,11 @@ Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, 
 `--storey=<n>`, `--look=<camera mark>`, `--scenes[=<id>]`, `--report`.
 After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
 the class is registered.
+
+Every test also runs with `--headless`, and GitHub runs them that way on every push
+(`.github/run_checks.sh`, `docs/SHIPPING.md`). Nothing is drawn then (`Game.no_screen`): a check that needs a
+picture or a window calls `seen()` in place of `check()`, and is left out. Never wait for
+`RenderingServer.frame_post_draw` without looking at `no_screen` first: it doesn't come.
 
 ---
 

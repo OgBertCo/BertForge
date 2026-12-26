@@ -9,6 +9,17 @@ A Godot 4.7 / GDScript foundation for first- and third-person voxel action games
 into my game"), read `FORK_WITH_CLAUDE.md` and follow it, whichever agent you are: interview first,
 record decisions in `GAME_DESIGN.md`, then build in small playable steps.
 
+## Where pushes go
+Find out which one this folder is before you commit, push, tag, or open an issue or pull request:
+- **A game made from the engine** (it has a `GAME_DESIGN.md`, or its own `TITLE` in
+  `game/game_manifest.gd`; or the user is about to start one here): only ever to **the game's own
+  repository**, never to `OgBertCo/BertForge`, even if the user's account may push there. A fresh copy still
+  points at the engine, so separate them before the first commit (`docs/SHIPPING.md` §1), and run
+  `repo_check` before pushing. If a push is refused with `games-do-not-push-to-the-engine`, don't undo it:
+  give the game its own `origin`.
+- **The engine itself** (neither of those): `origin` is `OgBertCo/BertForge`, and its owner's changes are
+  pushed there.
+
 ## Conventions
 - Game content lives in data tables under `game/defs/`; behaviour that data can't express goes in
   small hook scripts (`game/abilities/`, objective scripts). Keep `forge/` setting-free and never
@@ -33,6 +44,7 @@ record decisions in `GAME_DESIGN.md`, then build in small playable steps.
 ## Checks (run before committing; each exits 0 and reports 0 failures)
 ```
 godot --headless --path . res://forge/tools/check_scripts.tscn
+godot --headless --path . res://forge/tools/repo_check.tscn
 godot --headless --path . res://forge/tools/procgen_test.tscn
 godot --path . res://forge/tools/hazard_test.tscn
 godot --path . res://forge/tools/gameplay_test.tscn
@@ -44,6 +56,10 @@ godot --path . res://forge/tools/settings_test.tscn
 godot --path . res://forge/tools/menu_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
+GitHub runs them headless on every push (`.github/run_checks.sh`; a check that needs a picture or a window calls
+`seen()` instead of `check()`). A new kind of file the game reads itself goes in the filters of every preset in
+`export_presets.cfg`, or it's missing from builds (`docs/SHIPPING.md` §4).
+
 `godot` stands for the Godot 4.7 executable, whatever it's called on this machine. Launch any
 scene with `-- --autoshot=res://screenshots/x.png --wait=5` to capture it, and `--autoplay` to let
 a bot play a mission. The full flag list is in `README.md`.
