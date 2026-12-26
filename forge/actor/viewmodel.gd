@@ -350,7 +350,7 @@ func _process(delta: float) -> void:
 	var ads := handler.ads_t
 	var melee: bool = d.get("type", "") == "melee" or handler._quick
 	var bob_k := clampf(player.hspeed() / 8.0, 0.0, 1.0) * (0.25 if player.aiming else 1.0) * (0.0 if not player.is_on_floor() or player.sliding else 1.0)
-	var bob := Vector3(cos(player.bob_t) * 0.012, absf(sin(player.bob_t)) * 0.014, 0) * bob_k
+	var bob := Vector3(cos(player.bob_t) * 0.012, absf(sin(player.bob_t)) * 0.014, 0) * bob_k * float(Game.settings.bob)
 	var sprint_k := 1.0 if player.sprint_on() and player.hspeed() > 6.0 and not player.aiming and not handler.recently_fired() and not melee else 0.0
 	var raise := handler._switch_t / WeaponHandler.SWITCH_TIME if handler._switch_t > 0.0 else 0.0
 	var gun_pos := Vector3.ZERO

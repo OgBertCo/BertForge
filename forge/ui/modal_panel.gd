@@ -1,7 +1,7 @@
 class_name ModalPanel
 extends CanvasLayer
 ## Base for pop-up panels (dialogue, shops, job board, inventory, quest log): pauses the game,
-## frees the mouse, closes on Esc. Panels can chain (a dialogue choice opening a shop): the game
+## frees the mouse, closes on the menu key. Panels can chain (a dialogue choice opening a shop): the game
 ## stays paused until the last one closes, then everything goes back the way it was.
 
 signal closed
@@ -72,6 +72,13 @@ func close() -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	closed.emit()
 	queue_free()
+
+
+## Thrown away with its scene instead of closed: it must not count as open for ever.
+func _exit_tree() -> void:
+	if not _closed:
+		_closed = true
+		open_count = maxi(open_count - 1, 0)
 
 
 static func scene_root() -> Node:

@@ -681,11 +681,17 @@ func _process(delta: float) -> void:
 		_move_selected_prop_to_cursor()
 	_msg_t -= delta
 	_update_status()
-	var move := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var move := pan_keys()
 	if move.length() > 0.1 and not _text_focus():
 		var fwd := Vector3(-sin(cam_yaw), 0, -cos(cam_yaw))
 		var right := Vector3(cos(cam_yaw), 0, -sin(cam_yaw))
 		cam_target += (right * move.x + fwd * -move.y) * delta * cam_dist * 0.9
+
+
+## The editor's own keys never change, so its WASD stays put too when the player moves theirs.
+static func pan_keys() -> Vector2:
+	var on := func(a: Key, b: Key) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
+	return Vector2(on.call(KEY_D, KEY_RIGHT) - on.call(KEY_A, KEY_LEFT), on.call(KEY_S, KEY_DOWN) - on.call(KEY_W, KEY_UP)).limit_length(1.0)
 
 
 func _text_focus() -> bool:

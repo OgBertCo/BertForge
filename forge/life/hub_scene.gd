@@ -44,28 +44,24 @@ func _exit_tree() -> void:
 
 func _process(_d: float) -> void:
 	if hud and player:
-		hud._prompt.text = ("[E] " + player.focus_prompt) if player.focus_prompt != "" and not ModalPanel.any_open() else ""
+		hud._prompt.text = Keys.prompt("interact", player.focus_prompt) if not ModalPanel.any_open() else ""
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not (e is InputEventKey and e.pressed and not e.echo):
+	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).physical_keycode == KEY_F5:
+		if bool(Game.params.get("from_editor", false)):
+			LevelEditor.back_from_playtest(Game.params)
+	elif ModalPanel.any_open():
 		return
-	match (e as InputEventKey).physical_keycode:
-		KEY_F5:
-			if bool(Game.params.get("from_editor", false)):
-				LevelEditor.back_from_playtest(Game.params)
-		KEY_ESCAPE:
-			if not ModalPanel.any_open():
-				var extra := [["Save game", Story.save_game], ["Change operator", _change_runner]]
-				if bool(Game.params.get("from_editor", false)):
-					extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(Game.params)])
-				PauseMenu.open_menu(extra)
-		KEY_I:
-			if not ModalPanel.any_open():
-				InventoryUI.open("inventory")
-		KEY_J:
-			if not ModalPanel.any_open():
-				InventoryUI.open("quests")
+	elif e.is_action_pressed("pause"):
+		var extra := [["Save game", Story.save_game], ["Change operator", _change_runner]]
+		if bool(Game.params.get("from_editor", false)):
+			extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(Game.params)])
+		PauseMenu.open_menu(extra)
+	elif e.is_action_pressed("inventory"):
+		InventoryUI.open("inventory")
+	elif e.is_action_pressed("quest_log"):
+		InventoryUI.open("quests")
 
 
 func _change_runner() -> void:

@@ -63,6 +63,15 @@ func _ready() -> void:
 	Story.emit_event.call_deferred("entered", {"scene": data.meta.get("id", level_path.get_file().get_basename())})
 
 
+func _set_reflex() -> void:
+	if player.dead:
+		return
+	var on: bool = Game.settings.reflex and data.meta.get("reflex", true) == true and not Net.is_online() and player.can_reflex
+	if player.reflex_enabled and not on:
+		player.stop_reflex()
+	player.reflex_enabled = on
+
+
 func _spawn_player() -> void:
 	var back: Dictionary = checkpoint.get("player", {})
 	var starts := level.spawn_points("S")
@@ -84,7 +93,8 @@ func _spawn_player() -> void:
 		bb.difficulty = 2
 		brain = bb
 	player.setup(runner, brain, true)
-	player.reflex_enabled = bool(Game.settings.reflex) and bool(data.meta.get("reflex", true)) and not Net.is_online()
+	_set_reflex()
+	Game.settings_changed.connect(_set_reflex)
 	player.position = start.pos + Vector3.UP * 0.1
 	player.rotation.y = -int(start.rot) * PI / 2.0
 	add_child(player)
@@ -203,19 +213,17 @@ func _back_to_editor() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo:
-		match (e as InputEventKey).physical_keycode:
-			KEY_F5:
-				if from_editor:
-					_back_to_editor()
-			KEY_ESCAPE:
-				if not ModalPanel.any_open() and not director.finished:
-					var extra := []
-					if from_editor:
-						extra.append(["Back to editor", _back_to_editor])
-					if not checkpoint.is_empty():
-						extra.append(["Back to the checkpoint", _to_checkpoint])
-					PauseMenu.open_menu(extra, _retry)
-			KEY_J:
-				if not ModalPanel.any_open():
-					InventoryUI.open("quests")
+	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).physical_keycode == KEY_F5:
+		if from_editor:
+			_back_to_editor()
+	elif ModalPanel.any_open():
+		return
+	elif e.is_action_pressed("pause") and not director.finished:
+		var extra := []
+		if from_editor:
+			extra.append(["Back to editor", _back_to_editor])
+		if not checkpoint.is_empty():
+			extra.append(["Back to the checkpoint", _to_checkpoint])
+		PauseMenu.open_menu(extra, _retry)
+	elif e.is_action_pressed("quest_log"):
+		InventoryUI.open("quests")

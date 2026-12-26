@@ -89,7 +89,7 @@ static func _range() -> LevelData:
 	var d := LevelData.blank(28, 20, 2)
 	d.meta = {"name": "Firing Range", "id": "range", "mode": "mission", "themes": ["facility", "facility"],
 		"pickup_respawn": 4.0, "reward": 0, "fail_on_death": false, "sequential": false,
-		"objectives": [{"type": "event", "event": "never", "text": "Free practice  (Esc to leave)"}],
+		"objectives": [{"type": "event", "event": "never", "text": "Free practice  ({key:pause} to leave)"}],
 		"radio": [{"on": "start", "lines": [["Control", "Range is hot. Racks on the left, dummies on the right, parkour lane out back."],
 			["Control", "Try a slide-jump off the ramp, then kick between the shaft walls and mantle onto the roof."]]}]}
 	# armoury on the left, the range to the right (open sky)

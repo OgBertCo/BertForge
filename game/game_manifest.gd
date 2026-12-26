@@ -21,6 +21,7 @@ const DEFS := {
 	"cutscenes": "res://game/defs/cutscenes.gd",
 	"bodies": "res://game/defs/bodies.gd",
 	"sculpts": "res://game/defs/sculpts.gd",
+	"settings": "res://game/defs/settings.gd",
 }
 
 const VOX := {
@@ -44,7 +45,7 @@ const PATHS := {
 	"arena_level": "res://game/levels/arena_foundry.txt",
 }
 
-## Camera for the whole game: "fp", "tp" or "toggle" (V switches). "" lets the player choose in
+## Camera for the whole game: "fp", "tp" or "toggle" (the player switches). "" lets the player choose in
 ## Settings. Character profiles and level sidecars can override it with "camera".
 const CAMERA := ""
 

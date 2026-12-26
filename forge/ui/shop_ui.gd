@@ -55,7 +55,7 @@ func _build(root: Control) -> void:
 					Story.emit_event("bought", {"item": iid, "shop": shop_id})
 					_refresh()))
 		_list.add_child(row)
-	body.add_child(UiKit.button("Leave  [Esc]", close))
+	body.add_child(UiKit.button("Leave  [%s]" % Keys.label("pause"), close))
 	_refresh()
 
 

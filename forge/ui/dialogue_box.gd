@@ -102,7 +102,7 @@ func _show_choices() -> void:
 	var choices: Array = (_node.get("choices", []) as Array).filter(func(c: Dictionary) -> bool: return not c.has("if") or DialogueRunner.check(c["if"]))
 	_me.visible = not choices.is_empty()
 	if choices.is_empty():
-		var b := UiKit.button("Continue  [Space]", _continue)
+		var b := UiKit.button("Continue  [%s]" % Keys.label("jump"), _continue)
 		_choices.add_child(b)
 		return
 	var i := 1
@@ -139,9 +139,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	super(e)
-	if not (e is InputEventKey and e.pressed and not e.echo) and not (e is InputEventMouseButton and e.pressed):
-		return
-	if e is InputEventKey:
+	if e is InputEventKey and e.pressed and not e.echo:
 		var k := (e as InputEventKey).physical_keycode
 		if k >= KEY_1 and k <= KEY_9:
 			var idx := k - KEY_1
@@ -149,8 +147,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if idx < buttons.size() and buttons[idx] is Button:
 				(buttons[idx] as Button).pressed.emit()
 			return
-		if k == KEY_SPACE or k == KEY_E or k == KEY_ENTER:
-			if _typing:
-				_show_choices()
-			elif not _node.has("choices") or (_node.choices as Array).is_empty():
-				_continue()
+	if e.is_action_pressed("jump") or e.is_action_pressed("interact") or e.is_action_pressed("ui_accept"):
+		if _typing:
+			_show_choices()
+		elif not _node.has("choices") or (_node.choices as Array).is_empty():
+			_continue()

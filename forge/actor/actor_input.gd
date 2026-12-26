@@ -11,6 +11,7 @@ const BUTTONS := ["jump", "crouch", "sprint", "fire", "aim", "reload", "interact
 var move := Vector2.ZERO          # x right, y back (Input.get_vector convention)
 var look := Vector2.ZERO          # radians to turn this tick: x yaw (right +), y pitch (down +)
 var held := {}
+var latch_sprint := true          # one press of sprint keeps running; false: only while it's held
 var _prev := {}
 var pressed := {}
 var released := {}

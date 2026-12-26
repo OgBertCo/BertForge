@@ -184,7 +184,7 @@ func _select_char(id: String) -> void:
 	_char_label.text = "%s  ·  %s" % [p.get("name", id), p.get("role", "")]
 	_char_label.add_theme_color_override("font_color", Color(p.get("color", "#ffffff")))
 	_char_icons.show_for(p)
-	_char_desc.text = "%s\nSignature: %s" % [p.get("desc", ""), Registry.weapon(p.get("signature", "")).get("name", "-")]
+	_char_desc.text = "%s\nSignature: %s" % [Keys.fill(p.get("desc", "")), Registry.weapon(p.get("signature", "")).get("name", "-")]
 	Sfx.ui()
 
 
@@ -488,8 +488,7 @@ func _scenes_page() -> Control:
 
 func _settings_page() -> Control:
 	var v := _page()
-	v.add_child(UiKit.label("Settings", 24, UiKit.GOLD))
-	v.add_child(PauseMenu.settings_widgets())
+	v.add_child(SettingsView.new(Vector2(616, 440)))
 	return v
 
 

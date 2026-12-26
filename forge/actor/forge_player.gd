@@ -52,6 +52,7 @@ var input := ActorInput.new()
 var is_local := true               # has the camera, HUD and drives Reflex Time
 var puppet := false                # network copy: transform is set from outside
 var reflex_enabled := true
+var can_reflex := true             # the game or the character has it at all
 var camera_mode := "fp"            # current view
 var allowed_views := "toggle"      # fp | tp | toggle
 var look_mult := 1.0
@@ -232,15 +233,29 @@ func _setup_cameras() -> void:
 	cam.far = 400.0
 	cam.cull_mask = 0xFFFFF & ~Layers.R_VIEWMODEL
 	head.add_child(cam)
+	camera_mode = "fp"
+	_allow_views()
+	_apply_view()
+	if is_local:
+		Game.settings_changed.connect(func() -> void:
+			if _allow_views():
+				_apply_view())
+
+
+## Which cameras this player may use: the level says, or the character, the game, or the player's setting.
+## Returns true if the one in use had to change.
+func _allow_views() -> bool:
 	allowed_views = profile.get("camera", Registry.camera_mode if Registry.camera_mode != "" else Game.settings.camera_mode)
 	if level and level.data.meta.has("camera"):
 		allowed_views = level.data.meta.camera
-	camera_mode = "tp" if allowed_views == "tp" else "fp"
-	if allowed_views != "fp":
+	if allowed_views != "fp" and tp_cam == null:
 		tp_cam = TPCamera.new()
 		tp_cam.target = self
 		add_child(tp_cam)
-	_apply_view()
+	var was := camera_mode
+	if allowed_views != "toggle":
+		camera_mode = allowed_views
+	return camera_mode != was
 
 
 func _apply_view() -> void:
@@ -450,7 +465,9 @@ func sprint_on() -> bool:
 
 
 func _update_sprint(real: float) -> void:
-	if input.just_pressed("sprint"):
+	if not input.latch_sprint:
+		sprinting = false             # sprint_on() goes by the key alone
+	elif input.just_pressed("sprint"):
 		sprinting = true
 	if input.move.y > 0.5 and not aiming:
 		sprinting = false
@@ -912,12 +929,25 @@ func _update_reflex(real: float) -> void:
 			Sfx.play("slowmo_in" if want else "slowmo_out", -4.0, 0.0)
 	reflex_ts = move_toward(reflex_ts, REFLEX_SCALE if want else 1.0, 4.0 * real)
 	if is_local and reflex_enabled:
-		Game.set_reflex_scale(reflex_ts)
-		var depth := (1.0 - reflex_ts) / (1.0 - REFLEX_SCALE)
-		AudioServer.playback_speed_scale = lerpf(1.0, 0.62, depth)
-		if level and level.env:
-			level.env.environment.adjustment_saturation = lerpf(1.0, 0.35, depth)
-			level.env.environment.adjustment_contrast = lerpf(1.06, 1.25, depth)
+		_show_reflex()
+
+
+## The world's speed, its sound and its colours, as deep in Reflex Time as reflex_ts says.
+func _show_reflex() -> void:
+	Game.set_reflex_scale(reflex_ts)
+	var depth := (1.0 - reflex_ts) / (1.0 - REFLEX_SCALE)
+	AudioServer.playback_speed_scale = lerpf(1.0, 0.62, depth)
+	if level and level.env:
+		level.env.environment.adjustment_saturation = lerpf(1.0, 0.35, depth)
+		level.env.environment.adjustment_contrast = lerpf(1.06, 1.25, depth)
+
+
+## Back to normal at once (switched off in the settings while it was on).
+func stop_reflex() -> void:
+	if reflex_ts < 1.0:
+		reflex_ts = 1.0
+		_show_reflex()
+	reflex_on = false
 
 
 ## The player keeps ~55 % of full speed in world terms while the world runs at 30 %.
@@ -946,7 +976,7 @@ func _update_camera(real: float) -> void:
 	_roll_kick = move_toward(_roll_kick, 0.0, real * 0.6)
 	cam_roll = lerpf(cam_roll, target_roll + _roll_kick, minf(real * 10.0, 1.0))
 	var ads := weapons.ads_t if weapons else 0.0
-	var bob := sin(bob_t * 2.0) * 0.035 * clampf(hspeed() / 8.0, 0.0, 1.0) * (0.3 if aiming else 1.0)
+	var bob := sin(bob_t * 2.0) * 0.035 * float(Game.settings.bob) * clampf(hspeed() / 8.0, 0.0, 1.0) * (0.3 if aiming else 1.0)
 	if not is_on_floor() or sliding:
 		bob = 0.0
 	var shake := Game.shake_amount
@@ -1282,5 +1312,6 @@ func _apply_tuning() -> void:
 	can_mantle = bool(t.get("mantle", true))
 	can_kick = bool(t.get("kick", true))
 	can_hurdle = bool(t.get("hurdle", true))
-	if not bool(t.get("reflex", true)):
+	can_reflex = bool(t.get("reflex", true))
+	if not can_reflex:
 		reflex_enabled = false

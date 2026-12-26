@@ -123,5 +123,5 @@ static func run(actions: Array) -> bool:
 
 
 static func fill(text: String) -> String:
-	return text.format({"money": Life.money, "time": Life.time_string(), "player": Game.settings.player_name,
+	return Keys.fill(text).format({"money": Life.money, "time": Life.time_string(), "player": Game.settings.player_name,
 		"name": Registry.character(Game.runner).get("name", "")})

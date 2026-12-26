@@ -217,7 +217,7 @@ func drive(cam: Camera3D, delta: float) -> bool:
 	var p: Array = m.pos
 	var pos := Vector3(float(p[0]), float(p[1]), float(p[2]))
 	var b := Basis.from_euler(Vector3(deg_to_rad(float(m.get("pitch", 0.0))), deg_to_rad(float(m.get("yaw", 0.0))), 0))
-	var mv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var mv := LevelEditor.pan_keys()
 	var lift := float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q))
 	var speed := 9.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 3.5
 	if mv.length() > 0.1 or lift != 0.0:

@@ -26,7 +26,7 @@ func _build(root: Control) -> void:
 	var content := UiKit.vbox(6)
 	content.name = "Content"
 	body.add_child(content)
-	body.add_child(UiKit.button("Close  [Esc]", close))
+	body.add_child(UiKit.button("Close  [%s]" % Keys.label("pause"), close))
 	_fill()
 
 

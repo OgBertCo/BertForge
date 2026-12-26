@@ -335,7 +335,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).physical_keycode == KEY_F5 and bool(params.get("from_editor", false)):
 		LevelEditor.back_from_playtest(params)
 		return
-	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).physical_keycode == KEY_ESCAPE and not ModalPanel.any_open() and not over:
+	if e.is_action_pressed("pause") and not ModalPanel.any_open() and not over:
 		var extra := [["Leave match", func() -> void:
 			Net.leave()
 			Game.goto_menu()]]

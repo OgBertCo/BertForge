@@ -6,7 +6,7 @@
   "objectives": [
     {
       "event": "never",
-      "text": "Free practice  (Esc to leave)",
+      "text": "Free practice  ({key:pause} to leave)",
       "type": "event"
     }
   ],

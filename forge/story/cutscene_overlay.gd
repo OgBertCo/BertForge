@@ -56,16 +56,14 @@ func _ready() -> void:
 	_cover = _rect(Color.BLACK)
 	_cover.visible = false
 	_name = _text(17, HORIZONTAL_ALIGNMENT_CENTER)
-	_line = _text(24, HORIZONTAL_ALIGNMENT_CENTER)
+	_line = _text(roundi(24 * float(Game.settings.text_scale)), HORIZONTAL_ALIGNMENT_CENTER)
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_more = _text(15, HORIZONTAL_ALIGNMENT_RIGHT)
-	_more.text = "E  ▸"
 	_more.modulate = Color(1, 1, 1, 0.55)
 	_cap = _text(24, HORIZONTAL_ALIGNMENT_LEFT)
 	_title = _text(64, HORIZONTAL_ALIGNMENT_CENTER)
 	_sub = _text(24, HORIZONTAL_ALIGNMENT_CENTER)
 	_hint = _text(15, HORIZONTAL_ALIGNMENT_RIGHT)
-	_hint.text = "Esc  skip"
 	_hint.modulate = Color(1, 1, 1, 0.45)
 	_hint.visible = false
 	for l: Label in [_name, _line, _more, _cap, _title, _sub]:
@@ -154,6 +152,7 @@ func say(who: String, col: Color, text: String, wait_for_key := false) -> void:
 func finish_typing() -> void:
 	_line.visible_characters = -1
 	line_typing = false
+	_more.text = Keys.label("interact") + "  ▸"
 	_more.visible = _more.get_meta("on", false) == true
 
 
@@ -187,6 +186,7 @@ func title(text: String, sub: String, time: float, col := Color.WHITE) -> void:
 
 
 func hint(on: bool) -> void:
+	_hint.text = Keys.label("pause") + "  skip"
 	_hint.visible = on
 
 

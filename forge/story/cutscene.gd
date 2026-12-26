@@ -280,6 +280,7 @@ func skip() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	Keys.notice(e)                # it keeps events from everyone else, Game included
 	if _over or not _begun or get_tree().paused:
 		return
 	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"):

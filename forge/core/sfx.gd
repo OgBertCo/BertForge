@@ -72,6 +72,8 @@ const RECIPES := {
 	"killmarker": [{"w": "sine", "f0": 1800, "f1": 1800, "d": 0.05, "g": 0.3, "decay": 40}, {"w": "sine", "f0": 2700, "f1": 2700, "d": 0.08, "g": 0.3, "decay": 30, "delay": 0.05}],
 }
 
+const VOICE_LIFT := 6.0       # voices sit this far above the rest
+
 ## Per-key gain trims (dB) and pitch variation overrides.
 const GAIN := {"footstep": -8.0, "ui_hover": -6.0, "talk": -8.0}
 const VARY := {"reload_out": 0.02, "reload_in": 0.02, "pump": 0.02, "ui_click": 0.0, "objective": 0.0}
@@ -119,13 +121,14 @@ func _ready() -> void:
 	add_child(_music_b)
 
 
+## World and UI play through Effects, which has the player's volume: World's own is what muffle() ducks.
 func _setup_buses() -> void:
-	for n in ["World", "Voice", "Music", "UI"]:
+	for n in ["Effects", "World", "Voice", "Music", "UI"]:
 		if AudioServer.get_bus_index(n) < 0:
 			AudioServer.add_bus()
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, n)
-			AudioServer.set_bus_send(i, "Master")
+			AudioServer.set_bus_send(i, "Effects" if n in ["World", "UI"] else "Master")
 	var w := AudioServer.get_bus_index("World")
 	if AudioServer.get_bus_effect_count(w) == 0:
 		_lowpass = AudioEffectLowPassFilter.new()
@@ -133,7 +136,7 @@ func _setup_buses() -> void:
 		AudioServer.add_bus_effect(w, _lowpass)
 	else:
 		_lowpass = AudioServer.get_bus_effect(w, 0) as AudioEffectLowPassFilter
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Voice"), 6.0)
+	Game.apply_audio()
 
 
 # ------------------------------------------------------------------ public API

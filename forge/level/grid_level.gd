@@ -134,6 +134,7 @@ func _build_environment() -> void:
 		if ink:
 			add_child(ink)
 	env.environment = en
+	Video.adopt(env)
 	add_child(env)
 	sun = DirectionalLight3D.new()
 	var ang: Array = e.get("sun_angle", [-55.0, 35.0])

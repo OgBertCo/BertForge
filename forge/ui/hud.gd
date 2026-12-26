@@ -116,8 +116,20 @@ func _ready() -> void:
 	extra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(extra)
 	Sfx.subtitle_requested.connect(subtitle)
+	Game.settings_changed.connect(_fit)
+	_fit()
 	Story.notice.connect(func(t: String, c: Color) -> void: toast(t, c))
 	_apply_mode()
+
+
+## The player's HUD and subtitle size. A scaled layer covers more or less than the screen, so its root
+## is made to fit again.
+func _fit() -> void:
+	var k := float(Game.settings.hud_scale)
+	scale = Vector2.ONE * k
+	root.anchor_right = 1.0 / k
+	root.anchor_bottom = 1.0 / k
+	_subtitle.add_theme_font_size_override("font_size", roundi(20.0 * float(Game.settings.text_scale)))
 
 
 func _exit_tree() -> void:
@@ -251,7 +263,7 @@ static func set_objectives(lines: Array) -> void:
 
 
 func _toast(text: String, color: Color, time: float) -> void:
-	var l := UiKit.label(text, 17, color)
+	var l := UiKit.label(Keys.fill(text), 17, color)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
@@ -266,7 +278,7 @@ func _toast(text: String, color: Color, time: float) -> void:
 
 
 func subtitle(text: String, time := 3.0) -> void:
-	_subtitle.text = text
+	_subtitle.text = Keys.fill(text)
 	_sub_t = time
 
 
@@ -296,7 +308,7 @@ func _set_objectives(lines: Array) -> void:
 		var d: Dictionary = l if l is Dictionary else {"text": str(l)}
 		var col := UiKit.OK if d.get("done", false) else (UiKit.DANGER if d.get("failed", false) else (UiKit.DIM if d.get("optional", false) else UiKit.TEXT))
 		var prefix := "[x] " if d.get("done", false) else ("[!] " if d.get("failed", false) else "[ ] ")
-		var lab := UiKit.label(prefix + str(d.get("text", "")), 17, col)
+		var lab := UiKit.label(prefix + Keys.fill(str(d.get("text", ""))), 17, col)
 		lab.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		lab.add_theme_constant_override("outline_size", 5)
 		_objectives.add_child(lab)
@@ -343,7 +355,7 @@ func _process(delta: float) -> void:
 	_sub_t -= real
 	_subtitle.visible = _sub_t > 0.0
 	_vignette.color.a = maxf(_vignette.color.a - real * 0.8, 0.0)
-	_lead.text = ("> " + Story.lead()) if Story.lead() != "" and mode != "arena" else ""
+	_lead.text = ("> " + Keys.fill(Story.lead())) if Story.lead() != "" and mode != "arena" else ""
 	if mode == "hub":
 		var n := Life.needs
 		_hub_info.text = "%s\nMoney  %d\nHunger %d  Energy %d  Mood %d" % [Life.time_string(), Life.money, int(n.hunger), int(n.energy), int(n.mood)]
@@ -376,7 +388,7 @@ func _process(delta: float) -> void:
 			_ammo.text = "%d" % w.mag("r") if int(d.get("mag", 0)) > 0 else ""
 			_reserve.text = "/ %d %s" % [w.reserve_for("r"), d.get("ammo", "")] if int(d.get("mag", 0)) > 0 else ""
 		_loadout.text = w.loadout_name() + ("   RELOADING" if w.reloading() else "")
-	_prompt.text = ("[E] " + p.focus_prompt) if p.focus_prompt != "" and not ModalPanel.any_open() else ""
+	_prompt.text = Keys.prompt("interact", p.focus_prompt) if not ModalPanel.any_open() else ""
 	_cross.queue_redraw()
 	_slots.queue_redraw()
 	_overlay.queue_redraw()
@@ -402,7 +414,7 @@ class Crosshair:
 		if p == null or p.dead:
 			return
 		_hit = maxf(_hit - 0.04, 0.0)
-		var col := Color(1, 1, 1, 0.9)
+		var col := Color(Color(str(Game.settings.crosshair)), 0.9)
 		var gap := 6.0
 		var melee := p.weapons and p.weapons.is_melee()
 		if p.weapons and not melee:
@@ -451,7 +463,7 @@ class AbilitySlots:
 		var inf: Dictionary = p.kit.info(i)
 		if inf.is_empty():
 			AbilityIcon.card(self, r, Color.WHITE, drawn, true)
-			_text(font, r.position + Vector2(6, 16), str(i + 1), 12, Color(1, 1, 1, 0.4))
+			_text(font, r.position + Vector2(6, 16), Keys.short("ability_%d" % (i + 1)), 12, Color(1, 1, 1, 0.4))
 			return
 		var id: String = p.kit.slots[i].row.get("key", "")
 		var row: Dictionary = Registry.ability(id)
@@ -489,7 +501,7 @@ class AbilitySlots:
 			_text(font, r.end - Vector2(font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 5, 6), st, 16, UiKit.GOLD)
 		if str(inf.get("label", "")) != "":
 			draw_string(font, r.position + Vector2(0, 74), str(inf.label), HORIZONTAL_ALIGNMENT_CENTER, S, 11, UiKit.DIM)
-		_text(font, r.position + Vector2(6, 16), str(i + 1), 12, Color.WHITE)
+		_text(font, r.position + Vector2(6, 16), Keys.short("ability_%d" % (i + 1)), 12, Color.WHITE)
 
 	func _text(font: Font, at: Vector2, t: String, px: int, c: Color) -> void:
 		draw_string_outline(font, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0, 0, 0, 0.85 * c.a))

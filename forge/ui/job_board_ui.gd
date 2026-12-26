@@ -47,4 +47,4 @@ func _build(root: Control) -> void:
 			close()
 			Life.take_job(jid)))
 		body.add_child(card)
-	body.add_child(UiKit.button("Close  [Esc]", close))
+	body.add_child(UiKit.button("Close  [%s]" % Keys.label("pause"), close))

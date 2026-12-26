@@ -35,7 +35,7 @@ or both:
 res://
   forge/            the engine: never put game content here
     core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), music_synth.gd,
-                    fx.gd, blood.gd, combat.gd, layers.gd
+                    fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
                     ability_base.gd, character_kit.gd, brains, forge_npc.gd, turret, shield wall
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
@@ -48,17 +48,17 @@ res://
     match/          arena_match.gd, bot_brain.gd
     net/            net.gd (autoload Net)
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, validator, dialogs
-    ui/             hud.gd, menus, dialogue box, shop, job board, inventory, lobby
+    ui/             hud.gd, menus, settings and key binding, dialogue box, shop, job board, inventory, lobby
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
-                    cutscene_test, americano_test, turnaround, gun_sheet, gen_icons, gen_blood
+                    cutscene_test, americano_test, longlevel_test, settings_test, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
     defs/           weapons, characters, abilities, ability_icons, enemies, themes, props, level_chars, items,
-                    npcs, dialogue, quests, cutscenes, bodies, sculpts
+                    npcs, dialogue, quests, cutscenes, bodies, sculpts, settings
     abilities/      AbilityBase scripts
     assets/vox/     characters/ (+ rigs), weapons/, props/
     assets/sfx/     optional recorded sounds (<key>.ogg) that replace synthesized ones
@@ -109,7 +109,7 @@ many real seconds.
 `ForgePlayer`: `fired(pos)`, `died(who, killer)`, `hit_confirmed(headshot, killed)`,
 `damaged(amount, from_pos)`, `interact_pressed`, `respawned`, `view_changed(mode)`.
 `Story`: `event_fired(name, data)`, `quest_changed`, `quest_completed`, `notice(text, color)`.
-`GridLevel`: `noise(pos, radius, source)`. `TriggerZone.get_bus().fired(id, body, zone)`.
+`Game`: `settings_changed` (a setting or a key). `GridLevel`: `noise(pos, radius, source)`. `TriggerZone.get_bus().fired(id, body, zone)`.
 
 ### 3.5 Brains
 
@@ -137,7 +137,8 @@ capsule 0.35 m radius, 1.8 m tall (1.2 crouched), head at 1.62 m (1.02 crouched)
 scale speed with `speed` (×1.18 etc.).
 
 ### 4.2 Latched sprint
-Tap Sprint and you keep running until you stop (no input for 0.25 s) or back up.
+Tap Sprint and you keep running until you stop (no input for 0.25 s) or back up. The player can ask for a held one
+instead (Settings, Controls: `ActorInput.latch_sprint`).
 
 ### 4.3 Slide
 Tap Crouch while sprinting above 4 m/s: up to 1.7 s, starting at `max(speed, sprint) × 1.25`,
@@ -638,7 +639,7 @@ data. Ramps place both halves, holes and landing; `E` places a whole shaft colum
 ## 12. Third person
 
 ### 12.1 Enabling
-Settings / profile / level `camera`: `fp`, `tp` or `toggle` (V). Movement, combat and abilities
+Settings / profile / level `camera`: `fp`, `tp` or `toggle` (V). A change in Settings counts at once. Movement, combat and abilities
 are identical in both.
 
 ### 12.2 Camera
@@ -676,14 +677,62 @@ bright frame.
 
 ### 13.2 Audio and music
 `Sfx.play(key)`, `Sfx.play_at(key, pos)`: every key has a synthesized recipe; a file at
-`game/assets/sfx/<key>.ogg|wav` replaces it. Buses World / Voice / Music / UI; `Sfx.muffle()`.
+`game/assets/sfx/<key>.ogg|wav` replaces it. Buses World / Voice / Music / UI; World and
+UI play through Effects, which has the player's volume. `Sfx.muffle()` ducks World.
 Music: `Sfx.play_music(path | "synth:ambient" | "synth:chill" | "synth:tension" |
 "synth:combat")` crossfades; `Sfx.beat_phase()` drives beat-synced lights. Per level, the
 `MusicDirector` plays `music`, switches inside `music_zones` and on `;` cells with `music`, and
 plays `combat_music` while enemies hunt the player.
 
 ### 13.3 Developer keys
-F3 fps, F7 / F8 debug speed, F12 screenshot, Esc pause, F5 editor ↔ playtest.
+F3 fps, F7 / F8 debug speed, F12 screenshot, F5 editor ↔ playtest. These, Esc and the level editor's
+keys are fixed; everything else is the player's to change (§13.5).
+
+### 13.4 Settings (`forge/core/settings_table.gd`)
+Every setting is a row: `page, name, kind, default, hint` and what its kind needs. The screen
+(`SettingsView`, in the main menu and behind **Settings** in the pause menu) builds itself from the rows.
+
+| Kind | Needs | Value |
+|---|---|---|
+| `toggle` | | `true` / `false` |
+| `slider` | `min, max, step`, `show`: `"%"` or `"x"` (of 1), `"ratio"` (of the default), or a unit | a number |
+| `choice` | `options` `[[value, text], ...]` | one of the values |
+| `volume` | | decibels, shown as 0 to 100 % |
+
+- *Pages:* Game (camera, field of view, Reflex Time, blood, shake, bob, crosshair, HUD and subtitle
+  size), Controls (speeds, invert, hold or press once for aim, crouch and sprint, sticks), Keys (§13.5),
+  Display (window, VSync, frame rate limit, render scale, smooth edges, shadows, contact shadows, glow,
+  brightness) and Sound.
+- *Reading one:* `Game.settings.fov`. *Changing one:* `Game.set_setting("fov", 90.0)`, which puts
+  impossible values right, takes effect at once, emits `Game.settings_changed` and saves half a second later.
+- *The file* is `user://settings.cfg`. It holds only what the player changed, so a new default still
+  reaches everyone who never touched that setting. Values and keys that make no sense are dropped.
+- *A game's own* go in `game/defs/settings.gd` (the manifest's `settings` table): `SETTINGS` (more rows),
+  `PAGES` (`[["difficulty", "Difficulty"]]`), `DEFAULTS` (`{"fov": 95.0}`) and `HIDDEN` (rows it doesn't
+  offer; they stay at the default). Rows with `needs` leave by themselves: no `reflex` in `MOVEMENT`, no
+  Reflex Time switch.
+- *Display* is applied by `Video`. It starts from what `project.godot` says. Levels hand it their
+  environment (`Video.adopt`): glow and contact shadows can be taken away and given back, never added to
+  a level without them. The window, VSync and the frame rate limit are left alone while the game runs
+  inside the Godot editor or with `--flags`.
+- Scenes in `forge/tools/` run on the standard settings and keys, whatever the player has.
+
+### 13.5 Keys (`forge/core/keys.gd`)
+`Keys.ACTIONS` lists every action with its standard keys. The player has two boxes for keys or mouse
+buttons (the wheel counts) and one for a controller, per action. Giving a key to one action takes it
+from another, and the page says so; `in` lists the places an action is used, and two that never meet
+(`["hub"]`, `["arena"]`) may share. Esc always opens the menu.
+
+- *Codes:* `"key:W"` (tables may say `KEY_W`), `"mouse:1"`, `"mouse:4"` (wheel up), `"joy:0"`, `"jaxis:5+"`.
+  Keys go by their place on the keyboard, so WASD is ZQSD on a French one, and the page shows what's printed there.
+- *A game's own* go in the same `game/defs/settings.gd`: `ACTIONS` (new ones, or other standard keys for
+  the engine's), `HIDDEN_ACTIONS` (unbound and not listed), `GROUPS` (headings). Read one with
+  `Input.is_action_just_pressed("grapple")`; for something a character does, add it to
+  `ActorInput.BUTTONS`, so bots and other players can do it too.
+- *Never write a key into a text.* `{key:interact}` becomes the key the player has, on the keyboard or the
+  controller, whichever they touched last; `{key:move}` is all four directions. It works in objectives,
+  radio lines, toasts, dialogue, cutscenes and character descriptions. In code: `Keys.fill(text)`,
+  `Keys.label("interact")`, `Keys.prompt("interact", "Open")`.
 
 ---
 
@@ -698,13 +747,14 @@ godot --path . res://forge/tools/systems_test.tscn                 # data audit,
 godot --path . res://forge/tools/cutscene_test.tscn                # every scene is sound; playing, skipping, replaying
 godot --path . res://forge/tools/americano_test.tscn               # every body and sculpt builds; moods, feet, hair, hands, the level look
 godot --path . res://forge/tools/longlevel_test.tscn               # areas, sealed doors, checkpoints, campaigns, the report; whole long missions walked start to finish
+godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 godot --headless --path . res://forge/tools/level_report.tscn      # how long is every mission? --level=<id or path>, --procgen=<template> --size=<s> --seed=<n>, --min-seconds=<n>
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
 `--time-scale`, `--autoplay`, `--autoshot`, `--wait`, `--view=tp`, `--weapon=<key>` (start holding it),
-`--tab=<page>` (main menu page), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
+`--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
 Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,
 `--storey=<n>`, `--look=<camera mark>`, `--scenes[=<id>]`, `--report`.

@@ -5,19 +5,10 @@ extends Node
 signal settings_changed
 signal scene_changing(path: String)
 
-const SETTINGS_PATH := "user://settings.cfg"
+var settings_path := "user://settings.cfg"
 
+## Every value from SettingsTable (§13.4), plus what other screens keep there.
 var settings := {
-	"camera_mode": "toggle",     # fp | tp | toggle   (§12.1)
-	"mouse_sens": 0.0022,
-	"invert_y": false,
-	"fov": 82.0,
-	"master_db": 0.0,
-	"music_db": -8.0,
-	"sfx_db": 0.0,
-	"reflex": true,              # Reflex Time in single-player missions
-	"blood": true,               # splats, pools and spray (§6.9); a game can leave it out: BLOOD in the manifest
-	"show_fps": false,
 	"player_name": "Player",
 	"bot_difficulty": 1,         # 0 easy, 1 normal, 2 hard
 }
@@ -32,48 +23,24 @@ var reflex_scale := 1.0          # what Reflex Time wants (1 = normal)
 
 var _hitstop_until := 0
 var _fps_label: Label
-
-const INPUTS := {
-	"move_forward": [KEY_W, KEY_UP, "jaxis:1-"],
-	"move_back": [KEY_S, KEY_DOWN, "jaxis:1+"],
-	"move_left": [KEY_A, KEY_LEFT, "jaxis:0-"],
-	"move_right": [KEY_D, KEY_RIGHT, "jaxis:0+"],
-	"jump": [KEY_SPACE, "joy:0"],
-	"crouch": [KEY_CTRL, KEY_C, "joy:1"],
-	"sprint": [KEY_SHIFT, "joy:7"],
-	"fire": ["mouse:1", "jaxis:5+"],
-	"aim": ["mouse:2", "jaxis:4+"],
-	"reload": [KEY_R, "joy:2"],
-	"interact": [KEY_E, "joy:3"],
-	"pair": [KEY_Q],
-	"melee": [KEY_F, "joy:8"],
-	"toggle_view": [KEY_V],
-	"swap_shoulder": [KEY_B],
-	"weapon_next": ["joy:10"],          # the mouse wheel is read directly by LocalBrain
-	"weapon_prev": ["joy:9"],
-	"ability_1": [KEY_1],
-	"ability_2": [KEY_2],
-	"ability_3": [KEY_3],
-	"ability_4": [KEY_4],
-	"ability_5": [KEY_5],
-	"pause": [KEY_ESCAPE, "joy:6"],
-	"scoreboard": [KEY_TAB],
-	"quest_log": [KEY_J],
-	"inventory": [KEY_I],
-	"look_left": ["jaxis:2-"],
-	"look_right": ["jaxis:2+"],
-	"look_up": ["jaxis:3-"],
-	"look_down": ["jaxis:3+"],
-}
+var _save_in := -1.0              # a changed setting is written once the player lets go of it
+var is_tool := false              # a scene from forge/tools: it runs on the standard settings and keys
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# text and icons are drawn at whatever size the window is: hard pixels would drop rows out of letters
 	get_tree().root.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_setup_inputs()
 	_parse_args()
-	load_settings()
+	for a in OS.get_cmdline_args():
+		is_tool = is_tool or a.contains("forge/tools/")
+	settings.merge(SettingsTable.defaults(), true)
+	Keys.setup()
+	if is_tool:
+		settings_path = "user://settings_tools.cfg"      # the player's own file isn't read or written by tests
+	else:
+		load_settings()
+	apply_settings()
 	if args.has("time-scale"):
 		speed = clampf(float(args["time-scale"]), 0.05, 4.0)
 	if args.has("runner"):
@@ -104,36 +71,6 @@ func _autoshot() -> void:
 	get_tree().quit()
 
 
-# ------------------------------------------------------------------ input map
-
-func _setup_inputs() -> void:
-	for action: String in INPUTS:
-		if not InputMap.has_action(action):
-			InputMap.add_action(action, 0.25)
-		for b in INPUTS[action]:
-			var ev: InputEvent = null
-			if b is int:
-				var k := InputEventKey.new()
-				k.physical_keycode = b
-				ev = k
-			elif String(b).begins_with("mouse:"):
-				var m := InputEventMouseButton.new()
-				m.button_index = int(String(b).substr(6)) as MouseButton
-				ev = m
-			elif String(b).begins_with("joy:"):
-				var j := InputEventJoypadButton.new()
-				j.button_index = int(String(b).substr(4)) as JoyButton
-				ev = j
-			elif String(b).begins_with("jaxis:"):
-				var s := String(b).substr(6)
-				var a := InputEventJoypadMotion.new()
-				a.axis = int(s.substr(0, s.length() - 1)) as JoyAxis
-				a.axis_value = -1.0 if s.ends_with("-") else 1.0
-				ev = a
-			if ev != null:
-				InputMap.action_add_event(action, ev)
-
-
 func _parse_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		var s := String(a)
@@ -155,28 +92,80 @@ func flag(name: String) -> bool:
 
 func load_settings() -> void:
 	var cf := ConfigFile.new()
-	if cf.load(SETTINGS_PATH) == OK:
-		for k in settings:
-			settings[k] = cf.get_value("settings", k, settings[k])
-	apply_audio()
+	if cf.load(settings_path) != OK:
+		return
+	for id: String in settings:
+		if not cf.has_section_key("settings", id):
+			continue
+		var v: Variant = cf.get_value("settings", id)
+		var row := SettingsTable.row(id)
+		if row.is_empty():
+			if typeof(v) == typeof(settings[id]):
+				settings[id] = v
+		elif row.get("hidden", false) != true:
+			settings[id] = SettingsTable.clean(row, v)
+	Keys.load_from(cf)
 
 
+## Only what the player changed is written, so a game's new defaults still reach them.
 func save_settings() -> void:
+	_save_in = -1.0
 	var cf := ConfigFile.new()
-	for k in settings:
-		cf.set_value("settings", k, settings[k])
-	cf.save(SETTINGS_PATH)
-	apply_audio()
+	for id: String in settings:
+		var row := SettingsTable.row(id)
+		if row.is_empty() or (row.get("hidden", false) != true and settings[id] != row.default):
+			cf.set_value("settings", id, settings[id])
+	Keys.save_to(cf)
+	cf.save(settings_path)
+
+
+## Changes one setting: it takes effect at once, and is saved a moment later.
+func set_setting(id: String, value: Variant) -> void:
+	var row := SettingsTable.row(id)
+	settings[id] = SettingsTable.clean(row, value) if not row.is_empty() else value
+	match str(row.get("page", "")):
+		"sound": apply_audio()
+		"display": Video.apply(id)
+	if id == "pad_deadzone":
+		Keys.set_deadzone(float(settings.pad_deadzone))
+	elif id == "blood" and settings.blood == false:
+		Blood.clear()
+	elif id == "show_fps":
+		_ensure_fps_label()
+	touch_settings()
 	settings_changed.emit()
 
 
+## Has the settings file written soon (keys and settings alike).
+func touch_settings() -> void:
+	_save_in = 0.5
+
+
+## Everything on the page back to how the game came.
+func reset_settings(page: String) -> void:
+	for id: String in SettingsTable.on_page(page):
+		set_setting(id, SettingsTable.row(id).default)
+	if page == "keys":
+		Keys.restore_all()
+		touch_settings()
+
+
+## At the start: what isn't read from `settings` as it's needed.
+func apply_settings() -> void:
+	apply_audio()
+	Video.start()
+	Keys.set_deadzone(float(settings.pad_deadzone))
+	_ensure_fps_label()
+
+
+## Called again by Sfx once its buses are there.
 func apply_audio() -> void:
-	var m := AudioServer.get_bus_index("Master")
-	if m >= 0:
-		AudioServer.set_bus_volume_db(m, float(settings.master_db))
-	var mu := AudioServer.get_bus_index("Music")
-	if mu >= 0:
-		AudioServer.set_bus_volume_db(mu, float(settings.music_db))
+	for bus: String in ["Master", "Music", "Effects", "Voice"]:
+		var i := AudioServer.get_bus_index(bus)
+		if i >= 0:
+			var db := float(settings[{"Master": "master_db", "Music": "music_db", "Effects": "sfx_db", "Voice": "voice_db"}[bus]])
+			AudioServer.set_bus_mute(i, db <= SettingsTable.SILENT)
+			AudioServer.set_bus_volume_db(i, db + (Sfx.VOICE_LIFT if bus == "Voice" else 0.0))
 
 
 # ------------------------------------------------------------------ scenes
@@ -250,11 +239,13 @@ func _apply_time_scale() -> void:
 
 
 func shake(amount: float) -> void:
-	shake_amount = clampf(maxf(shake_amount, amount), 0.0, 1.5)
+	shake_amount = clampf(maxf(shake_amount, amount * float(settings.shake)), 0.0, 1.5)
 
 
 ## Meshes and materials kept in static caches are let go before the renderer shuts down.
 func _exit_tree() -> void:
+	if _save_in >= 0.0:
+		save_settings()
 	AmericanoCharacter.clear_cache()
 	AmericanoProp.clear_cache()
 
@@ -265,12 +256,19 @@ func _process(delta: float) -> void:
 	if _hitstop_until != 0 and not in_hitstop():
 		_hitstop_until = 0
 	_apply_time_scale()
-	if _fps_label:
-		_fps_label.visible = bool(settings.show_fps)
+	if _save_in >= 0.0:
+		_save_in -= real
+		if _save_in < 0.0:
+			save_settings()
+	if _fps_label and _fps_label.visible:
 		_fps_label.text = "%d fps  x%.2f" % [Engine.get_frames_per_second(), Engine.time_scale]
 
 
 # ------------------------------------------------------------------ developer keys (§13.3)
+
+func _input(e: InputEvent) -> void:
+	Keys.notice(e)
+
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
@@ -283,14 +281,16 @@ func _unhandled_input(e: InputEvent) -> void:
 			speed = minf(speed * 2.0, 2.0)
 			_apply_time_scale()
 		KEY_F3:
-			settings.show_fps = not bool(settings.show_fps)
-			_ensure_fps_label()
+			set_setting("show_fps", settings.show_fps != true)
 		KEY_F12:
 			screenshot()
 
 
 func _ensure_fps_label() -> void:
 	if _fps_label:
+		_fps_label.visible = settings.show_fps == true
+		return
+	if settings.show_fps != true:
 		return
 	var cl := CanvasLayer.new()
 	cl.layer = 120

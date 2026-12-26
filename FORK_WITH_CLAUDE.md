@@ -162,6 +162,8 @@ question notes what it changes, so you can explain why you're asking.
    or both? Weapon sound character?
 3. **Music:** synthesized styles, the user's own tracks, or none? Combat music? Music zones?
 4. **Language and naming conventions** for items, abilities, places.
+5. **Keys and settings:** keep the standard keys, or move some? Does the game need actions of its own (a
+   lamp, a grapple)? Settings of its own, or some it shouldn't offer? → `game/defs/settings.gd` (§4.12).
 
 ### Round 9: Scope
 1. **First playable milestone** (recommend: one character, three weapons, two enemies, one theme,
@@ -358,6 +360,22 @@ Place `:` cells with `opts.hazard` (§6.11). New hazard: a row in `forge/level/h
   feels better with `body_model.combat` poses and `pose_tp()` cues in abilities; consider lower
   `walk`/`sprint` and `wall_kick: false` for a grounded brawler.
 
+### 4.12 Settings and keys
+Everything goes in `game/defs/settings.gd`; the settings screen picks it up (`docs/ENGINE.md` §13.4, §13.5).
+```gdscript
+const SETTINGS := {"hints": {"page": "game", "name": "Hints", "kind": "toggle", "default": true,
+	"hint": "Short tips in the first missions."}}
+const DEFAULTS := {"fov": 95.0, "crouch_mode": "toggle"}     # other starting values
+const HIDDEN := ["bob"]                                      # not offered in this game
+const ACTIONS := {"lamp": {"name": "Lamp", "group": "other", "keys": [KEY_L, "joy:13"]}}
+const HIDDEN_ACTIONS := ["pair"]                             # no dual wielding here
+```
+- Read them with `Game.settings.hints` and `Input.is_action_just_pressed("lamp")`. A key already in use
+  has to come off its old action (`"ability_4": {"keys": [KEY_4]}` here): `settings_test` reports clashes.
+- Write keys into texts as `{key:interact}`, never as "E": the player may have moved them, or hold a
+  controller. That goes for objectives, radio, dialogue, cutscenes and descriptions.
+- Turning a feature off in the manifest (`BLOOD`, `CAMERA`, `MOVEMENT.reflex`) removes its setting too.
+
 ---
 
 ## Part 5: Removing the sample
@@ -431,6 +449,7 @@ Offer the closest one as a default set of answers, then adjust.
 - [ ] `GAME_DESIGN.md` reflects what's built.
 - [ ] Script check passes; every scene in `game/scenes/` launches without errors.
 - [ ] Every playable character runs the first level in each camera the game allows.
+- [ ] No text names a key outright (`{key:...}` instead), and new actions show up in Settings → Keys.
 - [ ] Every weapon fires, reloads and shows correctly in first person (screenshot each).
 - [ ] Every enemy can see, chase, attack, take damage and die.
 - [ ] Levels validate in the editor and round-trip editor → F5 → editor.

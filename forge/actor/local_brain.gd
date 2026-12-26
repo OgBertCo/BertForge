@@ -1,12 +1,14 @@
 class_name LocalBrain
 extends ActorBrain
-## The local human: keyboard, mouse and gamepad through the input map (Game.INPUTS).
+## The local human: keyboard, mouse and controller through the input map (Keys), with the player's
+## settings for speed, and for buttons that are pressed once instead of held.
 
 const PAD_LOOK := 3.2              # radians / second at full stick
+const ONCE := {"aim": "aim_mode", "crouch": "crouch_mode"}      # button -> the setting that makes it "Press once"
 var enabled := true
 var _mouse := Vector2.ZERO
-var _wheel_next := false
-var _wheel_prev := false
+var _on := {}                      # ONCE buttons now switched on
+var _slid := false
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -14,41 +16,52 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse += (e as InputEventMouseMotion).relative
-	elif e is InputEventMouseButton and e.pressed:
-		var mb := e as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_wheel_next = true
-		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_wheel_prev = true
-		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
+	elif e is InputEventMouseButton and e.pressed and not (e as InputEventMouseButton).button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func think(input: ActorInput, real: float) -> void:
-	if not enabled or get_tree().paused:
+	if not enabled or get_tree().paused or ModalPanel.any_open():
 		input.clear()
 		input.commit()
 		_mouse = Vector2.ZERO
+		_on.clear()
 		return
-	var sens: float = Game.settings.mouse_sens
-	var inv := -1.0 if Game.settings.invert_y else 1.0
-	# mouse look is in real time already (pixels this frame); scale by the body's look multiplier
+	var s: Dictionary = Game.settings
+	var inv := -1.0 if s.invert_y == true else 1.0
 	var mult: float = body.get("look_mult") if body and body.get("look_mult") != null else 1.0
-	input.look = Vector2(_mouse.x, _mouse.y * inv) * sens * mult
+	if body and body.get("aiming") == true:
+		mult *= float(s.aim_sens)
+	# mouse look is in real time already (pixels this frame); scale by the body's look multiplier
+	input.look = Vector2(_mouse.x, _mouse.y * inv) * float(s.mouse_sens) * mult
 	var pad := Input.get_vector("look_left", "look_right", "look_up", "look_down")
-	if pad.length() > 0.1:
-		input.look += Vector2(pad.x, pad.y * inv) * PAD_LOOK * real * pad.length() * mult
+	if pad.length() > 0.01:
+		input.look += Vector2(pad.x, pad.y * inv) * PAD_LOOK * float(s.pad_look) * real * pad.length() * mult
 	_mouse = Vector2.ZERO
 	input.move = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	input.latch_sprint = s.sprint_mode != "hold"
 	for b in ActorInput.BUTTONS:
-		if b == "weapon_next" or b == "weapon_prev":
-			continue
 		if InputMap.has_action(b):
-			input.set_held(b, Input.is_action_pressed(b))
+			input.set_held(b, _once(b) if ONCE.has(b) and s[ONCE[b]] == "toggle" else _down(b))
 	input.commit()
-	if _wheel_next or Input.is_action_just_pressed("weapon_next"):
-		input.tap("weapon_next")
-	if _wheel_prev or Input.is_action_just_pressed("weapon_prev"):
-		input.tap("weapon_prev")
-	_wheel_next = false
-	_wheel_prev = false
+
+
+## A turn of the wheel, or a very quick tap, is over before the next tick: it still counts as one.
+func _down(b: String) -> bool:
+	return Input.is_action_pressed(b) or Input.is_action_just_pressed(b)
+
+
+## "Press once" buttons: on with one press, off with the next.
+func _once(b: String) -> bool:
+	if b == "aim" and body and body.get("weapons") and body.weapons.is_melee():
+		_on.erase(b)
+		return _down(b)                # blocking
+	if Input.is_action_just_pressed(b):
+		_on[b] = not _on.get(b, false)
+	if b == "crouch":
+		var sliding: bool = body != null and body.get("sliding") == true
+		if (_slid and not sliding) or Input.is_action_just_pressed("jump") or Input.is_action_just_pressed("sprint"):
+			_on[b] = false             # up again after a slide, a jump or a sprint
+		_slid = sliding
+	return _on.get(b, false)

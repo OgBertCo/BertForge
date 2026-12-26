@@ -44,6 +44,7 @@ var vox_dirs := {}
 var movement := {}            # manifest MOVEMENT: default movement tuning / toggles
 var camera_mode := ""         # manifest CAMERA: fp | tp | toggle ("" = the player's setting)
 var blood := true              # manifest BLOOD: false = this game never shows any, and has no option for it
+var settings_table := {}     # the game's own settings, keys and what it leaves out (SettingsTable, Keys)
 var paths := {}              # named scenes / levels the engine can jump to
 
 
@@ -103,6 +104,7 @@ func load_all() -> void:
 	campaigns = q.get("CAMPAIGNS", {})
 	bodies = _consts(defs, "bodies").get("BODIES", {})
 	sculpts = _consts(defs, "sculpts").get("SCULPTS", {})
+	settings_table = _consts(defs, "settings")
 	var cs := _consts(defs, "cutscenes")
 	cutscenes = cs.get("CUTSCENES", {})
 	cutscene_poses = cs.get("POSES", {})
