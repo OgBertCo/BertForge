@@ -83,6 +83,19 @@ const BLOCK := """
 ,,,,,,,,,
 """
 
+const HALL := """
+##########
+#........#
+#S......E#
+#........#
+##########
+---
+##########
+#........#
+#.......E#
+#........#
+##########
+"""
 const PASSAGE := """
 #########
 #.S.E...#
@@ -311,6 +324,7 @@ func _elevator_rules() -> void:
 	check("an elevator opens to the side with floor", d.elevator_doors(4, 1, 0) == [Vector2i(0, 1)])
 	check("standing free it has one door, on the side it has elsewhere", d.elevator_doors(4, 1, 2) == [Vector2i(0, 1)])
 	check("nobody walks through its walls", d.elevator_lets(Vector3i(4, 2, 2), Vector3i(4, 1, 2)) and not d.elevator_lets(Vector3i(3, 1, 2), Vector3i(4, 1, 2)))
+	check("in a corner of a hall it faces the hall, not the wall", LevelData.parse(HALL).elevator_doors(8, 2, 0) == [Vector2i(-1, 0)])
 	check("between two rooms it opens to both", LevelData.parse(PASSAGE).elevator_doors(4, 1, 0).size() == 2)
 	d.set_opts(4, 1, 2, {"doors": "nw"})
 	check("or to the sides you say", d.elevator_doors(4, 1, 2) == [Vector2i(0, -1), Vector2i(-1, 0)])

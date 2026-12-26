@@ -452,7 +452,8 @@ func elevator_is_platform(x: int, y: int, f: int) -> bool:
 
 
 ## The sides an elevator opens to on this storey: what its "doors" option says ("n", "e", "s", "w", or two of
-## them), else one side for every place around it that somebody could come from.
+## them), else one side for every place around it that somebody could come from: the one with the most room in
+## front, so its door is seen from across the hall and not from along the wall.
 func elevator_doors(x: int, y: int, f: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	var o := opts(x, y, f)
@@ -491,9 +492,27 @@ func elevator_doors(x: int, y: int, f: int) -> Array[Vector2i]:
 				at = to
 		for g: int in group:
 			done[g] = true
-		group.sort_custom(func(a: int, b: int) -> bool: return most[a] > most[b] or most[a] == most[b] and a < b)
+		if group.size() > 1:
+			var room := {}
+			for g: int in group:
+				room[g] = _room_before(x, y, from, ways[g])
+			group.sort_custom(func(a: int, b: int) -> bool:
+				return [-most[a], -room[a], a] < [-most[b], -room[b], b])
 		out.append(ways[group[0]])
 	return out
+
+
+## How many free cells lie in a row before that side of a shaft, over all its storeys (at most 8 on each).
+func _room_before(x: int, y: int, foot: int, way: Vector2i) -> int:
+	var n := 0
+	var g := foot
+	while ch(x, y, g) == "E":
+		for i in range(1, 9):
+			if not _beside_shaft(x + way.x * i, y + way.y * i, g):
+				break
+			n += 1
+		g += 1
+	return n
 
 
 func _beside_shaft(x: int, y: int, f: int) -> bool:

@@ -739,8 +739,8 @@ an empty shaft. **Interact** at a landing calls it. In the car it goes to the ot
 opens a panel (the number keys work there too). The doors open for whoever comes near, never shut on anybody, and wait a
 moment for those who follow the player: companions, freed escorts, other players.
 
-It works out which **sides** open from the floor beside it, one door for each part of the storey you couldn't walk to
-otherwise, so a shaft between two rooms becomes a way through. Options of an `E` cell, each for its own storey:
+It works out which **sides** open from the floor beside it: one door, facing the most room, for each part of the storey you
+couldn't walk to otherwise, so a shaft between two rooms becomes a way through. Options of an `E` cell, each for its own storey:
 
 | Option | |
 |---|---|
