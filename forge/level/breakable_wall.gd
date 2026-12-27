@@ -1,5 +1,6 @@
 class_name BreakableWall
 extends StaticBody3D
+signal broke
 ## Looks like a wall, falls to explosives and heavy hits (BERT-FORGE §6.11). The cell then becomes
 ## floor and the level's path / room graphs update live.
 
@@ -39,10 +40,17 @@ func take_damage(info: Dictionary) -> Dictionary:
 	return {"dealt": info.amount}
 
 
+## Worked by a switch (§10.11) it comes down when that is on.
+func set_power(yes: bool) -> void:
+	if yes and not is_queued_for_deletion():
+		_break(global_basis.z)
+
+
 func _break(dir: Vector3) -> void:
 	Sfx.play_at("slam", global_position + Vector3.UP * 2.0, 3.0)
 	Fx.burst(self, global_position + Vector3.UP * 2.0, dir, Color(0.55, 0.53, 0.5), 50, 7.0, 0.22, 0.0, 16.0, 1.4)
 	Game.shake(0.6)
 	for lv in get_tree().get_nodes_in_group("level"):
 		(lv as GridLevel).break_wall(cell)
+	broke.emit()
 	queue_free()

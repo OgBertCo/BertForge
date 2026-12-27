@@ -11,6 +11,7 @@ var dialogue := ""
 var action := ""
 var line := ""
 var radius := 1.6
+var _off := false                # its wire is off (§10.11)
 
 
 func _ready() -> void:
@@ -25,11 +26,18 @@ func _ready() -> void:
 	add_child(cs)
 
 
-func interact_prompt(actor: Node) -> String:
-	return prompt
+func set_power(yes: bool) -> void:
+	_off = not yes
+
+
+func interact_prompt(_actor: Node) -> String:
+	return "It has no power" if _off else prompt
 
 
 func interact(actor: Node) -> void:
+	if _off:
+		Sfx.play_at("door_locked", global_position + Vector3.UP)
+		return
 	used.emit(actor)
 	Story.emit_event("interact", {"id": spot_id, "action": action})
 	if dialogue != "":

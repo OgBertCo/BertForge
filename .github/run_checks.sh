@@ -102,7 +102,8 @@ group() {
 			tool fights 300 fights_test
 			tool progress 240 progress_test
 			tool terrain 300 terrain_test -- --only=ladders,water,flooded,mission
-			tool elevators 300 terrain_test -- --only=elevators,riders,tower ;;
+			tool elevators 300 terrain_test -- --only=elevators,riders,tower
+			tool switches 240 platform_test -- --only=wires,switches,platforms,lifts,reach ;;
 		menus)
 			tool settings 180 settings_test
 			tool menu 180 menu_test
@@ -110,7 +111,8 @@ group() {
 			tool americano 120 americano_test
 			tool cutscene 300 cutscene_test ;;
 		levels)
-			tool longlevel 480 longlevel_test ;;
+			tool longlevel 480 longlevel_test
+			tool platforms 420 platform_test -- --only=routes,crumbling,falls,jumps,others,mission ;;
 		starter)
 			starter ;;
 		*)

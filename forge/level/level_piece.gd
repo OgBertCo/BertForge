@@ -12,10 +12,11 @@ const NOTHING := "~"
 const KEYED := ["opts", "rots", "talk"]                    # sidecar tables by cell
 const FREE := ["props", "marks"]                           # and by position
 const ZONES := ["areas", "music_zones"]                    # and by rectangle
+const WIRES := ["clocks", "wires"]                         # and by the name of a wire (§10.11)
 const TURN := {">": "V", "V": "<", "<": "^", "^": ">"}     # clockwise, seen from above
 const SIDE := {"n": "e", "e": "s", "s": "w", "w": "n"}
 ## Cells that look the same from every side, or that go by the walls beside them. The rest has a rot to turn.
-const STILL := "#.,~_&J|ED123([{><V^xh+as*c!@$LlOX"
+const STILL := "#.,~_`\"&J|ED123([{><V^xh+as*c!@$LlOX"
 
 
 # ------------------------------------------------------------------ out of a level
@@ -57,6 +58,10 @@ static func take(d: LevelData, a: Vector3i, b: Vector3i) -> LevelData:
 	for c in p.find_all("|"):
 		if c.z == 0 or p.ch(c.x, c.y, c.z - 1) != "|":
 			_aim_ladder(p, c, Ladder.new(d, c + lo).dir)
+	for w: String in Wires.of(p):
+		for t: String in WIRES:
+			if (d.meta.get(t, {}) as Dictionary).has(w):
+				_table(p, t)[w] = _copy(d.meta[t][w])
 	return p
 
 
@@ -110,9 +115,12 @@ static func clear(d: LevelData, a: Vector3i, b: Vector3i) -> void:
 
 ## Puts a piece down with its corner at `at`, and says which cells it wrote. Open air (~) in it leaves what's there,
 ## unless `air`. The level grows if it has to, and gets the storeys it needs. Props standing where the piece goes
-## make way. A mission keeps the player start it has. Areas and marks whose name is taken get another.
-static func place(d: LevelData, p: LevelData, at: Vector3i, air := false) -> Array[Vector3i]:
+## make way. A mission keeps the player start it has. Areas and marks whose name is taken get another. So do the switches
+## that come with what they work, unless it's only being `moved`: a copied lever by itself works what the first one does.
+static func place(d: LevelData, p: LevelData, at: Vector3i, air := false, moved := false) -> Array[Vector3i]:
 	var out: Array[Vector3i] = []
+	if not moved:
+		p = _with_wires_of_its_own(d, p)
 	if at.x + p.width > d.width or at.y + p.height > d.height:
 		d.resize(maxi(d.width, at.x + p.width), maxi(d.height, at.y + p.height))
 	while d.floors() < at.z + storeys_of(p):
@@ -160,7 +168,27 @@ static func place(d: LevelData, p: LevelData, at: Vector3i, air := false) -> Arr
 	for c in p.find_all("|"):
 		if c.z == 0 or p.ch(c.x, c.y, c.z - 1) != "|":
 			_aim_ladder(d, c + at, Ladder.new(p, c).dir)
+	for t: String in WIRES:
+		for w: String in p.meta.get(t, {}):
+			if not _table(d, t).has(w):
+				_table(d, t)[w] = _copy(p.meta[t][w])
 	return out
+
+
+static func _with_wires_of_its_own(d: LevelData, p: LevelData) -> LevelData:
+	var mine := Wires.of(p)
+	var there := Wires.of(d)
+	var q := p
+	for w: String in mine:
+		if not there.has(w) or (mine[w].to as Array).is_empty() or (mine[w].from as Array).is_empty() and not Wires.turned_elsewhere(p, w):
+			continue
+		if q == p:
+			q = p.duplicate_data()
+		var i := 2
+		while there.has("%s_%d" % [w, i]) or mine.has("%s_%d" % [w, i]):
+			i += 1
+		Wires.rename(q, w, "%s_%d" % [w, i])
+	return q
 
 
 ## Would the piece bring a second player start into a mission?
@@ -230,6 +258,14 @@ static func _moved(p: LevelData, mirror: bool) -> LevelData:
 				var n: Vector3i = to.call(Vector3i(x, y, f))
 				if has_way(c):
 					q.set_rot(n.x, n.y, n.z, -p.rot(x, y, f) if mirror else p.rot(x, y, f) + 1)
+				elif c == MovingPlatform.CHAR:
+					var o := q.opts(n.x, n.y, n.z)
+					if o.has("stops"):
+						o["stops"] = (o.stops as Array).map(func(s: Array) -> Array: return ([_back(s[0]), s[1]] if mirror else [_back(s[1]), s[0]]) + s.slice(2))
+					if not mirror and (o.has("w") or o.has("d")):
+						var wide: Variant = o.get("w", 1.0)
+						o["w"] = o.get("d", 1.0)
+						o["d"] = wide
 				elif c == "E" and p.opts(x, y, f).has("doors"):
 					var said := str(p.opts(x, y, f).doors)
 					var now := ""
@@ -410,6 +446,11 @@ static func _copy(v: Variant) -> Variant:
 static func _shift(x: Dictionary, by: Vector3) -> void:
 	var at: Array = x.get("pos", [0, 0, 0])
 	x["pos"] = [_round(float(at[0]) + by.x), _round(float(at[1]) + by.y), _round(float(at[2]) + by.z)]
+
+
+## The other way, and nothing stays nothing.
+static func _back(v: Variant) -> Variant:
+	return v if v == 0 else -v
 
 
 static func _round(v: float) -> float:

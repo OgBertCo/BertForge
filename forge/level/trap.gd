@@ -3,6 +3,8 @@ extends Area3D
 ## Floor traps that hurt players and enemies alike (BERT-FORGE §6.11):
 ## spike plate (step on: 28 damage and a slow, re-arms), caltrops (slow and bleed while inside),
 ## tripwire (a laser across the cell: crossing it sets off a 4 m blast, once).
+## Worked by a switch or a clock (§10.11), the spikes are up while it's on and gone while it's off, and the laser is lit
+## while it's on.
 
 var kind := "spike_trap"        # spike_trap | caltrops | tripwire
 var armed := true
@@ -12,6 +14,9 @@ var _spikes: MeshInstance3D
 var _beam: MeshInstance3D
 var _inside: Array = []
 var _tick := 0.0
+var _wired := false
+var _up := false                 # wired spikes are out
+var _spent := false
 
 
 func _ready() -> void:
@@ -77,12 +82,34 @@ func _ready() -> void:
 	body_exited.connect(func(b: Node) -> void: _inside.erase(b))
 
 
+func set_power(yes: bool) -> void:
+	_wired = true
+	match kind:
+		"spike_trap":
+			armed = false
+			if yes == _up:
+				return
+			_up = yes
+			_tick = 0.0
+			create_tween().tween_property(_spikes, "position:y", 0.25 if yes else -0.3, 0.06 if yes else 0.3)
+			if yes:
+				Sfx.play_at("blade_hit", global_position, -4.0, 30.0)
+		"tripwire":
+			armed = yes and not _spent
+			_beam.visible = armed
+			if armed and not _inside.is_empty():
+				_set_off()
+
+
 func _on_enter(b: Node) -> void:
 	if not (b.is_in_group("combatant") or b.is_in_group("npc")):
 		return
 	_inside.append(b)
-	if not armed:
-		return
+	if armed:
+		_set_off()
+
+
+func _set_off() -> void:
 	match kind:
 		"spike_trap":
 			armed = false
@@ -98,6 +125,7 @@ func _on_enter(b: Node) -> void:
 					t.slow(2.0, 0.5)
 		"tripwire":
 			armed = false
+			_spent = true
 			_beam.visible = false
 			Sfx.play_at("beep", global_position, 2.0)
 			await get_tree().create_timer(0.35, false).timeout
@@ -119,6 +147,12 @@ func _physics_process(delta: float) -> void:
 		_rearm -= delta
 		if _rearm <= 0.0:
 			armed = true
+	if _up:
+		_tick -= delta
+		if _tick <= 0.0 and not _inside.is_empty():
+			_tick = 0.8
+			for t in _inside:
+				_hurt(t, 24.0)
 	if kind == "caltrops":
 		_tick -= delta
 		if _tick <= 0.0:

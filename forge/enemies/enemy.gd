@@ -66,6 +66,7 @@ var _calm := 0.0
 var _search := 0.0
 var _wander := 0.0
 var _stun := 0.0
+var _lost := false               # it fell out of the level: what it had is gone with it
 var _blind := 0.0
 var _mark_t := 0.0
 var _mark_mult := 1.0
@@ -247,6 +248,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _panic_t > 0.0:
 		_panic(delta)
+		_mind_the_edge()
 		move_and_slide()
 		_animate(delta)
 		return
@@ -254,6 +256,7 @@ func _physics_process(delta: float) -> void:
 	if _move:
 		if not _move.tick(delta):
 			_move = null
+		_mind_the_edge()
 		move_and_slide()
 		_animate(delta)
 		return
@@ -269,6 +272,7 @@ func _physics_process(delta: float) -> void:
 	if bool(def.get("turret", false)):
 		velocity.x = 0
 		velocity.z = 0
+	_mind_the_edge()
 	move_and_slide()
 	_unstick(delta)
 	_animate(delta)
@@ -822,6 +826,34 @@ func _keep_out() -> void:
 		velocity.z = 0.0
 
 
+## Nor over an edge with nothing below it. Thrown, stunned or charging it can't help it.
+func _mind_the_edge() -> void:
+	if level == null or not level.drops or _stun > 0.0 or not is_on_floor():
+		return
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	if flat.length() > 0.3 and flat.length() < 9.0 and Falls.edge_ahead(self, flat):
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+
+## It has dropped out of the level (Falls). A boss is back at once; for anybody else that was it, and whoever hit it last
+## did it.
+func fall_out(back: Vector3) -> void:
+	if state == "dead":
+		return
+	if boss:
+		global_position = back + Vector3.UP * 0.1
+		velocity = Vector3.ZERO
+		_stun = 1.0
+		return
+	var by: Node = _pushed_by if is_instance_valid(_pushed_by) else null
+	if by and by.has_method("report_hit"):
+		by.report_hit(self, {"killed": true, "dealt": hp})
+	hp = 0.0
+	_lost = true
+	_die(by, Vector3.ZERO)
+
+
 func _face(p: Vector3, delta: float, rate: float) -> void:
 	var to := p - global_position
 	to.y = 0
@@ -989,6 +1021,7 @@ func blood_color() -> Color:
 
 func _die(killer: Node, launch: Vector3) -> void:
 	state = "dead"
+	Wires.fire(self, str(opts.get("wire", "")))
 	_laser.visible = false
 	if _move:
 		_move.cancel()
@@ -997,7 +1030,9 @@ func _die(killer: Node, launch: Vector3) -> void:
 	collision_mask = 0
 	Sfx.play_at("robot_die" if material != "organic" else "death", eye(), 0.0)
 	var vel := velocity + launch.limit_length(16.0) * 0.8
-	if body_model:
+	if _lost:
+		pass                          # nobody sees it land
+	elif body_model:
 		var rag := body_model.make_ragdoll(vel, 3.0)
 		if material == "machine":
 			Blood.fallen(rag, blood_color(), 0.0, 0)      # shoved about, but dry
@@ -1005,20 +1040,20 @@ func _die(killer: Node, launch: Vector3) -> void:
 			Blood.fallen(rag, blood_color(), randf_range(1.4, 2.0) * float(def.get("scale", 1.0)))
 	elif material == "machine":
 		Fx.explosion(self, global_position + Vector3.UP, 2.5)
-	if randf() < float(def.get("drop_chance", 0.35)) and not weapon.is_empty() and Registry.weapons.has(weapon.key):
+	if not _lost and randf() < float(def.get("drop_chance", 0.35)) and not weapon.is_empty() and Registry.weapons.has(weapon.key):
 		var pk := Pickup.new()
 		pk.kind = "weapon"
 		pk.id = weapon.key
 		get_tree().current_scene.add_child(pk)
 		pk.global_position = global_position + Vector3.UP * 0.1
 	for l: Dictionary in def.get("loot", []):
-		if randf() < float(l.get("chance", 0.25)) and (not l.has("quest") or Story.is_active(l.quest)):
+		if (not _lost or l.has("quest")) and randf() < float(l.get("chance", 0.25)) and (not l.has("quest") or Story.is_active(l.quest)):
 			var li := Pickup.new()
 			li.kind = "item"
 			li.id = l.get("item", "")
 			li.amount = float(l.get("count", 1))
 			get_tree().current_scene.add_child(li)
-			li.global_position = global_position + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.5, 0.5))
+			li.global_position = (level.falls.spot(self)[0] if _lost and level else global_position) + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.5, 0.5))
 	if boss:
 		HUD.boss(self, "", -1.0)
 	for e in get_tree().get_nodes_in_group("enemy"):

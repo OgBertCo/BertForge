@@ -8,8 +8,8 @@ extends RefCounted
 
 const CATEGORY_ORDER := ["Rooms", "Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Areas & zones", "Cutscene marks"]
 const SUB_ORDER := {
-	"Terrain": ["Structure", "Openings", "Vertical", "Water", "Destructible"],
-	"Gameplay": ["Spawns", "Objectives", "Logic"],
+	"Terrain": ["Structure", "Openings", "Vertical", "Platforms & pits", "Water", "Destructible"],
+	"Gameplay": ["Spawns", "Objectives", "Switches", "Logic"],
 	"Weapons & pickups": ["Weapons", "Health & armour", "Ammo", "Hazards"],
 	"Lights": ["Fixtures", "Free lights"],
 }
@@ -33,7 +33,7 @@ static func entries() -> Array:
 		out.append(_room(path))
 	# --- core characters
 	for c: String in LevelData.CORE:
-		if c == Hazards.CHAR:
+		if c in [Hazards.CHAR, Switch.CHAR, MovingPlatform.CHAR]:
 			continue
 		var d: Dictionary = LevelData.CORE[c]
 		var cat: String = d.group
@@ -45,6 +45,19 @@ static func entries() -> Array:
 			model = _marker_model(c)
 		out.append({"id": "core:" + c, "label": d.name, "cat": cat, "sub": sub, "kind": "cell", "char": c,
 			"opts": {}, "model": model, "color": d.color, "glyph": c, "desc": _core_desc(c), "facing": FACING_CORE.contains(c)})
+		if c == "D":
+			out.append({"id": "door:gate", "label": "Gate", "cat": cat, "sub": sub, "kind": "cell", "char": c, "opts": {"door": "gate"}, "model": {"type": "terrain", "char": c, "opts": {"door": "gate"}},
+				"color": d.color, "glyph": c, "desc": "Bars that lift. You can see and shoot through it. Connect it to a switch (select it, N) and only that opens it."})
+	# --- switches and platforms: one cell char each, the variant in opts
+	for k: String in Switch.KINDS:
+		var sw: Dictionary = Switch.KINDS[k]
+		out.append({"id": "switch:" + k, "label": sw.name, "cat": "Gameplay", "sub": "Switches", "kind": "cell", "char": Switch.CHAR, "opts": {"switch": k}, "fallback": k == "lever",
+			"model": {"type": "live", "char": Switch.CHAR, "opts": {"switch": k}}, "color": sw.color, "glyph": Switch.CHAR, "facing": k != "plate",
+			"desc": sw.desc + " Select it and press N to connect it to doors, platforms, lights, traps..."})
+	for k: String in MovingPlatform.KINDS:
+		var pf: Dictionary = MovingPlatform.KINDS[k]
+		out.append({"id": "platform:" + k, "label": pf.name, "cat": "Terrain", "sub": "Platforms & pits", "kind": "cell", "char": MovingPlatform.CHAR, "opts": {"platform": k}, "fallback": k == "moving",
+			"model": {"type": "live", "char": MovingPlatform.CHAR, "opts": {"platform": k}}, "color": pf.color, "glyph": MovingPlatform.CHAR, "desc": pf.desc})
 	# --- enemies, sorted by group then hp
 	var en_ids: Array = Registry.enemies.keys()
 	en_ids.sort_custom(func(a: String, b: String) -> bool: return float(Registry.enemies[a].get("hp", 0)) < float(Registry.enemies[b].get("hp", 0)))
@@ -190,6 +203,7 @@ static func _core_desc(c: String) -> String:
 		",": return "Open-air floor: sky above, rooftop yard upstairs."
 		"~": return "No floor. Upper storeys start as open air."
 		"=": return "Waist-high cover (1.1 m). Z / X turns it."
+		"`": return "A pit: no floor, and a long way down. Whoever falls in is back where they last stood well, a little the worse for it (sidecar \"falls\"). For the lowest storey; further up it's a hole into the one below."
 		"_": return "No floor: the hole above a ramp (ramp brushes add it for you)."
 		">", "<", "V", "^": return "Ramp up one storey over two cells. Places both halves, the holes above and the landing."
 		"D": return "Door. Swing or slide (cell options). Kick it open with Jump."
@@ -235,7 +249,7 @@ static func for_cell(c: String, opts: Dictionary) -> Dictionary:
 		var eo: Dictionary = e.get("opts", {})
 		var ok := true
 		for k in eo:
-			if str(opts.get(k, "")) != str(eo[k]):
+			if str(opts.get(k, "")) != str(eo[k]) and not (e.get("fallback", false) == true and not opts.has(k)):
 				ok = false
 		if ok and (best.is_empty() or eo.size() > (best.get("opts", {}) as Dictionary).size()):
 			best = e

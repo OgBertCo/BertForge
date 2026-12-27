@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -20,6 +20,7 @@ func _ready() -> void:
 	_freight().save(DIR + "/night_freight.txt")
 	_waterworks().save(DIR + "/waterworks.txt")
 	_high_rise().save(DIR + "/high_rise.txt")
+	_switchyard().save(DIR + "/switchyard.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -1262,4 +1263,134 @@ static func _high_rise() -> LevelData:
 		put(d, 21, 5, f, "E", {"doors": "w"})
 		for c: Vector2i in [Vector2i(21, 4), Vector2i(22, 4), Vector2i(22, 5)]:
 			d.set_ch(c.x, c.y, f, "#")
+	return d
+
+
+# ------------------------------------------------------------------ switchyard (levers, gates, platforms, pits)
+
+## The old lift works, whose floors are long gone. A lever and a gate to begin with, a pit with things to jump on, a
+## gate that shuts again behind spikes that keep time, a chasm with a bridge you have to shoot for (or planks that
+## won't hold), a platform up, and the main breaker, which gives the elevator and the way out their power back.
+static func _switchyard() -> LevelData:
+	var d := LevelData.blank(54, 30, 2)
+	fill(d, 0, 0, 53, 29, 0, "#")
+	d.meta = {"name": "Switchyard", "id": "switchyard", "mode": "mission", "themes": ["foundry"],
+		"reward": 1000, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "synth:ambient", "combat_music": "synth:combat",
+		"areas": [
+			{"id": "gatehouse", "name": "Gatehouse", "rect": [1, 8, 8, 14], "storey": 0},
+			{"id": "drop", "name": "The First Drop", "rect": [10, 6, 24, 16], "storey": 0},
+			{"id": "press", "name": "Press Hall", "rect": [26, 8, 36, 14], "storey": 0},
+			{"id": "chasm", "name": "The Chasm", "rect": [38, 1, 52, 23], "storey": 0},
+			{"id": "gallery", "name": "Control Gallery", "rect": [39, 1, 52, 6], "storey": 1},
+			{"id": "out", "name": "Loading Bay", "rect": [28, 24, 40, 28], "storey": 0, "wire": "bay"},
+		],
+		"clocks": {"press_a": [1.0, 1.4], "press_b": [1.0, 1.4, 1.2]},
+		"objectives": [
+			{"type": "switch", "id": "breaker", "wire": "main", "text": "Throw the main breaker", "stage": 0},
+			{"type": "reach", "id": "out", "text": "Leave through the loading bay", "stage": 1},
+			{"type": "collect", "id": "plans", "item": "plans", "text": "Find the old plans", "optional": true, "stage": 0},
+		],
+		"waves": {"bay": {"count": 4, "kinds": ["trooper", "skitter", "gunner"], "interval": 0.8}},
+		"hints": [
+			{"on": "start", "text": "{key:interact} throws a lever. The gate it works wears the same colour", "do": "switch:gate", "late": 6.0, "time": 12.0},
+			{"on": "area:drop", "text": "{key:jump} across. You catch an edge by yourself; if you miss it, you start again from where you last stood", "late": 1.0, "time": 10.0},
+			{"on": "area:press", "text": "The button opens the gate for a few seconds only", "do": "switch:run", "late": 8.0, "time": 10.0},
+			{"on": "area:chasm", "text": "Shoot the target in the middle and the bridge comes for you. It doesn't wait long, and the planks don't hold anybody", "do": "switch:bridge", "late": 8.0, "time": 12.0},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Control", "The old lift works. No power, and hardly any floor left either."],
+				["Control", "The main breaker is up in the control gallery, at the far end. Mind the drop."]]},
+			{"on": "switch:gate", "lines": [["Control", "See? Some of it still works."]]},
+			{"on": "area:chasm", "lines": [["Control", "There's a bridge, and it's on their side. Of course it is. That target out there used to call it."]]},
+			{"on": "objective:breaker", "wave": "bay", "lines": [["Control", "And there was light. The elevator behind you is running again."],
+				["Control", "It wakes the guards up as well. Down, and south to the loading bay."]]},
+		]}
+	# --- the gatehouse: a lever and what it does
+	fill(d, 1, 8, 8, 14, 0, ".")
+	put(d, 2, 11, 0, "S", {}, 1)
+	put(d, 9, 11, 0, "D", {"door": "gate", "on": "gate"})
+	put(d, 8, 9, 0, ")", {"switch": "lever", "wire": "gate"}, 3)
+	put(d, 4, 8, 0, "s")
+	put(d, 2, 14, 0, "b")
+	put(d, 3, 14, 0, "b")
+	put(d, 6, 14, 0, "r")
+	put(d, 7, 14, 0, "a")
+	# --- the first drop: steps, a platform to and fro, and three that come and go for the curious
+	fill(d, 10, 6, 24, 16, 0, ".")
+	fill(d, 13, 6, 21, 16, 0, "`")
+	put(d, 14, 11, 0, "\"", {"platform": "still"})
+	put(d, 16, 11, 0, "\"", {"platform": "still", "height": 0.9})
+	put(d, 18, 11, 0, "\"", {"platform": "moving", "stops": [[3, 0]], "speed": 2.4, "wait": 1.2})
+	for i in 3:
+		put(d, 14 + i * 2, 7 if i != 1 else 8, 0, "\"", {"platform": "blinking", "time": 2.6, "gone": 1.4, "delay": 1.3 * i})
+	fill(d, 20, 6, 21, 7, 0, ".")
+	put(d, 21, 6, 0, "L", {"item": "plans"})
+	put(d, 20, 6, 0, "+")
+	put(d, 11, 15, 0, "h")
+	put(d, 23, 8, 0, "e", {}, 3)
+	put(d, 23, 14, 0, "g", {}, 3)
+	put(d, 22, 12, 0, "=", {}, 1)
+	put(d, 24, 16, 0, "a")
+	put(d, 25, 11, 0, "D")
+	# --- the press hall: a button, two rows of spikes that take turns, a gate that doesn't wait
+	fill(d, 26, 8, 36, 14, 0, ".")
+	put(d, 26, 9, 0, ")", {"switch": "button", "wire": "run", "time": 9.0}, 1)
+	for y in range(8, 15):
+		put(d, 29, y, 0, Hazards.CHAR, {"hazard": "spike_trap", "on": "press_a"})
+		put(d, 32, y, 0, Hazards.CHAR, {"hazard": "spike_trap", "on": "press_b"})
+	put(d, 34, 9, 0, "k", {}, 3)
+	put(d, 35, 13, 0, "e", {}, 3)
+	put(d, 36, 8, 0, "h")
+	put(d, 37, 11, 0, "D", {"door": "gate", "on": "run"})
+	# --- the chasm: the bridge answers to a target out in the middle, and a row of planks to nobody
+	fill(d, 38, 1, 52, 23, 0, ".")
+	fill(d, 41, 1, 49, 23, 0, "`")
+	put(d, 38, 9, 0, ")", {"switch": "button", "wire": "run", "time": 9.0}, 1)      # so nobody's shut in on this side
+	put(d, 45, 8, 0, ")", {"switch": "target", "wire": "bridge", "time": 11.0}, 3)      # it comes, and goes home with you when the target swings back
+	put(d, 49, 12, 0, "\"", {"platform": "moving", "stops": [[-8, 0]], "travel": "switch", "on": "bridge", "speed": 3.8, "wait": 0.4})
+	for x in range(41, 50):
+		if x == 45:
+			put(d, x, 19, 0, "h")
+		else:
+			put(d, x, 19, 0, "\"", {"platform": "crumbling", "time": 0.7, "back": 4.0})
+	put(d, 50, 11, 0, "=", {}, 1)
+	put(d, 50, 14, 0, "=", {}, 1)
+	for e: Array in [[51, 10, "m", 3], [51, 15, "e", 3], [51, 20, "g", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 52, 22, 0, "a")
+	put(d, 52, 17, 0, "+")
+	put(d, 38, 22, 0, "s")
+	put(d, 39, 15, 0, "=", {}, 1)
+	put(d, 51, 3, 0, "\"", {"platform": "moving", "stops": [[0, 0, 4.5]], "travel": "step", "speed": 2.4})
+	# --- the control gallery, over the chasm: a plate, a gate, platforms going round in the dark, the breaker
+	room(d, 38, 0, 53, 7, 1)
+	put(d, 51, 3, 1, "_")
+	fill(d, 48, 1, 48, 6, 1, "#")
+	put(d, 48, 3, 1, "D", {"door": "gate", "on": "plate"})
+	put(d, 50, 5, 1, ")", {"switch": "plate", "wire": "plate", "time": 5.0})
+	put(d, 47, 5, 1, ")", {"switch": "button", "wire": "plate", "time": 5.0}, 3)
+	put(d, 52, 6, 1, "h")
+	fill(d, 43, 1, 46, 6, 1, "_")
+	for i in 2:
+		put(d, 43 + i * 3, 2 + i * 3, 1, "\"", {"platform": "moving", "travel": "round", "speed": 2.4, "wait": 0.8,
+			"stops": [[3, 0], [3, 3], [0, 3]] if i == 0 else [[-3, 0], [-3, -3], [0, -3]]})
+	put(d, 41, 2, 1, "u", {}, 1)
+	put(d, 42, 5, 1, "e", {}, 1)
+	put(d, 39, 3, 1, ")", {"switch": "lever", "wire": "main", "once": true}, 1)
+	put(d, 39, 1, 1, "q", {}, 2)
+	put(d, 40, 1, 1, "q", {}, 2)
+	put(d, 42, 1, 1, "a")
+	for f in 2:
+		put(d, 39, 6, f, "E", {"doors": "e" if f == 1 else "s", "on": "main"})
+	# --- the loading bay: the gate below, the guards, the way out
+	put(d, 39, 24, 0, "D", {"door": "gate", "on": "main"})
+	fill(d, 28, 25, 40, 28, 0, ".")
+	put(d, 39, 25, 0, ".")
+	for c: Array in [[36, 25, "0"], [36, 26, "b"], [33, 28, "0"], [32, 28, "b"], [31, 25, "x"], [40, 28, "h"], [28, 28, "s"]]:
+		put(d, c[0], c[1], 0, c[2])
+	put(d, 30, 27, 0, "W")
+	put(d, 34, 26, 0, "W")
+	put(d, 38, 20, 0, "W")
+	put(d, 38, 13, 0, "a")
+	put(d, 28, 26, 0, "X", {"on": "bay"})
 	return d

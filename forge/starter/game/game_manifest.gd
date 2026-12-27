@@ -59,5 +59,5 @@ const BLOOD := true
 const MOVEMENT := {
 	"walk": 8.0, "sprint": 10.5, "ads_speed": 4.8, "jump": 6.2, "gravity": 20.0,
 	"climb": 3.6, "swim": 4.4, "breath": 18.0,
-	"slide": true, "wall_kick": true, "mantle": true, "kick": true, "hurdle": true, "reflex": true,
+	"slide": true, "wall_kick": true, "mantle": true, "kick": true, "hurdle": true, "reflex": true, "ledge": "jumps",
 }

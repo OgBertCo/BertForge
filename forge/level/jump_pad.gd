@@ -4,6 +4,8 @@ extends Area3D
 
 var power := 16.0
 var _cool := {}
+var _off := false                # a switch holds it down (§10.11)
+var _plate: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -28,11 +30,23 @@ func _ready() -> void:
 	m.emission = Color(0.25, 1.0, 0.65)
 	m.emission_energy_multiplier = 2.0
 	mi.material_override = m
+	_plate = m
 	add_child(mi)
 	body_entered.connect(_on_body)
 
 
+func set_power(yes: bool) -> void:
+	_off = not yes
+	_plate.emission_enabled = yes
+	_plate.albedo_color = Color(0.25, 1.0, 0.65) if yes else Color(0.16, 0.3, 0.26)
+	if yes:
+		for b in get_overlapping_bodies():
+			_on_body(b)
+
+
 func _on_body(b: Node) -> void:
+	if _off:
+		return
 	var now := Time.get_ticks_msec()
 	if _cool.get(b, 0) > now:
 		return

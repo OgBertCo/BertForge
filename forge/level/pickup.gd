@@ -146,6 +146,12 @@ func _on_body(b: Node) -> void:
 			queue_free()
 
 
+## Worked by a switch (§10.11) it's only there while that is on.
+func set_power(yes: bool) -> void:
+	if _away <= 0.0:
+		_set_active(yes)
+
+
 func _set_active(on: bool) -> void:
 	visible = on
 	set_deferred("monitoring", on)

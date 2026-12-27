@@ -128,6 +128,7 @@ static func run(actions: Array) -> bool:
 					if p.has_method("heal"):
 						p.heal(float(act[1]))
 			"event": Story.emit_event(str(act[1]), act[2] if act.size() > 2 else {})
+			"wire": Life.do_action("wire:" + str(act[1]))      # ["wire", "gate"], or "!gate" for off (§10.11)
 			"buff": Life.apply_item(str(act[1]))
 			"cutscene":
 				Cutscene.play(str(act[1]))      # it starts once the box has closed

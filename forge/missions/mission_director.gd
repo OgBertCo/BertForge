@@ -13,6 +13,8 @@ extends Node
 ##           "phase:<enemy>:<n>" (a boss enters its second, third... phase) |
 ##           "down:<companion>" |
 ##           "enemies_left:<n>" | "alarm" | "hack_start" | "complete" | "fail" | any radio_event()
+##           "switch:<wire>" (somebody has turned it on, §10.11) |
+##       "wire": "gate" (or "!gate") turns that wire on (or off)
 ##       "map": "all", a storey ("0") or an area's id: that part goes on the player's map (§13.8)
 ##       a cutscene plays first; the rest of its row (and other radio lines) wait until it ends
 ##   fail_on_death: true (default)
@@ -78,6 +80,9 @@ func setup(lv: GridLevel, p: ForgePlayer) -> void:
 	if level.areas:
 		level.areas.entered.connect(_on_area)
 		level.areas.cleared.connect(func(a: Dictionary) -> void: radio_event("cleared:" + str(a.id)))
+	level.wires.changed.connect(func(w: String, on: bool) -> void:
+		if on:
+			radio_event("switch:" + w))
 	if player:
 		player.fired.connect(_on_player_fired)
 		player.died.connect(func(_p: ForgePlayer, _k: Node) -> void:
@@ -212,6 +217,8 @@ func _fire_radio(i: int) -> void:
 		Story.emit_event(r.event, {})
 	if r.has("wave"):
 		spawn_wave(r.wave)
+	if r.has("wire"):
+		level.wires.turn(str(r.wire).trim_prefix("!"), not str(r.wire).begins_with("!"))
 	if r.has("map") and Wayfinder.current:
 		Wayfinder.current.seen.reveal(str(r.map))
 		HUD.toast("Your map has something new", UiKit.ACCENT)
@@ -237,6 +244,7 @@ func on_objective_done(o: ObjectiveBase) -> void:
 	Sfx.play("objective", -2.0, 0.0)
 	HUD.toast("Objective complete: " + o.text, UiKit.OK)
 	radio_event("objective:" + o.id)
+	level.wires.turn(str(o.def.get("wire", "")) if o.def.get("type", "") != "switch" else "", true)
 	Story.emit_event("objective_done", {"id": o.id, "mission": level.data.meta.get("id", ""), "optional": o.optional})
 	_check_stage()
 	objectives_changed.emit()

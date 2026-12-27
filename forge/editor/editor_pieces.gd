@@ -266,7 +266,7 @@ func drop(again := false) -> void:
 	if not lifted.is_empty():
 		LevelPiece.clear(d, lifted.from, lifted.to)
 	var spare := LevelPiece.starts_elsewhere(d, piece, at)
-	LevelPiece.place(d, piece, at, air)
+	LevelPiece.place(d, piece, at, air, not lifted.is_empty())
 	var said := ["Moved" if not lifted.is_empty() else "Placed"]
 	if spare:
 		said.append("the player start stays where it was")

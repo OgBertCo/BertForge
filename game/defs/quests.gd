@@ -61,6 +61,7 @@ const MISSIONS := {
 	"refinery": {"name": "Refinery", "level": "res://game/levels/refinery.txt", "desc": "Fire and hazards: oil puddles, gas pipes, steam, shock boxes, traps, burning crates, an elevator and music zones."},
 	"waterworks": {"name": "Waterworks", "level": "res://game/levels/waterworks.txt", "desc": "A flooded pump station: wade, swim and dive, climb ladders, fight with a companion at your side, and meet a boss that changes its mind halfway."},
 	"high_rise": {"name": "High Rise", "level": "res://game/levels/high_rise.txt", "desc": "Four floors and two elevators: down to the basement for a keycard, up to the locked top floor, and out through the lobby with company."},
+	"switchyard": {"name": "Switchyard", "level": "res://game/levels/switchyard.txt", "desc": "The old lift works, whose floors are long gone: levers and gates, spikes that keep time, platforms over a very long drop, and a main breaker at the end of it."},
 	"night_freight": {"name": "Night Freight", "level": "res://game/levels/night_freight.txt", "desc": "The long one: a freight depot in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch."},
 	"americano": {"name": "The Americano", "level": "res://game/levels/americano.txt", "desc": "A diner, a sunset and a repo crew, in the drawn Chibi no Americano look: ink lines, two flat tones and people who act with their faces."},
 }

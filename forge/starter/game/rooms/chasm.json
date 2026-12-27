@@ -1,0 +1,11 @@
+{
+  "about": "Two steps up and a platform to the other side. Whoever falls starts again from the edge.",
+  "group": "Switches & platforms",
+  "mode": "room",
+  "name": "Chasm",
+  "opts": {
+    "0:4:3": {"platform": "still"},
+    "0:6:3": {"height": 0.8, "platform": "still"},
+    "0:8:3": {"platform": "moving", "speed": 2.6, "stops": [[4, 0]], "wait": 1.2}
+  }
+}

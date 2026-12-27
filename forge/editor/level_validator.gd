@@ -69,7 +69,7 @@ static func check(d: LevelData) -> Array:
 			out.append(_w("A %s keycard but no %s door." % [k[2], k[2]], cards[0]))
 		if not doors.is_empty() and cards.is_empty() and not _terminal_unlocks(d, k[2]):
 			out.append(_w("A %s door but no %s keycard (or terminal that unlocks it)." % [k[2], k[2]], doors[0]))
-	# reachability on the walk graph (approximate: ignores locked doors and jump routes)
+	# reachability on the walk graph (approximate: ignores locked doors; of the jumps it knows those over pits and to platforms)
 	if not starts.is_empty():
 		var reach := _flood(d, starts[0])
 		for ex in d.find_all("X"):
@@ -113,7 +113,88 @@ static func check(d: LevelData) -> Array:
 					out.append(_w("Nobody called '%s' in the companions table." % id, Vector3i(-1, -1, -1)))
 	_check_areas(d, out)
 	_check_cutscenes(d, out)
+	_check_wires(d, out)
+	_check_platforms(d, out)
 	return out
+
+
+## Switches that work nothing, and things that wait for a switch nobody made (§10.11).
+static func _check_wires(d: LevelData, out: Array) -> void:
+	var nowhere := Vector3i(-1, -1, -1)
+	for c in d.find_all(Switch.CHAR):
+		var o := d.opts(c.x, c.y, c.z)
+		if not Switch.KINDS.has(str(o.get("switch", "lever"))):
+			out.append(_e("Unknown switch '%s'." % o.get("switch", ""), c))
+		if str(o.get("wire", "")) == "":
+			out.append(_w("This switch works nothing yet: select it, press N and click what it should work.", c))
+		var front: Vector2i = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][d.rot(c.x, c.y, c.z)]
+		if str(o.get("switch", "lever")) != "plate" and d.ch(c.x + front.x, c.y + front.y, c.z) == "#":
+			out.append(_w("This switch faces a wall. Z / X turn it.", c))
+	if d.mode() == "room":
+		return                           # the other end can be in the level it's put in
+	var wanted := {}                     # those that somebody waits for: a radio row, an objective, a prompt
+	for r: Dictionary in d.meta.get("radio", []) + d.meta.get("hints", []):
+		for k: String in ["on", "do"]:
+			for what: Variant in (r[k] if r.get(k) is Array else [r.get(k, "")]):
+				if str(what).begins_with("switch:"):
+					wanted[str(what).substr(7)] = true
+	for r: Dictionary in d.meta.get("objectives", []):
+		if str(r.get("type", "")) == "switch":
+			for w: Variant in (r.wires if r.get("wires") is Array else [r.get("wire", "")]):
+				wanted[str(w)] = true
+				if str(w) == "":
+					out.append(_e("Objective '%s' needs a \"wire\": the one it wants on." % r.get("id", "switch"), nowhere))
+	var all := Wires.of(d)
+	var told := {}
+	Wires._told(Registry.dialogues, told)
+	for w: String in all.keys() + wanted.keys().filter(func(x: String) -> bool: return x != "" and not all.has(x)):
+		var ends: Dictionary = all.get(w, {"from": [], "to": []})
+		var turned: bool = not ends.from.is_empty() or Wires.turned_elsewhere(d, w) or told.has(w)
+		if not turned:
+			out.append(_w("Nothing turns '%s' on: %s." % [w, "what waits for it never will" if not ends.to.is_empty() else "whoever listens for it waits forever"], ends.to[0] if not ends.to.is_empty() else nowhere))
+		elif ends.to.is_empty() and not wanted.has(w):
+			out.append(_w("Nothing is worked by '%s'." % w, ends.from[0] if not ends.from.is_empty() else nowhere))
+
+
+## Platforms that go nowhere, or somewhere they can't, and pits where there's no room for one (§10.12).
+static func _check_platforms(d: LevelData, out: Array) -> void:
+	for c in d.find_all("`"):
+		if c.z > 0:
+			out.append(_w("A pit up here is only a hole into the storey below.", c))
+	for c in d.find_all(MovingPlatform.CHAR):
+		var o := d.opts(c.x, c.y, c.z)
+		var kind := str(o.get("platform", "moving"))
+		if not MovingPlatform.KINDS.has(kind):
+			out.append(_e("Unknown platform '%s'." % kind, c))
+		if kind != "moving":
+			continue
+		if not str(o.get("travel", "back")) in MovingPlatform.TRAVEL:
+			out.append(_e("A platform travels %s, not '%s'." % [", ".join(MovingPlatform.TRAVEL), o.travel], c))
+		if str(o.get("travel", "back")) == "switch" and not o.has("on"):
+			out.append(_w("This platform goes when a switch says so, but none works it.", c))
+		var stops := MovingPlatform.stops_of(o)
+		if stops.size() < 2:
+			out.append(_w("This platform has no route: select it, press T and click where it goes.", c))
+			continue
+		var home := LevelData.cell_center(c.x, c.y, c.z)
+		var round_ := str(o.get("travel", "back")) == "round" and stops.size() > 2
+		var bad := ""
+		for i in stops.size() - (0 if round_ else 1):
+			var a := home + stops[i]
+			var b := home + stops[(i + 1) % stops.size()]
+			var n := maxi(ceili(a.distance_to(b)), 1)
+			var was := LevelData.world_to_cell(a + Vector3.UP * 0.05)
+			for k in range(0, n + 1):
+				var at := LevelData.world_to_cell(a.lerp(b, float(k) / n) + Vector3.UP * 0.05)
+				if not d.inside(at.x, at.y, 0):
+					bad = "outside the level"
+				elif d.inside(at.x, at.y, at.z) and d.ch(at.x, at.y, at.z) == "#":
+					bad = "through a wall"
+				elif at.z != was.z and d.inside(at.x, at.y, maxi(at.z, was.z)) and not d.no_floor(at.x, at.y, maxi(at.z, was.z)):
+					bad = "through the floor of storey %d: put a stairwell hole (_) there" % (maxi(at.z, was.z) + 1)
+				was = at
+		if bad != "":
+			out.append(_w("This platform's route goes %s." % bad, c))
 
 
 ## Areas that share an id, lie outside the level, lock doors they don't have or ask for a wave nobody wrote.
@@ -244,6 +325,7 @@ static func _terminal_unlocks(d: LevelData, color: String) -> bool:
 static func _flood(d: LevelData, from: Vector3i) -> Dictionary:
 	var seen := {from: true}
 	var stack: Array[Vector3i] = [from]
+	var ways := MovingPlatform.ways(d)
 	while not stack.is_empty():
 		var c: Vector3i = stack.pop_back()
 		var ch := d.ch(c.x, c.y, c.z)
@@ -271,6 +353,10 @@ static func _flood(d: LevelData, from: Vector3i) -> Dictionary:
 				continue
 			seen[n] = true
 			stack.append(n)
+		for n: Vector3i in ways.get(c, []):
+			if not seen.has(n):
+				seen[n] = true
+				stack.append(n)
 	return seen
 
 

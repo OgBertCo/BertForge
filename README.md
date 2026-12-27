@@ -22,6 +22,8 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 | The sample cast, built from recipes in a data table | In-engine cutscenes from a list of steps | Guns drawn in the style, in first person |
 | ![Climbing out of a basin onto an island with a pump](docs/images/waterworks.jpg) | ![A boss leaping, with a red ring on the floor where it will land](docs/images/boss.jpg) | ![The screen where points are spent](docs/images/upgrades.jpg) |
 | Water to wade, swim and dive in | Bosses with phases, and attacks you can see coming | Experience and upgrades between missions |
+| ![Platforms over a glowing drop, some of them there only for a moment](docs/images/switchyard.jpg) | ![The level editor with a line from a lever to the gate it opens](docs/images/wires.jpg) | ![A map with the rooms seen so far](docs/images/map.jpg) |
+| Moving, blinking and crumbling platforms over a long drop | Two clicks connect a lever with what it works | A map of what you've seen, and no more |
 
 ---
 
@@ -82,6 +84,7 @@ hand, basic Godot and GDScript help.
 | **Missions → Night Freight** | The long one: a freight depot at night in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch. Also the last mission of the **Facility 7** campaign, which starts at the top of the same page. |
 | **Missions → Waterworks** | A flooded pump station: wade, swim, dive under a wall nobody can open, climb ladders, with a companion at your side and a boss that changes halfway. |
 | **Missions → High Rise** | Four floors and two elevators: down to the basement for a keycard, up to the locked top floor, and out through the lobby with a companion and a bookkeeper in tow. |
+| **Missions → Switchyard** | An old lift works with hardly any floors left: levers, gates, spikes that keep time, platforms that move, blink and crumble over a very long drop, and a main breaker at the far end. |
 | **Missions → The Americano** | A diner, a sunset and a repo crew, drawn in the *Chibi no Americano* style: opening and closing cutscenes, a stand-off in the lot, waves and a boss. Play it as **Mox**. |
 | **Missions → Procedural contract** | A freshly generated facility (1 to 4 storeys) with a random job. Pick a template, size and seed. |
 | **Story → New game** | The third-person hub: talk to NPCs, shop, eat, sleep, take jobs from the board, follow the main quest into first-person missions and back. |
@@ -131,7 +134,7 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 
 | System | What it does | Verified by |
 |---|---|---|
-| **Movement** | 8 m/s run, latched sprint, slides, slide-jump momentum, wall kicks with wall memory, kicking off enemies and doors, window hurdles, mantling, charged jump and dodge roll. Every speed and every move can be switched or tuned per game and per character. | `gameplay_test` |
+| **Movement** | 8 m/s run, latched sprint, slides, slide-jump momentum, wall kicks with wall memory, kicking off enemies and doors, window hurdles, mantling, catching the edge of a jump you nearly made, charged jump and dodge roll. Every speed and every move can be switched or tuned per game and per character. | `gameplay_test` |
 | **Reflex Time** | Bullet time from movement plus aiming, with a gauge, hitstop and screen effects. | `gameplay_test` |
 | **Cameras** | First person, an over-the-shoulder third person with collision push-in, a V toggle, and a slower exploration controller for hubs. Set per game, per character or per level. | manual |
 | **Weapons** | Hitscan from the camera (spread, bloom, recoil, pierce), projectiles (rockets that can be shot down, bouncing grenades, homing, plasma, bolts), dual wielding with separate magazines, magazine and shell reloads, first-person viewmodels. | `gameplay_test` |
@@ -146,6 +149,8 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Levels** | Text-grid levels with a JSON sidecar: storeys, ramps, swing / sliding / locked doors, windows, breakable walls, pixel-art surface themes, path and room graphs. | `hazard_test`, editor test |
 | **Elevators** | A closed car with doors on every storey, a floor panel, basements and named floors, floors that want a keycard, express and goods lifts. Companions and escorts step in with you, bots and (if the level says so) enemies ride them, and online everybody sees the same car. | `terrain_test`, `hazard_test` |
 | **Ladders and water** | Ladders over any number of storeys that everybody can use; shallow water to wade, deep water to swim and dive in, with breath, currents, flooded tunnels, banks that slope, and enemies that drown. Drawn as pixel water or in ink, with fountains and running pipes for props. | `terrain_test` |
+| **Switches** | Levers, buttons with a time, pressure plates and targets to shoot, and terminals, triggers, fights and clocks as well. They work doors, gates, platforms, elevators, lights, spikes, jump pads, pickups and the exit, on any storey. What belongs together wears one colour, and checkpoints remember how it stands. | `platform_test` |
+| **Platforms and pits** | Platforms that go to and fro, round and round, when a switch says so or when you step on; floor that crumbles, platforms that come and go. Companions ride along. Whoever falls into a pit starts again from where they last stood; enemies you kick in are gone. | `platform_test` |
 | **Hazards** | Fire that spreads through flammable props, oil that soaks and ignites, gas that hurts and blocks sight, steam, shock boxes, spike plates, caltrops, tripwires, explosive barrels. | `hazard_test` |
 | **Long levels** | Named areas whose enemies wait until you arrive, fights behind locked doors, checkpoints that remember the whole level, campaigns that carry your weapons along and save progress, and a report that measures a mission's route, rough play time and empty stretches. | `longlevel_test` |
 | **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, in five sizes up to six linked sections, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
@@ -154,7 +159,7 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Cutscenes** | Scenes as a list of steps, played with the real level and characters: cuts and camera moves, shots framed on people, walking, poses, moods, spoken lines with subtitles, fades, sound, choices and story actions. Triggered by story events, dialogue or missions, or placed with camera and actor marks in the editor. Skippable, replayable, and checked for mistakes. | `cutscene_test` |
 | **Life-sim** | Money, shops, inventory, needs (hunger, energy, mood), a day / night clock, sleep, relationships with tiers, buffs that carry into the next mission, a job board that launches missions, save and load. | `systems_test` |
 | **Arena multiplayer** | Free-for-all, team deathmatch and duel; bots with three skill levels; an ENet listen server with a lobby, scoreboard and respawns. | team rules in `gameplay_test`; online tested on one machine |
-| **Level editor** | 3D view of the real geometry and models, a see-through 3D preview of whatever you're about to place, copy, move, turn and mirror whole parts of a level, a library of saved rooms, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
+| **Level editor** | 3D view of the real geometry and models, a see-through 3D preview of whatever you're about to place, copy, move, turn and mirror whole parts of a level, a library of saved rooms, two clicks to connect a switch and a line of clicks for a platform's route, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
 | **Chibi no Americano** | A third art style with no model files: big-headed characters with ink outlines, two flat tones, expressive faces, and hair and cloth that trail, built from recipes in a data table (proportions, colours, hair, a wardrobe of clothes). Props and guns work the same way, and a level can be drawn in the style too. Mixes freely with voxel characters. | `americano_test` |
 | **Directions and map** | The game says what to do and roughly where, never how to get there: a key gives the direction, the floor and a rough distance, then needs a rest. The minimap and the big map draw only what the player has seen. From no help at all to exact markers, by a setting, and each level can have its say. | `assist_test` |
@@ -368,13 +373,14 @@ godot --path . res://forge/tools/longlevel_test.tscn               # "long level
 godot --path . res://forge/tools/fights_test.tscn                  # "fights test: N checks, 0 failed"
 godot --path . res://forge/tools/progress_test.tscn                # "progress test: N checks, 0 failed"
 godot --path . res://forge/tools/terrain_test.tscn                 # "terrain test: N checks, 0 failed"
+godot --path . res://forge/tools/platform_test.tscn                # "platform test: N checks, 0 failed"
 godot --path . res://forge/tools/settings_test.tscn                # "settings test: N checks, 0 failed"
 godot --path . res://forge/tools/menu_test.tscn                    # "menu test: N checks, 0 failed"
 godot --path . res://forge/tools/assist_test.tscn                  # "assist test: N checks, 0 failed"
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
-Run like this, the last thirteen open a window (they render). With `--headless` they run too, and leave out
+Run like this, the last fourteen open a window (they render). With `--headless` they run too, and leave out
 the nine checks that need a picture or a window (`SKIP`). A failing check prints `FAIL  <what>` lines
 above the summary. All of it in one go, headless: `GODOT=<godot> bash .github/run_checks.sh`.
 
@@ -463,8 +469,8 @@ user how to try it.
 | `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `head`, `lineup`) |
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
 | `--level=<id or path>`, `--procgen=<template> --size=<s> --seed=<n>`, `--min-seconds=<n>` | on `forge/tools/level_report.tscn` (headless): how long a mission is and where nothing happens; with the last one it fails if it's shorter |
-| `--editor-test`, `--top`, `--brush=<id>`, `--hover=x,y`, `--near=<m>`, `--rot=<n>`, `--storey=<n>`, `--box=x,y,x2,y2` with `--lift` or `--paste`, `--turn=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `settings_test` (tables, file, sound, display, play, screen), `menu_test` (reach, use, keys, play, talk) or `assist_test` (map, guide, aim, difficulty) |
+| `--editor-test`, `--top`, `--brush=<id>`, `--hover=x,y`, `--near=<m>`, `--rot=<n>`, `--storey=<n>`, `--box=x,y,x2,y2` with `--lift` or `--paste`, `--turn=<n>`, `--select=x,y` with `--connect` or `--route` | editor self-test and screenshot helpers |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `platform_test` (wires, switches, platforms, routes, lifts, reach, crumbling, falls, jumps, others, mission; likewise), `settings_test` (tables, file, sound, display, play, screen), `menu_test` (reach, use, keys, play, talk) or `assist_test` (map, guide, aim, difficulty) |
 
 ---
 
@@ -483,11 +489,12 @@ user how to try it.
 | `fights_test` (54 checks) | every special move's warning, reach and damage, calling them off, boss phases one by one and what they change, guards; companions following, fighting, taking orders, going down and getting up, joining and leaving |
 | `progress_test` (61 checks) | experience and levels, every kind of upgrade and what it does to a running game, points, both books and saving, the screen; tutorial prompts by event and situation, what makes them go, what's remembered |
 | `terrain_test` (123 checks) | climbing up, down and off, wading, swimming, diving, breath, currents, water that hurts, climbing out; who drowns; enemies, companions and bots finding their way over ladders and round or through water; elevators: doors, floors, locks, calls, blocked doors, checkpoints, and everybody who rides them; the waterworks and the high rise to the exit |
+| `platform_test` (122 checks) | every kind of switch and everything it can work, clocks, two switches on one thing, checkpoints; platforms on every kind of route and who rides them, lifts, crumbling and blinking ones; what a jump reaches and which edges are caught; falls of players, companions, enemies and bosses; what the level report makes of it; the switchyard from the first lever to the exit |
 | `settings_test` (92 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
 | `menu_test` (73 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
 | `assist_test` (65 checks) | what counts as seen, doors that hide a room, enemies coming and going on the map, checkpoints keeping it; rings that give nothing away, words, markers, objectives told where they are, every sample mission's; aim help over a body, flicks to the head, recoil, raising the sights, walls, hands off, none for the mouse, rumble; every part of the difficulty, a game's own levels, changing it after a defeat |
-| editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevators, a preview for every brush that never touches the level, copying, turning, moving and saved rooms, areas and music zones, the report, generation |
-| `build_check` (13 checks) | run by an exported game itself (`--check-build`): every table, level, model, script and icon was packed; the menu, a mission, the hub and an arena start without an error |
+| editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevators, a preview for every brush that never touches the level, copying, turning, moving and saved rooms, connecting switches and drawing routes, areas and music zones, the report, generation |
+| `build_check` (14 checks) | run by an exported game itself (`--check-build`): every table, level, model, script and icon was packed; the menu, a mission, the hub and an arena start without an error |
 | `repo_check` | a game made from the engine can't be pushed to the engine's repository |
 | the `starter` group (`.github/run_checks.sh`) | only in the engine's own repository: a new game can be made from it, can take in a newer engine, and passes these checks itself |
 

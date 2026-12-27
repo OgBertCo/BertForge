@@ -1,0 +1,11 @@
+{
+  "about": "A gate that a lever by the door opens. Another lever on the same wire opens it from further away.",
+  "group": "Switches & platforms",
+  "mode": "room",
+  "name": "Lever and gate",
+  "opts": {
+    "0:6:1": {"switch": "lever", "wire": "gate"},
+    "0:7:3": {"door": "gate", "on": "gate"}
+  },
+  "rots": {"0:6:1": 2}
+}

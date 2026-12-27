@@ -163,7 +163,11 @@ func build() -> void:
 				# --- floor slab under every cell that has a floor
 				if LevelData.is_water(c) and not water.cells[Vector3i(x, y, f)].full and not data.is_shaft_void(x, y, f):
 					_pool(x, y, f, _st(th, "pool") if Registry.theme(th).has("pool") else (floor_st if data.roofed(x, y, f) else ground), wall, ceil)
-				elif not LevelData.is_void(c) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c) and not data.is_shaft_void(x, y, f):
+				elif data.is_pit(x, y, f):
+					_pit(x, y, th)
+				elif c == "\"" and not data.no_floor(x, y, f) and data.under_platform(x, y, f) == "hollow":
+					_hollow(mn, mx, y0, wall, floor_st if data.roofed(x, y, f) else ground, ceil if f > 0 else wall)
+				elif not data.no_floor(x, y, f) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c) and not data.is_shaft_void(x, y, f):
 					box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0, mx.z), wall, floor_st if data.roofed(x, y, f) else ground, ceil if f > 0 else wall, _slab_faces(x, y, f))
 				# --- walls
 				if c == "#" and not skip.has(k):
@@ -187,7 +191,7 @@ func build() -> void:
 				# --- ceilings / roofs
 				if data.roofed(x, y, f) and not (f == hide_roof_storey):
 					var above := data.ch(x, y, f + 1) if f + 1 < data.floors() else "~"
-					var above_has_floor := f + 1 < data.floors() and not LevelData.is_void(above) and not LevelData.is_ramp(above) and above != "#"
+					var above_has_floor := f + 1 < data.floors() and not data.no_floor(x, y, f + 1) and not LevelData.is_ramp(above) and above != "#"
 					if not above_has_floor and above != "#":
 						box(Vector3(mn.x, y0 + H - SLAB, mn.z), Vector3(mx.x, y0 + H, mx.z), wall, roof, ceil, 4 | 8)
 
@@ -198,9 +202,58 @@ func _slab_faces(x: int, y: int, f: int) -> int:
 	for bit: int in dirs:
 		var d: Vector2i = dirs[bit]
 		var n := data.ch(x + d.x, y + d.y, f)
-		if LevelData.is_void(n) or LevelData.is_ramp(n) or data.is_shaft_void(x + d.x, y + d.y, f) or not data.inside(x + d.x, y + d.y, f):
+		if data.no_floor(x + d.x, y + d.y, f) or n == "\"" or LevelData.is_ramp(n) or data.is_shaft_void(x + d.x, y + d.y, f) or not data.inside(x + d.x, y + d.y, f):
 			faces |= bit
 	return faces
+
+
+## A pit: walls going down into the dark, and nothing to land on.
+func _pit(x: int, y: int, th: String) -> void:
+	var st := _pit_st(th)
+	var low := -Falls.DEPTH
+	var mn := Vector3(x * C, low, y * C)
+	var mx := Vector3((x + 1) * C, 0.0, (y + 1) * C)
+	quad(st, Vector3(mn.x, low, mn.z), Vector3(mn.x, low, mx.z), Vector3(mx.x, low, mx.z), Vector3(mx.x, low, mn.z), Vector3.UP, false)
+	for s: Vector2i in WaterMap.SIDES:
+		var n := Vector2i(x + s.x, y + s.y)
+		if data.is_pit(n.x, n.y, 0):
+			continue
+		var c := data.ch(n.x, n.y, 0)
+		var top := 0.0 if not data.inside(n.x, n.y, 0) or LevelData.is_water(c) or LevelData.is_window(c) else -SLAB
+		var a := Vector3(mx.x if s.x > 0 else mn.x, low, mx.z if s.y > 0 else mn.z)       # along that side, from corner to corner
+		var b := Vector3(a.x, low, mx.z) if s.x != 0 else Vector3(mx.x, low, a.z)
+		var up := Vector3.UP * (top - low)
+		var normal := Vector3(-s.x, 0, -s.y)
+		if (b - a).cross(up).dot(normal) > 0.0:
+			quad(st, a, b, b + up, a + up, normal)
+		else:
+			quad(st, b, a, a + up, b + up, normal)
+
+
+## The dip in the floor that a platform lies in while it's at home.
+func _hollow(mn: Vector3, mx: Vector3, y0: float, wall: SurfaceTool, top: SurfaceTool, bottom: SurfaceTool) -> void:
+	box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0 - MovingPlatform.THICK - 0.02, mx.z), wall, top, bottom, 4 | 8)
+
+
+## Pits have walls of their own: the theme's "pit" row, or its walls, and they fade into the deep. The sidecar's "pit"
+## {"deep": colour, "glow": strength} says into what: black without it.
+func _pit_st(th: String) -> SurfaceTool:
+	var row: Dictionary = (Registry.theme(th).get("pit", {}) as Dictionary).merged(data.meta.get("pit", {}), true)
+	var k := "%s|pit|%s|%s" % [th, row.get("deep", ""), row.get("glow", 0.0)]
+	if not tools.has(k):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools[k] = st
+		var key := k + ("|drawn" if AmericanoLook.active else "")
+		if not _mat_cache.has(key):
+			var m: ShaderMaterial = material(th, "pit").duplicate()
+			m.set_shader_parameter("band_h", 0.0)
+			m.set_shader_parameter("sink", Falls.DEPTH - 2.0)
+			m.set_shader_parameter("deep", Color(row.get("deep", "#050508")))
+			m.set_shader_parameter("deep_glow", float(row.get("glow", 0.0)))
+			_mat_cache[key] = m
+		mats[k] = _mat_cache[key]
+	return tools[k]
 
 
 ## The bottom and sides of one cell of water (WaterMap.dig says how deep), and on the upper storeys the tank

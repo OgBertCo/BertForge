@@ -1,0 +1,22 @@
+{
+  "about": "A button that opens the gate for a few seconds, and two rows of spikes that take turns in between.",
+  "clocks": {"spikes_a": [1.0, 1.4], "spikes_b": [1.0, 1.4, 1.2]},
+  "group": "Switches & platforms",
+  "mode": "room",
+  "name": "Timed run",
+  "opts": {
+    "0:1:1": {"switch": "button", "time": 8.0, "wire": "run"},
+    "0:12:3": {"door": "gate", "on": "run"},
+    "0:5:1": {"hazard": "spike_trap", "on": "spikes_a"},
+    "0:5:2": {"hazard": "spike_trap", "on": "spikes_a"},
+    "0:5:3": {"hazard": "spike_trap", "on": "spikes_a"},
+    "0:5:4": {"hazard": "spike_trap", "on": "spikes_a"},
+    "0:5:5": {"hazard": "spike_trap", "on": "spikes_a"},
+    "0:8:1": {"hazard": "spike_trap", "on": "spikes_b"},
+    "0:8:2": {"hazard": "spike_trap", "on": "spikes_b"},
+    "0:8:3": {"hazard": "spike_trap", "on": "spikes_b"},
+    "0:8:4": {"hazard": "spike_trap", "on": "spikes_b"},
+    "0:8:5": {"hazard": "spike_trap", "on": "spikes_b"}
+  },
+  "rots": {"0:1:1": 1}
+}

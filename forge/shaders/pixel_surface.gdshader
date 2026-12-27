@@ -17,6 +17,9 @@ uniform float band_h = 0.0;       // a band low on walls in color_b (metres)
 uniform float stripes = 0.0;      // hazard stripes on the band
 uniform float storey = 4.5;
 uniform float texel = 16.0;
+uniform float sink = 0.0;         // pits: this many metres down it has faded into `deep`
+uniform vec4 deep : source_color = vec4(0.02, 0.02, 0.03, 1.0);
+uniform float deep_glow = 0.0;
 instance uniform float hit_flash = 0.0;
 
 varying vec3 wpos;
@@ -145,8 +148,11 @@ void fragment() {
 
 	vec3 lin = to_linear(col);
 	if (acc > 0.0) lin = mix(lin, to_linear(accent.rgb), acc);
+	float down = sink > 0.0 ? clamp(-(t.y + 0.5) / texel / sink, 0.0, 1.0) : 0.0;
+	if (is_floor) down = sink > 0.0 ? 1.0 : 0.0;
+	lin = mix(lin, deep.rgb, floor(down * 12.0 + n4 * 0.6) / 12.0);
 	ALBEDO = mix(lin, vec3(1.0, 0.25, 0.3), hit_flash);
 	ROUGHNESS = r;
 	METALLIC = metal;
-	EMISSION = to_linear(accent.rgb) * acc * accent_glow;
+	EMISSION = to_linear(accent.rgb) * acc * accent_glow * (1.0 - down) + deep.rgb * down * down * deep_glow;
 }

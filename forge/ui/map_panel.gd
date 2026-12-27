@@ -47,7 +47,9 @@ func _build(root: Control) -> void:
 	_paper.fit()
 	var foot := UiKit.hbox(16)
 	body.add_child(foot)
-	for k: Array in [["You", MapDraw.ME], ["Goal", MapDraw.GOAL], ["Door", SeenMap.DOOR], ["Stairs", SeenMap.STAIRS], ["Ladder", SeenMap.LADDER], ["Elevator", SeenMap.LIFT]]:
+	for k: Array in [["You", MapDraw.ME], ["Goal", MapDraw.GOAL], ["Door", SeenMap.DOOR], ["Stairs", SeenMap.STAIRS], ["Ladder", SeenMap.LADDER], ["Elevator", SeenMap.LIFT], ["Platform", SeenMap.DECK, "\""], ["Switch", SeenMap.SWITCH, ")"]]:
+		if k.size() > 2 and map.data.find_all(k[2]).is_empty():
+			continue
 		var pair := UiKit.hbox(5)
 		var dot := ColorRect.new()
 		dot.color = Color(k[1], 1.0)

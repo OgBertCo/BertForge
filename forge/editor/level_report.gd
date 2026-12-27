@@ -1,7 +1,7 @@
 class_name LevelReport
 extends RefCounted
 ## How long is this level, really? (BERT-FORGE §11.3) Walks from the start through every objective in order,
-## fetching the keycards it needs on the way, and measures it: metres, a rough play time, fights,
+## fetching the keycards and throwing the switches it needs on the way, and measures it: metres, a rough play time, fights,
 ## stretches where nothing happens, gaps between checkpoints and floor nobody has a reason to visit.
 ## Grid size says little about any of that: a big level can be a ten-second walk.
 ## The play time is an estimate for a first visit. Use it to compare levels, not to promise anything.
@@ -10,11 +10,12 @@ const NEAR := 4                 # cells: this close to the route, something coun
 const PACE := 0.6               # share of the walking speed left once people look around
 const EMPTY := 45.0             # metres with nothing in them before it's worth a note
 const CHASE := 60.0             # metres a wave keeps you busy for
+const SHOT := 14                # cells: from how far you hit a target
 const GAP := 180.0              # seconds between checkpoints before it's worth a note
 
 var d: LevelData
 var _next := {}                 # cell -> cells you can step to
-var _keys := {}                 # colours in hand
+var _keys := {}                 # colours in hand, and "wire:<name>" for those that are on
 var _found := {}                # what the level offers: cell -> {kind, ...}
 
 
@@ -33,6 +34,15 @@ func _run() -> Dictionary:
 		notes.append("Not a mission: there's nothing to walk." if d.mode() != "mission" else "No player start (S), so there's no route to measure.")
 		return out
 	_link()
+	var ways := MovingPlatform.ways(d)
+	for c: Vector3i in ways:
+		_next[c] = _next.get(c, []) + ways[c]
+	var wires := Wires.of(d)
+	var told := {}
+	Wires._told(Registry.dialogues, told)
+	for w: String in wires:              # what turns itself, or comes with the story, holds nobody up
+		if Wires.turned_elsewhere(d, w) or told.has(w):
+			_keys["wire:" + w] = true
 	_look_round(out)
 	var stops := _stops(out)
 	# --- the walk
@@ -52,17 +62,21 @@ func _run() -> Dictionary:
 					notes.append("'%s' can't be reached on foot from where the objective before it ends." % s.what)
 					break
 				route.append_array(key.path)
-				_keys[key.color] = true
+				for k: String in key.keys:
+					_keys[k] = true
 				continue
 			var goal: Vector3i = leg[-1]
 			if s.has("range"):          # you shoot them, you don't walk up and shake hands
 				leg = leg.slice(0, maxi(leg.size() - int(s.range), 1))
 			route.append_array(leg)
 			var before := todo.size()
+			_turn(goal)
 			todo = todo.filter(func(c: Vector3i) -> bool: return c != goal and not (s.has("range") and leg.any(func(p: Vector3i) -> bool: return p.z == c.z and maxi(absi(p.x - c.x), absi(p.y - c.y)) <= int(s.range))))
 			left -= before - todo.size()
 			if int(s.get("count", 0)) > 0 and left <= 0:
 				break
+		for w: String in s.get("wires", []):
+			_keys["wire:" + w] = true
 		_add_mark(marks, route.size() - 1, s)
 	out.route = route
 	if stops.all(func(s: Dictionary) -> bool: return s.has("wait")):
@@ -153,7 +167,9 @@ func _look_round(out: Dictionary) -> void:
 						_found[cell] = {"kind": "pickup", "sec": 1.0}
 				if c in ["h", "+"]:
 					out.health += 1
-				if c in ["h", "+", "a", "s", "*", "c", "!", "@", "$", "L"]:
+				if c == Switch.CHAR or c == MovingPlatform.CHAR:
+					_found[cell] = {"kind": "thing", "sec": 1.5}
+				elif c in ["h", "+", "a", "s", "*", "c", "!", "@", "$", "L"]:
 					_found[cell] = {"kind": "pickup", "sec": 1.0}
 				elif c == ";" and radio_waves.has("trigger:" + str(d.opts(x, y, f).get("trigger", ""))):
 					_found[cell] = {"kind": "wave", "sec": _wave_time(radio_waves["trigger:" + str(d.opts(x, y, f).trigger)]).sec * 0.5}
@@ -203,7 +219,7 @@ func _stops(out: Dictionary) -> Array:
 	for s: Array in staged:
 		var r: Dictionary = s[2]
 		var type := str(r.get("type", ""))
-		var stop := {"what": str(r.get("text", type.capitalize())), "cells": [], "sec": 0.0, "checkpoint": last >= 0 and s[0] != last}
+		var stop := {"what": str(r.get("text", type.capitalize())), "cells": [], "sec": 0.0, "id": str(r.get("id", "")), "checkpoint": last >= 0 and s[0] != last}
 		last = s[0]
 		var tag := str(r.get("tag", ""))
 		match type:
@@ -244,6 +260,15 @@ func _stops(out: Dictionary) -> Array:
 				stop.sec = 10.0
 			"interact":
 				stop.cells = _cells("?", "spot", str(r.get("spot", ""))).slice(0, 1)
+			"switch":
+				var all: Array = r.wires if r.get("wires") is Array else [r.get("wire", "")]
+				for i in all.size():
+					stop.cells = _sources(str(all[i]))
+					stop["count"] = 1
+					stop["wires"] = [str(all[i])]
+					if i + 1 < all.size():
+						stops.append(stop)
+						stop = {"what": stop.what, "cells": [], "sec": 0.0, "id": stop.id, "checkpoint": false}
 		if (stop.cells as Array).is_empty():
 			stop["wait"] = true
 		stops.append(stop)
@@ -266,7 +291,9 @@ func _passable(c: Vector3i) -> bool:
 	var ch := d.ch(c.x, c.y, c.z)
 	if ch == "E":
 		var lock := str(d.opts(c.x, c.y, c.z).get("lock", ""))
-		return lock == "" or _keys.has(lock)
+		return (lock == "" or _keys.has(lock)) and _powered(c)
+	if ch == "D" and d.opts(c.x, c.y, c.z).has("on"):
+		return _powered(c)
 	return not (ch in ["1", "2", "3"]) or _keys.has(LevelData.KEY_COLORS[ch])
 
 
@@ -279,28 +306,76 @@ func _leg(from: Vector3i, goals: Array) -> Array:
 	if want.has(from):
 		return [from]
 	var came := {from: from}
-	var ring: Array = [from]
-	while not ring.is_empty():
-		var after: Array = []
+	var cost := {from: 0}
+	var rings := {0: [from]}             # what's that many steps away; a jump or a ride is as many as it's long, and one more
+	var at := 0
+	while at <= rings.keys().max():
+		var ring: Array = rings.get(at, [])
+		rings.erase(at)
 		for c: Vector3i in ring:
+			if cost[c] < at:
+				continue                 # got there quicker another way
 			for s: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
 				if want.has(c + s) and not came.has(c + s) and _passable(c + s):     # a locked door wants its card first
 					came[c + s] = c
+					cost[c + s] = at
 			for n: Vector3i in _next.get(c, []):
-				if not came.has(n) and _passable(n):
+				var far := ceili(Vector2(n.x - c.x, n.y - c.y).length())
+				var then := at + (1 if far <= 1 else far + 1)
+				if then < int(cost.get(n, 1 << 30)) and _passable(n):
 					came[n] = c
-					after.append(n)
+					cost[n] = then
+					rings.get_or_add(then, []).append(n)
 		for g: Vector3i in goals:
-			if came.has(g):
+			if came.has(g) and cost[g] <= at + 1:
 				var path := [g]
 				while came[path[0]] != from:
 					path.push_front(came[path[0]])
 				return path
-		ring = after
+		if rings.is_empty():
+			break
+		at += 1
 	return []
 
 
-## The nearest keycard, or terminal that opens a door, for a colour not in hand yet: {path, color}.
+## Do the switches that work a cell stand right? One that has to be off is no trouble: it was, to begin with.
+func _powered(c: Vector3i) -> bool:
+	var o := d.opts(c.x, c.y, c.z)
+	var on: Array = o.get("on", []) if o.get("on") is Array else ([o.on] if str(o.get("on", "")) != "" else [])
+	var yes := func(w: Variant) -> bool: return str(w).begins_with("!") or _keys.has("wire:" + str(w))
+	return on.is_empty() or (on.any(yes) if o.get("any", false) == true else on.all(yes))
+
+
+## Been there: whatever switch is in that cell is on now.
+func _turn(c: Vector3i) -> void:
+	var w := str(d.opts(c.x, c.y, c.z).get("wire", ""))
+	if w != "":
+		_keys["wire:" + w] = true
+
+
+## Where you turn a wire on: at its switch, or wherever you can shoot its target from.
+func _sources(w: String) -> Array:
+	var out: Array = []
+	for c: Vector3i in Wires.of(d).get(w, {"from": []}).from:
+		if d.ch(c.x, c.y, c.z) != Switch.CHAR or str(d.opts(c.x, c.y, c.z).get("switch", "lever")) != "target":
+			out.append(c)
+			continue
+		var front := Vector2(0, -1).rotated(d.rot(c.x, c.y, c.z) * PI / 2.0)
+		for y in range(c.y - SHOT, c.y + SHOT + 1):
+			for x in range(c.x - SHOT, c.x + SHOT + 1):
+				var n := Vector3i(x, y, c.z)
+				var to := Vector2(x - c.x, y - c.y)
+				if to.length() > SHOT or to.dot(front) < 1.0 or not _open(n):
+					continue
+				var steps := ceili(to.length() * 2.0)
+				if range(1, steps).all(func(i: int) -> bool:
+						var p := Vector2(c.x + 0.5, c.y + 0.5) + to * i / steps
+						return not d.blocks(floori(p.x), floori(p.y), c.z)):
+					out.append(n)
+	return out
+
+
+## The nearest keycard, terminal that opens a door or switch, for what's not in hand yet: {path, keys}.
 func _fetch(from: Vector3i) -> Dictionary:
 	var colors := {}
 	for k: String in ["!", "@", "$"]:
@@ -311,8 +386,14 @@ func _fetch(from: Vector3i) -> Dictionary:
 		var u := str(d.opts(c.x, c.y, c.z).get("unlocks", ""))
 		if u != "" and not _keys.has(u):
 			colors[c] = u
+	var wires := Wires.of(d)
+	for w: String in wires:
+		if not _keys.has("wire:" + w) and not (wires[w].to as Array).is_empty():
+			for c: Vector3i in _sources(w):
+				if not colors.has(c):
+					colors[c] = "wire:" + w
 	var path := _leg(from, colors.keys())
-	return {} if path.is_empty() else {"path": path, "color": colors[path[-1]]}
+	return {} if path.is_empty() else {"path": path, "keys": [colors[path[-1]]]}
 
 
 static func _add_mark(marks: Dictionary, at: int, s: Dictionary) -> void:
@@ -334,16 +415,20 @@ func _time_it(out: Dictionary, route: Array, marks: Dictionary) -> void:
 	var visited := {}
 	var by_area := {}
 	var met := {}
+	var waves: Array = d.meta.get("radio", []).filter(func(r: Dictionary) -> bool: return r.has("wave")).map(func(r: Dictionary) -> String: return str(r.get("on", "")))
 	for i in route.size():
 		var c: Vector3i = route[i]
+		var step := 0.0
 		if i > 0 and c != route[i - 1]:
-			t += per_cell
-			walked += LevelData.CELL
-			quiet += LevelData.CELL
+			var by: Vector3i = (c - route[i - 1]).abs()        # a jump, or a ride on a platform, can be longer than a step
+			step = maxf(Vector2(by.x, by.y).length(), 1.0)
+			t += per_cell * step
+			walked += LevelData.CELL * step
+			quiet += LevelData.CELL * step
 		var a := LevelAreas.of(d, c)
 		var id := str(a.get("id", ""))
 		if id != "":
-			by_area[id] = by_area.get(id, 0.0) + LevelData.CELL
+			by_area[id] = by_area.get(id, 0.0) + LevelData.CELL * maxf(step, 1.0)
 			if not visited.has(id):
 				visited[id] = true
 				if auto and a.get("checkpoint", true) == true:
@@ -367,6 +452,9 @@ func _time_it(out: Dictionary, route: Array, marks: Dictionary) -> void:
 					quiet_from = c
 		for s: Dictionary in marks.get(i, []):
 			t += float(s.sec)
+			if waves.has("objective:" + str(s.get("id", ""))):
+				quiet = -CHASE                                  # doing it brings somebody
+				quiet_from = c
 			if auto and s != marks.values()[-1][-1]:       # the next stage begins here
 				out.gap = maxf(out.gap, t - saved)
 				saved = t

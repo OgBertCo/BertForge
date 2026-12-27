@@ -19,6 +19,9 @@ uniform float storey = 4.5;
 uniform float gain = 0.68;
 uniform float edge = 0.08;
 uniform float soft = 0.03;
+uniform float sink = 0.0;               // pits: this many metres down it has faded into `deep`
+uniform vec4 deep : source_color = vec4(0.02, 0.02, 0.03, 1.0);
+uniform float deep_glow = 0.0;
 instance uniform float hit_flash = 0.0;
 
 varying vec3 wpos;
@@ -160,11 +163,13 @@ void fragment() {
 	}
 	vec3 lamp = accent.rgb * acc;
 	col = mix(col, accent.rgb, acc);
+	float down = sink > 0.0 ? clamp(-wpos.y / sink, 0.0, 1.0) : 0.0;
+	col = mix(col, deep.rgb, floor(down * 5.0 + 0.5) / 5.0);
 	v_lit = mix(col, vec3(0.95, 0.89, 0.80), hit_flash);
 	ALBEDO = max(v_lit * shade, vec3(0.002));
 	// under 1: the ink pass draws the corners of walls, and leaves characters' faces alone
 	ROUGHNESS = 0.8;
-	EMISSION = v_lit * shade * 0.18 + lamp * max(accent_glow, 0.6);
+	EMISSION = v_lit * shade * 0.18 + lamp * max(accent_glow, 0.6) + deep.rgb * down * down * deep_glow;
 }
 
 void light() {

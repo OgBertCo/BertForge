@@ -1,0 +1,491 @@
+{
+  "areas": [
+    {
+      "id": "gatehouse",
+      "name": "Gatehouse",
+      "rect": [
+        1,
+        8,
+        8,
+        14
+      ],
+      "storey": 0
+    },
+    {
+      "id": "drop",
+      "name": "The First Drop",
+      "rect": [
+        10,
+        6,
+        24,
+        16
+      ],
+      "storey": 0
+    },
+    {
+      "id": "press",
+      "name": "Press Hall",
+      "rect": [
+        26,
+        8,
+        36,
+        14
+      ],
+      "storey": 0
+    },
+    {
+      "id": "chasm",
+      "name": "The Chasm",
+      "rect": [
+        38,
+        1,
+        52,
+        23
+      ],
+      "storey": 0
+    },
+    {
+      "id": "gallery",
+      "name": "Control Gallery",
+      "rect": [
+        39,
+        1,
+        52,
+        6
+      ],
+      "storey": 1
+    },
+    {
+      "id": "out",
+      "name": "Loading Bay",
+      "rect": [
+        28,
+        24,
+        40,
+        28
+      ],
+      "storey": 0,
+      "wire": "bay"
+    }
+  ],
+  "auto_light_step": 5,
+  "auto_lights": true,
+  "clocks": {
+    "press_a": [
+      1.0,
+      1.4
+    ],
+    "press_b": [
+      1.0,
+      1.4,
+      1.2
+    ]
+  },
+  "combat_music": "synth:combat",
+  "hints": [
+    {
+      "do": "switch:gate",
+      "late": 6.0,
+      "on": "start",
+      "text": "{key:interact} throws a lever. The gate it works wears the same colour",
+      "time": 12.0
+    },
+    {
+      "late": 1.0,
+      "on": "area:drop",
+      "text": "{key:jump} across. You catch an edge by yourself; if you miss it, you start again from where you last stood",
+      "time": 10.0
+    },
+    {
+      "do": "switch:run",
+      "late": 8.0,
+      "on": "area:press",
+      "text": "The button opens the gate for a few seconds only",
+      "time": 10.0
+    },
+    {
+      "do": "switch:bridge",
+      "late": 8.0,
+      "on": "area:chasm",
+      "text": "Shoot the target in the middle and the bridge comes for you. It doesn't wait long, and the planks don't hold anybody",
+      "time": 12.0
+    }
+  ],
+  "id": "switchyard",
+  "mode": "mission",
+  "music": "synth:ambient",
+  "name": "Switchyard",
+  "objectives": [
+    {
+      "id": "breaker",
+      "stage": 0,
+      "text": "Throw the main breaker",
+      "type": "switch",
+      "wire": "main"
+    },
+    {
+      "id": "out",
+      "stage": 1,
+      "text": "Leave through the loading bay",
+      "type": "reach"
+    },
+    {
+      "id": "plans",
+      "item": "plans",
+      "optional": true,
+      "stage": 0,
+      "text": "Find the old plans",
+      "type": "collect"
+    }
+  ],
+  "opts": {
+    "0:14:11": {
+      "platform": "still"
+    },
+    "0:14:7": {
+      "delay": 0.0,
+      "gone": 1.4,
+      "platform": "blinking",
+      "time": 2.6
+    },
+    "0:16:11": {
+      "height": 0.9,
+      "platform": "still"
+    },
+    "0:16:8": {
+      "delay": 1.3,
+      "gone": 1.4,
+      "platform": "blinking",
+      "time": 2.6
+    },
+    "0:18:11": {
+      "platform": "moving",
+      "speed": 2.4,
+      "stops": [
+        [
+          3,
+          0
+        ]
+      ],
+      "wait": 1.2
+    },
+    "0:18:7": {
+      "delay": 2.6,
+      "gone": 1.4,
+      "platform": "blinking",
+      "time": 2.6
+    },
+    "0:21:6": {
+      "item": "plans"
+    },
+    "0:26:9": {
+      "switch": "button",
+      "time": 9.0,
+      "wire": "run"
+    },
+    "0:28:26": {
+      "on": "bay"
+    },
+    "0:29:10": {
+      "hazard": "spike_trap",
+      "on": "press_a"
+    },
+    "0:29:11": {
+      "hazard": "spike_trap",
+      "on": "press_a"
+    },
+    "0:29:12": {
+      "hazard": "spike_trap",
+      "on": "press_a"
+    },
+    "0:29:13": {
+      "hazard": "spike_trap",
+      "on": "press_a"
+    },
+    "0:29:14": {
+      "hazard": "spike_trap",
+      "on": "press_a"
+    },
+    "0:29:8": {
+      "hazard": "spike_trap",
+      "on": "press_a"
+    },
+    "0:29:9": {
+      "hazard": "spike_trap",
+      "on": "press_a"
+    },
+    "0:32:10": {
+      "hazard": "spike_trap",
+      "on": "press_b"
+    },
+    "0:32:11": {
+      "hazard": "spike_trap",
+      "on": "press_b"
+    },
+    "0:32:12": {
+      "hazard": "spike_trap",
+      "on": "press_b"
+    },
+    "0:32:13": {
+      "hazard": "spike_trap",
+      "on": "press_b"
+    },
+    "0:32:14": {
+      "hazard": "spike_trap",
+      "on": "press_b"
+    },
+    "0:32:8": {
+      "hazard": "spike_trap",
+      "on": "press_b"
+    },
+    "0:32:9": {
+      "hazard": "spike_trap",
+      "on": "press_b"
+    },
+    "0:37:11": {
+      "door": "gate",
+      "on": "run"
+    },
+    "0:38:9": {
+      "switch": "button",
+      "time": 9.0,
+      "wire": "run"
+    },
+    "0:39:24": {
+      "door": "gate",
+      "on": "main"
+    },
+    "0:39:6": {
+      "doors": "s",
+      "on": "main"
+    },
+    "0:41:19": {
+      "back": 4.0,
+      "platform": "crumbling",
+      "time": 0.7
+    },
+    "0:42:19": {
+      "back": 4.0,
+      "platform": "crumbling",
+      "time": 0.7
+    },
+    "0:43:19": {
+      "back": 4.0,
+      "platform": "crumbling",
+      "time": 0.7
+    },
+    "0:44:19": {
+      "back": 4.0,
+      "platform": "crumbling",
+      "time": 0.7
+    },
+    "0:45:8": {
+      "switch": "target",
+      "time": 11.0,
+      "wire": "bridge"
+    },
+    "0:46:19": {
+      "back": 4.0,
+      "platform": "crumbling",
+      "time": 0.7
+    },
+    "0:47:19": {
+      "back": 4.0,
+      "platform": "crumbling",
+      "time": 0.7
+    },
+    "0:48:19": {
+      "back": 4.0,
+      "platform": "crumbling",
+      "time": 0.7
+    },
+    "0:49:12": {
+      "on": "bridge",
+      "platform": "moving",
+      "speed": 3.8,
+      "stops": [
+        [
+          -8,
+          0
+        ]
+      ],
+      "travel": "switch",
+      "wait": 0.4
+    },
+    "0:49:19": {
+      "back": 4.0,
+      "platform": "crumbling",
+      "time": 0.7
+    },
+    "0:51:3": {
+      "platform": "moving",
+      "speed": 2.4,
+      "stops": [
+        [
+          0,
+          0,
+          4.5
+        ]
+      ],
+      "travel": "step"
+    },
+    "0:8:9": {
+      "switch": "lever",
+      "wire": "gate"
+    },
+    "0:9:11": {
+      "door": "gate",
+      "on": "gate"
+    },
+    "1:39:3": {
+      "once": true,
+      "switch": "lever",
+      "wire": "main"
+    },
+    "1:39:6": {
+      "doors": "e",
+      "on": "main"
+    },
+    "1:43:2": {
+      "platform": "moving",
+      "speed": 2.4,
+      "stops": [
+        [
+          3,
+          0
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "travel": "round",
+      "wait": 0.8
+    },
+    "1:46:5": {
+      "platform": "moving",
+      "speed": 2.4,
+      "stops": [
+        [
+          -3,
+          0
+        ],
+        [
+          -3,
+          -3
+        ],
+        [
+          0,
+          -3
+        ]
+      ],
+      "travel": "round",
+      "wait": 0.8
+    },
+    "1:47:5": {
+      "switch": "button",
+      "time": 5.0,
+      "wire": "plate"
+    },
+    "1:48:3": {
+      "door": "gate",
+      "on": "plate"
+    },
+    "1:50:5": {
+      "switch": "plate",
+      "time": 5.0,
+      "wire": "plate"
+    }
+  },
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "The old lift works. No power, and hardly any floor left either."
+        ],
+        [
+          "Control",
+          "The main breaker is up in the control gallery, at the far end. Mind the drop."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "See? Some of it still works."
+        ]
+      ],
+      "on": "switch:gate"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "There's a bridge, and it's on their side. Of course it is. That target out there used to call it."
+        ]
+      ],
+      "on": "area:chasm"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "And there was light. The elevator behind you is running again."
+        ],
+        [
+          "Control",
+          "It wakes the guards up as well. Down, and south to the loading bay."
+        ]
+      ],
+      "on": "objective:breaker",
+      "wave": "bay"
+    }
+  ],
+  "reward": 1000,
+  "rots": {
+    "0:22:12": 1,
+    "0:23:14": 3,
+    "0:23:8": 3,
+    "0:26:9": 1,
+    "0:2:11": 1,
+    "0:34:9": 3,
+    "0:35:13": 3,
+    "0:38:9": 1,
+    "0:39:15": 1,
+    "0:45:8": 3,
+    "0:50:11": 1,
+    "0:50:14": 1,
+    "0:51:10": 3,
+    "0:51:15": 3,
+    "0:51:20": 3,
+    "0:8:9": 3,
+    "1:39:1": 2,
+    "1:39:3": 1,
+    "1:40:1": 2,
+    "1:41:2": 1,
+    "1:42:5": 1,
+    "1:47:5": 3
+  },
+  "sequential": false,
+  "themes": [
+    "foundry"
+  ],
+  "waves": {
+    "bay": {
+      "count": 4,
+      "interval": 0.8,
+      "kinds": [
+        "trooper",
+        "skitter",
+        "gunner"
+      ]
+    }
+  }
+}

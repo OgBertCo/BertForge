@@ -237,6 +237,10 @@ mission is. New levels nearly always come out shorter than they look.
 a click drops it. Press **Q** and drag a rectangle over something you built to copy it (Ctrl+C, Ctrl+V), move it (G) or save it
 as a room of your own.
 
+**A lever and a gate:** paint a **Gate** (Terrain, Openings) into a wall and a **Lever** (Gameplay, Switches) next to it. Press **Q**, click
+the lever, press **N**, click the gate, Enter. A line between them says it's done; F5 to try it. A moving platform goes the same way: paint
+some **Pit** and a **Moving platform** in it, click that with **Q**, press **T** and click where it should go.
+
 ---
 
 ## 8. Check it and keep it

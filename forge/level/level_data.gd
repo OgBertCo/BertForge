@@ -24,6 +24,8 @@ const CORE := {
 	"^": {"name": "Ramp up toward -Z", "group": "Terrain", "sub": "Vertical", "color": "#9a8a50"},
 	"J": {"name": "Jump pad", "group": "Terrain", "sub": "Vertical", "color": "#40e0a0"},
 	"E": {"name": "Elevator shaft", "group": "Terrain", "sub": "Vertical", "color": "#c0a0ff"},
+	"`": {"name": "Pit", "group": "Terrain", "sub": "Platforms & pits", "color": "#6f7a99"},
+	"\"": {"name": "Platform", "group": "Terrain", "sub": "Platforms & pits", "color": "#4fd0ff"},
 	"|": {"name": "Ladder (to the storey above)", "group": "Terrain", "sub": "Vertical", "color": "#c0a070"},
 	"'": {"name": "Shallow water", "group": "Terrain", "sub": "Water", "color": "#6ab8d0"},
 	"/": {"name": "Deep water", "group": "Terrain", "sub": "Water", "color": "#2a6a9a"},
@@ -42,6 +44,7 @@ const CORE := {
 	"X": {"name": "Exit", "group": "Gameplay", "sub": "Logic", "color": "#ffffff"},
 	";": {"name": "Trigger volume", "group": "Gameplay", "sub": "Logic", "color": "#ffe060"},
 	"?": {"name": "Interact spot", "group": "Gameplay", "sub": "Logic", "color": "#60ffe0"},
+	")": {"name": "Switch", "group": "Gameplay", "sub": "Switches", "color": "#ffb03a"},
 	"N": {"name": "NPC", "group": "Gameplay", "sub": "Logic", "color": "#ffa0e0"},
 	"O": {"name": "Power-up spawn", "group": "Gameplay", "sub": "Logic", "color": "#ffffa0"},
 	"%": {"name": "Terminal (hack / defend)", "group": "Gameplay", "sub": "Objectives", "color": "#40ffff"},
@@ -303,9 +306,43 @@ static func is_water(c: String) -> bool:
 	return c == "'" or c == "/"
 
 
-## Cells that have no floor slab of their own.
+## Cells that nobody can count on standing in: open air, stairwells, pits, and where platforms come and go.
 static func is_void(c: String) -> bool:
-	return c == "~" or c == "_"
+	return c == "~" or c == "_" or c == "`" or c == "\""
+
+
+## Has this cell no floor slab? A platform cell can have one under the platform (under_platform).
+func no_floor(x: int, y: int, f: int) -> bool:
+	return is_void(ch(x, y, f)) and (ch(x, y, f) != "\"" or under_platform(x, y, f) == "")
+
+
+## Does the floor drop away here, on the lowest storey?
+func is_pit(x: int, y: int, f: int) -> bool:
+	return f == 0 and (ch(x, y, f) == "`" or ch(x, y, f) == "\"" and under_platform(x, y, f) == "")
+
+
+## What's under a platform cell: "" for nothing (it's beside a pit or a hole, or it won't always hold), "floor" under one
+## that hangs higher up, "hollow" for a dip in the floor that it lies in.
+func under_platform(x: int, y: int, f: int) -> String:
+	var o := opts(x, y, f)
+	var high := float(o.get("height", 0.0))
+	if high < 1.0 and str(o.get("platform", "moving")) in ["crumbling", "blinking"]:
+		return ""
+	var seen := {Vector2i(x, y): true}
+	var todo: Array[Vector2i] = [Vector2i(x, y)]
+	while not todo.is_empty():
+		var at: Vector2i = todo.pop_back()
+		for s: Vector2i in SIDES.values():
+			var n := at + s
+			if seen.has(n) or not inside(n.x, n.y, f):
+				continue
+			seen[n] = true
+			var c := ch(n.x, n.y, f)
+			if c == "\"":
+				todo.append(n)
+			elif is_void(c):
+				return ""
+	return "floor" if high > 0.35 else "hollow"
 
 
 ## True if a cell has a ceiling over it. "." is roofed, "," and open air are not; anything else
@@ -322,11 +359,13 @@ func roofed(x: int, y: int, f: int) -> bool:
 		return false
 	if c == "#" or c == "&" or is_window(c):
 		return false
+	if (c == "`" or c == "\"") and ch(x, y, f + 1) in ["_", "\""]:         # a way up for a platform
+		return false
 	var dots := 0
 	var commas := 0
 	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		var at := Vector2i(x, y) + d
-		while is_water(ch(at.x, at.y, f)):          # a pool is as open as its banks
+		while is_water(ch(at.x, at.y, f)) or ch(at.x, at.y, f) in ["`", "\""]:      # a pool or a pit is as open as its banks
 			at += d
 		var n := ch(at.x, at.y, f)
 		if n == ".":

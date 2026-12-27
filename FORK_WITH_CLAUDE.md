@@ -343,7 +343,7 @@ visit, not a measurement: play it too.
 | Aim | Route | Enemies, waves included | Areas | Sample to look at |
 |---|---|---|---|---|
 | A skirmish, under 2 min | 150 m | 5 to 10 | 1 or 2 | `calibration` (26 x 16) |
-| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys), `high_rise` (24 x 24, 4 storeys) |
+| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys), `high_rise` (24 x 24, 4 storeys), `switchyard` (54 x 30, 2 storeys) |
 | A full mission, 5 to 10 min | 600 to 1000 m | 40 to 80 | 5 to 9 | `night_freight` (64 x 44, 2 storeys) |
 | Longer | 1200 m and up | 60 and up | 6 and up | ProcGen size `huge`, or a campaign |
 
@@ -463,6 +463,19 @@ way up (ramp or ladder) unless the elevator is the point of the level, and say w
 Paint `|`, `'` and `/` in the editor (Terrain: Vertical, Water), or write them (§10.9). `waterworks` in `game/tools/gen_levels.gd` has a stream,
 a basin with an island, a ladder to a gallery, a flooded culvert and an outfall, commented part by part. Walks in
 `longlevel_test` can't dive: if the only way leads under water, write a run like `_mission()` in `terrain_test`.
+
+### 4.20 Switches and platforms
+A lever and a gate make a level feel like a machine for the price of two cells: `)` with `"wire": "gate"`, a door with `"door": "gate",
+"on": "gate"` (§10.11). Ideas that work, one per area: a gate whose lever is on the other side of a fight; a button and a run against its
+time; a plate that has to be held down; a breaker that brings a dead elevator back; an area whose `wire` opens the way on
+once it's cleared. Let the player see the gate before they find the lever, or both at once. If throwing it is the mission,
+that's an objective: `{"type": "switch", "wire": "main", "text": "Throw the main breaker"}`.
+
+Platforms (§10.12) want a pit, `` ` `` on the lowest storey. Start with a gap of one cell, never build one of three, and put the first moving
+platform where missing it costs nothing. The rooms under *Switches & platforms* in the editor are tried and tested; take
+those first. A game about something else can do without: `"falls": "free"` in the sidecar makes a drop a detour and no punishment,
+`"ledge": "none"` in `MOVEMENT` turns off catching edges. Walks in `longlevel_test` don't ride or jump: write a run like
+`_mission()` in `platform_test`, which plays `switchyard`.
 
 ---
 

@@ -82,7 +82,12 @@ func think(input: ActorInput, real: float) -> void:
 	while lift.is_empty() and _path_i < _path.size() and Vector2(_path[_path_i].x - p.global_position.x, _path[_path_i].z - p.global_position.z).length() < close:
 		_path_i += 1
 	var move_dir := Vector3.ZERO
-	if not lift.is_empty():
+	var straight := _straight(p)
+	if straight != Vector3.INF:
+		move_dir = straight - p.global_position
+		move_dir.y = 0
+		move_dir = move_dir.normalized() if move_dir.length() > 0.35 else Vector3.ZERO
+	elif not lift.is_empty():
 		var to := (lift.el as Elevator).lead(p, lift.from, lift.to)
 		if to != Vector3.INF:
 			move_dir = to - p.global_position
@@ -148,7 +153,7 @@ func think(input: ActorInput, real: float) -> void:
 			var slot := randi() % 3
 			input.set_held("ability_%d" % (slot + 1), true)
 		_jump_t -= real
-		if _jump_t <= 0.0 and randf() < 0.02:
+		if _jump_t <= 0.0 and not p.level.drops and randf() < 0.02:
 			_jump_t = 1.2
 			input.set_held("jump", true)
 	else:
@@ -171,6 +176,9 @@ func think(input: ActorInput, real: float) -> void:
 	var dp := want_pitch - p.pitch
 	var turn := float(sk.turn) * real
 	input.look = Vector2(-clampf(dy, -turn, turn), -clampf(dp, -turn, turn))
+	# --- not over an edge with nothing below
+	if p.level.drops and straight == Vector3.INF and move_dir != Vector3.ZERO and p.is_on_floor() and Falls.edge_ahead(p, move_dir, 0.7 + p.hspeed() * 0.07):
+		move_dir = Vector3.ZERO
 	# --- move in body space
 	var local := p.global_basis.inverse() * move_dir
 	input.move = Vector2(local.x, local.z)
@@ -186,6 +194,11 @@ func think(input: ActorInput, real: float) -> void:
 	else:
 		_stuck_t = 0.0
 	input.commit()
+
+
+## Somewhere to go to as the crow flies, whatever the path graph knows. INF: nowhere like that.
+func _straight(_p: ForgePlayer) -> Vector3:
+	return Vector3.INF
 
 
 ## Up or down, whichever way the path goes on.

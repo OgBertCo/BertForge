@@ -34,6 +34,7 @@ var _wander := 0.0
 var _home := Vector3.ZERO
 var _yaw := 0.0
 var _talk_t := 0.0
+var _behind := 0.0               # seconds they haven't been able to keep up with whoever they follow
 var _name_tag: Label3D
 
 const GRAVITY := 20.0
@@ -128,7 +129,14 @@ func _physics_process(delta: float) -> void:
 	if following and leader and is_instance_valid(leader) and _cower <= 0.0:
 		var d := leader.global_position.distance_to(global_position)
 		var lift := Elevator.waiting_for(level, self)
-		if lift:
+		var deck := MovingPlatform.place_beside(self, leader)
+		_catch_up(d, delta)
+		if deck != Vector3.INF:
+			_path = PackedVector3Array([deck])
+			_path_i = 0
+			_repath = 0.0
+			_follow(4.0, delta)
+		elif lift:
 			var spot := lift.place_for(self)
 			_path = PackedVector3Array([spot] if lift.holds(self) else [Vector3(lift.global_position.x, spot.y, lift.global_position.z), spot])
 			_path_i = 0
@@ -153,6 +161,9 @@ func _physics_process(delta: float) -> void:
 		_follow(1.6, delta)
 	else:
 		_stop(delta)
+	if level and level.drops and is_on_floor() and Vector2(velocity.x, velocity.z).length() > 0.3 and MovingPlatform.under(self) == null and MovingPlatform.under(leader if following and is_instance_valid(leader) else self) == null and Falls.edge_ahead(self, velocity):
+		velocity.x = 0
+		velocity.z = 0
 	move_and_slide()
 	if body_model:
 		body_model.move_speed = Vector2(velocity.x, velocity.z).length()
@@ -197,6 +208,20 @@ func _follow(speed: float, delta: float) -> void:
 	velocity.x = move_toward(velocity.x, dir.x * speed, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * speed, 20.0 * delta)
 	_face(global_position + dir, delta)
+
+
+## Where there are gaps to jump, somebody who only walks can't always follow: they come in behind the player's back.
+func _catch_up(d: float, delta: float) -> void:
+	if level == null or not level.drops or d < 9.0 and absf(leader.global_position.y - global_position.y) < 2.0:
+		_behind = 0.0
+		return
+	_behind += delta
+	if _behind < CompanionBrain.LOST or not leader is ForgePlayer or not (leader as ForgePlayer).is_on_floor() or MovingPlatform.under(leader):
+		return
+	_behind = 0.0
+	global_position = CompanionBrain.beside(level, leader) + Vector3.UP * 0.05
+	velocity = Vector3.ZERO
+	_path = PackedVector3Array()
 
 
 func _stop(delta: float) -> void:

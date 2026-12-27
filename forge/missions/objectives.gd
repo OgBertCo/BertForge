@@ -8,7 +8,7 @@ const TYPES := {
 	"exterminate": Exterminate, "kill": Exterminate, "boss": KillBoss, "escort": Escort,
 	"defend": Defend, "hack": Defend, "hold": HoldZone, "unlock": Unlock, "destroy": Destroy,
 	"collect": Collect, "reach": Reach, "survive": Survive, "talk": Talk, "interact": Interact,
-	"event": EventObjective,
+	"event": EventObjective, "switch": ThrowSwitch,
 }
 
 
@@ -300,6 +300,38 @@ class Collect:
 
 
 ## Get to the exit (X) or a trigger.
+## Turn on a wire ("wire") or several ("wires", all on at once), however that is done (§10.11).
+class ThrowSwitch:
+	extends ObjectiveBase
+	var wires: Array = []
+
+	func default_text() -> String:
+		return "Throw the switches" if def.get("wires") is Array else "Throw the switch"
+
+	func _start() -> void:
+		wires = def.get("wires") if def.get("wires") is Array else [str(def.get("wire", ""))]
+
+	func _on() -> int:
+		return wires.filter(func(w: Variant) -> bool: return level().wires.is_on(str(w))).size()
+
+	func tick(_real: float) -> void:
+		if _on() == wires.size():
+			complete()
+
+	func progress_text() -> String:
+		return "%s (%d/%d)" % [text, _on(), wires.size()] if wires.size() > 1 else text
+
+	## Whatever turns the ones that are still off.
+	func spots() -> Array:
+		var out := []
+		var all := Wires.of(level().data)
+		for w: Variant in wires:
+			if not level().wires.is_on(str(w)):
+				for c: Vector3i in all.get(str(w), {}).get("from", []):
+					out.append({"pos": LevelData.cell_center(c.x, c.y, c.z), "node": level().placed.get(LevelData.key(c.z, c.x, c.y))})
+		return out
+
+
 class Reach:
 	extends ObjectiveBase
 

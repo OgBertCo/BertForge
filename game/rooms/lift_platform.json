@@ -1,0 +1,9 @@
+{
+  "about": "A platform up to the next storey. It goes when somebody steps on, and comes for whoever waits at the other end.",
+  "group": "Switches & platforms",
+  "mode": "room",
+  "name": "Lift platform",
+  "opts": {
+    "0:3:3": {"platform": "moving", "speed": 2.4, "stops": [[0, 0, 4.5]], "travel": "step"}
+  }
+}

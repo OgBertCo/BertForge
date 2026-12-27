@@ -22,6 +22,7 @@ var material := "machine"
 var _screen: MeshInstance3D
 var _label: Label3D
 var _beep := 0.0
+var _off := false                # its wire is off (§10.11)
 
 
 func _ready() -> void:
@@ -125,7 +126,17 @@ func load_state(_d: Dictionary) -> void:
 	_refresh()
 
 
+func set_power(yes: bool) -> void:
+	_off = not yes
+	_refresh()
+
+
 func _refresh() -> void:
+	_screen.visible = not _off
+	if _off and state == "idle":
+		_label.text = "NO POWER"
+		_label.modulate = Color(0.6, 0.65, 0.7)
+		return
 	match state:
 		"idle": _label.text = "TERMINAL"
 		"running": _label.text = "UPLOAD %d%%" % int(progress * 100.0)
@@ -156,15 +167,18 @@ func take_damage(info: Dictionary) -> Dictionary:
 	return {"dealt": info.amount}
 
 
-func interact_prompt(actor: Node) -> String:
+func interact_prompt(_actor: Node) -> String:
 	match state:
-		"idle": return "Use terminal"
+		"idle": return "It has no power" if _off else "Use terminal"
 		"done": return ""
 	return ""
 
 
 func interact(actor: Node) -> void:
 	if state != "idle":
+		return
+	if _off:
+		Sfx.play_at("door_locked", global_position + Vector3.UP)
 		return
 	Sfx.play_at("beep", global_position + Vector3.UP)
 	activated.emit(actor)

@@ -63,6 +63,12 @@ func _ready() -> void:
 	body_exited.connect(_on_exit)
 
 
+## Worked by a switch (§10.11) it isn't there while that is off: an exit that has to be opened first.
+func set_power(yes: bool) -> void:
+	visible = yes
+	set_deferred("monitoring", yes)
+
+
 func _on_enter(b: Node) -> void:
 	if not inside.has(b):
 		inside.append(b)

@@ -180,6 +180,7 @@ func _cells(a: Vector3i, b: Vector3i) -> Node3D:
 		var geo := Node3D.new()
 		geo.position.y = 0.015                    # clear of what lies there now
 		m.commit(geo)
+		_behind(geo)
 		root.add_child(geo)
 	# what stands in it: doors, glass, a jump pad, an elevator
 	var shafts := {}
@@ -189,14 +190,14 @@ func _cells(a: Vector3i, b: Vector3i) -> Node3D:
 			if shafts.has(Vector2i(c.x, c.y)):
 				continue
 			shafts[Vector2i(c.x, c.y)] = true
-		if LevelData.is_void(ch) and not LevelData.is_void(ed.data.ch(c.x, c.y, c.z)) and terrain and c.z == ed.storey:
+		if terrain and _opens(d, c):
 			root.add_child(_gone(c))
-		var n := PreviewRenderer.stand_in(d, c, 99, ed.storey) if terrain else null
+		var n := PreviewRenderer.stand_in(d, c, 99, ed.storey) if terrain or ch == Switch.CHAR else null
 		if n:
 			n.position = LevelData.cell_center(c.x, c.y, d.elevator_foot(c.x, c.y, c.z) if ch == "E" else c.z)
 			n.rotation.y = -d.rot(c.x, c.y, c.z) * PI / 2.0 if ch != "E" else 0.0
 			root.add_child(n)
-	if not terrain:
+	if not terrain and str(ed.brush.get("char", "")) != Switch.CHAR:
 		for c: Vector3i in changed.slice(0, MOST_MODELS):
 			var n := PreviewRenderer.build_model(ed.brush)
 			n.position = LevelData.cell_center(c.x, c.y, c.z)
@@ -226,7 +227,7 @@ func _piece() -> Node3D:
 			for y in range(ps.lifted.from.y, ps.lifted.to.y + 1):
 				for x in range(ps.lifted.from.x, ps.lifted.to.x + 1):
 					_room_for[Vector3i(x, y, f)] = true
-	for c in LevelPiece.place(d, p, ps.at, ps.air):
+	for c in LevelPiece.place(d, p, ps.at, ps.air, ps.moving()):
 		_room_for[c] = true
 	_after = d
 	var only := {}
@@ -243,9 +244,10 @@ func _piece() -> Node3D:
 		var geo := Node3D.new()
 		geo.position.y = 0.015
 		m.commit(geo)
+		_behind(geo)
 		root.add_child(geo)
 	for c: Vector3i in only:
-		if LevelData.is_void(d.ch(c.x, c.y, c.z)) and not LevelData.is_void(ed.data.ch(c.x, c.y, c.z)) and c.z == ed.storey:
+		if _opens(d, c):
 			root.add_child(_gone(c))
 	var corner := Vector3(ps.at.x * LevelData.CELL, ps.at.z * LevelData.STOREY, ps.at.y * LevelData.CELL)
 	root.add_child(_frame(corner, Vector3(p.width * LevelData.CELL, LevelPiece.storeys_of(p) * LevelData.STOREY, p.height * LevelData.CELL),
@@ -309,6 +311,17 @@ func _in_the_way(d: LevelData, c: Vector3i) -> bool:
 func _bare(c: Vector3i) -> bool:
 	var ch := ed.data.ch(c.x, c.y, c.z)
 	return ch in [".", ","] or str(LevelData.CORE.get(ch, {"group": "game"}).get("group", "")) != "Terrain"
+
+
+## Walls and floors are drawn before what stands in them: these are see-through, and big ones would paint over the rest.
+static func _behind(geo: Node3D) -> void:
+	for g: GeometryInstance3D in geo.find_children("*", "GeometryInstance3D", true, false):
+		g.sorting_offset = -200.0
+
+
+## Does a floor go there, with nothing to show for it? A pit is seen by its walls.
+func _opens(d: LevelData, c: Vector3i) -> bool:
+	return c.z == ed.storey and d.no_floor(c.x, c.y, c.z) and not ed.data.no_floor(c.x, c.y, c.z) and not d.is_pit(c.x, c.y, c.z)
 
 
 ## A floor that will be taken away: dark, where it is.

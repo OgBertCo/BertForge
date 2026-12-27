@@ -43,6 +43,7 @@ res://
     enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
                     pickups, props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music,
+                    wires.gd and switch.gd (what works what), moving_platform.gd, falls.gd (who drops out of the level),
                     seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
                     progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions)
@@ -50,12 +51,13 @@ res://
     life/           life_sim.gd (autoload Life), hub_scene.gd
     match/          arena_match.gd, bot_brain.gd
     net/            net.gd (autoload Net)
-    editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, editor_pieces.gd (copying, saved rooms), validator, dialogs
+    editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, editor_pieces.gd (copying, saved rooms),
+                    editor_wires.gd (connecting switches, drawing routes), validator, dialogs
     ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory, lobby
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
-                    cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test,
+                    cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test,
                     settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
@@ -138,6 +140,7 @@ remote players therefore run the same movement and combat code as the local play
 | `swim` | 4.4 m/s | |
 | `breath` | 18 s | under water; 0: nobody needs any |
 | `slide`, `wall_kick`, `mantle`, `kick`, `hurdle`, `reflex` | true | switch parkour moves off |
+| `ledge` | `"jumps"` | which edges you catch in mid-air (§4.7): `"jumps"`, `"all"`, `"none"` |
 
 Fixed: ground acceleration 70 m/s², air 22, crouch ×0.5, hip / ADS FOV from settings / weapon,
 capsule 0.35 m radius, 1.8 m tall (1.2 crouched), head at 1.62 m (1.02 crouched). Profiles also
@@ -168,6 +171,11 @@ within 2 m bursts open.
 ### 4.7 Mantle
 From the second wall kick of a chain on, a reachable ledge (≤ 2.7 m) with headroom is climbed in
 0.5 s. Window sills between 0.45 and 1.7 m are hurdled the same way.
+
+**An edge you nearly made** is caught without a wall kick or a key: whoever falls short of it and still pushes towards it pulls
+themselves up. It has to be about as high as the one they jumped from, or a platform (§10.12) up to 2.3 m higher, so it
+rescues jumps and opens no new ways. `"ledge": "all"` catches anything up to 2.3 m, `"none"` nothing. Jumping off something
+that moves takes its speed along.
 
 ### 4.8 Contextual jump order
 Ability (`on_jump_pressed`) → charged jump (profile flag) → enemy kick → door kick → window →
@@ -303,7 +311,8 @@ Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns
   fires out).
 - **Fixtures** (shoot to trigger): gas pipe, steam valve, electrical box (arcs within 5 m:
   25 damage, knockback, 1.5 s stun, re-arms).
-- **Traps**: spike plate (28 + slow, re-arms), caltrops (slow + cuts), tripwire mine (4 m blast).
+- **Traps**: spike plate (28 + slow, re-arms), caltrops (slow + cuts), tripwire mine (4 m blast). A switch or a clock
+  can work spikes, tripwires and fixtures (§10.11).
 - **Explosive barrels** chain; **breakable walls** fall to blasts; **windows** shatter.
 - Level cell `:` with `opts.hazard` = `oil | gas_pipe | steam_valve | shock_box | spike_trap |
   caltrops | tripwire`.
@@ -341,13 +350,14 @@ Sidecar `objectives` run in **stages** (same stage = together; next stage when t
 are done). Types: `exterminate` (all, a `tag`, or a `count`), `boss`, `escort`, `defend` / `hack`
 (terminal + `time`, `waves`, `wave_every`, `presence`), `hold` (zone + `time`), `unlock`
 (`color`), `destroy` (`tag`), `collect`, `reach` (exit or `trigger`), `survive` (`time`), `talk`
-(`npc`), `interact` (`spot`), `event` (any Story event, `match`, `count`). `optional`, `watch`
+(`npc`), `interact` (`spot`), `switch` (`wire`, or several `wires`, §10.11), `event` (any Story event, `match`, `count`). `optional`, `watch`
 (run from the start, count at its stage), `script` (your own ObjectiveBase), and where it is, if the
 game can't tell by itself: `at`, `area`, `guide` (§13.8). Also `waves`,
 `response_eta`, and `radio`: lines, dialogues, waves, flags or a piece of the `map` (§13.8) fired on `start`,
 `objective:<id>`, `stage:<n>`, `trigger:<id>`, `area:<id>` (walked in), `cleared:<id>` (everyone there
-is down), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `hack_start`, `complete`, `fail`. Waves arrive at the `W`
-markers of the area the player is in, if it has any, and wait while a cutscene plays.
+is down), `switch:<wire>` (turned on), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `hack_start`, `complete`, `fail`. Waves arrive at the `W`
+markers of the area the player is in, if it has any, and wait while a cutscene plays. `"wire": "gate"` on a radio row turns
+that wire on, `"!gate"` off; on an objective it does so once that is done.
 
 ### 7.5 NPCs and escorts
 `N` cells talk (dialogue trees), sit or wander; `H` cells are escorts that follow once freed,
@@ -642,16 +652,19 @@ starting with `---`; all rows and storeys the same size. Cell centre:
 | `O` | power-up spawn | `l` | hanging light (`color`, `energy`, `range`, `beat`) |
 | `x` | explosive barrel | `:` | hazard (`hazard`, §6.11) |
 | `|` | ladder (§10.9; a hole above it) | `'` `/` | shallow / deep water (`flow`, `hurts`, §10.9) |
+| `)` | switch: lever, button, plate, target (`switch`, `wire`, §10.11) | `"` | platform: moving, crumbling, blinking, still (`platform`, §10.12) |
+| `` ` `` | pit (lowest storey; further up a hole) | | |
 | `h +` | health / armour | `a s * c` | bullets / shells / rockets / cells |
 
 ### 10.3 Game characters
 `game/defs/level_chars.gd`: `ENEMY_FOR`, `PICKUP_FOR`, `PROP_FOR`. The engine refuses any that
-collide with a core character. Prefer one character per role and the variant in `opts`.
+collide with a core character. Prefer one character per role and the variant in `opts`. Any letter will do, also one that isn't
+on an English keyboard (`é`, `ß`, `ж`).
 
 ### 10.4 Sidecar (`<level>.json`)
 `name, id, mode (mission | arena | hub; room for a saved room, §11.4), themes [per storey], runner, camera, reward, reflex,
 look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints, guide, map,
-auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
+clocks, wires, pit, falls, auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
 collide, destructible} | {light, pos, energy, range}]`.
 
@@ -659,7 +672,7 @@ collide, destructible} | {light, pos, energy, range}]`.
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
 values of the theme's light and sky (§10.5) for this level: `night_freight` uses it to make it night.
 `areas` are in §10.8, `checkpoints` in §7.8, `companions` in §7.11, `water` in §10.9, `elevators`, `basements` and
-`storey_names` in §10.10, `hints` in §13.7, `guide` and `map` in §13.8. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
+`storey_names` in §10.10, `clocks` and `wires` in §10.11, `pit` and `falls` in §10.12, `hints` in §13.7, `guide` and `map` in §13.8. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
 
 **Facing.** Everything that faces a way (spawns, enemies, NPCs, props, terminals, dummies)
 faces north (-z, the top of the map) at `rot` 0, turning clockwise: 1 east, 2 south, 3 west.
@@ -672,7 +685,8 @@ a compass dial in the Brush panel and the Inspector.
 Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, glow, grime, rough,
 metal, band_h, stripes`; optional `ground` (a surface for floors under open sky), `pool` (one for the ground under water),
 `ladder` (a colour), `water` (colours, §10.9), `elevator` (`frame, color, inside, lamp`, colours), `door`
-(`color, strip, glow`) and `look` (§9.7); `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
+(`color, strip, glow`), `pit` (a surface for its walls, plus `deep`, the colour it fades into, and `glow`), `platform`
+(`color, planks`) and `look` (§9.7); `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
 storey can have its own theme.
 
 ### 10.6 Building (`GridLevel`)
@@ -707,6 +721,7 @@ What makes a long level work. Sidecar `areas`, a list; where two overlap, the fi
 - `"seal": true` **locks the doors** once you're inside and clear of them, until everyone in there is down.
   Doors that still want a keycard stay as they are. An area with nobody in it and no wave doesn't seal.
 - `"wave"` sends that wave the first time you walk in; give the area `W` markers so it arrives there.
+- `"wire"` turns that wire on (§10.11) once everyone in it is down: a gate that opens after the fight.
 
 Radio events `area:<id>` and `cleared:<id>`; signals `entered` and `cleared` on `GridLevel.areas`.
 
@@ -765,6 +780,100 @@ Building one: leave a free cell in front of each door, and somewhere else to go 
 in the doorway. The validator finds floors nobody can get out at and locks without a card; the sample's `high_rise` has a
 passenger lift through four storeys, a goods lift for three, a basement and a locked top floor.
 
+### 10.11 Switches, and what they work (`forge/level/wires.gd`, `switch.gd`)
+A **wire** is a name that is on or off. The cell option `"wire": "gate"` turns it, the cell option `"on": "gate"` is worked by it.
+Any number of either can share a name, on any storey. In the editor you connect them with N (§11.5).
+
+```json
+"opts": {"0:8:9": {"switch": "lever", "wire": "gate"}, "0:9:11": {"door": "gate", "on": "gate"}}
+```
+
+**Switches** are `)` cells, `"switch"` says which kind. They hang on the wall behind them, or stand on a post:
+
+| Kind | |
+|---|---|
+| `lever` | E throws it, E again throws it back |
+| `button` | E presses it; with `"time": 9` it lets go after 9 seconds |
+| `plate` | on while somebody stands on it: player, companion or enemy. `time` keeps it down a little longer |
+| `target` | shoot it; with a `time` it swings back |
+
+All of them: `once` (it stays thrown), `lock` (`"red"`: takes that keycard), `prompt`, `height` (metres).
+
+**What else turns a wire on:** a terminal that's been hacked, a target or wall that's blown up, a pickup that's taken, an enemy
+who dies, an interact spot (over and back), a trigger (`once`: for good; otherwise while somebody's in it), an area once it's
+cleared, an objective once it's done, a radio row, and `["wire", "gate"]` as a dialogue action or in a cutscene's `do`. `"!gate"`
+turns it off in those last three. `"action": "wire:gate"` on a spot works too.
+
+**What `on` does:**
+
+| | While it's on | While it's off |
+|---|---|---|
+| door, or `"door": "gate"` (bars: bullets and looks go through) | open | shut to everybody |
+| platform (§10.12) | goes, or is at its last stop | stops, or goes home |
+| elevator stop | in use | no power: it neither comes nor goes there |
+| lamp, prop with a light | lit | dark |
+| spikes, laser tripwire | out, lit | gone |
+| gas pipe, steam valve, shock box, breakable wall | goes off, once | |
+| jump pad, terminal, interact spot | works | no power |
+| pickup, exit, trigger | there | not there |
+
+`"on": "!gate"` turns it round, `"on": ["a", "b"]` wants both, and `"any": true` with that wants one of them. A lever and what
+it works wear the same colour: the game deals them out, `"wires": {"gate": "#ff7a9c"}` in the sidecar picks one.
+
+**Clocks:** sidecar `"clocks": {"steam": [2.0, 1.5, 0.5]}` is a wire that turns itself: 2 seconds on, 1.5 off, half a second ahead.
+Two rows of spikes with different head starts make a corridor to time.
+
+A checkpoint remembers how the wires stand, except those that are only on for a moment. Turning one sends the story event `switch`
+with `{"id": "gate", "on": true}` and the radio event `switch:gate`. Enemies and companions walk through whatever stands open
+and don't throw switches themselves.
+
+In code: `level.wires.turn("gate", true)`, `is_on()`, `toggle()`, the signal `changed`; `Wires.here(get_tree())` finds them. A thing of
+your own can be worked if it has `func set_power(on: bool)`; `level.wires.link(node, "gate")` connects one you've made in a
+script. `Wires.of(data)` lists a level's wires with what turns each and what it works. In an arena the host decides.
+
+The validator names switches that work nothing, and things nothing works. The level report throws the switches it needs on its
+way. Give a timed gate a second button behind it if the player could be shut in.
+
+### 10.12 Platforms, pits and falls (`forge/level/moving_platform.gd`, `falls.gd`)
+**A pit** is a `` ` `` cell on the lowest storey: no floor, and a long way down. Its walls fade into the dark, or into something that glows:
+the theme's `pit` row, or `"pit": {"deep": "#ff6a1e", "glow": 0.8}` in the sidecar. On the upper storeys open air (`~`), holes (`_`) and `` ` ``
+drop you into the room below, as always.
+
+**A platform** is a `"` cell; the cell has no other floor. In the middle of a floor it lies in a shallow dip. `"platform"` says which kind:
+
+| Kind | Options (default) |
+|---|---|
+| `moving` | `stops`: `[[dx, dy, up], ...]`, cells from its own cell and metres up; `speed` (2.6 m/s), `wait` (1 s at each), `travel` |
+| `crumbling` | holds for `time` (0.8 s) once somebody's on it, and is `back` after 3 s (0: never) |
+| `blinking` | there for `time` (2 s), then `gone` for 2 s; it flickers before it goes |
+| `still` | stays put: steps up, with `height` |
+
+All of them: `w` and `d` (size in cells), `height` (metres above the floor), `delay` (a head start), `on` (a wire). `travel` of a moving one:
+
+| | |
+|---|---|
+| `back` (default) | there and back, by itself |
+| `round` | from the last stop straight on to the first |
+| `switch` | to the last stop while its wire is on, home while it's off: a bridge you call |
+| `step` | it goes when somebody steps on, and comes for whoever waits at one of its stops: a lift without a shaft |
+
+`"stops": [[0, 0, 4.5]]` goes up one storey; put a hole (`_`) over it. Nobody is crushed by a platform, it passes through whoever
+is in its way. Companions step on beside the player and ride along, and where they can't follow they come after.
+
+**Falling** out of the level puts the player back where they last stood on firm ground, for 20 health, never the last of it. The sidecar's
+`falls` changes that: a number, `"free"` or `"deadly"`. Companions and NPCs come back unhurt. An enemy is gone for good and counts for
+whoever pushed it, a boss climbs back out. In an arena a fall is deadly, and counts for whoever hit you in the last six
+seconds. Enemies, bots and companions look where they step.
+
+**What a jump is good for**, at the default speeds: two empty cells (6 m) from a run, or a platform 2 m higher one cell away. Three cells
+don't work. The validator and the level report count with the same numbers (`MovingPlatform.ways()`). Keep to these:
+- The first jump of a level is one cell wide, and safe or cheap to miss.
+- Show a platform's whole way before the player has to step on.
+- Something to do at each end: waiting for a platform twice in a row is dull.
+- A crumbling walkway needs a rest halfway if it's longer than about eight cells.
+
+The sample's `switchyard` has all of it in one mission, and `platform_test` plays it from the first lever to the exit.
+
 ---
 
 ## 11. Level editor (`forge/editor/`)
@@ -812,8 +921,8 @@ put it on another storey. Space holds it still (the frame turns gold): walk roun
 arrows or drag it, let go with Space again. A click or Enter drops it, Shift+click keeps another in hand, Esc or a right click
 puts it away. A drop, or a whole move, is one Ctrl+Z.
 
-What comes along: cells with their options, facing and own dialogue, props, lights, cutscene marks, and areas and music zones
-that lie wholly inside. Turning takes ramps, elevator doors and ladders with it. Open air (`~`) in a piece leaves what's there,
+What comes along: cells with their options, facing and own dialogue, props, lights, cutscene marks, clocks, and areas and music zones
+that lie wholly inside. A switch copied together with what it works makes a pair of its own; copied alone it works the same thing as before. Turning takes ramps, elevator doors and ladders with it. Open air (`~`) in a piece leaves what's there,
 unless you tick *Its open air too* (N). Props standing where it lands make way. A mission keeps the player start it has, a
 second area or mark of the same name gets a new one (`fight_2`), and the level grows, or gets another storey, if the piece needs it.
 
@@ -833,6 +942,20 @@ LevelPiece.place(level, LevelPiece.turned(office, 1), Vector3i(12, 4, 0))      #
 
 `LevelPiece.take(level, from, to)` copies a box, `mirrored()` flips one, `clear()` empties one, `without(piece, furniture, play)`
 strips it, `about()` says what's in it.
+
+### 11.5 Connecting switches and drawing routes (`editor_wires.gd`)
+Switches are in the palette under Gameplay, platforms and pits under Terrain, and the gate is with the doors. Lines in the wire's
+colour show what works what, also from storey to storey, and a platform's way with its stops.
+
+- **N** with a switch selected (Q, then click it): click everything it works, again to let go. With a gate, a platform, a lamp
+  or a trap selected it's the other way round: click the switch. Something with two switches wants both on, or either: the
+  inspector asks which.
+- **T** with a moving platform selected: click where it goes next, one stop after the other. PgUp / PgDn first for a stop on another
+  storey; Backspace or a right click takes the last one back.
+- Enter or Esc ends either. Ctrl+Z takes back one click.
+
+The inspector has the rest: the stops with their height, whether something works while the wire is on or off, *Give it a clock*, the
+wire's name (changed everywhere at once: objectives, radio, prompts, scenes) and its colour.
 
 ---
 
@@ -975,7 +1098,7 @@ What somebody has done once, they aren't told again (`user://hints.dat`; the set
 - `on`: any radio event (§7.4). `when`: a situation instead: `hurt, empty` (the magazine), `dry` (no ammunition left),
   `hunted, lost` (§13.8)`, ladder, water, under_water, companion, companion_down` or `flag:<x>`.
 - `do`: an action of §13.5, or `move, look, sprint, aim, swim, climb, slide, mantle, hurdle, roll, wall_kick, reflex, dive,
-  kill, trigger:<id>, objective:<id>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
+  kill, trigger:<id>, objective:<id>, switch:<wire>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
 - `late` seconds pass first, so nobody is told what they were about to do anyway; `time` limits how long it stays,
   `count` how often it has to be done, `again` shows it every time.
 
@@ -1075,6 +1198,7 @@ godot --path . res://forge/tools/longlevel_test.tscn               # areas, seal
 godot --path . res://forge/tools/fights_test.tscn                  # special moves, boss phases, companions
 godot --path . res://forge/tools/progress_test.tscn                # experience, upgrades and their screen, tutorial prompts
 godot --path . res://forge/tools/terrain_test.tscn                 # ladders, water, swimming, who drowns, elevators and who rides them; the waterworks and the high rise to the end
+godot --path . res://forge/tools/platform_test.tscn                # switches and what they work, platforms and who rides them, falls, edges caught; the switchyard to the end
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://forge/tools/assist_test.tscn                  # the map of what you've seen, directions, aim help and rumble, difficulty
@@ -1091,7 +1215,7 @@ before the screenshot, codes as in §13.5; settings aren't saved then), `--view=
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
 Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,
 `--storey=<n>`, `--hover=x,y[,x2,y2]` (the cursor on a cell, or a rectangle being dragged), `--near=<metres>` (the camera
-on that cell), `--look=<camera mark>`, `--scenes[=<id>]`, `--report`.
+on that cell), `--look=<camera mark>`, `--scenes[=<id>]`, `--report`, `--select=x,y` (a cell), with `--connect` or `--route` as if by N or T (§11.5).
 After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
 the class is registered.
 
@@ -1110,7 +1234,7 @@ picture or a window calls `seen()` in place of `check()`, and is left out. Never
 - **Dialogue** (`DialogueRunner`): node trees with `speaker, text, choices, next, if, do`;
   conditions (`flag, quest, step, money, affection, item, time, tier, with, without`); actions (`flag,
   quest_start, money, item, affection, shop, jobs, job, sleep, heal, event, upgrades, xp, points, join, leave,
-  hint, goto, end`).
+  hint, wire, goto, end`).
   `DialogueRunner.radio()` for non-blocking mission chatter.
 - **Life** (`Life`): money, clock (sleep, rest), needs (hunger / energy / mood), inventory,
   items with effects and next-mission buffs, shops, relationships, job board launching missions
@@ -1158,4 +1282,4 @@ is handed back. Esc skips, and skipping still runs every story step.
 ENet listen server (`Net`): host / join by IP, lobby roster, start on every peer. `ArenaMatch`:
 free-for-all, team deathmatch, duel; bots; respawns at the safest spawn; score and time limits;
 scoreboard. Each machine owns its own player's health (hits on a remote body are routed to its
-owner); the host owns bots, scores and respawns. Pickups aren't synchronised; no lag compensation.
+owner); the host owns bots, scores and respawns, switches, clocks and where platforms are. Pickups aren't synchronised; no lag compensation.

@@ -145,7 +145,7 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 	var root := Node3D.new()
 	match m.get("type", "marker"):
 		"terrain":
-			root.add_child(_terrain(m.get("char", "#")))
+			root.add_child(_terrain(m.get("char", "#"), m.get("opts", {})))
 		"character":
 			var vc := BodyUtil.make_body(m.get("kind", "characters"), m.get("body", ""), m.get("rig", ""))
 			if vc:
@@ -190,7 +190,7 @@ static func stand_in(d: LevelData, c: Vector3i, top := 99, at := 0) -> Node3D:
 	var ch := d.ch(c.x, c.y, c.z)
 	if ch == "E":
 		return Elevator.model(d, c.x, c.y, c.z, top, at)
-	if str(LevelData.CORE.get(ch, {}).get("group", "")) != "Terrain":
+	if str(LevelData.CORE.get(ch, {}).get("group", "")) != "Terrain" and ch != Switch.CHAR:
 		return null
 	var n := GridLevel.fitting(d, c, ch, d.opts(c.x, c.y, c.z))
 	if n:
@@ -204,7 +204,7 @@ static func thing(d: LevelData, c: Vector3i, top := 99, at := 0) -> Node3D:
 	var ch := d.ch(c.x, c.y, c.z)
 	var n: Node3D
 	var turn := -d.rot(c.x, c.y, c.z) * PI / 2.0
-	if str(LevelData.CORE.get(ch, {}).get("group", "")) == "Terrain":
+	if str(LevelData.CORE.get(ch, {}).get("group", "")) == "Terrain" or ch == Switch.CHAR:
 		if ch == "E" and c.z > 0 and d.ch(c.x, c.y, c.z - 1) == "E":
 			return null
 		n = stand_in(d, c, top, at)
@@ -375,7 +375,7 @@ static func _marker(entry: Dictionary, thumb: bool) -> Node3D:
 
 
 ## Real geometry for a terrain piece: the char in the middle of a tiny open-air level.
-static func _terrain(c: String) -> Node3D:
+static func _terrain(c: String, o := {}) -> Node3D:
 	var n := Node3D.new()
 	var ramp := LevelData.is_ramp(c)
 	var d := LevelData.blank(3, 3, 2 if ramp else 1, ",")
@@ -389,6 +389,7 @@ static func _terrain(c: String) -> Node3D:
 		for x in 3:
 			d.set_ch(x, y, 0, ",")
 	d.set_ch(1, 1, 0, c)
+	d.set_opts(1, 1, 0, o)
 	if c == "|":
 		d.add_storey()
 		d.set_ch(1, 0, 0, "#")

@@ -41,6 +41,9 @@ const REFLEX_DRAIN := 16.0
 const REFLEX_REGEN := 4.0
 const COYOTE := 0.12
 const JUMP_BUFFER := 0.12
+const CATCH := 0.25              # an edge is caught if it's no higher than this above where they jumped from
+const CATCH_HIGH := 2.3          # and that much if it's a platform's
+const GRUDGE := 6.0              # seconds after a hit in which a fall counts for whoever dealt it
 
 # --- identity
 var char_id := ""
@@ -68,6 +71,7 @@ var can_wall_kick := true
 var can_mantle := true
 var can_kick := true            # jump-kicks off enemies and kicking doors open
 var can_hurdle := true
+var ledges := "jumps"            # what they pull themselves up on in a fall: jumps (an edge they nearly made) | all | none
 
 # --- vitals
 var max_hp := 100.0
@@ -126,6 +130,12 @@ var _prev_move := Vector2.ZERO
 var _was_floor := true
 var _fall_speed := 0.0
 var _air_t := 0.0
+var _carried := Vector3.ZERO     # how fast the floor they last stood on was moving
+var _left_y := 0.0               # and how high it was
+var _hold: MovingPlatform        # the platform they're pulling themselves up on
+var _hold_at := Vector3.ZERO
+var _foe: Node                   # who hit them last, and when
+var _foe_at := -99999
 
 # --- view
 var cam_roll := 0.0
@@ -175,6 +185,7 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(46.0)
 	floor_snap_length = 0.35
 	max_slides = 6
+	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_ADD_UPWARD_VELOCITY
 	capsule = CapsuleShape3D.new()
 	capsule.radius = RADIUS
 	capsule.height = HEIGHT
@@ -411,7 +422,7 @@ func _physics_process(delta: float) -> void:
 	elif momentum and not on_floor:
 		_bend_momentum(dir, real)
 	else:
-		_accelerate(dir * speed, (ACCEL if on_floor else AIR_ACCEL) * boost, delta)
+		_accelerate(dir * speed + (Vector3.ZERO if on_floor else _carried), (ACCEL if on_floor else AIR_ACCEL) * boost, delta)
 	kit.tick(real)
 	_ability_input()
 	_contextual_jump(real)
@@ -421,11 +432,16 @@ func _physics_process(delta: float) -> void:
 	else:
 		_air_t = 0.0
 	_crash_through_windows()
+	if on_floor:
+		_carried = Vector3(get_platform_velocity().x, 0, get_platform_velocity().z)
+		_left_y = global_position.y
 	var pre_vel := velocity
 	move_and_slide()
 	_remember_wall(pre_vel, real)
 	if can_mantle and not is_on_floor() and kicks >= 2:
 		_try_mantle(pre_vel)
+	elif ledges != "none" and not is_on_floor() and velocity.y < 1.0 and _wish_dir() != Vector3.ZERO:
+		_catch_ledge()
 	_landing(pre_vel)
 	_update_camera(real)
 	_footsteps(real)
@@ -590,7 +606,7 @@ func _accelerate(target: Vector3, accel: float, delta: float) -> void:
 # ------------------------------------------------------------------ dodge roll (profile flag)
 
 func _detect_dodge(real: float) -> void:
-	if not _has_flag("dodge_roll"):
+	if not _has_flag("dodge_roll") or brain is BotBrain:         # a bot that stops and goes on hasn't tapped anything twice
 		_prev_move = input.move
 		return
 	var m := input.move
@@ -881,7 +897,38 @@ func _try_mantle(pre_vel: Vector3) -> void:
 	Sfx.play_at("land", global_position, -4.0)
 
 
+## Nearly made it: whoever falls short of an edge they jumped for, and keeps pushing towards it, pulls themselves up. Only
+## what the jump was good for: an edge about as high as the one they left, or a platform a little higher.
+func _catch_ledge() -> void:
+	var fwd := _wish_dir()
+	var feet := global_position
+	var space := get_world_3d().direct_space_state
+	for ahead: float in [RADIUS + 0.2, RADIUS + 0.5]:
+		var p := feet + fwd * ahead
+		var down := Combat.ray(space, p + Vector3.UP * 1.5, p + Vector3.UP * 0.05, [self], Layers.WORLD)
+		if down.is_empty() or (down.normal as Vector3).y < 0.7:
+			continue
+		var ledge: Vector3 = down.position
+		var deck := down.collider as MovingPlatform
+		if ledge.y > _left_y + (CATCH_HIGH if deck or ledges == "all" else CATCH):
+			continue
+		if deck == null and level and not level.is_ledge_floor(ledge):
+			continue
+		if not Combat.ray(space, ledge + Vector3.UP * 0.1, ledge + Vector3.UP * 1.8, [self], Layers.WORLD).is_empty() \
+				or not Combat.ray(space, feet + Vector3.UP * 1.7, Vector3(feet.x, ledge.y + 1.75, feet.z), [self], Layers.WORLD).is_empty():
+			continue
+		var face := Combat.ray(space, Vector3(feet.x, ledge.y - 0.1, feet.z), Vector3(p.x, ledge.y - 0.1, p.z), [self], Layers.WORLD)
+		var gap := (face.position as Vector3).distance_to(Vector3(feet.x, ledge.y - 0.1, feet.z)) if not face.is_empty() else ahead
+		_start_scripted(feet, Vector3(feet.x, ledge.y + 0.05, feet.z) + fwd * maxf(gap - RADIUS - 0.05, 0.0), Vector3(feet.x, ledge.y + 0.05, feet.z) + fwd * (gap + 0.4), 0.2 + 0.2 * (ledge.y - feet.y))
+		_hold = deck
+		_hold_at = deck.place() if deck else Vector3.ZERO
+		mantling = true
+		Sfx.play_at("land", feet, -4.0)
+		return
+
+
 func _start_scripted(from: Vector3, mid: Vector3, to: Vector3, length: float) -> void:
+	_hold = null
 	_move_from = from
 	_move_mid = mid
 	_move_to = to
@@ -903,6 +950,8 @@ func _update_scripted_move(real: float) -> void:
 		global_position = _move_from.lerp(_move_mid, k)
 	else:
 		global_position = _move_mid.lerp(_move_to, (u - 0.6) / 0.4)
+	if is_instance_valid(_hold):               # it may be on its way somewhere
+		global_position += _hold.place() - _hold_at
 	crouch_amt = 0.7 if mantling else 0.3
 	head.position.y = lerpf(HEAD_STAND, HEAD_CROUCH, crouch_amt)
 	if u >= 1.0:
@@ -1174,6 +1223,9 @@ func take_damage(info: Dictionary) -> Dictionary:
 		momentum = true
 	if info.has("stun"):
 		stun(float(info.stun))
+	if src != null and src != self:
+		_foe = src
+		_foe_at = Time.get_ticks_msec()
 	hurt_flash = minf(hurt_flash + amt / 40.0, 1.0)
 	damaged.emit(amt, from)
 	_bleed(info, amt)
@@ -1205,6 +1257,38 @@ func heal(amount: float, over_max := false) -> bool:
 		return false
 	hp = minf(hp + amount, cap)
 	return true
+
+
+## Whoever gets the credit if they fall now, null if nobody has touched them for a while.
+func last_foe() -> Node:
+	return _foe if is_instance_valid(_foe) and Time.get_ticks_msec() - _foe_at < GRUDGE * 1000.0 else null
+
+
+## What a fall out of the level costs (Falls): never the last of it.
+func fall_hurt(amount: float) -> void:
+	var was := hp
+	hp = clampf(hp - amount * damage_taken_mult(), minf(hp, Falls.LEAST), hp)
+	hurt_flash = minf(hurt_flash + 0.4, 1.0)
+	damaged.emit(was - hp, global_position)
+	if body_model:
+		body_model.flash()
+	if is_local:
+		Sfx.play("hurt", -4.0)
+
+
+## Out of whatever they were doing: they've been put somewhere.
+func stand_still() -> void:
+	velocity = Vector3.ZERO
+	mantling = false
+	hurdling = false
+	shape.disabled = false
+	sliding = false
+	rolling = false
+	charging = false
+	momentum = false
+	climb.on = null
+	_carried = Vector3.ZERO
+	_was_floor = true
 
 
 func die(killer: Node = null) -> void:
@@ -1250,6 +1334,7 @@ func respawn(pos: Vector3, face := 0.0) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	climb.on = null
+	_foe = null
 	swim.active = false
 	swim.breath = swim.breath_max
 	yaw = face
@@ -1345,10 +1430,11 @@ func net_flags() -> int:
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character
 ## profile. Keys: walk, sprint, ads_speed, jump, gravity, climb, swim (m/s), breath (seconds under water, 0 = no need to breathe); slide, wall_kick, mantle,
-## kick, hurdle, reflex (true / false). Anything missing keeps the engine default.
+## kick, hurdle, reflex (true / false); ledge: which edges they pull themselves up on in mid-air, "jumps" (one they
+## nearly made), "all" (any within reach) or "none". Anything missing keeps the engine default.
 func _apply_tuning() -> void:
 	var t: Dictionary = Registry.movement.duplicate()
-	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "climb", "swim", "breath", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex"]:
+	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "climb", "swim", "breath", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex", "ledge"]:
 		if profile.has(k):
 			t[k] = profile[k]
 	walk = float(t.get("walk", WALK))
@@ -1363,6 +1449,7 @@ func _apply_tuning() -> void:
 	can_slide = bool(t.get("slide", true))
 	can_wall_kick = bool(t.get("wall_kick", true))
 	can_mantle = bool(t.get("mantle", true))
+	ledges = str(t.get("ledge", "jumps" if can_mantle else "none"))
 	can_kick = bool(t.get("kick", true))
 	can_hurdle = bool(t.get("hurdle", true))
 	can_reflex = bool(t.get("reflex", true))

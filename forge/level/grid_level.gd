@@ -30,6 +30,9 @@ var geometry: Node3D
 var entities: Node3D
 var env: WorldEnvironment
 var sun: DirectionalLight3D
+var wires: Wires               # what the switches turn, and what it works (§10.11)
+var falls: Falls               # puts back whoever drops out of the level (§10.12)
+var drops := false             # is there anywhere to fall out of it? Then those who think for themselves look where they step
 var _broken := {}
 ## Optional hook: enemies path through and ride elevators. Off unless the level sidecar sets
 ## "ai_elevators": true or the project setting bert_forge/ai_elevators is true.
@@ -68,6 +71,9 @@ func build() -> void:
 	_build_geometry()
 	_build_environment()
 	_build_surroundings()
+	wires = Wires.new()
+	wires.setup(self)
+	add_child(wires)
 	_scan_and_spawn()
 	_spawn_props()
 	_spawn_elevators()
@@ -78,6 +84,10 @@ func build() -> void:
 	build_graph()
 	if not water.is_empty() and not Game.no_screen:
 		add_child(UnderWater.new(self))
+	drops = ["`", "\"", "_", "~"].any(func(c: String) -> bool: return data.find_all(c).any(func(at: Vector3i) -> bool: return at.z == 0))
+	falls = Falls.new()
+	falls.setup(self)
+	add_child(falls)
 	if not preview:
 		var md := MusicDirector.new()
 		md.name = "Music"
@@ -194,14 +204,14 @@ func _ground_mesh(w: float, d: float) -> Mesh:
 	var far := 800.0
 	var rects: Array[Rect2] = []
 	var f := data.street()
-	if water.is_empty() and f == 0:
+	if water.is_empty() and f == 0 and data.find_all("`").is_empty() and data.find_all("\"").is_empty():
 		rects.append(Rect2(w * 0.5 - far, d * 0.5 - far, far * 2.0, far * 2.0))
 	else:
 		rects = [Rect2(-far, -far, far * 2.0 + w, far), Rect2(-far, d, far * 2.0 + w, far), Rect2(-far, 0, far, d), Rect2(w, 0, far, d)]
 		for y in data.height:
 			var from := 0
 			for x in data.width + 1:
-				if x == data.width or water.cells.has(Vector3i(x, y, f)) or f > 0 and data.ch(x, y, f) in ["_", "~", "E"]:
+				if x == data.width or water.cells.has(Vector3i(x, y, f)) or f > 0 and data.ch(x, y, f) in ["_", "~", "E", "`", "\""] or f == 0 and data.ch(x, y, f) in ["`", "\""]:
 					if x > from:
 						rects.append(Rect2(from * C, y * C, (x - from) * C, C))
 					from = x + 1
@@ -224,7 +234,7 @@ func _scan_and_spawn() -> void:
 		for y in data.height:
 			for x in data.width:
 				var c := data.ch(x, y, f)
-				if c == "#" or c == "." or c == "," or c == "~" or c == "_" or c == "=" or c == "|" or LevelData.is_water(c) or LevelData.is_ramp(c):
+				if c == "#" or c == "." or c == "," or c == "~" or c == "_" or c == "`" or c == "=" or c == "|" or LevelData.is_water(c) or LevelData.is_ramp(c):
 					continue
 				var cell := Vector3i(x, y, f)
 				var pos := LevelData.cell_center(x, y, f)
@@ -244,6 +254,8 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 			door.lock_color = LevelData.KEY_COLORS.get(c, "")
 			door.style = o.get("door", "swing")
 			door.paint = Registry.theme(d.theme_for(cell.z)).get("door", {})
+			if not Wires.heard(o).is_empty():              # the colour of the switch that works it
+				door.paint = door.paint.merged({"strip": Wires.color_of(d, Wires.heard(o)[0])}, true)
 			door.along_z = LevelMesher.new(d).passage_along_z(cell.x, cell.y, cell.z)
 			door.cell = cell
 			return door
@@ -275,6 +287,12 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 			var jp := JumpPad.new()
 			jp.power = float(o.get("power", 16.0))
 			return jp
+		Switch.CHAR:
+			return Switch.make(o, Switch.wall_behind(d, cell, d.rot(cell.x, cell.y, cell.z)), Wires.color_of(d, str(o.get("wire", ""))))
+		MovingPlatform.CHAR:
+			var mp := MovingPlatform.make(o, MovingPlatform.tint(d, cell, o))
+			mp.look = Registry.theme(d.theme_for(cell.z)).get("platform", {})
+			return mp
 		_:
 			var lc: Dictionary = Registry.level_char(c)
 			if lc.get("kind", "") == "pickup":
@@ -293,6 +311,8 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 	var node := fitting(data, cell, c, o)
 	if node is Door:
 		doors[LevelData.key(cell.z, cell.x, cell.y)] = node
+	elif node is Switch or node is MovingPlatform:
+		node.set("level", self)
 	match c:
 		"K":
 			var t := DestroyTarget.new()
@@ -354,6 +374,34 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 	node.set_meta("cell", cell)
 	placed[LevelData.key(cell.z, cell.x, cell.y)] = node
 	entities.add_child(node)
+	_wire_up(node, o)
+
+
+## Its options "on" (what works it) and "wire" (what it turns when it's done, taken, blown up).
+func _wire_up(node: Node, o: Dictionary) -> void:
+	if o.has("on"):
+		wires.link(node, o.on, o.get("any", false) == true)
+	var w := str(o.get("wire", ""))
+	if w == "" or node is Switch:
+		return
+	node.set_meta("wire", w)
+	if node is Terminal:
+		(node as Terminal).finished.connect(func() -> void: wires.turn(w, true))
+	elif node is DestroyTarget:
+		(node as DestroyTarget).destroyed.connect(func(_t: Node) -> void: wires.turn(w, true))
+	elif node is Pickup:
+		(node as Pickup).taken.connect(func(_b: Node, _p: Pickup) -> void: wires.turn(w, true))
+	elif node is InteractSpot:
+		(node as InteractSpot).used.connect(func(_b: Node) -> void: wires.toggle(w))
+	elif node is BreakableWall:
+		(node as BreakableWall).broke.connect(func() -> void: wires.turn(w, true))
+	elif node is TriggerZone:
+		var z := node as TriggerZone
+		if z.once:
+			z.entered_zone.connect(func(b: Node) -> void: if b.is_in_group("player"): wires.turn(w, true))
+		else:                                  # as long as somebody is in it
+			z.entered_zone.connect(func(_b: Node) -> void: wires.hold(w, z, not z.players_inside().is_empty()))
+			z.left_zone.connect(func(_b: Node) -> void: wires.hold(w, z, not z.players_inside().is_empty()))
 
 
 static func hanging_light(d: LevelData, cell: Vector3i, o: Dictionary) -> Node3D:
@@ -415,6 +463,8 @@ func _spawn_props() -> void:
 		node.rotation.y = deg_to_rad(float(p.get("yaw", 0.0)))
 		placed["prop:%d" % n] = node
 		entities.add_child(node)
+		if p.has("on"):
+			wires.link(node, p.on, p.get("any", false) == true)
 
 
 ## Optional auto-lights: one light per few roofed cells where the author placed none.
@@ -808,6 +858,10 @@ func _spawn_elevators() -> void:
 				var el := Elevator.create(self, x, y, f)
 				entities.add_child(el)
 				elevators[Vector2i(x, y)] = el
+				for i in stops.size():
+					var o := data.opts(x, y, stops[i])
+					if o.has("on"):
+						wires.link(el.give_power.bind(i), o.on, o.get("any", false) == true)
 				placed[LevelData.key(f, x, y)] = el
 
 
@@ -837,7 +891,7 @@ func _link_elevators(astar: AStar3D, ride: bool) -> void:
 					if ride or not out:
 						astar.connect_points(id, n)
 					out = true
-			if ride and not el.locks.has(i):
+			if ride and not el.locks.has(i) and not el.dark.has(i):
 				if prev >= 0:
 					astar.connect_points(prev, id)
 				prev = id

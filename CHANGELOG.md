@@ -8,6 +8,33 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.13.0
+
+- **Switches** (`docs/ENGINE.md` §10.11): levers, buttons, pressure plates and targets to shoot. They work doors, platforms, elevators,
+  lights, spikes, tripwires, jump pads, terminals, pickups and the exit, on any storey, for good or for a few seconds. Terminals, triggers,
+  enemies who die and areas that are cleared can work things as well, and a clock can do it by itself.
+- **Moving platforms** (§10.12): there and back, round and round, called by a switch, or a lift that goes when you step on. Also
+  floor that crumbles, platforms that come and go, and steps that float. Companions ride along.
+- **Pits**, and falls that are fair: whoever falls is back where they last stood, for a little health. Enemies you kick over the edge
+  are gone. Enemies, bots and companions look where they step.
+- **Jumps you nearly make**: a player who falls just short of an edge pulls themselves up (§4.7).
+- **Gates**: bars that lift, which you can see and shoot through.
+- **In the editor** (§11.5): N connects a switch to what it works with two clicks, T draws a platform's route. Lines in the
+  wire's colour show what belongs together. The validator finds switches that work nothing and gates nothing opens, and the
+  level report rides platforms and throws switches on its way.
+- The sample has a mission of it, **Switchyard**, and five more rooms: lever and gate, chasm, crumbling bridge, lift platform, timed run.
+- Fixed: bots and companions no longer dodge-roll by accident when they stop and start, which took them over edges; what stands
+  in a room you're about to paste no longer disappears behind its own see-through walls; the level report counts a
+  radio row's wave as something happening.
+- New: the characters `` ` ``, `"` and `)`, cell options `wire`, `on` and `any`, sidecar `clocks`, `wires`, `pit` and `falls`, the objective
+  `switch`, `wire` on radio rows, objectives and areas, the radio event `switch:<wire>`, the dialogue action `wire`, theme rows `pit` and
+  `platform`, the movement value `ledge`, `GridLevel.wires` and `falls`, `platform_test`.
+
+**For your game:** check `game/defs/level_chars.gd`: if one of your own letters is `` ` ``, `"` or `)`, the engine now refuses it, so give
+that thing another one, in the table and in your levels. Any letter works, also `é` or `ж`. Players catch edges they nearly made now, in
+every level; `"ledge": "none"` in `MOVEMENT` brings the old way back. Whoever falls out of a level is put back; before, they fell
+for ever. To take the sample's rooms: `git checkout engine-1.13.0 -- game/rooms`.
+
 ## 1.12.0
 
 - **Copy, move and paste in the level editor** (`docs/ENGINE.md` §11.4): drag a rectangle with the select tool, then Ctrl+C,

@@ -72,6 +72,14 @@ func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
 	return c.leader.global_position
 
 
+## Onto the platform the player stands on, if it can be reached from here, and there they stay with them.
+func _straight(p: ForgePlayer) -> Vector3:
+	var c := p as Companion
+	if c.waiting or ordered != null or not is_instance_valid(c.leader) or c.level == null or not c.level.drops and MovingPlatform.under(c.leader) == null:
+		return Vector3.INF
+	return MovingPlatform.place_beside(c, c.leader)
+
+
 ## Walks when the player walks, and looks where they look while standing about.
 func _calm(p: ForgePlayer, input: ActorInput, going: bool) -> float:
 	var lead := (p as Companion).leader
@@ -120,7 +128,7 @@ func _catch_up(c: Companion, real: float) -> void:
 	_behind += real * (3.0 if to.length() > 40.0 else 1.0)
 	if _behind < LOST:
 		return
-	if _behind < LOST * 2.0 and c.leader.is_on_floor() == false:
+	if _behind < LOST * 2.0 and c.leader.is_on_floor() == false or MovingPlatform.under(c.leader):
 		return
 	var spot := beside(c.level, c.leader)
 	if spot == Vector3.INF:

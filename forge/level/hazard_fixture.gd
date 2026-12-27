@@ -65,6 +65,12 @@ func _physics_process(delta: float) -> void:
 			_glow.visible = true
 
 
+## Worked by a switch (§10.11) it goes off when that is on, as if somebody had shot it.
+func set_power(yes: bool) -> void:
+	if yes and not used:
+		trigger()
+
+
 func take_damage(info: Dictionary) -> Dictionary:
 	if used:
 		Fx.sparks(self, info.get("point", global_position), Vector3.UP)

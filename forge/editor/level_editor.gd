@@ -76,6 +76,7 @@ var _env: WorldEnvironment
 var _sun: DirectionalLight3D
 var renderer: PreviewRenderer
 var pieces: EditorPieces          # copying, moving, saved rooms
+var wires: EditorWires            # switches and what they work, routes of platforms
 
 # ui
 var ui: Control
@@ -128,7 +129,7 @@ func _ready() -> void:
 	# --look=<camera mark>, --scenes[=<id>] (the Cutscenes dialog), --select-mark=<name>,
 	# --report (the report dialog), --storey=<n>, --hover=x,y (the cursor on a cell, or x,y,x2,y2 on a rectangle),
 	# --near=<metres> (the camera on that cell), --box=x,y,x2,y2 (a selected rectangle), --lift and --paste (it, in
-	# hand), --turn=<quarters>, --held, --save-room (that dialog)
+	# hand), --turn=<quarters>, --held, --save-room (that dialog), --select=x,y (a cell), --connect and --route (N and T on it)
 	top_down = Game.flag("top")
 	if Game.args.has("brush"):
 		select_brush(EditorCatalog.by_id(str(Game.args.brush)))
@@ -166,6 +167,13 @@ func _ready() -> void:
 			pieces.duplicate_selection()
 		elif Game.flag("save-room"):
 			EditorDialogs.save_room.call_deferred(self, pieces.selected())
+	if Game.args.has("select"):
+		var at := str(Game.args.select).split_floats(",")
+		set_tool("select")
+		selection = {"type": "cell", "cell": Vector3i(int(at[0]), int(at[1]), storey)}
+		_refresh_inspector()
+		if Game.flag("connect") or Game.flag("route"):
+			wires.begin("route" if Game.flag("route") else "")
 	if pieces.placing():
 		_pick()
 		pieces.follow()
@@ -218,6 +226,7 @@ func _self_test() -> void:
 	ok = ok and not EditorCatalog.by_id("hazard:gas_pipe").is_empty()
 	ok = _marks_test() and ok
 	ok = pieces.self_test() and ok
+	ok = wires.self_test() and ok
 	ok = _ghost_test() and ok
 	var issues := LevelValidator.check(back)
 	var tpl := "rescue" if ProcGen.templates().has("rescue") else str(ProcGen.templates().keys()[0])
@@ -402,6 +411,7 @@ func _marks_test() -> bool:
 # ================================================================== data
 
 func load_data(d: LevelData, path: String) -> void:
+	wires.leave()
 	if pieces.moving():
 		pieces.end()                  # it's from the other level
 	data = d
@@ -497,6 +507,9 @@ func _build_scene() -> void:
 	pieces = EditorPieces.new()
 	pieces.ed = self
 	add_child(pieces)
+	wires = EditorWires.new()
+	wires.ed = self
+	add_child(wires)
 	_grid = MeshInstance3D.new()
 	add_child(_grid)
 	_cursor = MeshInstance3D.new()
@@ -551,6 +564,7 @@ func _rebuild_now() -> void:
 	_rebuild_props()
 	marks.rebuild()
 	zones.rebuild()
+	wires.rebuild()
 	_rebuild_grid()
 	_update_selection_box()
 
@@ -795,6 +809,7 @@ func _process(delta: float) -> void:
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not Game.args.has("hover") and (_rect_from.x >= 0 or pieces.dragging()):
 		_let_go(false)                # over a panel, which kept that for itself
 	pieces.follow()
+	wires.refresh()
 	_update_cursor()
 	ghost.refresh()
 	if _grab and selection.get("type", "") in ["prop", "mark"]:
@@ -865,6 +880,8 @@ func _update_status() -> void:
 		("   ·   height %.2f" % prop_height) if brush.get("kind", "") != "cell" else ""]
 	if pieces.placing():
 		s = pieces.status()
+	elif wires.busy():
+		s = wires.status()
 	if _msg_t > 0.0:
 		s = _msg + "      " + s
 	_status.text = s
@@ -909,6 +926,9 @@ func _unhandled_input(e: InputEvent) -> void:
 func _mouse_button(mb: InputEventMouseButton) -> void:
 	if pieces.placing() and mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not mb.alt_pressed and not _orbit:
 		pieces.mouse(mb)
+		return
+	if wires.busy() and mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and not mb.alt_pressed and not _orbit:
+		wires.mouse(mb)
 		return
 	match mb.button_index:
 		MOUSE_BUTTON_WHEEL_UP:
@@ -970,7 +990,7 @@ func _let_go(shift: bool) -> void:
 
 
 func _key(k: InputEventKey) -> void:
-	if pieces.key(k):
+	if wires.key(k) or pieces.key(k):
 		return
 	var ctrl := k.ctrl_pressed or k.meta_pressed
 	match k.physical_keycode:
@@ -1223,7 +1243,7 @@ func put_brush(d: LevelData, c: Vector3i) -> Array[Vector3i]:
 	d.set_ch(c.x, c.y, c.z, ch)
 	var o: Dictionary = brush.get("opts", {})
 	d.set_opts(c.x, c.y, c.z, o.duplicate())
-	d.set_rot(c.x, c.y, c.z, brush_rot)
+	d.set_rot(c.x, c.y, c.z, brush_rot if LevelPiece.has_way(ch) else 0)
 	return [c]
 
 
@@ -1326,6 +1346,7 @@ func _select_under_cursor() -> void:
 	else:
 		selection = {}
 	zones.rebuild()
+	wires.rebuild()
 	_refresh_inspector()
 	_update_selection_box()
 
@@ -1434,7 +1455,9 @@ func set_storey(f: int) -> void:
 	_refresh_inspector()
 
 
-func set_tool(t: String) -> void:
+func set_tool(t: String, wiring := false) -> void:
+	if not wiring:
+		wires.leave()
 	if t != "paint" and pieces.placing():
 		pieces.end()
 	tool = t
@@ -1973,12 +1996,18 @@ func _inspect_cell(c: Vector3i) -> void:
 			_refresh_inspector()))
 	turn_box.add_child(btns)
 	rr.add_child(turn_box)
-	_inspector.add_child(rr)
-	var fields := _fields_for(ch)
+	if LevelPiece.has_way(ch):
+		_inspector.add_child(rr)
+	else:
+		rr.queue_free()
+	wires.inspect(c, _inspector)
+	if wires.turns(c) or wires.is_workable(c):
+		_inspector.add_child(HSeparator.new())
+	var fields := _fields_for(ch, o)
 	for f: Array in fields:
 		_inspector.add_child(_opt_field(c, o, f))
 	# any extra keys not covered by the known fields
-	var known := fields.map(func(f: Array) -> String: return f[0])
+	var known := fields.map(func(f: Array) -> String: return f[0]) + ["stops"] + (["wire"] if wires.turns(c) else []) + (["on", "any"] if wires.is_workable(c) else [])
 	for k in o:
 		if not known.has(k):
 			_inspector.add_child(_opt_field(c, o, [k, "text"]))
@@ -2004,14 +2033,23 @@ func _inspect_cell(c: Vector3i) -> void:
 
 
 ## Known option fields per cell kind: [key, type, choices...].
-func _fields_for(ch: String) -> Array:
+func _fields_for(ch: String, o := {}) -> Array:
 	var lc: Dictionary = Registry.level_char(ch)
 	if lc.get("kind", "") == "enemy":
 		return [["role", "choice", [""] + Registry.enemies.keys()], ["tag", "text"], ["patrol", "bool"], ["hp_mult", "number"]]
 	if lc.get("kind", "") == "pickup":
 		return [["respawn", "number"]]
 	match ch:
-		"D": return [["door", "choice", ["swing", "slide"]]]
+		"D": return [["door", "choice", ["swing", "slide", "gate"]]]
+		Switch.CHAR:
+			var sw := str(o.get("switch", "lever"))
+			var f := [["switch", "choice", Switch.KINDS.keys()], ["time", "number", "stays" if sw != "plate" else "0"], ["once", "bool"], ["height", "number", 2.1 if sw == "target" else 1.25]]
+			return f.slice(0, 3) if sw == "plate" else (f if sw == "target" else f + [["lock", "choice", ["", "red", "blue", "gold"]], ["prompt", "text"]])
+		MovingPlatform.CHAR:
+			var kind := str(o.get("platform", "moving"))
+			var more: Array = {"moving": [["travel", "choice", MovingPlatform.TRAVEL], ["speed", "number", 2.6], ["wait", "number", 1], ["delay", "number", 0]], "crumbling": [["time", "number", 0.8], ["back", "number", 3]],
+				"blinking": [["time", "number", 2], ["gone", "number", 2], ["delay", "number", 0]]}.get(kind, [])
+			return [["platform", "choice", MovingPlatform.KINDS.keys()]] + more + [["height", "number", 0], ["w", "number", 1], ["d", "number", 1]]
 		"N", "H": return [["npc", "choice", [""] + Registry.npcs.keys()], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["name", "text"], ["pose", "choice", ["", "sit"]], ["companion", "choice", [""] + Registry.companions.keys()]]
 		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool", true], ["checkpoint", "bool"], ["hint", "text"], ["hint_do", "text"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
 		"Z": return [["zone", "text"], ["w", "number"], ["d", "number"]]
@@ -2044,7 +2082,9 @@ func _opt_field(c: Vector3i, o: Dictionary, f: Array) -> Control:
 		else:
 			oo[key] = v
 		data.set_opts(c.x, c.y, c.z, oo)
-		mark_dirty(key in ["door"])
+		mark_dirty(key in ["door", "platform", "height"])
+		if key in ["switch", "platform"]:
+			_refresh_inspector.call_deferred()
 	match type:
 		"choice":
 			var opt := OptionButton.new()
@@ -2065,6 +2105,7 @@ func _opt_field(c: Vector3i, o: Dictionary, f: Array) -> Control:
 		"number":
 			var le := LineEdit.new()
 			le.text = str(o.get(key, ""))
+			le.placeholder_text = str(f[2]) if f.size() > 2 else ""       # what it is without the option
 			le.custom_minimum_size.x = 120
 			le.text_submitted.connect(func(t: String) -> void: setv.call(float(t) if t != "" else ""))
 			le.focus_exited.connect(func() -> void:
@@ -2184,6 +2225,7 @@ func _inspect_prop(i: int) -> void:
 		mark_dirty(false)
 		_refresh_inspector()))
 	row.add_child(UiKit.button("Delete", _delete_selection))
+	wires.inspect(i, _inspector)
 
 
 # ------------------------------------------------------------------ help, prefs
@@ -2214,6 +2256,8 @@ PgUp / PgDn  storey           C  hide roofs    U  show upper storeys    L  label
 Ctrl+Z / Ctrl+Y  undo / redo  Ctrl+S  save     Ctrl+O  open    Ctrl+F  search
 F5  playtest in the real rules (F5 there comes back)
 F   walk the level with enemies frozen
+N  connect the selected switch: click what it works (or select a door, a platform, a light: click its switch)
+T  draw the route of the selected moving platform: click where it goes, PgUp / PgDn for another storey
 Cutscenes: place camera and actor marks from the palette, then Cutscenes (left panel)
 Right-click a palette entry to pin it to Favourites.  F1 closes this.""", 15, UiKit.TEXT)
 	_help.add_child(l)

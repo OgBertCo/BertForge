@@ -19,6 +19,7 @@ const WIDE := 1.8                 # the doorway
 const TALL := 2.6
 const ROOM := 2.85                # the car, floor to ceiling
 const H := LevelData.STOREY
+const DARK := Color("#4a5058")
 
 var cell := Vector2i.ZERO
 var stops: Array = []             # storey numbers, bottom to top
@@ -28,6 +29,7 @@ var direction := 1
 var moving := false               # from the moment the doors begin to shut until it's there
 var speed := SPEED
 var locks := {}                   # stop index -> keycard colour, until somebody opens it
+var dark := {}                    # stop index -> true while its wire is off (§10.11): it neither comes nor goes there
 var level: GridLevel
 var landings: Array[Landing] = []
 var car: Car
@@ -180,7 +182,7 @@ func ask(i: int, who: Node3D) -> bool:
 		return false
 	if held(at) or held(i):
 		Sfx.play_at("door_locked", who.global_position + Vector3.UP)
-		HUD.toast("Locked until the fight is over", UiKit.WARN)
+		HUD.toast("It has no power" if dark.has(at) else ("That floor has no power" if dark.has(i) else "Locked until the fight is over"), UiKit.WARN)
 		return false
 	if locks.has(i):
 		HUD.toast("%s floor unlocked" % str(locks[i]).capitalize(), Door.LOCK_COLORS.get(locks[i], UiKit.OK))
@@ -203,8 +205,21 @@ func unlock(color: String) -> void:
 			level.forget_rides()
 
 
-## Is this stop shut in with a fight (an area with "seal", §10.8)?
+## What works this stop has been switched on or off.
+func give_power(yes: bool, i: int) -> void:
+	if yes:
+		dark.erase(i)
+	else:
+		dark[i] = true
+	_show()
+	if level:
+		level.forget_rides()
+
+
+## Is this stop out of use: without power, or shut in with a fight (an area with "seal", §10.8)?
 func held(i: int) -> bool:
+	if dark.has(i):
+		return true
 	if level == null or level.areas == null:
 		return false
 	for a: Dictionary in level.areas.list:
@@ -450,7 +465,7 @@ var _shown := -1
 func _show() -> void:
 	_shown = -1
 	for i in landings.size():
-		landings[i].glow(Door.LOCK_COLORS.get(locks[i], UiKit.WARN) if locks.has(i) else (Landing.HERE if i == at and not moving else Landing.AWAY))
+		landings[i].glow(DARK if dark.has(i) else Door.LOCK_COLORS.get(locks[i], UiKit.WARN) if locks.has(i) else (Landing.HERE if i == at and not moving else Landing.AWAY))
 	_show_floor()
 
 
@@ -806,7 +821,7 @@ class ElevatorButton:
 		if el.moving or not el.holds(actor as Node3D):
 			return ""
 		if el.held(el.at):
-			return "Locked until the fight is over"
+			return "It has no power" if el.dark.has(el.at) else "Locked until the fight is over"
 		if el.stops.size() > 2:
 			return "Pick a floor"
 		var to := el.next_stop()

@@ -29,6 +29,7 @@ var score_limit := 15
 var time_left := 300.0
 var over := false
 var online := false
+var _platforms_t := 0.0
 var _state_t := 0.0
 var _respawns := {}            # id -> seconds left
 var _board: Control
@@ -275,6 +276,10 @@ func _process(delta: float) -> void:
 		if _state_t <= 0.0:
 			_state_t = 0.05
 			_send_states()
+		_platforms_t -= real
+		if _platforms_t <= 0.0 and multiplayer.is_server():
+			_platforms_t = 0.5
+			_send_platforms()
 
 
 func _respawn(id: int) -> void:
@@ -382,6 +387,8 @@ func _client_ready() -> void:
 	for el: Elevator in level.elevators.values():
 		var stop := el.target if el.moving else el.at
 		_elevator.rpc_id(to, el.cell, stop, stop)
+	for w: String in level.wires.all_on():
+		_wire.rpc_id(to, w, true)
 
 
 # ------------------------------------------------------------------ elevators: the host sends them
@@ -405,6 +412,58 @@ func _elevator(cell: Vector2i, from: int, to: int) -> void:
 	var el: Elevator = level.elevators.get(cell)
 	if el and from >= 0 and from < el.stops.size() and to >= 0 and to < el.stops.size():
 		el.depart(from, to)
+
+
+# ------------------------------------------------------------------ switches and platforms: likewise
+
+func ask_wire(wire: String, on: bool) -> void:
+	_ask_wire.rpc_id(1, wire, on)
+
+
+func send_wire(wire: String, on: bool) -> void:
+	_wire.rpc(wire, on)
+
+
+## A client has thrown a switch.
+func ask_switch(cell: Vector3i) -> void:
+	_ask_switch.rpc_id(1, cell)
+
+
+@rpc("any_peer", "reliable")
+func _ask_wire(wire: String, on: bool) -> void:
+	if multiplayer.is_server() and Wires.of(level.data).has(wire):
+		level.wires.turn(wire, on)
+
+
+@rpc("any_peer", "reliable")
+func _ask_switch(cell: Vector3i) -> void:
+	var s := level.placed.get(LevelData.key(cell.z, cell.x, cell.y)) as Switch
+	if multiplayer.is_server() and s:
+		s.use()
+
+
+@rpc("authority", "call_local", "reliable")
+func _wire(wire: String, on: bool) -> void:
+	level.wires.set_state(wire, on)
+
+
+@rpc("authority", "unreliable_ordered")
+func _platforms(states: Dictionary) -> void:
+	for k: String in states:
+		var p := level.placed.get(k) as MovingPlatform
+		if p:
+			p.set_net_state(states[k])
+	level.wires.set_time(float(states.get("t", 0.0)))
+
+
+func _send_platforms() -> void:
+	var out := {"t": level.wires.time()}
+	for k: String in level.placed:
+		var p: Variant = level.placed[k]
+		if is_instance_valid(p) and p is MovingPlatform and p.kind in ["moving", "blinking"]:
+			out[k] = p.net_state()
+	if out.size() > 1 or not (level.data.meta.get("clocks", {}) as Dictionary).is_empty():
+		_platforms.rpc(out)
 
 
 @rpc("authority", "reliable")

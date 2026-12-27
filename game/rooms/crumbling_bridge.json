@@ -1,0 +1,16 @@
+{
+  "about": "Planks over a pit. They hold a moment and no longer, so don't stop to think.",
+  "group": "Switches & platforms",
+  "mode": "room",
+  "name": "Crumbling bridge",
+  "opts": {
+    "0:2:3": {"platform": "crumbling"},
+    "0:3:3": {"platform": "crumbling"},
+    "0:4:3": {"platform": "crumbling"},
+    "0:5:3": {"platform": "crumbling"},
+    "0:6:3": {"platform": "crumbling"},
+    "0:7:3": {"platform": "crumbling"},
+    "0:8:3": {"platform": "crumbling"},
+    "0:9:3": {"platform": "crumbling"}
+  }
+}

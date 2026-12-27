@@ -10,7 +10,7 @@ extends Node
 ##           "objective:<id>" | "stage:<n>"... (the "on" of a radio line)
 ##   when    or a situation instead: see WHEN. A game-wide row needs one of these
 ##   do      what the player has to do, one or a list: a key's action ("jump", "interact", "ability_1"), one of
-##           DOING, "kill", "trigger:<id>", "objective:<id>" or "event:<story event>". Nothing: it goes by itself
+##           DOING, "kill", "trigger:<id>", "objective:<id>", "switch:<wire>" or "event:<story event>". Nothing: it goes by itself
 ##   count   how many times (1)             late   seconds to wait first; done by then, it never shows
 ##   time    seconds it stays up at most    again  true: shown every time, not only until the player has got it
 ##   id      its name in the file of what this player knows; made up from the level and its place if left out
@@ -153,7 +153,7 @@ static func problem(r: Dictionary) -> String:
 	if when == "" and str(r.get("on", "")) == "":
 		return "nothing says when to show it (\"on\" or \"when\")"
 	for d: String in _things(r):
-		if not (DOING.has(d) or d == "kill" or Keys.actions().has(d) or d.get_slice(":", 0) in ["trigger", "objective", "event"]):
+		if not (DOING.has(d) or d == "kill" or Keys.actions().has(d) or d.get_slice(":", 0) in ["trigger", "objective", "switch", "event"]):
 			return "nobody can do '%s'" % d
 	var m := RegEx.create_from_string("\\{key:(\\w+)\\}")
 	for hit in m.search_all(str(r.text)):
@@ -173,6 +173,8 @@ func _on_story(ev: String, d: Dictionary) -> void:
 	_events["event:" + ev] = 1.0
 	if ev == "enemy_killed":
 		_events["kill"] = float(_events.get("kill", 0.0)) + 1.0
+	elif ev == "switch" and d.get("on", false) == true:
+		_events["switch:" + str(d.id)] = 1.0
 	elif ev == "mission_radio":
 		_events[str(d.on)] = 1.0
 

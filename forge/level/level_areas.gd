@@ -4,7 +4,8 @@ extends Node
 ## middle and an end. Whoever stands in an area waits, asleep, until the player gets there; the first
 ## visit shows its name and is where a mission saves its checkpoint; and it can shut its doors until
 ## the fight inside is won. Sidecar: areas [{id, name, rect [x0, y0, x1, y1] (cells, inclusive),
-## storey (-1 = all), checkpoint (true), sleep (true), seal (false), wave ("")}].
+## storey (-1 = all), checkpoint (true), sleep (true), seal (false), wave (""), wire ("": what it turns on once
+## everybody in it is dead, §10.11)}].
 ## Where two overlap, the first in the list wins.
 
 ## The player has walked into an area for the first time.
@@ -112,6 +113,7 @@ func _process(delta: float) -> void:
 			_cleared[aid] = true
 			_unseal(aid)
 			cleared.emit(a)
+			level.wires.turn(str(a.get("wire", "")), true)
 
 
 ## A sealed fight only counts the ones who are in there with you: anyone who ran out to meet you
@@ -182,7 +184,7 @@ func _doors_of(a: Dictionary) -> Array:
 	var out := []
 	for k in level.doors:
 		var d: Door = level.doors[k]
-		if is_instance_valid(d) and d.unlocked and holds(a, d.cell, 1) and _on_edge(a, d):
+		if is_instance_valid(d) and d.unlocked and d.worked != "off" and holds(a, d.cell, 1) and _on_edge(a, d):
 			out.append(d)
 	return out
 

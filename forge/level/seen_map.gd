@@ -17,6 +17,9 @@ const GLASS := Color(0.50, 0.76, 0.90, 0.9)
 const DOOR := Color(0.78, 0.58, 0.32, 0.95)
 const LADDER := Color(0.66, 0.88, 0.42, 0.95)
 const LIFT := Color(0.66, 0.52, 0.95, 0.95)
+const PIT := Color(0.05, 0.05, 0.08, 0.95)
+const DECK := Color(0.72, 0.78, 0.88, 0.95)
+const SWITCH := Color(1.0, 0.72, 0.3, 0.95)
 const SHALLOW := Color(0.40, 0.72, 0.85, 0.7)
 const DEEP := Color(0.20, 0.55, 0.85, 0.8)
 const NOTHING := Color(0, 0, 0, 0)
@@ -272,8 +275,12 @@ func colour(x: int, y: int, f: int) -> Color:
 		return DEEP
 	if LevelData.is_ramp(c):
 		return STAIRS
+	if c == Switch.CHAR:
+		return SWITCH
+	if c == MovingPlatform.CHAR:
+		return DECK
 	if LevelData.is_void(c):
-		return Color(FLOOR, 0.25) if c == "_" else NOTHING
+		return PIT if data.is_pit(x, y, f) else (Color(FLOOR, 0.25) if c == "_" or c == "`" else NOTHING)
 	return FLOOR if data.roofed(x, y, f) else OPEN_SKY
 
 

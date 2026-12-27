@@ -232,6 +232,11 @@ func do_action(action: String, from: Node = null) -> void:
 			Story.emit_event(parts[1] if parts.size() > 1 else "action", {})
 		"cutscene":
 			Cutscene.play(parts[1] if parts.size() > 1 else "")
+		"wire":                          # "wire:gate" turns it on, "wire:!gate" off
+			var w := parts[1] if parts.size() > 1 else ""
+			var all := Wires.here(get_tree())
+			if all:
+				all.turn(w.trim_prefix("!"), not w.begins_with("!"))
 		_:
 			Story.emit_event("action", {"action": action})
 
