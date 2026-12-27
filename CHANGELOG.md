@@ -23,6 +23,7 @@ place and names it in the manifest.
   newest is damaged. The story saves itself on the way back to the hub and on leaving (a setting).
 - The sample has a mission of it, **After Hours**, two more rooms (camera hall, office at night) and the upgrades *Soft soles* and *Silencer*.
 - Fixed: a `collect` objective with an `item` counted every collectible in the level, so with two kinds it could never be finished.
+- Fixed: with a controller, going up from the menu's last tabs stopped at the bottom of the page instead of the buttons under it.
 - New: the objective `unseen`; radio events `alarm` and `quiet`; enemy options `stops`, `wait`, `travel`, `pace`, `still`; the enemy row key `takedown`; the
   character keys `steps` and `noise`; manifest keys `STEALTH`, `SAVE_SLOTS` and `SAVE_FILES`; the action and button `throw`; settings `stealth_marks`, `autosave`
   and `foe_notice` (also a part of `DIFFICULTIES`); prompts `noticed`, `behind`, `body`, `alarm`, `takedown` and `carry`; sounds `wonder` and `pebble`;

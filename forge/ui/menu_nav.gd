@@ -466,6 +466,14 @@ static func _other_end(root: Control, c: Control, d: Vector2i) -> Control:
 		if o != c and score > best_score and _in_sight(o):
 			best_score = score
 			best = o
+	for i in 20:                       # there may be more a little to the side of it: on to the very last
+		if best == null:
+			break
+		var at := best.get_global_rect()
+		var next := _nearest(controls(root).filter(func(o: Control) -> bool: return o != c and o != best and _in_sight(o)), at, -d, false)
+		if next == null or maxf(next.global_position.x - at.end.x, at.position.x - next.get_global_rect().end.x) > 80.0 or (at.get_center().y - next.get_global_rect().get_center().y) * d.y <= 0.0:
+			break
+		best = next
 	return best
 
 

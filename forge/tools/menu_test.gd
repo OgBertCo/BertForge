@@ -227,7 +227,7 @@ func _use() -> void:
 	check("RB turns the page", m._nav.current == m._nav.ids()[1] and m._pages[m._nav.current].visible)
 	await _press("joy:11")
 	await _press("joy:11")
-	check("up past the tabs comes round to the last row, not to a mission out of sight", _at("Quit") or m._slot != null and m._slot.has_focus())
+	check("up past the tabs comes round to the last buttons, not to a mission out of sight", _at("Quit") or m._slot != null and m._slot.has_focus())
 	await _press("joy:9")
 	await _press("joy:9")
 	check("LB goes back, and round to the last one", m._nav.current == "settings")
