@@ -25,6 +25,11 @@ func _ready() -> void:
 	layer.add_child(_tint)
 
 
+## Something changed the level's fog while we have our own up: that's what it will come back to.
+func keep(what: String, v: Variant) -> void:
+	_was[what] = v
+
+
 func _exit_tree() -> void:
 	if under:
 		Sfx.under_water(false)

@@ -83,6 +83,17 @@ static func settings(ed: LevelEditor) -> void:
 	f.combat_music = _row(g, "Music while enemies hunt you", _line(d.meta.get("combat_music", "")))
 	f.auto_lights = _row(g, "Auto-lights in roofed areas", _check(bool(d.meta.get("auto_lights", false))))
 	f.stealth = _row(g, "Made for sneaking: enemies need to see you properly, hear steps, find bodies", _check(Stealth.sneaking(d)))
+	var sky: Dictionary = Weather.of(d)
+	var skies: Array = Weather.rows().keys()
+	var own_sky: bool = Registry.theme(d.theme_for(d.street())).has("weather")
+	f.weather = _row(g, "Weather", _option([("What the theme brings" if own_sky else "None"), ("None at all" if own_sky else "None, but it can change")] + skies.map(func(k: String) -> String: return str(Weather.row(k).get("name", k))),
+		_sky_shown(d, own_sky)))
+	f.cycle = _row(g, "Weather that changes: which kinds, in turn (with commas)", _line(", ".join(Weather.cycle_of(sky))))
+	(f.cycle as LineEdit).placeholder_text = "clear, drizzle, rain"
+	f.hold = _row(g, "    each for about (s)", _line(sky.get("hold", 90)))
+	f.degrees = _row(g, "    degrees outside, without any weather", _line(sky.get("degrees", Weather.OUTSIDE)))
+	f.weather_plays = _row(g, "    it gets in people's way (off: only to look at)", _check(sky.get("plays", true) == true))
+	f.survival = _row(g, "Cold, hunger and thirst count", _check(Survival.wanted(d)))
 	f.reflex = _row(g, "Reflex Time allowed", _check(bool(d.meta.get("reflex", true))))
 	f.sequential = _row(g, "Objectives without a stage run in order", _check(bool(d.meta.get("sequential", true))))
 	f.fail_on_death = _row(g, "Mission fails when the player dies", _check(bool(d.meta.get("fail_on_death", true))))
@@ -136,11 +147,59 @@ static func settings(ed: LevelEditor) -> void:
 			d.meta["stealth"] = (f.stealth as CheckBox).button_pressed
 			if d.meta.stealth == Stealth.sneaking(LevelData.blank(1, 1)):          # what every level is anyway
 				d.meta.erase("stealth")
+		_apply_sky(d, own_sky, (f.weather as OptionButton).selected, (f.cycle as LineEdit).text, float((f.hold as LineEdit).text), float((f.degrees as LineEdit).text), (f.weather_plays as CheckBox).button_pressed)
+		if (f.survival as CheckBox).button_pressed != Survival.wanted(d):
+			d.meta["survival"] = (f.survival as CheckBox).button_pressed
+			var bare := LevelData.blank(1, 1)
+			bare.meta["mode"] = d.mode()
+			if d.meta.survival == Survival.wanted(bare):
+				d.meta.erase("survival")
 		for k in ["auto_lights", "reflex", "sequential", "fail_on_death", "drop_weapons", "roof_default"]:
 			d.meta[k] = (f[k] as CheckBox).button_pressed
 		ed.mark_dirty(true)
 		m.close()))
 	row.add_child(UiKit.button("Cancel", m.close))
+
+
+## Which line of the weather list a level is on: 0 what it has anyway, 1 none, then every kind.
+static func _sky_shown(d: LevelData, own_sky: bool) -> String:
+	if not d.meta.has("weather"):
+		return "What the theme brings" if own_sky else "None"
+	var sky := Weather.of(d)
+	if sky.is_empty():
+		return "None at all" if own_sky else "None"
+	if sky.get("kind", "") == "clear" and not own_sky and not sky.has("cycle"):
+		return "None, but it can change"
+	return str(Weather.row(str(sky.get("kind", (Weather.cycle_of(sky) + ["clear"])[0]))).get("name", ""))
+
+
+## What the settings page says goes into the sidecar, as short as it can be said. Keys the page doesn't know stay.
+static func _apply_sky(d: LevelData, own_sky: bool, picked: int, cycle: String, hold: float, degrees: float, plays: bool) -> void:
+	var kinds := Weather.rows().keys()
+	var was := Weather.of(d)
+	var turns := Array(cycle.split(",", false)).map(func(k: String) -> String: return k.strip_edges().to_lower()).filter(func(k: String) -> bool: return kinds.has(k))
+	if picked == 0 and turns.is_empty() and (own_sky or not was.has("when")):
+		d.meta.erase("weather")
+		return
+	if picked == 1 and own_sky:
+		d.meta["weather"] = ""
+		return
+	var out := was.duplicate(true)
+	for k: String in ["kind", "cycle", "hold", "degrees", "plays"]:
+		out.erase(k)
+	if turns.is_empty():
+		out["kind"] = "clear" if picked < 2 else kinds[picked - 2]
+	else:
+		out["cycle"] = turns
+		if picked >= 2:
+			out["start"] = kinds[picked - 2]
+		if hold > 0.0 and hold != 90.0:
+			out["hold"] = hold
+	if degrees != Weather.OUTSIDE:
+		out["degrees"] = degrees
+	if not plays:
+		out["plays"] = false
+	d.meta["weather"] = out.kind if out.size() == 1 and out.has("kind") else out
 
 
 # ------------------------------------------------------------------ objectives, waves, radio

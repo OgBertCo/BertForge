@@ -176,6 +176,9 @@ func inspect(sel: Dictionary, box: VBoxContainer) -> void:
 		tick.call("doors lock", "seal", false)
 		var waves: Array = [""] + (ed.data.meta.get("waves", {}) as Dictionary).keys()
 		choose.call("wave", waves, waves.map(func(w: String) -> String: return w if w != "" else "(none)"), str(z.get("wave", "")), func(w: String) -> void: put.call("wave", w, ""))
+		var skies: Array = [""] + Weather.rows().keys()
+		choose.call("weather", skies, skies.map(func(w: String) -> String: return str(Weather.row(w).get("name", w)) if w != "" else "(no change)"), str(z.get("weather", "")),
+			func(w: String) -> void: put.call("weather", w, ""))
 	else:
 		var tracks: Array = TRACKS.duplicate()
 		if not tracks.has(str(z.get("track", ""))):

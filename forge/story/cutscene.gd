@@ -33,6 +33,7 @@ extends Node
 ##   ["spawn", name, {npc | character | enemy | model, at}]  ["remove", ACTOR]
 ##   ["fade", "out" | "in", seconds, color]  ["flash", seconds, color]
 ##   ["sound", key, {at}]  ["music", path]  ["wait", seconds]  ["together", [steps], [steps]...]
+##   ["weather", kind, seconds]   (§10.14: the level needs a "weather" of some kind, "clear" will do)
 ##   ["if", {conditions}, [steps], [else steps]]  ["do", [dialogue actions]]  ["dialogue", id]
 ##   ["script", "res://my_step.gd", {options}]   (its run(scene, options) is awaited)
 ##   ["mission", id]  ["goto", scene path, {params}]  ["end"]
@@ -49,7 +50,7 @@ signal tick                        # once a frame while running; actors and wait
 const VERBS := {"cut": 1, "move": 2, "zoom": 2, "look": 1, "shake": 1, "bars": 1, "say": 2, "caption": 1,
 	"title": 1, "walk": 2, "run": 2, "place": 2, "face": 2, "gaze": 2, "pose": 2, "anim": 2, "mood": 2,
 	"emote": 2, "hold": 2, "drop": 1, "show": 1, "hide": 1, "spawn": 2, "remove": 1, "fade": 1, "flash": 0,
-	"sound": 1, "music": 1, "wait": 1, "together": 1, "if": 2, "do": 1, "dialogue": 1, "script": 1,
+	"sound": 1, "music": 1, "weather": 1, "wait": 1, "together": 1, "if": 2, "do": 1, "dialogue": 1, "script": 1,
 	"mission": 1, "goto": 1, "end": 0}
 ## Shot sizes: how many metres of picture height they show ("close" goes by the head instead), fov.
 const SIZES := {"close": [0.0, 32.0], "medium": [1.15, 34.0], "full": [2.4, 38.0], "wide": [5.2, 44.0]}
@@ -546,6 +547,9 @@ func _step(s: Array) -> void:
 				Sfx.stop_music(float(_arg(s, 2, 1.0)))
 			elif not _skip or def.get("keep_music", false) == true:
 				Sfx.play_music(str(s[1]), float(_arg(s, 2, 1.0)))
+		"weather":
+			if level and level.weather and level.weather.on:
+				level.weather.change(str(s[1]), float(_arg(s, 2, 4.0)))
 		"wait":
 			await wait(float(s[1]))
 		"together":

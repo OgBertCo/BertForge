@@ -82,7 +82,7 @@ There's nothing to set up. Results are under **Actions** on the repository's pag
 |---|---|
 | `project` | every script compiles, the repository check, generated levels, data tables and story, the editor, and **the packed game** (below) |
 | `play` | hazards, movement, weapons, abilities, enemies |
-| `more` | special moves and boss phases, companions, upgrades, tutorial prompts, ladders and water |
+| `more` | special moves and boss phases, companions, upgrades, tutorial prompts, sneaking, weather and survival, ladders and water, elevators, switches |
 | `menus` | settings and keys, menus with a controller, directions and the map, aim help, difficulty, the drawn art style, cutscenes |
 | `levels` | areas, checkpoints, campaigns, four long missions walked from start to finish |
 | `together` | endless waves, matches and Capture the Flag, and two copies of the game playing together over the network |

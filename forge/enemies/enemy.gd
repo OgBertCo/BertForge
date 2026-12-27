@@ -433,6 +433,8 @@ func _can_see(t: Node3D) -> bool:
 		return false
 	var rules := level.stealth if level else null
 	var far := float(def.get("sight", 42.0))
+	if level and level.weather and level.weather.on:
+		far *= level.weather.sees(global_position, t.global_position)
 	if d > (rules.sight(t, far) if rules and state != "chase" else far):
 		return false
 	var fwd := -global_basis.z
@@ -1536,7 +1538,7 @@ func alert_to(pos: Vector3) -> void:
 
 
 func _spd() -> float:
-	return float(def.get("speed", 4.0)) * (_slow_k if _slow_t > 0.0 else 1.0) * (wading.mult() if wading and def.get("swims", false) != true else 1.0)
+	return float(def.get("speed", 4.0)) * (_slow_k if _slow_t > 0.0 else 1.0) * (wading.mult() if wading and def.get("swims", false) != true else 1.0) * (level.weather.pace(global_position) if level and level.weather else 1.0)
 
 
 func slow(sec: float, k: float) -> void:

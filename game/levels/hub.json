@@ -184,5 +184,16 @@
   },
   "themes": [
     "atrium"
-  ]
+  ],
+  "weather": {
+    "cycle": [
+      "clear",
+      "overcast",
+      "drizzle",
+      "rain"
+    ],
+    "hold": 200,
+    "shared": true,
+    "shift": 40
+  }
 }

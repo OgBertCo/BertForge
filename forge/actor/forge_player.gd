@@ -185,6 +185,7 @@ var swim := Swimmer.new(self)
 var zip := ZipGlide.new(self)
 var grapple := Grapple.new(self)
 var carry := BodyCarry.new(self)
+var survival := Survival.new(self)
 var tp_cam: TPCamera
 var level: GridLevel
 
@@ -238,6 +239,8 @@ func _ready() -> void:
 	kit.setup(self, profile.get("abilities", []))
 	for g in get_tree().get_nodes_in_group("level"):
 		level = g
+	if level:
+		survival.begin(level.data)
 	if is_local and not puppet:
 		_setup_cameras()
 	weapons.give_start_kit(profile)
@@ -426,6 +429,8 @@ func _physics_process(delta: float) -> void:
 	_update_status(real)
 	wading.level = level if is_instance_valid(level) else null
 	wading.tick(real)
+	survival.tick(real)
+	var sky := level.weather if wading.level and level.weather and level.weather.on else null
 	if grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
 		_held_up(delta, real)
 		return
@@ -438,7 +443,9 @@ func _physics_process(delta: float) -> void:
 	_maybe_start_slide()
 	_update_crouch(real)
 	_detect_dodge(real)
-	var speed := _base_speed() * boost * lerpf(1.0, 0.5, crouch_amt if not sliding else 0.0) * _status_mult() * kit.move_mult() * wading.mult()
+	var speed := _base_speed() * boost * lerpf(1.0, 0.5, crouch_amt if not sliding else 0.0) * _status_mult() * kit.move_mult() * wading.mult() * survival.pace()
+	if sky and is_on_floor():
+		speed *= sky.pace(global_position)
 	if charging:
 		speed *= 0.35
 	var on_floor := is_on_floor()
@@ -449,7 +456,8 @@ func _physics_process(delta: float) -> void:
 	elif momentum and not on_floor:
 		_bend_momentum(dir, real)
 	else:
-		_accelerate(dir * speed + (Vector3.ZERO if on_floor else _carried), (ACCEL if on_floor else AIR_ACCEL) * boost, delta)
+		var push := sky.push(global_position, not on_floor) if sky and (dir != Vector3.ZERO or not on_floor) else Vector3.ZERO
+		_accelerate(dir * speed + push + (Vector3.ZERO if on_floor else _carried), (ACCEL * (sky.grip(global_position) if sky else 1.0) if on_floor else AIR_ACCEL) * boost, delta)
 	kit.tick(real)
 	if not hands_busy():
 		_ability_input()
@@ -1164,7 +1172,7 @@ func _update_status(real: float) -> void:
 	slow_t = maxf(slow_t - real, 0.0)
 	_grip = maxf(_grip - real, 0.0)
 	_calm += real
-	if recover > 0.0 and hp < max_hp and _calm >= recover_after:
+	if recover > 0.0 and hp < max_hp and _calm >= recover_after and survival.recovers():
 		hp = minf(hp + recover * real, max_hp)
 
 
@@ -1388,6 +1396,18 @@ func fall_hurt(amount: float) -> void:
 		Sfx.play("hurt", -4.0)
 
 
+## Cold, hunger and thirst (Survival): no armour helps, and nobody dodges it.
+func need_hurt(amount: float) -> void:
+	hp -= amount
+	_calm = 0.0
+	hurt_flash = minf(hurt_flash + 0.2, 1.0)
+	damaged.emit(amount, global_position)
+	if is_local:
+		Sfx.play("hurt", -10.0)
+	if hp <= 0.0:
+		die(null)
+
+
 ## Out of whatever they were doing: they've been put somewhere.
 func stand_still() -> void:
 	velocity = Vector3.ZERO
@@ -1607,6 +1627,7 @@ func respawn(pos: Vector3, face := 0.0) -> void:
 	_foe = null
 	swim.active = false
 	swim.breath = swim.breath_max
+	survival.reset()
 	yaw = face
 	pitch = 0.0
 	rotation.y = yaw
@@ -1644,6 +1665,12 @@ func give_pickup(kind: String, id: String, amount: float) -> bool:
 			Story.emit_event("collect", {"id": id})
 			return true
 		"item":
+			var fx: Dictionary = Registry.item(id).get("effects", {})
+			if amount <= 1.0 and survival.wants(fx):          # eaten on the spot
+				Life.apply_item(id)
+				if is_local:
+					HUD.toast(str(Registry.item(id).get("name", id)), UiKit.OK, 2.0)
+				return true
 			Life.add_item(id, int(maxf(amount, 1.0)))
 			return true
 	return false

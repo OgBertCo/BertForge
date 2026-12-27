@@ -37,6 +37,8 @@ var env: WorldEnvironment
 var sun: DirectionalLight3D
 var wires: Wires               # what the switches turn, and what it works (§10.11)
 var falls: Falls               # puts back whoever drops out of the level (§10.12)
+var weather: Weather           # rain, snow, wind (§10.14); its `on` says whether there is any
+var under_water: UnderWater
 var stealth: Stealth           # who has noticed what, the alarm, light and dark (§7.13)
 var drops := false             # is there anywhere to fall out of it? Then those who think for themselves look where they step
 var _broken := {}
@@ -88,12 +90,16 @@ func build() -> void:
 	_spawn_elevators()
 	_auto_lights()
 	stealth.count_lamps()
+	weather = Weather.new()
+	weather.setup(self)
+	add_child(weather)
 	Blood.warm(self)
 	if AmericanoLook.active:
 		AmericanoLook.dress(entities)
 	build_graph()
 	if not water.is_empty() and not Game.no_screen:
-		add_child(UnderWater.new(self))
+		under_water = UnderWater.new(self)
+		add_child(under_water)
 	drops = ["`", "\"", "_", "~"].any(func(c: String) -> bool: return data.find_all(c).any(func(at: Vector3i) -> bool: return at.z == 0))
 	falls = Falls.new()
 	falls.setup(self)
@@ -291,6 +297,10 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 			var p := Pickup.new()
 			p.kind = {"h": "health", "+": "armor", "a": "ammo", "s": "ammo", "*": "ammo", "c": "ammo",
 				"!": "key", "@": "key", "$": "key", "L": "collectible"}[c]
+			if c == "L" and str(o.get("give", "")) != "":      # something to eat, or whatever else is in ITEMS
+				p.kind = "item"
+				p.amount = 1.0
+				o = o.merged({"item": o.give}, true)
 			p.id = {"a": "bullets", "s": "shells", "*": "rockets", "c": "cells", "!": "red", "@": "blue", "$": "gold"}.get(c, o.get("item", ""))
 			p.amount = float(o.get("amount", {"h": 25, "+": 25, "a": 40, "s": 12, "*": 3, "c": 30}.get(c, 1)))
 			p.respawn = float(o.get("respawn", d.meta.get("pickup_respawn", 0.0)))
@@ -868,7 +878,7 @@ func alert_near(pos: Vector3, radius: float, source: Node = null) -> void:
 		if PlayScene.counts(source):
 			PlayScene.here.send_noise(pos, radius)
 		return
-	noise.emit(pos, radius, source)
+	noise.emit(pos, radius * (lerpf(1.0, weather.hears(pos), 0.6) if weather else 1.0), source)
 
 
 # ------------------------------------------------------------------ queries

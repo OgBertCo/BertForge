@@ -16,6 +16,9 @@ const HINTS := [
 	{"id": "behind", "when": "behind", "text": "They don't know you're there. {key:interact} takes them down from behind", "do": "takedown", "time": 8.0},
 	{"id": "body", "when": "body", "text": "Bodies are found. {key:interact} picks one up, and puts it down again where nobody looks", "do": "carry", "time": 10.0},
 	{"id": "alarm", "when": "alarm", "text": "The alarm brings everybody. Turn it off at a red panel with {key:interact}, or keep out of sight until it stops", "time": 8.0},
+	{"id": "cold", "when": "cold", "text": "You're losing warmth: the ring by the snowflake fills up. A fire or a stove brings you round, a roof slows it down", "time": 9.0},
+	{"id": "hungry", "when": "hungry", "text": "Something to eat would help. {key:inventory} shows what you carry", "time": 7.0},
+	{"id": "thirsty", "when": "thirsty", "text": "You need something to drink. {key:inventory} shows what you carry", "time": 7.0},
 	{"id": "dive", "when": "water", "text": "Look down and swim to dive. {key:jump} takes you up", "do": "dive", "time": 10.0},
 	{"id": "breath", "when": "under_water", "text": "Watch your breath: {key:jump} takes you up", "time": 5.0},
 ]

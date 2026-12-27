@@ -32,6 +32,8 @@ const PROPS := {
 	# water running out of a wall for ever ("water": docs/ENGINE.md §10.9)
 	"outlet": {"name": "Outlet pipe", "group": "Industrial", "model": "pipes", "hp": 0.0, "color": "#7a8088", "metal": true,
 		"water": {"pour": [0.0, 0.2, -0.5], "wide": 0.5, "push": [0, 0, -1.6]}},
+	"burn_barrel": {"name": "Burning barrel", "group": "Industrial", "hp": 0.0, "color": "#6a4c3c", "metal": true,
+		"warm": {"range": 5.0, "degrees": 40.0}, "fire": {"lit": true, "y": 0.75, "wide": 0.22, "high": 0.7, "range": 8.0}},
 	"pipes": {"name": "Pipe run", "group": "Industrial", "hp": 0.0, "color": "#7a8088", "metal": true},
 	"cone": {"name": "Traffic cone", "group": "Industrial", "hp": 5.0, "color": "#ff7a20", "collide": false},
 	"barrier": {"name": "Jersey barrier", "group": "Industrial", "hp": 0.0, "color": "#b0b0a8", "cover": true},
@@ -48,6 +50,10 @@ const PROPS := {
 	"job_board": {"name": "Job board", "group": "Life-sim", "hp": 0.0, "color": "#3a4a6a",
 		"light": {"color": "#3de0ff", "energy": 0.7, "range": 3.0, "y": 1.6},
 		"interact": {"prompt": "Check the job board", "action": "job_board", "id": "job_board"}},
+	"heater": {"name": "Iron stove", "group": "Life-sim", "hp": 0.0, "color": "#3c3e46", "metal": true,
+		"warm": {"range": 6.0, "degrees": 45.0}, "light": {"color": "#ff9a50", "energy": 1.3, "range": 6.0, "y": 0.8}},
+	"water_tap": {"name": "Washbasin", "group": "Life-sim", "hp": 0.0, "color": "#a8b4c0", "metal": true,
+		"interact": {"prompt": "Drink", "action": "drink", "id": "tap"}},
 	"save_terminal": {"name": "Save terminal", "group": "Life-sim", "hp": 0.0, "color": "#3a6a5a",
 		"light": {"color": "#60ffa0", "energy": 0.6, "range": 2.5, "y": 1.2},
 		"interact": {"prompt": "Save game", "action": "save", "id": "save"}},
@@ -61,6 +67,10 @@ const PROPS := {
 	# Nature
 	"planter": {"name": "Planter", "group": "Nature", "hp": 30.0, "color": "#4a8a3a"},
 	"tree": {"name": "Tree", "group": "Nature", "hp": 0.0, "color": "#3a7a30", "solid": true},
+	"pine": {"name": "Pine in the snow", "group": "Nature", "hp": 0.0, "color": "#2e5a42", "solid": true},
+	# somewhere to warm up ("warm", "fire": docs/ENGINE.md §7.15)
+	"campfire": {"name": "Campfire", "group": "Nature", "hp": 0.0, "color": "#5c4230", "collide": false,
+		"warm": {"range": 5.5, "degrees": 45.0}, "fire": {"lit": true, "y": 0.3, "wide": 0.28, "high": 0.8, "range": 9.0, "smoke": true}},
 	"rock": {"name": "Boulder", "group": "Nature", "hp": 0.0, "color": "#8a8680", "cover": true},
 	# Chibi no Americano: drawn by sculpts.gd instead of a .vox file. They fit any level, and the look
 	# of a level (its sidecar's "look") decides how the rest of the room is drawn around them.

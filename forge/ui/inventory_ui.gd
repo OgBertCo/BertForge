@@ -37,14 +37,26 @@ func _fill() -> void:
 		ch.queue_free()
 	match page:
 		"inventory":
-			c.add_child(UiKit.label("Money: %d      %s" % [Life.money, Life.time_string()], 18, UiKit.GOLD))
-			for k in Life.needs:
+			var hero := HUD.current.player if HUD.current else null
+			var out_there: Survival = hero.survival if is_instance_valid(hero) and hero.survival.on else null
+			if out_there == null or Progress.in_story:
+				c.add_child(UiKit.label("Money: %d      %s" % [Life.money, Life.time_string()], 18, UiKit.GOLD))
+			var needs: Dictionary = Life.needs
+			if out_there:                      # in a level with needs of its own (§7.15)
+				needs = {}
+				if out_there.has("warmth"):
+					needs["warmth"] = 100.0 - absf(out_there.warmth)
+				if out_there.has("food"):
+					needs["hunger"] = out_there.food
+				if out_there.has("water"):
+					needs["thirst"] = out_there.water
+			for k: String in needs:
 				var row := UiKit.hbox(8)
 				var l := UiKit.label(k.capitalize(), 15)
 				l.custom_minimum_size.x = 90
 				row.add_child(l)
-				var b := UiKit.bar({"hunger": UiKit.WARN, "energy": UiKit.ACCENT, "mood": UiKit.ACCENT2}.get(k, UiKit.OK), 300, 12)
-				b.value = Life.needs[k]
+				var b := UiKit.bar({"thirst": NeedsView.WATER, "warmth": NeedsView.WARM, "hunger": UiKit.WARN, "energy": UiKit.ACCENT, "mood": UiKit.ACCENT2}.get(k, UiKit.OK), 300, 12)
+				b.value = needs[k]
 				row.add_child(b)
 				c.add_child(row)
 			c.add_child(UiKit.label("Carried", 18, UiKit.ACCENT))

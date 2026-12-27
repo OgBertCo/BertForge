@@ -63,6 +63,7 @@ godot --path . res://forge/tools/terrain_test.tscn
 godot --path . res://forge/tools/platform_test.tscn
 godot --path . res://forge/tools/rope_test.tscn
 godot --path . res://forge/tools/stealth_test.tscn
+godot --path . res://forge/tools/weather_test.tscn
 godot --path . res://forge/tools/waves_test.tscn
 godot --path . res://forge/tools/match_test.tscn
 godot --path . res://forge/tools/net_test.tscn

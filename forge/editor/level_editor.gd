@@ -2108,7 +2108,7 @@ func _fields_for(ch: String, o := {}) -> Array:
 		"l": return [["color", "text"], ["energy", "number"], ["range", "number"], ["shadow", "bool", true], ["beat", "bool"]]
 		"S": return [["runner", "choice", [""] + Registry.character_order]]
 		"h", "+", "a", "s", "*", "c": return [["amount", "number"], ["respawn", "number"]]
-		"L": return [["item", "text"]]
+		"L": return [["item", "text"], ["give", "choice", [""] + Registry.items.keys()]]
 	return []
 
 
@@ -2258,6 +2258,15 @@ func _inspect_prop(i: int) -> void:
 		g.add_child(UiKit.label("color", 14))
 		g.add_child(cp)
 	elif not is_hook and not is_watch and not is_stand:
+		if Registry.prop(str(p.get("prop", ""))).has("fire"):
+			g.add_child(UiKit.label("lit", 14))
+			var fire_on := CheckBox.new()
+			fire_on.button_pressed = p.get("lit", Registry.prop(str(p.prop)).fire.get("lit", true)) == true
+			fire_on.toggled.connect(func(yes: bool) -> void:
+				snapshot()
+				p["lit"] = yes
+				mark_dirty(false))
+			g.add_child(fire_on)
 		for k in ["collide", "destructible"]:
 			var kk: String = k
 			var cb := CheckBox.new()

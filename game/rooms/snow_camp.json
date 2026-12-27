@@ -1,0 +1,12 @@
+{
+  "name": "Camp in the open",
+  "mode": "room",
+  "group": "Weather",
+  "about": "Three walls, a roof and a fire: somewhere to get warm, or dry, on the way. Its smoke is seen from afar.",
+  "opts": {"0:3:4": {"give": "thermos"}},
+  "props": [
+    {"prop": "campfire", "pos": [12.0, 0, 11.4], "yaw": 0},
+    {"prop": "pine", "pos": [1.6, 0, 18.6], "yaw": 30},
+    {"prop": "pine", "pos": [22.3, 0, 2.0], "yaw": 160}
+  ]
+}

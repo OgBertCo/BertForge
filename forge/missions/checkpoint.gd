@@ -37,7 +37,7 @@ static func take(m: MissionScene, label := "", area := "") -> Dictionary:
 	return {"level": stamp(m.data), "label": label, "gone": gone, "states": states, "broken": lv._broken.keys(), "alive": alive,
 		"others": others, "areas": lv.areas.save_state(area) if lv.areas else {}, "player": player_state(m.player),
 		"mission": m.director.save_state(), "earned": m.earned, "party": m.party.save_state(), "hints": m.hints.save_state(), "way": m.way.save_state(),
-		"wires": lv.wires.save_state(), "stealth": lv.stealth.save_state()}
+		"wires": lv.wires.save_state(), "stealth": lv.stealth.save_state(), "weather": lv.weather.save_state()}
 
 
 ## Tells one version of a level from another: a snapshot of a level that has been edited since is no use.
@@ -54,7 +54,7 @@ static func player_state(p: ForgePlayer) -> Dictionary:
 	if not p.is_on_floor() and p.level:            # mid-jump: the nearest ground
 		at = p.level.nearest_floor(at)
 	return {"who": p.char_id, "pos": at, "yaw": p.facing(), "hp": p.hp, "armor": p.armor, "keys": p.keys.duplicate(),
-		"gauge": p.gauge, "meter": p.meter, "kills": p.kills, "weapons": p.weapons.save_state()}
+		"gauge": p.gauge, "meter": p.meter, "kills": p.kills, "weapons": p.weapons.save_state(), "needs": p.survival.save_state()}
 
 
 ## Hands back what they were carrying. `kit_only`: just the weapons, ammo and armour, for the next mission
@@ -71,12 +71,14 @@ static func restore_player(p: ForgePlayer, s: Dictionary, kit_only := false) -> 
 	p.gauge = minf(float(s.gauge), p.gauge_max)
 	p.meter = float(s.meter)
 	p.kills = int(s.kills)
+	p.survival.load_state(s.get("needs", {}))
 
 
 ## Takes away what was gone and puts the rest in the state it was in. Call once the level is built.
 static func restore_level(lv: GridLevel, snap: Dictionary) -> void:
 	lv.wires.load_state(snap.get("wires", {}))
 	lv.stealth.load_state(snap.get("stealth", {}))
+	lv.weather.load_state(snap.get("weather", {}))
 	for k: String in snap.broken:
 		lv._broken[k] = true
 	for k: String in snap.gone:

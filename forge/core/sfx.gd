@@ -83,6 +83,10 @@ const RECIPES := {
 	"heal": [{"w": "sine", "f0": 440, "f1": 880, "d": 0.4, "g": 0.3, "decay": 6}],
 	"coin": [{"w": "square", "f0": 988, "f1": 988, "d": 0.06, "g": 0.25, "decay": 30}, {"w": "square", "f0": 1319, "f1": 1319, "d": 0.2, "g": 0.25, "decay": 14, "delay": 0.06}],
 	"talk": [{"w": "square", "f0": 380, "f1": 420, "d": 0.03, "g": 0.12, "decay": 60}],
+	"fire_out": [{"w": "noise", "d": 0.9, "g": 0.5, "hp": 1500, "decay": 5}, {"w": "noise", "d": 0.4, "g": 0.4, "lp": 600, "decay": 9}],
+	"fire_lit": [{"w": "noise", "d": 0.7, "g": 0.6, "lp": 900, "decay": 4, "a": 0.08}, {"w": "noise", "d": 0.25, "g": 0.4, "hp": 1800, "decay": 14, "delay": 0.05}],
+	"thunder": [{"w": "noise", "d": 0.5, "g": 0.9, "hp": 400, "decay": 9}, {"w": "noise", "d": 3.4, "g": 1.4, "lp": 340, "decay": 1.3, "a": 0.03}, {"w": "sine", "f0": 58, "f1": 30, "d": 2.2, "g": 0.8, "decay": 1.8, "a": 0.05}, {"w": "noise", "d": 1.6, "g": 0.9, "lp": 520, "decay": 3.0, "a": 0.12, "delay": 0.45}],
+	"thunder_far": [{"w": "noise", "d": 4.2, "g": 1.5, "lp": 190, "decay": 0.9, "a": 0.5}, {"w": "noise", "d": 2.4, "g": 1.1, "lp": 260, "decay": 1.6, "a": 0.35, "delay": 1.1}],
 	"slam": [{"w": "noise", "d": 0.8, "g": 1.0, "lp": 700, "decay": 4.5}, {"w": "sine", "f0": 60, "f1": 28, "d": 0.6, "g": 1.0, "decay": 5}],
 	"turret": [{"w": "square", "f0": 400, "f1": 300, "d": 0.08, "g": 0.3, "decay": 35}, {"w": "noise", "d": 0.08, "g": 0.4, "lp": 5000, "decay": 40}],
 	"charge": [{"w": "saw", "f0": 120, "f1": 700, "d": 0.6, "g": 0.2, "decay": 1.5, "lp": 2500}],
@@ -300,6 +304,142 @@ func stop_music(fade := 1.0) -> void:
 	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_property(_music, "volume_db", -40.0, fade)
 	tw.tween_callback(_music.stop)
+
+
+# ------------------------------------------------------------------ what goes on and on: rain, wind
+
+var _beds := {}               # key -> AudioStreamPlayer
+var _bed_want := {}           # key -> how loud it should be, 0..1
+var _bed_cache := {}
+
+
+## Keeps a sound going at `loud` (0 = off, 1 = all there is) until it's told otherwise. "rain", "rain_roof" (heard from inside)
+## and "wind" are made up like the rest; res://game/assets/sfx/<key>.ogg or .wav replaces any, and any other key is one too.
+func bed(key: String, loud: float) -> void:
+	if loud > 0.01 or _beds.has(key):
+		_bed_want[key] = clampf(loud, 0.0, 1.0)
+
+
+## How loud each of them is on its way to be.
+func beds() -> Dictionary:
+	return _bed_want
+
+
+func _process(delta: float) -> void:
+	for key: String in _bed_want.keys():
+		var p: AudioStreamPlayer = _beds.get(key)
+		var loud: float = _bed_want[key]
+		if loud <= 0.01:
+			if p == null or not p.playing:
+				_bed_want.erase(key)
+				continue
+			p.volume_db -= 40.0 * delta
+			if p.volume_db < -48.0:
+				p.stop()
+			continue
+		var s := _bed_stream(key)
+		if s == null:
+			continue
+		if p == null:
+			p = AudioStreamPlayer.new()
+			p.bus = "World"
+			add_child(p)
+			_beds[key] = p
+		if not p.playing:
+			p.stream = s
+			p.volume_db = -48.0
+			p.play(randf() * s.get_length() * 0.9)
+		p.volume_db = move_toward(p.volume_db, linear_to_db(loud) - 7.0, 30.0 * delta)
+
+
+## null while it's still being made: the next call has it.
+func _bed_stream(key: String) -> AudioStream:
+	if _bed_cache.has(key):
+		return _bed_cache[key]
+	for ext in ["ogg", "wav", "mp3"]:
+		var path := "%s/%s.%s" % [SFX_DIR, key, ext]
+		if ResourceLoader.exists(path):
+			var s: AudioStream = (load(path) as AudioStream).duplicate()
+			if s is AudioStreamWAV:
+				(s as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
+				(s as AudioStreamWAV).loop_end = int(s.get_length() * (s as AudioStreamWAV).mix_rate)
+			else:
+				s.set("loop", true)
+			_bed_cache[key] = s
+			return s
+	if key in ["rain", "rain_roof", "wind"] and not _synth_pending.has("bed:" + key):
+		_synth_pending["bed:" + key] = WorkerThreadPool.add_task(func() -> void:
+			var made := synth_bed(key)
+			_bed_done.call_deferred(key, made))
+	return null
+
+
+func _bed_done(key: String, s: AudioStreamWAV) -> void:
+	_bed_cache[key] = s
+	if _synth_pending.has("bed:" + key):
+		WorkerThreadPool.wait_for_task_completion(int(_synth_pending["bed:" + key]))
+		_synth_pending.erase("bed:" + key)
+
+
+## Seven seconds of rain or wind whose end runs into its beginning.
+static func synth_bed(key: String) -> AudioStreamWAV:
+	var n := RATE * 7
+	var over := RATE / 2                     # the last half second is mixed into the first
+	var buf := PackedFloat32Array()
+	buf.resize(n + over)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var low := 0.0
+	var low2 := 0.0
+	var high := 0.0
+	var was := 0.0
+	var tick := 0.0
+	var tick_f := 0.0
+	var ph := 0.0
+	for i in n + over:
+		var u := float(i) / n
+		var x := rng.randf_range(-1.0, 1.0)
+		var s := 0.0
+		match key:
+			"rain":
+				high = 0.82 * (high + x - was)
+				was = x
+				low += (high - low) * 0.75
+				s = low * 0.42
+				if rng.randf() < 0.004:                  # single drops, close by
+					tick = rng.randf_range(0.15, 0.5)
+					tick_f = rng.randf_range(0.06, 0.17)
+			"rain_roof":
+				low += (x - low) * 0.09
+				low2 += (low - low2) * 0.2
+				s = low2 * 2.2
+				if rng.randf() < 0.0025:
+					tick = rng.randf_range(0.1, 0.35)
+					tick_f = rng.randf_range(0.015, 0.04)
+			_:
+				var swell := 0.55 + 0.3 * sin(u * TAU * 2.0) + 0.15 * sin(u * TAU * 5.0 + 1.0)
+				low += (x - low) * (0.03 + 0.07 * swell)
+				low2 += (low - low2) * 0.12
+				s = low2 * (1.6 + 2.6 * swell) + (low - low2) * 0.35 * swell
+		if tick > 0.004:
+			ph += tick_f
+			s += sin(ph * TAU) * tick * 0.5
+			tick *= 0.985 if key == "rain" else 0.99
+		buf[i] = s
+	for i in over:
+		var k := float(i) / over
+		buf[i] = buf[i] * sqrt(k) + buf[n + i] * sqrt(1.0 - k)
+	var bytes := PackedByteArray()
+	bytes.resize(n * 2)
+	for i in n:
+		bytes.encode_s16(i * 2, clampi(int(tanh(buf[i]) * 28000.0), -32768, 32767))
+	var st := AudioStreamWAV.new()
+	st.format = AudioStreamWAV.FORMAT_16_BITS
+	st.mix_rate = RATE
+	st.data = bytes
+	st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	st.loop_end = n
+	return st
 
 
 ## The AudioStream for a key: a recorded clip if present, else the synthesized recipe.

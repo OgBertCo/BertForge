@@ -282,12 +282,15 @@ func _pick_target(p: ForgePlayer) -> void:
 	var best: Node3D = null
 	var bd := INF
 	var space := p.get_world_3d().direct_space_state
+	var sky := Weather.here(p.get_tree())
 	for c in p.get_tree().get_nodes_in_group("combatant"):
 		if c == p or not c.has_method("is_alive") or not c.is_alive() or not Combat.hostile(p, c):
 			continue
 		var n := c as Node3D
 		var tp: Vector3 = c.aim_point() if c.has_method("aim_point") else n.global_position + Vector3.UP
 		var d := tp.distance_to(p.head.global_position)
+		if sky and d > 60.0 * sky.sees(p.global_position, n.global_position):
+			continue
 		var want := _wants(p, n, d)
 		if want < bd and Combat.line_clear(space, p.head.global_position, tp, [p, c]):
 			if c.get("kit") != null and c.kit.hides_player() and d > 1.3:

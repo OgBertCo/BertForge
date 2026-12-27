@@ -1,0 +1,623 @@
+{
+  "areas": [
+    {
+      "id": "cabin",
+      "name": "Trailhead Cabin",
+      "rect": [
+        1,
+        28,
+        9,
+        35
+      ],
+      "storey": 0
+    },
+    {
+      "id": "slope",
+      "name": "The Slope",
+      "rect": [
+        10,
+        17,
+        28,
+        36
+      ],
+      "storey": 0
+    },
+    {
+      "id": "pass",
+      "name": "The Pass",
+      "rect": [
+        23,
+        9,
+        29,
+        17
+      ],
+      "storey": 0
+    },
+    {
+      "id": "station",
+      "name": "Weather Station",
+      "rect": [
+        30,
+        2,
+        46,
+        13
+      ],
+      "storey": 0
+    },
+    {
+      "id": "gallery",
+      "name": "Observation Deck",
+      "rect": [
+        30,
+        2,
+        46,
+        13
+      ],
+      "storey": 1
+    },
+    {
+      "id": "flats",
+      "name": "The Flats",
+      "rect": [
+        30,
+        16,
+        48,
+        27
+      ],
+      "storey": 0
+    },
+    {
+      "id": "pad",
+      "name": "Landing Pad",
+      "rect": [
+        38,
+        29,
+        48,
+        36
+      ],
+      "storey": 0
+    }
+  ],
+  "auto_light_step": 3,
+  "auto_lights": true,
+  "combat_music": "synth:combat",
+  "hints": [
+    {
+      "late": 3.0,
+      "on": "start",
+      "text": "It's far below zero out there. The dial over your health says how cold it is where you stand, and its ring how cold you are",
+      "time": 11.0
+    },
+    {
+      "late": 9.0,
+      "on": "switch:beacon",
+      "text": "You won't see far in this. Go from lamp to lamp, and warm up at the hut on the way",
+      "time": 10.0
+    }
+  ],
+  "id": "whiteout",
+  "mode": "mission",
+  "music": "synth:ambient",
+  "name": "Whiteout",
+  "objectives": [
+    {
+      "id": "beacon",
+      "stage": 0,
+      "text": "Get the station's beacon going",
+      "type": "switch",
+      "wire": "beacon"
+    },
+    {
+      "id": "out",
+      "stage": 1,
+      "text": "Follow the lamps to the landing pad",
+      "type": "reach"
+    },
+    {
+      "id": "log",
+      "item": "log",
+      "optional": true,
+      "stage": 0,
+      "text": "Find the observer's log",
+      "type": "collect"
+    }
+  ],
+  "opts": {
+    "0:19:22": {
+      "give": "thermos"
+    },
+    "0:41:12": {
+      "give": "thermos"
+    },
+    "0:41:19": {
+      "give": "bottle"
+    },
+    "0:44:12": {
+      "give": "ration"
+    },
+    "0:44:34": {
+      "on": "beacon"
+    },
+    "0:5:19": {
+      "item": "log"
+    },
+    "0:5:33": {
+      "give": "ration"
+    },
+    "0:6:33": {
+      "give": "bottle"
+    },
+    "1:45:7": {
+      "once": true,
+      "switch": "lever",
+      "wire": "beacon"
+    }
+  },
+  "props": [
+    {
+      "pos": [
+        10.0,
+        0.0,
+        88.2
+      ],
+      "prop": "heater",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        17.5,
+        0.0,
+        97.6
+      ],
+      "prop": "table",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        60.0,
+        0.0,
+        64.8
+      ],
+      "prop": "campfire",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        34.0,
+        0.0,
+        80.0
+      ],
+      "prop": "pine",
+      "yaw": 178.0
+    },
+    {
+      "pos": [
+        41.0,
+        0.0,
+        100.0
+      ],
+      "prop": "pine",
+      "yaw": 77.0
+    },
+    {
+      "pos": [
+        52.0,
+        0.0,
+        90.5
+      ],
+      "prop": "pine",
+      "yaw": 124.0
+    },
+    {
+      "pos": [
+        69.0,
+        0.0,
+        101.0
+      ],
+      "prop": "pine",
+      "yaw": 33.0
+    },
+    {
+      "pos": [
+        78.0,
+        0.0,
+        92.0
+      ],
+      "prop": "pine",
+      "yaw": 6.0
+    },
+    {
+      "pos": [
+        36.5,
+        0.0,
+        57.5
+      ],
+      "prop": "pine",
+      "yaw": 270.5
+    },
+    {
+      "pos": [
+        47.0,
+        0.0,
+        58.0
+      ],
+      "prop": "pine",
+      "yaw": 299.0
+    },
+    {
+      "pos": [
+        70.0,
+        0.0,
+        71.0
+      ],
+      "prop": "pine",
+      "yaw": 70.0
+    },
+    {
+      "pos": [
+        80.0,
+        0.0,
+        66.0
+      ],
+      "prop": "pine",
+      "yaw": 80.0
+    },
+    {
+      "pos": [
+        14.0,
+        0.0,
+        78.0
+      ],
+      "prop": "pine",
+      "yaw": 158.0
+    },
+    {
+      "pos": [
+        24.0,
+        0.0,
+        74.0
+      ],
+      "prop": "pine",
+      "yaw": 168.0
+    },
+    {
+      "pos": [
+        61.0,
+        0.0,
+        80.0
+      ],
+      "prop": "pine",
+      "yaw": 97.0
+    },
+    {
+      "lit": false,
+      "pos": [
+        25.4,
+        0.0,
+        67.4
+      ],
+      "prop": "burn_barrel",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        88.0,
+        0.0,
+        24.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        71.5,
+        0.0,
+        52.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        72.0,
+        0.0,
+        15.0
+      ],
+      "prop": "pine",
+      "yaw": 40.0
+    },
+    {
+      "pos": [
+        85.0,
+        0.0,
+        44.0
+      ],
+      "prop": "pine",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        103.0,
+        0.0,
+        37.2
+      ],
+      "prop": "heater",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        126.0,
+        0.0,
+        37.2
+      ],
+      "prop": "water_tap",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        132.0,
+        4.5,
+        37.0
+      ],
+      "prop": "monitor_bank",
+      "yaw": 0.0
+    },
+    {
+      "lit": false,
+      "pos": [
+        118.6,
+        0.0,
+        63.4
+      ],
+      "prop": "campfire",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        121.0,
+        0.0,
+        45.5
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        119.0,
+        0.0,
+        52.2
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        129.5,
+        0.0,
+        72.5
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        133.0,
+        0.0,
+        80.5
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        128.4,
+        0.0,
+        91.5
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        108.0,
+        0.0,
+        50.0
+      ],
+      "prop": "pine",
+      "yaw": 324.0
+    },
+    {
+      "pos": [
+        104.5,
+        0.0,
+        74.0
+      ],
+      "prop": "pine",
+      "yaw": 138.5
+    },
+    {
+      "pos": [
+        139.0,
+        0.0,
+        62.0
+      ],
+      "prop": "pine",
+      "yaw": 167.0
+    },
+    {
+      "pos": [
+        112.0,
+        0.0,
+        78.5
+      ],
+      "prop": "pine",
+      "yaw": 176.0
+    },
+    {
+      "pos": [
+        141.0,
+        0.0,
+        77.0
+      ],
+      "prop": "pine",
+      "yaw": 273.0
+    },
+    {
+      "pos": [
+        98.0,
+        0.0,
+        59.5
+      ],
+      "prop": "pine",
+      "yaw": 154.0
+    },
+    {
+      "pos": [
+        121.5,
+        0.0,
+        107.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        144.0,
+        0.0,
+        107.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        121.5,
+        0.0,
+        94.5
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "The station up there stopped talking two days ago. Somebody's sitting on it, and they've let the beacon go out."
+        ],
+        [
+          "Control",
+          "Eat something, drink something, and don't stand about in the open. The cold is worse than they are."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "See the smoke? They have a fire going, halfway up. I'd want one too."
+        ]
+      ],
+      "on": "area:slope"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "That's the station. The beacon is worked from the deck upstairs."
+        ]
+      ],
+      "on": "area:station"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "I can see you from here! So can the weather, by the look of it. That front is coming in fast."
+        ],
+        [
+          "Control",
+          "I can't land up there in that. Come down to the pad, past the hut. Follow the lamps."
+        ]
+      ],
+      "on": "switch:beacon",
+      "wave": "in_the_white"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "There you are. Get in, there's tea."
+        ]
+      ],
+      "on": "area:pad"
+    }
+  ],
+  "reward": 1100,
+  "rots": {
+    "0:13:18": 1,
+    "0:15:29": 3,
+    "0:19:21": 1,
+    "0:21:30": 1,
+    "0:22:28": 3,
+    "0:24:21": 1,
+    "0:24:26": 1,
+    "0:26:21": 2,
+    "0:28:24": 2,
+    "0:30:8": 1,
+    "0:35:10": 3,
+    "0:37:6": 1,
+    "0:38:21": 1,
+    "0:39:9": 1,
+    "0:41:5": 1,
+    "0:44:6": 1,
+    "0:45:20": 1,
+    "0:4:31": 1,
+    "0:9:21": 1,
+    "0:9:31": 1,
+    "1:30:5": 1,
+    "1:30:9": 1,
+    "1:35:5": 3,
+    "1:36:8": 3,
+    "1:39:7": 1,
+    "1:42:9": 3,
+    "1:45:7": 3,
+    "1:46:5": 1,
+    "1:46:9": 1
+  },
+  "survival": {
+    "start": {
+      "food": 50,
+      "water": 42
+    }
+  },
+  "themes": [
+    "snowfield",
+    "snowfield"
+  ],
+  "waves": {
+    "in_the_white": {
+      "count": 5,
+      "interval": 2.0,
+      "kinds": [
+        "trooper",
+        "skitter",
+        "gunner",
+        "trooper",
+        "skitter"
+      ]
+    }
+  },
+  "weather": {
+    "degrees": -5,
+    "inside": 3,
+    "kind": "snow",
+    "shift": 22,
+    "when": {
+      "beacon": "blizzard"
+    },
+    "wind_from": 300
+  }
+}

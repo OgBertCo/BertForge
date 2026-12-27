@@ -19,7 +19,7 @@ const SETTING := "hints"
 ## Doing these for so long, or so far, counts as having done them: metres, radians, seconds. The rest is once.
 const DOING := {"move": 4.0, "look": 1.2, "sprint": 0.6, "aim": 0.4, "swim": 0.6, "climb": 0.5,
 	"slide": 1.0, "mantle": 1.0, "hurdle": 1.0, "roll": 1.0, "wall_kick": 1.0, "reflex": 1.0, "dive": 1.0, "zipline": 1.0, "hook": 1.0, "takedown": 1.0, "carry": 1.0}
-const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "zipline", "hook", "water", "under_water", "companion", "companion_down", "lost", "noticed", "behind", "body", "alarm"]
+const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "zipline", "hook", "water", "under_water", "companion", "companion_down", "lost", "noticed", "behind", "body", "alarm", "cold", "hot", "hungry", "thirsty"]
 const GAP := 0.5                 # between one prompt and the next
 const STAYS := {true: 14.0, false: 6.0}       # with something to do, and without
 
@@ -339,6 +339,14 @@ func _is(when: String) -> bool:
 			return p.focus is Enemy
 		"body":
 			return p.focus is Stealth.Body
+		"cold":
+			return p.survival.stage("warmth") < 0
+		"hot":
+			return p.survival.stage("warmth") > 0
+		"hungry":
+			return p.survival.stage("food") > 0
+		"thirsty":
+			return p.survival.stage("water") > 0
 		"alarm":
 			return p.level.stealth.alarm
 		"water":

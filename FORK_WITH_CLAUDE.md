@@ -152,7 +152,10 @@ question notes what it changes, so you can explain why you're asking.
    numbers, or only one? (§13.10; balance on Normal)
 
 ### Round 6: World and levels
-1. **Places** the game visits (each becomes a theme): materials, colours, light, sky, weather.
+1. **Places** the game visits (each becomes a theme): materials, colours, light, sky.
+   **Weather:** none, only to look at, or something to reckon with: rain, storms, lightning that strikes, snow, blizzards, fog, sand, heat,
+   something that burns (§10.14)? Always the same in a place, or changing?
+   → `weather` in themes and levels, `WEATHER`.
 2. **Surfaces:** which existing patterns fit (§9.6), which new ones are needed (wood planks, moss
    stone, hull plating, sandstone...)?
    Or the whole level drawn in the Chibi no Americano look?
@@ -176,6 +179,8 @@ question notes what it changes, so you can explain why you're asking.
 3. **Life-sim layer?** Money, shops, needs, sleep and a day cycle, relationships and gifts,
    job board? Or none (pure action)? → `Life`, hub scene.
 4. **Objective types** missions need beyond the built-ins (§7.4).
+   **Cold, hunger, thirst:** none (the default), in a few levels, or everywhere? They're gentle by the engine's numbers; should they kill?
+   → `SURVIVAL`, level `survival` (§7.15).
 5. **Multiplayer:** matches (free-for-all, teams, duel, Capture the Flag, new ones) with bots, missions together, endless waves? (§16, §7.14) Or none?
    For how many? Do players go down and get helped up, or is a hit too many the end? → `COOP`, `game/defs/waves.gd`.
 6. **Cutscenes:** none, a few short ones (arrivals, bosses, endings), or story-heavy? Who talks, and
@@ -523,6 +528,25 @@ The rooms under *Ropes & hooks* are tried and tested. `cableway` in `game/tools/
 `after_hours` in `game/tools/gen_levels.gd` is commented part by part, and `_mission()` in `stealth_test` plays it. The level report counts neither waiting
 nor going round, so a mission for sneaking takes much longer than it says.
 
+### 4.23 Weather, and a mission in the cold
+Weather for the looks is one word: `"weather": "rain"` in the sidecar or in the theme (§10.14). When it should matter:
+
+- **It only falls on open cells** (`,`, `~`), so a level needs both: ways through the open and ways under a roof. Doors, arcades and wrecks are the shelter.
+- **Let it change the fight, and not only the picture.** Fog and blizzards halve how far everybody sees: put lamps (`light_post`) along the way so there's
+  something to walk to, bring enemies in closer groups, and leave the marksmen out. Rain covers steps in a level for sneaking.
+- **Bring it on yourself.** `"when": {"<wire>": "blizzard"}` or an area's `"weather"` turns the way back into another place than the way there.
+- **Lightning** always warns, but not everybody can fight and watch the ground: use it where there are few enemies or a choice of roofs.
+
+For **cold, hunger and thirst** (`"survival": true`, §7.15):
+
+- **Somewhere warm for every half minute out in the open,** fights included, and seen before it's needed (`"smoke": true`). At 20 below it takes about a minute
+  and a half to freeze somebody, in a blizzard half that. Walk the longest stretch yourself without hurrying.
+- **Something to eat and drink before it's needed**, right at the start of a level that begins hungry (`"start"`). `L` cells with `give` lie about as items.
+- **Who lives there has fires too:** a camp with a fire and four guards is a fight the player wants.
+- Leave the setting in: some players will want it off. The level has to be good without it.
+
+`_whiteout()` in `game/tools/gen_levels.gd` is commented part by part, and `_mission()` in `weather_test` plays it.
+
 ---
 
 ## Part 5: Removing the sample
@@ -588,7 +612,7 @@ Offer the closest one as a default set of answers, then adjust.
 | **Cosmic horror** | FP, walk 4.5, sprint 6, parkour off, no bullet time | scarce ammo (`MAX_RESERVE` low), melee matters, light sources as props | dark themes, gas and fire hazards, radio dialogue, ambient synth music |
 | **Space marine** | FP or TP, walk 7, heavy gravity 24 | rifles, plasma, rail, grenade launcher; synthetic and machine enemies | hull plating patterns, elevators between decks, sabotage / hack templates |
 | **Cartoon brawler** | TP, chibi rig, fast | fists combos, giant hammers, silly projectiles, knockback (`launch`) | bright themes, arena multiplayer with bots, jump pads |
-| **Post-apocalyptic survivor** | toggle, walk 6 | scavenged guns, crossbow, melee, traps | hub with needs (hunger, energy), shops, generated scavenging runs, multi-storey ruins |
+| **Post-apocalyptic survivor** | toggle, walk 6 | scavenged guns, crossbow, melee, traps | hub with needs (hunger, energy) that go along into missions (`SURVIVAL`), sandstorms and acid rain, shops, generated scavenging runs, multi-storey ruins |
 | **Cyber-noir life-sim + missions** | TP hub, FP missions | stealth (cloak), blades, silenced pistols | district hub, relationships, job board, story chapters |
 
 ---

@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift, whiteout) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -25,6 +25,7 @@ func _ready() -> void:
 	_after_hours().save(DIR + "/after_hours.txt")
 	_twin_yards().save(DIR + "/arena_twin_yards.txt")
 	_graveyard_shift().save(DIR + "/graveyard_shift.txt")
+	_whiteout().save(DIR + "/whiteout.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -412,7 +413,9 @@ static func _arena() -> LevelData:
 
 static func _hub() -> LevelData:
 	var d := LevelData.blank(24, 20, 1)
-	d.meta = {"name": "Residential Atrium", "id": "hub", "mode": "hub", "themes": ["atrium"], "auto_lights": true, "camera": "tp"}
+	d.meta = {"name": "Residential Atrium", "id": "hub", "mode": "hub", "themes": ["atrium"], "auto_lights": true, "camera": "tp",
+		# it rains now and then, for a while: slow to come, slow to go, and still at it when you come back from a job
+		"weather": {"cycle": ["clear", "overcast", "drizzle", "rain"], "hold": 200, "shift": 40, "shared": true}}
 	room(d, 0, 0, 23, 19, 0)
 	fill(d, 6, 5, 17, 14, 0, ",")                        # an open-air garden in the middle
 	put(d, 11, 9, 0, "S")
@@ -1864,4 +1867,173 @@ static func _graveyard_shift() -> LevelData:
 	sells(d, {"sell": "perk", "id": "second_wind"}, 20, 16, "n")
 	sells(d, {"sell": "weapon", "id": "grenade_launcher", "price": 2400}, 29, 16, "n")
 	sells(d, {"sell": "health"}, 28, 26, "s")
+	return d
+
+
+## A weather station in the snow: from fire to fire on the way there, and back through the blizzard it brings on.
+static func _whiteout() -> LevelData:
+	var d := LevelData.blank(50, 38, 2, "~")
+	room(d, 0, 0, 49, 37, 0, ",")
+	d.meta = {"name": "Whiteout", "id": "whiteout", "mode": "mission", "themes": ["snowfield", "snowfield"], "reward": 1100,
+		"auto_lights": true, "auto_light_step": 3, "music": "synth:ambient", "combat_music": "synth:combat",
+		"weather": {"kind": "snow", "degrees": -5, "inside": 3, "wind_from": 300, "shift": 22, "when": {"beacon": "blizzard"}},
+		"survival": {"start": {"food": 50, "water": 42}},
+		"areas": [
+			{"id": "cabin", "name": "Trailhead Cabin", "rect": [1, 28, 9, 35], "storey": 0},
+			{"id": "slope", "name": "The Slope", "rect": [10, 17, 28, 36], "storey": 0},
+			{"id": "pass", "name": "The Pass", "rect": [23, 9, 29, 17], "storey": 0},
+			{"id": "station", "name": "Weather Station", "rect": [30, 2, 46, 13], "storey": 0},
+			{"id": "gallery", "name": "Observation Deck", "rect": [30, 2, 46, 13], "storey": 1},
+			{"id": "flats", "name": "The Flats", "rect": [30, 16, 48, 27], "storey": 0},
+			{"id": "pad", "name": "Landing Pad", "rect": [38, 29, 48, 36], "storey": 0},
+		],
+		"objectives": [
+			{"type": "switch", "id": "beacon", "wire": "beacon", "text": "Get the station's beacon going", "stage": 0},
+			{"type": "reach", "id": "out", "text": "Follow the lamps to the landing pad", "stage": 1},
+			{"type": "collect", "id": "log", "item": "log", "text": "Find the observer's log", "optional": true, "stage": 0},
+		],
+		"waves": {"in_the_white": {"count": 5, "kinds": ["trooper", "skitter", "gunner", "trooper", "skitter"], "interval": 2.0}},
+		"hints": [
+			{"on": "start", "text": "It's far below zero out there. The dial over your health says how cold it is where you stand, and its ring how cold you are", "late": 3.0, "time": 11.0},
+			{"on": "switch:beacon", "text": "You won't see far in this. Go from lamp to lamp, and warm up at the hut on the way", "late": 9.0, "time": 10.0},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Control", "The station up there stopped talking two days ago. Somebody's sitting on it, and they've let the beacon go out."],
+				["Control", "Eat something, drink something, and don't stand about in the open. The cold is worse than they are."]]},
+			{"on": "area:slope", "lines": [["Control", "See the smoke? They have a fire going, halfway up. I'd want one too."]]},
+			{"on": "area:station", "lines": [["Control", "That's the station. The beacon is worked from the deck upstairs."]]},
+			{"on": "switch:beacon", "wave": "in_the_white", "lines": [["Control", "I can see you from here! So can the weather, by the look of it. That front is coming in fast."],
+				["Control", "I can't land up there in that. Come down to the pad, past the hut. Follow the lamps."]]},
+			{"on": "area:pad", "lines": [["Control", "There you are. Get in, there's tea."]]},
+		]}
+	# --- rock at the edges, so it isn't a box
+	for c: Array in [[1, 1, 21, 6], [1, 7, 14, 11], [1, 12, 6, 17], [22, 1, 29, 3], [47, 1, 48, 14], [1, 18, 3, 24], [15, 7, 18, 9], [30, 28, 36, 36], [27, 33, 29, 36],
+			[23, 18, 28, 19], [37, 28, 41, 29], [46, 28, 48, 28], [21, 7, 22, 16], [47, 21, 48, 23]]:
+		fill(d, c[0], c[1], c[2], c[3], 0, "#")
+	# --- the cabin
+	room(d, 2, 28, 9, 34, 0)
+	put(d, 9, 31, 0, "D", {}, 1)
+	put(d, 6, 28, 0, "[")
+	put(d, 5, 34, 0, "[")
+	put(d, 4, 31, 0, "S", {}, 1)
+	put(d, 3, 33, 0, "n")
+	put(d, 8, 33, 0, "0")
+	put(d, 7, 29, 0, "a")
+	put(d, 8, 29, 0, "h")
+	put(d, 5, 33, 0, "L", {"give": "ration"})
+	put(d, 6, 33, 0, "L", {"give": "bottle"})
+	prop(d, "heater", 10.0, 88.2, 180.0)
+	prop(d, "table", 17.5, 97.6)
+	# --- the slope: rocks and pines, and their camp half way up, with the only fire
+	for c: Array in [[13, 27, 14, 28], [18, 31, 19, 32], [12, 21, 12, 22], [25, 27, 26, 27], [16, 24, 16, 25], [23, 23, 23, 24]]:
+		fill(d, c[0], c[1], c[2], c[3], 0, "#")
+	fill(d, 18, 20, 21, 22, 0, ".")
+	put(d, 18, 20, 0, "#")
+	put(d, 21, 20, 0, "#")
+	put(d, 19, 20, 0, "#")
+	put(d, 20, 20, 0, "#")
+	put(d, 18, 22, 0, "#")
+	prop(d, "campfire", 60.0, 64.8)
+	put(d, 21, 21, 0, "b")
+	for e: Array in [[19, 21, "e", 1], [20, 23, "g", 0], [15, 29, "k", 3], [22, 28, "e", 3], [13, 18, "k", 1]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	for c: Array in [[17, 27, 0], [21, 30, 1], [11, 25, 0], [20, 25, 0], [24, 21, 1]]:
+		put(d, c[0], c[1], 0, "=", {}, c[2])
+	for e: Array in [[26, 21, "e", 2], [24, 26, "k", 1], [28, 24, "g", 2]]:     # the last of them before the pass
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 27, 20, 0, "0")
+	put(d, 25, 20, 0, "=")
+	put(d, 19, 22, 0, "L", {"give": "thermos"})
+	put(d, 27, 28, 0, "+")
+	put(d, 13, 23, 0, "a")
+	for t: Array in [[34.0, 80.0], [41.0, 100.0], [52.0, 90.5], [69.0, 101.0], [78.0, 92.0], [36.5, 57.5], [47.0, 58.0], [70.0, 71.0], [80.0, 66.0], [14.0, 78.0], [24.0, 74.0], [61.0, 80.0]]:
+		prop(d, "pine", t[0], t[1], fmod(float(t[0]) * 37.0, 360.0))
+	# a shed of the observer's, off the way
+	room(d, 4, 18, 9, 23, 0)
+	put(d, 9, 21, 0, "D", {}, 1)
+	put(d, 5, 19, 0, "L", {"item": "log"})
+	put(d, 5, 22, 0, "s")
+	put(d, 8, 19, 0, "b")
+	prop(d, "burn_barrel", 25.4, 67.4)
+	d.meta.props[-1]["lit"] = false
+	# --- the pass, up to the station's door
+	fill(d, 23, 10, 29, 17, 0, ",")
+	put(d, 24, 17, 0, ",")
+	fill(d, 24, 18, 26, 19, 0, ",")
+	fill(d, 23, 4, 29, 9, 0, ",")
+	for e: Array in [[26, 12, "g", 0], [24, 6, "k", 0], [27, 9, "e", 0]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 25, 14, 0, "=")
+	put(d, 28, 11, 0, "=")
+	put(d, 24, 9, 0, "b")
+	prop(d, "light_post", 88.0, 24.0)
+	prop(d, "light_post", 71.5, 52.0)
+	prop(d, "pine", 72.0, 15.0, 40.0)
+	prop(d, "pine", 85.0, 44.0, 90.0)
+	# --- the station: hall, workshop and mess below, the deck above
+	room(d, 30, 2, 46, 13, 0)
+	room(d, 30, 2, 46, 13, 1)
+	put(d, 30, 8, 0, "D", {}, 1)
+	fill(d, 37, 3, 37, 8, 0, "#")
+	put(d, 37, 6, 0, "D", {}, 1)
+	fill(d, 38, 8, 45, 8, 0, "#")
+	put(d, 42, 8, 0, "D")
+	put(d, 40, 13, 0, "D")
+	put(d, 34, 13, 0, "[")
+	put(d, 44, 13, 0, "[")
+	ramp_x(d, 32, 3, 0, ".")
+	prop(d, "heater", 103.0, 37.2)
+	for p: Array in [[39, 3, "q"], [40, 3, "q"], [44, 3, "0"], [45, 7, "r"], [31, 12, "d"], [45, 12, "f"], [43, 10, "z"], [38, 11, "p"]]:
+		put(d, p[0], p[1], 0, p[2])
+	prop(d, "water_tap", 126.0, 37.2)
+	for e: Array in [[35, 10, "e", 3], [41, 5, "g", 1], [44, 6, "e", 1], [39, 9, "k", 1]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 38, 7, 0, "h")
+	put(d, 43, 3, 0, "a")
+	put(d, 44, 12, 0, "L", {"give": "ration"})
+	put(d, 41, 12, 0, "L", {"give": "thermos"})
+	for x: int in [34, 37, 40, 43]:
+		put(d, x, 13, 1, "[")
+	for y: int in [5, 9]:
+		put(d, 30, y, 1, "[", {}, 1)
+		put(d, 46, y, 1, "[", {}, 1)
+	fill(d, 39, 5, 39, 9, 1, "#")
+	put(d, 39, 7, 1, "D", {}, 1)
+	put(d, 45, 7, 1, ")", {"switch": "lever", "wire": "beacon", "once": true}, 3)
+	for p: Array in [[41, 3, "q"], [42, 3, "q"], [43, 3, "q"], [36, 11, "d"], [33, 11, "0"], [44, 11, "h"], [41, 11, "+"], [32, 8, "a"]]:
+		put(d, p[0], p[1], 1, p[2])
+	for e: Array in [[36, 8, "g", 3], [42, 9, "u", 3], [35, 5, "e", 3]]:
+		put(d, e[0], e[1], 1, e[2], {}, e[3])
+	prop(d, "monitor_bank", 132.0, 37.0, 0.0, 4.5)
+	# --- the flats: nothing to hold on to but lamps, and a hut in the middle
+	for c: Array in [[33, 18, 34, 19], [47, 17, 48, 18], [35, 24, 35, 25], [32, 22, 32, 22]]:
+		fill(d, c[0], c[1], c[2], c[3], 0, "#")
+	room(d, 38, 18, 43, 23, 0)
+	put(d, 40, 18, 0, "D")
+	put(d, 42, 23, 0, "D")
+	put(d, 38, 21, 0, "[", {}, 1)
+	prop(d, "campfire", 118.6, 63.4)
+	d.meta.props[-1]["lit"] = false
+	put(d, 42, 19, 0, "h")
+	put(d, 42, 21, 0, "a")
+	put(d, 39, 22, 0, "0")
+	put(d, 42, 22, 0, ".")
+	put(d, 41, 19, 0, "L", {"give": "bottle"})
+	for p: Array in [[121.0, 45.5], [119.0, 52.2], [129.5, 72.5], [133.0, 80.5], [128.4, 91.5]]:
+		prop(d, "light_post", p[0], p[1])
+	for t: Array in [[108.0, 50.0], [104.5, 74.0], [139.0, 62.0], [112.0, 78.5], [141.0, 77.0], [98.0, 59.5]]:
+		prop(d, "pine", t[0], t[1], fmod(float(t[0]) * 53.0, 360.0))
+	for w: Vector2i in [Vector2i(34, 16), Vector2i(45, 16), Vector2i(36, 22), Vector2i(46, 25), Vector2i(33, 26)]:
+		put(d, w.x, w.y, 0, "W")
+	put(d, 37, 16, 0, "=")
+	put(d, 45, 20, 0, "=", {}, 1)
+	put(d, 40, 26, 0, "=")
+	# --- the landing pad
+	fill(d, 37, 30, 37, 36, 0, "#")
+	put(d, 44, 34, 0, "X", {"on": "beacon"})
+	put(d, 40, 32, 0, "0")
+	put(d, 47, 31, 0, "b")
+	put(d, 39, 35, 0, "+")
+	for p: Array in [[121.5, 107.0], [144.0, 107.0], [121.5, 94.5]]:
+		prop(d, "light_post", p[0], p[1])
 	return d

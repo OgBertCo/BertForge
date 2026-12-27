@@ -118,7 +118,42 @@ static func check(d: LevelData) -> Array:
 	_check_ropes(d, out)
 	_check_guards(d, out)
 	_check_games(d, out)
+	_check_sky(d, out)
 	return out
+
+
+## Weather nobody has heard of, and cold with nowhere to get warm (§10.14, §7.15).
+static func _check_sky(d: LevelData, out: Array) -> void:
+	const NOWHERE := Vector3i(-1, -1, -1)
+	for c in d.find_all("L"):
+		var gives := str(d.opts(c.x, c.y, c.z).get("give", ""))
+		if gives != "" and Registry.item(gives).is_empty():
+			out.append(_w("There's no item called '%s' to find here." % gives, c))
+	var kinds := Weather.rows()
+	var named := []
+	var sky := Weather.of(d)
+	named.append(sky.get("kind", "clear"))
+	named.append(sky.get("start", "clear"))
+	named.append_array(sky.get("cycle", []) if sky.get("cycle", []) is Array else [])
+	named.append_array((sky.get("when", {}) as Dictionary).values())
+	for a: Dictionary in d.meta.get("areas", []):
+		named.append(a.get("weather", "clear"))
+	for k: Variant in named:
+		if str(k) != "" and not kinds.has(str(k)):
+			out.append(_w("There's no weather called '%s'. There is: %s." % [k, ", ".join(kinds.keys())], NOWHERE))
+	if not Survival.wanted(d):
+		return
+	var rules := Survival.rules_of(d)
+	if d.meta.get("survival") is Dictionary:
+		for k: String in d.meta.survival:
+			if not Survival.RULES.has(k):
+				out.append(_w("There's no rule '%s' for cold, hunger and thirst. There are: %s." % [k, ", ".join(Survival.RULES.keys())], NOWHERE))
+	var coldest := float(sky.get("degrees", Weather.OUTSIDE))
+	for k: Variant in named:
+		coldest = minf(coldest, float(sky.get("degrees", Weather.OUTSIDE)) + float((kinds.get(str(k), {}) as Dictionary).get("degrees", 0.0)))
+	var fires := (d.meta.get("props", []) as Array).filter(func(p: Dictionary) -> bool: return p.has("prop") and Registry.prop(str(p.prop)).has("warm"))
+	if not sky.is_empty() and rules.get("warmth") == true and coldest < float(rules.comfort[0]) and fires.is_empty() and float(sky.get("inside", d.meta.get("inside", Weather.INSIDE))) < float(rules.comfort[0]):
+		out.append(_w("It gets down to %d degrees here and there's nowhere to warm up: put a fire or a stove somewhere." % roundi(coldest), NOWHERE))
 
 
 ## Switches that work nothing, and things that wait for a switch nobody made (§10.11).
@@ -147,6 +182,8 @@ static func _check_wires(d: LevelData, out: Array) -> void:
 				wanted[str(w)] = true
 				if str(w) == "":
 					out.append(_e("Objective '%s' needs a \"wire\": the one it wants on." % r.get("id", "switch"), nowhere))
+	for w: String in Weather.of(d).get("when", {}):      # weather of its own (§10.14)
+		wanted[w] = true
 	var all := Wires.of(d)
 	var told := {}
 	Wires._told(Registry.dialogues, told)

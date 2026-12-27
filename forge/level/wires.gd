@@ -300,6 +300,9 @@ static func rename(d: LevelData, from: String, to: String) -> void:
 		if all.has(from):
 			all[to] = all[from]
 			all.erase(from)
+	if d.meta.get("weather") is Dictionary and (d.meta.weather.get("when", {}) as Dictionary).has(from):
+		d.meta.weather.when[to] = d.meta.weather.when[from]
+		d.meta.weather.when.erase(from)
 	for t: String in ["opts", "areas", "objectives", "radio", "hints", "cutscenes"]:
 		if d.meta.has(t):
 			d.meta[t] = _renamed(d.meta[t], from, to)

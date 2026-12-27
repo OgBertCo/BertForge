@@ -574,6 +574,8 @@ func _failed_screen(reason: String) -> void:
 
 func _report(success: bool) -> void:
 	if bool(Game.params.get("story", false)):
+		if player:
+			player.survival.hand_back()
 		Life.mission_finished({"success": success, "job": Game.params.get("job", ""), "mission": data.meta.get("id", level_path.get_file().get_basename()),
 			"reward": int(data.meta.get("reward", 0))})
 
@@ -653,6 +655,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		if not checkpoint.is_empty() and not guest():
 			extra.append(["Back to the checkpoint", _to_checkpoint])
 		extra.append(["Map", _open_map])
+		if player and player.survival.on:
+			extra.append(["What you carry", InventoryUI.open])
 		extra.append(["Quest log", InventoryUI.open.bind("quests")])
 		if hosting():
 			extra.append(["Back to the lobby", Net.to_lobby])
@@ -663,6 +667,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		_open_map()
 	elif e.is_action_pressed("bearings"):
 		way.ask()
+	elif e.is_action_pressed("inventory") and player and player.survival.on:
+		InventoryUI.open()
 
 
 func _open_map() -> void:

@@ -30,6 +30,8 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 | Guards who take a moment to notice you | Takedowns from behind | Rounds and cameras, drawn into the level |
 | ![Enemies coming at a player whose gun rack and points are in the picture](docs/images/waves.jpg) | ![Running home with the blue flag on the back](docs/images/capture_the_flag.jpg) | ![The lobby with three players and what the host has chosen](docs/images/lobby.jpg) |
 | Endless waves, with points to spend on guns, perks and doors | Capture the Flag, with bots who know the game | Matches, waves and missions with friends |
+| ![A camp in the snow with smoke over its fire](docs/images/whiteout.jpg) | ![A thunderstorm over the drawn diner, with puddles](docs/images/storm.jpg) | ![A fire just lit in a hut, with frost at the edges of the screen](docs/images/frost.jpg) |
+| Snow, and rings for how cold, hungry and thirsty you are | Weather in the drawn style | Warmth, if a game wants survival |
 
 ---
 
@@ -93,6 +95,7 @@ hand, basic Godot and GDScript help.
 | **Missions → Switchyard** | An old lift works with hardly any floors left: levers, gates, spikes that keep time, platforms that move, blink and crumble over a very long drop, and a main breaker at the far end. |
 | **Missions → Cableway** | An old cable station over a gorge: ride the lines, hook yourself up the ledges, swing where the bridge used to be, and get the winch going for the long way down. |
 | **Missions → After Hours** | An office at night, and nobody should know you were there: guards on their rounds, light and dark, cameras, an alarm, and a ledger in the vault upstairs. It can be done loud as well. |
+| **Missions → Whiteout** | A weather station in the mountains, far below zero. From fire to fire on the way up, and back down through the blizzard you've just called in. With cold, hunger and thirst, which a setting turns down or off. |
 | **Missions → The Americano** | A diner, a sunset and a repo crew, drawn in the *Chibi no Americano* style: opening and closing cutscenes, a stand-off in the lot, waves and a boss. Play it as **Mox**. |
 | **Missions → Procedural contract** | A freshly generated facility (1 to 4 storeys) with a random job. Pick a template, size and seed. |
 | **Story → New game** | The third-person hub: talk to NPCs, shop, eat, sleep, take jobs from the board, follow the main quest into first-person missions and back. |
@@ -163,6 +166,8 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Platforms and pits** | Platforms that go to and fro, round and round, when a switch says so or when you step on; floor that crumbles, platforms that come and go. Companions ride along. Whoever falls into a pit starts again from where they last stood; enemies you kick in are gone. | `platform_test` |
 | **Ziplines and the grapple hook** | Cables to ride one way or both, shooting as you go and feet first into whoever's in the way; points that pull you up a ledge or let you swing over a gap; or a hook that bites into any wall and fetches light enemies. Set per game, per character or as an upgrade. Enemies, bots and companions ride too. | `rope_test` |
 | **Sneaking** | Guards who take a moment to notice you, less in the light and more in the dark, hear you walk, walk rounds of their own, look into noises, tell each other and run for the alarm. Takedowns from behind, bodies to hide, lamps to shoot out, pebbles, cameras, alarms. Every number can be changed, per game, level or character. | `stealth_test` |
+| **Weather** | Drizzle, rain, thunderstorms, lightning that strikes, snow, blizzards, fog, sandstorms, heat and acid rain, falling only where there's no roof. The ground gets wet or white, everybody sees and hears less, wind pushes, fires go out. One word in a level, a list to go through, or called in by a switch, a place or the story. A game adds its own kinds as rows. | `weather_test` |
+| **Warmth, food and water** | Optional survival needs, per level or for the whole game: three small rings, fires and stoves to warm up at or to light, things to eat and drink. Slow, and felt before they hurt; the player can turn them down or off. | `weather_test` |
 | **Hazards** | Fire that spreads through flammable props, oil that soaks and ignites, gas that hurts and blocks sight, steam, shock boxes, spike plates, caltrops, tripwires, explosive barrels. | `hazard_test` |
 | **Long levels** | Named areas whose enemies wait until you arrive, fights behind locked doors, checkpoints that remember the whole level, campaigns that carry your weapons along and save progress, and a report that measures a mission's route, rough play time and empty stretches. | `longlevel_test` |
 | **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, in five sizes up to six linked sections, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
@@ -338,7 +343,8 @@ The same systems cover a wide range of games. These are the knobs that move it b
 | **Third-person action adventure** | `CAMERA = "tp"`, the hub | melee combos, charged finishers, dodge roll, story quests, cutscenes | hitscan, wall kicks |
 | **Immersive-sim lite** | Containment Breach | keycards, terminals, alternate routes through ramps, stairwells and windows, hazards, cloak, dialogue | arena |
 | **Stealth** | Silas's kit | cloak, enemy sight cones and hearing, `fail_on_death`, melee takedowns | Reflex Time |
-| **Survival horror** | the horror movement above | scarce ammo, darkness via themes, gas and fire, radio dialogue | parkour, bot count |
+| **Wilderness survival** | `whiteout` level | `SURVIVAL` everywhere, blizzards, fires to light, food to find, long ways between shelters | ammo, bullet time |
+| **Survival horror** | the horror movement above | scarce ammo, fog, darkness via themes, gas and fire, radio dialogue | parkour, bot count |
 | **Mission-based life-sim** | Story mode | job board, needs, relationships, shops, buffs into missions | arena |
 | **Roguelite runs** | Procedural contract | procgen templates, seeds, storeys, a hub between runs | hand-made levels |
 | **Party / cartoon brawler** | the chibi rig, or Chibi no Americano bodies and look | fists, hammers, knockback, bots, jump pads | realistic models |
@@ -394,6 +400,7 @@ godot --path . res://forge/tools/terrain_test.tscn                 # "terrain te
 godot --path . res://forge/tools/platform_test.tscn                # "platform test: N checks, 0 failed"
 godot --path . res://forge/tools/rope_test.tscn                    # "rope test: N checks, 0 failed"
 godot --path . res://forge/tools/stealth_test.tscn                 # "stealth test: N checks, 0 failed"
+godot --path . res://forge/tools/weather_test.tscn                 # "weather test: N checks, 0 failed"
 godot --path . res://forge/tools/waves_test.tscn                   # "waves test: N checks, 0 failed"
 godot --path . res://forge/tools/match_test.tscn                   # "match test: N checks, 0 failed"
 godot --path . res://forge/tools/net_test.tscn                     # "net test: N checks, 0 failed" (starts a second copy of the game by itself)
@@ -404,8 +411,8 @@ godot --path . res://forge/tools/assist_test.tscn                  # "assist tes
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
-Run like this, the last seventeen open a window (they render). With `--headless` they run too, and leave out
-the nine checks that need a picture or a window (`SKIP`). A failing check prints `FAIL  <what>` lines
+Run like this, all of them from `hazard_test` on open a window (they render). With `--headless` they run too, and leave out
+the few checks that need a picture or a window (`SKIP`). A failing check prints `FAIL  <what>` lines
 above the summary. All of it in one go, headless: `GODOT=<godot> bash .github/run_checks.sh`.
 
 **Step 3: see it running.** Capture screenshots and look at them:
@@ -495,7 +502,7 @@ user how to try it.
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
 | `--level=<id or path>`, `--procgen=<template> --size=<s> --seed=<n>`, `--min-seconds=<n>` | on `forge/tools/level_report.tscn` (headless): how long a mission is and where nothing happens; with the last one it fails if it's shorter |
 | `--editor-test`, `--top`, `--brush=<id>`, `--hover=x,y`, `--near=<m>`, `--rot=<n>`, `--storey=<n>`, `--box=x,y,x2,y2` with `--lift` or `--paste`, `--turn=<n>`, `--select=x,y` with `--connect` or `--route`, `--select-prop=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `platform_test` (wires, switches, platforms, routes, lifts, reach, crumbling, falls, jumps, others, mission; likewise), `rope_test` (zipline, slopes, pull, swing, free, foes, friends, reach, mission; likewise), `stealth_test` (plain, notice, dark, noise, takedown, bodies, camera, alarm, rounds, mission; likewise), `waves_test` (lineup, shop, points, game, recover, down, sample; likewise), `match_test` (modes, flag, places, bots, sample; likewise), `net_test` (mission, waves, flags; likewise), `saves_test` (files, slots, menu, story), `settings_test` (tables, file, sound, display, play, screen), `menu_test` (reach, use, keys, play, talk) or `assist_test` (map, guide, aim, difficulty) |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `platform_test` (wires, switches, platforms, routes, lifts, reach, crumbling, falls, jumps, others, mission; likewise), `rope_test` (zipline, slopes, pull, swing, free, foes, friends, reach, mission; likewise), `stealth_test` (plain, notice, dark, noise, takedown, bodies, camera, alarm, rounds, mission; likewise), `weather_test` (kinds, turns, out, storm, fire, needs, food, looks, mission; likewise), `waves_test` (lineup, shop, points, game, recover, down, sample; likewise), `match_test` (modes, flag, places, bots, sample; likewise), `net_test` (mission, waves, flags; likewise), `saves_test` (files, slots, menu, story), `settings_test` (tables, file, sound, display, play, screen), `menu_test` (reach, use, keys, play, talk) or `assist_test` (map, guide, aim, difficulty) |
 
 ---
 
@@ -517,9 +524,10 @@ user how to try it.
 | `platform_test` (122 checks) | every kind of switch and everything it can work, clocks, two switches on one thing, checkpoints; platforms on every kind of route and who rides them, lifts, crumbling and blinking ones; what a jump reaches and which edges are caught; falls of players, companions, enemies and bosses; what the level report makes of it; the switchyard from the first lever to the exit |
 | `rope_test` (102 checks) | riding cables level, steep, up and with a switch, jumping off, kicks, being shot off; hooks up to ledges, past them and over them, swinging and never going round, a hook in bare walls, enemies fetched and enemies too heavy; who else rides, one after the other; bots with a hook; what the level report and the validator make of it; what other players see; the cableway from the first cable to the exit |
 | `stealth_test` (95 checks) | what gives you away and how fast, light and lamps shot out, steps and pebbles, takedowns, bodies found and carried, cameras, the alarm, guards on their rounds; the sample's office from the back door to the car, and back at its checkpoint |
+| `weather_test` (116 checks) | every kind of weather there is and what it does to people, enemies, fire and noise, but only under open sky; going from one to the next, by a list, a switch, a place or a story; lightning and its warning; fires put out and lit again; cold, heat, hunger and thirst step by step, on every setting; what's remembered; the sample's mission in the snow, from the first fire to the landing pad |
 | `waves_test` (47 checks) | who comes in which wave, and tougher; every kind of buying point; points; perks; health coming back; going down, being helped up, and the end when nobody stands; the sample's level, every buying point of it within reach |
 | `match_test` (31 checks) | what each mode is about, which levels suit it; taking, dropping, returning and bringing home a flag; flags without stands; bots that guard, steal and score; a whole match on the sample's level |
-| `net_test` (57 checks) | a second copy of the game joins this one: a mission with its enemies, doors, pickups, hits, things thrown, going down and helping up; waves with points and buying; flags; back to the lobby and on to the next |
+| `net_test` (62 checks) | a second copy of the game joins this one: a mission with its enemies, doors, pickups, hits, things thrown, weather and fires, going down and helping up; waves with points and buying; flags; back to the lobby and on to the next |
 | `saves_test` (48 checks) | saves cut off in the middle, damaged and lost ones, files from before there were slots; every slot by itself, copies, emptying; the menu; the story saving itself |
 | `settings_test` (93 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
 | `menu_test` (73 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |

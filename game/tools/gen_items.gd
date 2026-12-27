@@ -206,7 +206,7 @@ static func props(dir: String) -> void:
 			"desk", "chair", "couch", "table", "shelf", "locker", "server_rack", "monitor_bank",
 			"specimen_tank", "pipes", "cone", "barrier", "forklift", "bed", "fridge", "vending_machine",
 			"counter", "job_board", "save_terminal", "floor_lamp", "neon_sign", "light_post", "planter",
-			"tree", "rock", "turret"]:
+			"tree", "rock", "turret", "campfire", "burn_barrel", "heater", "pine", "water_tap", "thermos", "ration", "bottle"]:
 		var w: VoxWriter = (load("res://game/tools/gen_items.gd") as GDScript).call("p_" + n)
 		w.save("%s/%s.vox" % [dir, n])
 
@@ -607,6 +607,142 @@ static func p_tree() -> VoxWriter:
 		var r := rng.randf_range(0, 18)
 		var p := Vector3(25 + cos(a) * r, rng.randf_range(45, 82), 25 + sin(a) * r)
 		w.blob(p, Vector3(7, 6, 7), leaf if i % 3 else leaf2)
+	return w
+
+
+## Logs leaning together in a ring of stones.
+static func p_campfire() -> VoxWriter:
+	var w := VoxWriter.new(26, 14, 26)
+	var stone := w.col("#85817c", 0, 0.95)
+	var ash := w.col("#3a3634", 0, 1.0)
+	var bark := w.col("#5c4230", 0, 0.9)
+	var cut := w.col("#b08a5c", 0, 0.85)
+	var ember := w.col("#ff6a20", 1.6, 0.9)
+	w.cyl_y(13, 13, 9.0, 0, 0, ash)
+	for i in 11:
+		var a := TAU * i / 11.0
+		w.ellipsoid(Vector3(12.5 + cos(a) * 10.0, 1.4, 12.5 + sin(a) * 10.0), Vector3(2.6, 2.3 + 0.7 * (i % 2), 2.6), stone if i % 3 else w.shade(stone, 0.85))
+	for i in 5:
+		var a := TAU * i / 5.0 + 0.3
+		var foot := Vector3(12.5 + cos(a) * 7.0, 1.0, 12.5 + sin(a) * 7.0)
+		var top := Vector3(12.5 - cos(a) * 1.5, 10.0, 12.5 - sin(a) * 1.5)
+		for k in 14:
+			var p := foot.lerp(top, k / 13.0)
+			w.ellipsoid(p, Vector3(1.5, 1.5, 1.5), cut if k == 13 else (bark if k > 3 else ember if k == 2 else bark))
+	return w
+
+
+static func p_burn_barrel() -> VoxWriter:
+	var w := VoxWriter.new(16, 20, 16)
+	var r := w.col("#6a4c3c", 0, 0.8, 0.4)
+	w.cyl_y(8, 8, 7.5, 0, 19, r)
+	for y in 20:
+		for x in 16:
+			for z in 16:
+				if w.at(x, y, z) != 0 and VoxWriter.hash3(x, y, z) < 0.2:
+					w.put(x, y, z, w.shade(r, 0.75))
+	w.cyl_y(8, 8, 7.8, 6, 6, w.shade(r, 0.65))
+	w.cyl_y(8, 8, 7.8, 13, 13, w.shade(r, 0.65))
+	for y in range(15, 20):
+		for x in range(2, 14):
+			for z in range(2, 14):
+				if Vector2(x - 7.5, z - 7.5).length() < 5.8:
+					w.erase(x, y, z)
+	w.cyl_y(8, 8, 5.5, 14, 14, w.col("#ff6a20", 1.8, 0.9))
+	for c: Vector3i in [Vector3i(4, 9, 15), Vector3i(8, 10, 15), Vector3i(11, 9, 15), Vector3i(8, 4, 15)]:      # holes to see the glow through
+		w.box(c.x, c.y, 14, c.x + 1, c.y + 1, 15, w.col("#ff7a28", 1.6, 0.9))
+	return w
+
+
+## A round iron stove with a pipe going up.
+static func p_heater() -> VoxWriter:
+	var w := VoxWriter.new(20, 56, 20)
+	var iron := w.col("#3c3e46", 0, 0.55, 0.6)
+	var trim := w.shade(iron, 1.35)
+	var glow := w.col("#ff8432", 2.2, 0.8)
+	for p: Vector2i in [Vector2i(4, 4), Vector2i(14, 4), Vector2i(4, 14), Vector2i(14, 14)]:
+		w.box(p.x, 0, p.y, p.x + 1, 3, p.y + 1, trim)
+	w.cyl_y(10, 10, 8.0, 4, 23, iron)
+	w.cyl_y(10, 10, 8.8, 4, 5, trim)
+	w.cyl_y(10, 10, 8.8, 22, 23, trim)
+	w.cyl_y(10, 10, 2.4, 24, 55, w.shade(iron, 1.15))
+	w.cyl_y(10, 10, 3.0, 38, 39, trim)
+	w.box(5, 9, 16, 14, 17, 18, trim)
+	w.box(6, 10, 18, 13, 16, 18, glow)
+	for x in range(7, 13, 2):
+		w.box(x, 10, 18, x, 16, 19, iron)
+	return w
+
+
+static func p_pine() -> VoxWriter:
+	var w := VoxWriter.new(44, 100, 44)
+	var bark := w.col("#4e3828", 0, 0.9)
+	var leaf := w.col("#2e5a42", 0, 0.95)
+	var dark := w.shade(leaf, 0.8)
+	var snow := w.col("#e8eef8", 0, 0.9)
+	w.cyl_y(22, 22, 2.8, 0, 90, bark)
+	for tier in 7:
+		var y0 := 16 + tier * 11
+		var r0 := 20.0 - tier * 2.5
+		for k in 14:
+			var r := r0 * (1.0 - k / 15.0)
+			for z in 44:
+				for x in 44:
+					var d := Vector2(x - 21.5, z - 21.5)
+					var edge := r * (0.82 + 0.18 * sin(d.angle() * 7.0 + tier * 1.7))
+					if d.length() < edge and d.length() > edge - 3.5:
+						w.put(x, y0 + k, z, dark if VoxWriter.hash3(x, y0 + k, z) < 0.35 else leaf)
+		# what has settled on the branches
+		for z in 44:
+			for x in 44:
+				for y in range(y0 + 13, y0 - 1, -1):
+					if w.at(x, y, z) != 0:
+						if VoxWriter.hash3(x / 2, tier, z / 2) < 0.55 and w.at(x, y, z) != bark:
+							w.put(x, y, z, snow)
+						break
+	return w
+
+
+static func p_water_tap() -> VoxWriter:
+	var w := VoxWriter.new(18, 26, 18)
+	var steel := w.col("#a8b4c0", 0, 0.35, 0.7)
+	w.box(2, 0, 0, 15, 12, 9, w.col("#6f7a86", 0, 0.7))
+	w.rbox(0, 12, 0, 17, 16, 15, steel)
+	w.erase_box(2, 14, 4, 15, 16, 13)
+	w.box(2, 13, 4, 15, 13, 13, w.col("#4fb4e0", 0.3, 0.1))
+	w.box(8, 17, 1, 9, 24, 2, steel)
+	w.box(8, 23, 1, 9, 24, 8, steel)
+	w.box(8, 21, 8, 9, 23, 8, steel)
+	w.box(5, 18, 1, 6, 19, 2, w.col("#e05048", 0, 0.5))
+	w.box(11, 18, 1, 12, 19, 2, w.col("#4878d8", 0, 0.5))
+	return w
+
+
+static func p_thermos() -> VoxWriter:
+	var w := VoxWriter.new(8, 17, 8)
+	w.cyl_y(4, 4, 3.6, 0, 11, w.col("#c8463c", 0, 0.5))
+	w.cyl_y(4, 4, 3.8, 1, 1, w.col("#d8dce4", 0, 0.3, 0.6))
+	w.cyl_y(4, 4, 3.8, 10, 10, w.col("#d8dce4", 0, 0.3, 0.6))
+	w.cyl_y(4, 4, 3.0, 12, 15, w.col("#d8dce4", 0, 0.3, 0.6))
+	return w
+
+
+static func p_ration() -> VoxWriter:
+	var w := VoxWriter.new(14, 9, 10)
+	var c := w.col("#a98b54", 0, 0.8)
+	w.rbox(0, 0, 0, 13, 7, 9, c)
+	w.paint_box(0, 3, 0, 13, 4, 9, w.col("#e8dcb8", 0, 0.8))
+	w.box(5, 0, 0, 8, 7, 9, w.shade(c, 0.8))
+	return w
+
+
+static func p_bottle() -> VoxWriter:
+	var w := VoxWriter.new(8, 17, 8)
+	var blue := w.col("#6cc4ee", 0.25, 0.15)
+	w.cyl_y(4, 4, 3.4, 0, 11, blue)
+	w.cyl_y(4, 4, 3.6, 5, 8, w.col("#f0f4f8", 0, 0.7))
+	w.cyl_y(4, 4, 2.0, 12, 13, blue)
+	w.cyl_y(4, 4, 2.0, 14, 15, w.col("#3a78c8", 0, 0.5))
 	return w
 
 

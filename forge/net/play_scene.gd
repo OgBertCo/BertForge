@@ -259,6 +259,8 @@ func _welcome(to: int) -> void:
 		_elevator.rpc_id(to, el.cell, stop, stop)
 	for w: String in level.wires.all_on():
 		_wire.rpc_id(to, w, true)
+	if level.weather.on:
+		_weather.rpc_id(to, level.weather.net_state())
 	if not _told.is_empty():
 		_world.rpc_id(to, _told, true)
 
@@ -605,6 +607,34 @@ func _elevator(cell: Vector2i, from: int, to: int) -> void:
 	var el: Elevator = level.elevators.get(cell)
 	if el and from >= 0 and from < el.stops.size() and to >= 0 and to < el.stops.size():
 		el.depart(from, to)
+
+
+## The weather turns (§10.14): the host's goes for everybody.
+func send_weather(how: Dictionary) -> void:
+	tell(&"_weather", [how])
+
+
+@rpc("authority", "reliable")
+func _weather(how: Dictionary) -> void:
+	level.weather.net_load(how)
+
+
+func send_thunder(far: float) -> void:
+	tell(&"_thunder", [far])
+
+
+@rpc("authority", "reliable")
+func _thunder(far: float) -> void:
+	level.weather.thunder(far)
+
+
+func send_strike(at: Vector3) -> void:
+	tell(&"_strike", [at])
+
+
+@rpc("authority", "reliable")
+func _strike(at: Vector3) -> void:
+	level.weather.strike(at)
 
 
 func ask_wire(wire: String, on: bool) -> void:

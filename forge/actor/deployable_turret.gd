@@ -83,11 +83,14 @@ func _find() -> Node3D:
 	var best: Node3D = null
 	var bd := reach
 	var src: Node = owner_actor if is_instance_valid(owner_actor) else self
+	var sky := Weather.here(get_tree())
 	for c in get_tree().get_nodes_in_group("combatant"):
 		if c == owner_actor or not c.has_method("is_alive") or not c.is_alive() or not Combat.hostile(src, c):
 			continue
 		var n := c as Node3D
 		var d := n.global_position.distance_to(global_position)
+		if sky and d > reach * sky.sees(global_position, n.global_position):
+			continue
 		if d < bd and Combat.line_clear(get_world_3d().direct_space_state, global_position + Vector3.UP * 0.8, n.global_position + Vector3.UP, [self, n]):
 			bd = d
 			best = n

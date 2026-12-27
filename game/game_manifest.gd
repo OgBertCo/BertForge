@@ -73,6 +73,15 @@ const MOVEMENT := {
 ## number of Stealth.RULES can be another here ("takedown": false for none at all), and "lines" are the words guards say.
 const STEALTH := {}
 
+## Weather (docs/ENGINE.md §10.14): kinds of the game's own, or other numbers for the engine's (Weather.KINDS). A level or a theme
+## says which it has: "weather": "rain". For example {"ash": {"name": "Ash", "falls": "snow", "amount": 0.4, "color": "#4a4a4a", "sees": 0.7}}
+const WEATHER := {}
+
+## Warmth, food and water (docs/ENGINE.md §7.15): only in levels that say "survival": true, or in all of them with
+## "everywhere": true. Any number of Survival.RULES can be another here; "food": false leaves one of the three out.
+## "offer": the player finds the setting for it in the main menu already.
+const SURVIVAL := {"offer": true}
+
 ## Missions with others, online (docs/ENGINE.md §16.4). "on": false keeps them for one player; any number of Coop.RULES can
 ## be another here: "most" players, "down" seconds on the floor before it's over, "foes" how much tougher for each player more.
 const COOP := {}

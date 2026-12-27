@@ -75,6 +75,16 @@ const THEMES := {
 		"env": {"sky_top": "#3a6ab0", "sky_horizon": "#c0d8f0", "ground": "#3a4a2a", "ambient": "#b0c0d0",
 			"ambient_energy": 0.6, "sun": "#fff8e8", "sun_energy": 1.3, "sun_angle": [-48, 25], "glow": true},
 		"light": {"color": "#fff0d0", "energy": 2.0, "range": 10.0}},
+	# its weather comes with it: every level with this theme has snow, unless its sidecar says otherwise (docs/ENGINE.md §10.14)
+	"snowfield": {"name": "Snowfield", "weather": {"kind": "snow", "degrees": -4, "inside": 4},
+		"wall": {"pattern": 0, "a": "#8b949e", "b": "#69737e", "grime": 0.35},
+		"floor": {"pattern": 14, "a": "#7d7668", "b": "#625c50"},
+		"ceiling": {"pattern": 2, "a": "#8a6a48", "b": "#6a4e34"},
+		"roof": {"pattern": 2, "a": "#5c4a3a", "b": "#46382c"},
+		"low_wall": {"pattern": 3, "a": "#8d8f96", "b": "#666a74"},
+		"env": {"sky_top": "#56749c", "sky_horizon": "#c2cede", "ground": "#8a929c", "ambient": "#a8b8d0",
+			"ambient_energy": 0.62, "sun": "#ffe6c8", "sun_energy": 0.75, "sun_angle": [-28, 62], "glow": true},
+		"light": {"color": "#ffd9a0", "energy": 2.2, "range": 10.0}},
 	# the drawn one: two flat tones, ink on the corners, desert at sunset ("look" says so)
 	"roadside": {"name": "Roadside Diner", "look": "americano",
 		"wall": {"pattern": 15, "a": "#f4e4c4", "b": "#b99a8c", "accent": "#7cc4b0", "band_h": 1.05},

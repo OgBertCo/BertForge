@@ -8,6 +8,7 @@ uniform vec3 ground : source_color = vec3(0.85, 0.60, 0.44);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.95, 0.80);
 uniform float sun_size = 0.055;
 uniform float clouds = 0.5;             // 0 = a clear sky
+uniform float overcast = 0.0;           // weather (§10.14): no sun to be seen, and clouds of the sky's own colour
 uniform float bands = 7.0;
 
 float h11(float p) {
@@ -30,11 +31,12 @@ void sky() {
 	vec3 col = mix(horizon, top, k);
 	if (LIGHT0_ENABLED) {
 		float a = acos(clamp(dot(EYEDIR, LIGHT0_DIRECTION), -1.0, 1.0));
-		col = mix(col, mix(col, sun_color, 0.30), step(a, sun_size * 3.2));
-		col = mix(col, mix(col, sun_color, 0.45), step(a, sun_size * 1.9));
-		col = mix(col, sun_color, step(a, sun_size));
+		col = mix(col, mix(col, sun_color, 0.30), step(a, sun_size * 3.2) * (1.0 - overcast));
+		col = mix(col, mix(col, sun_color, 0.45), step(a, sun_size * 1.9) * (1.0 - overcast));
+		col = mix(col, sun_color, step(a, sun_size) * (1.0 - overcast));
 	}
 	if (clouds > 0.0 && y > 0.0) {
+		vec3 lit = mix(mix(sun_color, horizon, 0.35), mix(horizon, top, 0.5) * 0.93, min(overcast * 1.4, 1.0));
 		float az = atan(EYEDIR.x, EYEDIR.z);
 		for (int i = 0; i < 14; i++) {
 			float s = float(i) + 3.0;
@@ -42,7 +44,7 @@ void sky() {
 			float at = h11(s) * TAU - PI + TIME * 0.0012 * (0.5 + h11(s + 4.0));
 			float dx = mod(az - at + PI, TAU) - PI;
 			float h = 0.07 + 0.32 * h11(s + 5.0);
-			col = mix(col, mix(sun_color, horizon, 0.35), cloud(vec2(dx, y - h), s) * 0.85);
+			col = mix(col, lit, cloud(vec2(dx, y - h), s) * 0.85);
 		}
 	}
 	COLOR = y < 0.0 ? mix(horizon, ground, clamp(-y * 12.0, 0.0, 1.0)) : col;

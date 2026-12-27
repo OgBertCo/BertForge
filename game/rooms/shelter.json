@@ -1,0 +1,13 @@
+{
+  "name": "Storm shelter",
+  "mode": "room",
+  "group": "Weather",
+  "about": "Out of the wind: a stove nobody has lit yet, a tap, something to eat, and a door on either side.",
+  "rots": {"0:0:2": 1, "0:5:3": 1, "0:1:1": 2},
+  "opts": {"0:1:4": {"give": "ration"}},
+  "props": [
+    {"prop": "burn_barrel", "pos": [7.6, 0, 7.8], "yaw": 0, "lit": false},
+    {"prop": "water_tap", "pos": [13.0, 0, 3.5], "yaw": 0},
+    {"light": [1.0, 0.9, 0.75], "pos": [9.0, 3.4, 9.0], "energy": 1.4, "range": 9.0}
+  ]
+}

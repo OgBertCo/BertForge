@@ -57,6 +57,8 @@ const ROWS := {
 		"hint": "What to press, the first time it matters. Off and on again shows them all once more."},
 	"autosave": {"page": "game", "name": "Save the story for me", "kind": "toggle", "default": true, "needs": "story",
 		"hint": "When you come back from a mission and when you leave. Off: only when you save it yourself."},
+	"flashes": {"page": "game", "name": "Lightning flashes", "kind": "toggle", "default": true,
+		"hint": "Off: a thunderstorm never lights up the sky. For eyes that can't take flashing."},
 	"show_fps": {"page": "game", "name": "Show frame rate", "kind": "toggle", "default": false, "hint": "In the top left corner (F3)."},
 	# ---------------------------------------------------------------- difficulty (Difficulty)
 	"difficulty": {"page": "difficulty", "name": "Level", "kind": "choice", "default": "normal", "options": [],
@@ -72,6 +74,9 @@ const ROWS := {
 		"hint": "When you creep, and in missions where sneaking counts. More is easier."},
 	"wave_size": {"page": "difficulty", "name": "Size of waves", "kind": "slider", "default": 1.0, "min": 0.5, "max": 3.0, "step": 0.05, "show": "%",
 		"hint": "How many come when a mission sends for more. Whoever stands in the level already stays the same."},
+	"survival": {"page": "difficulty", "name": "Cold, hunger and thirst", "kind": "choice", "default": "normal", "needs": "survival",
+		"options": [["off", "Off"], ["gentle", "Gentle"], ["normal", "Normal"], ["hard", "Hard"]],
+		"hint": "In levels that have them. Gentle: slower to come, and they never cost health."},
 	"ammo_found": {"page": "difficulty", "name": "Ammunition you find", "kind": "slider", "default": 1.0, "min": 0.3, "max": 3.0, "step": 0.05, "show": "%"},
 	# ---------------------------------------------------------------- controls
 	"mouse_sens": {"page": "controls", "name": "Mouse speed", "kind": "slider", "default": 0.0022, "min": 0.0003, "max": 0.0066, "step": 0.0001, "show": "ratio",
@@ -113,6 +118,8 @@ const ROWS := {
 	"shadows": {"page": "display", "name": "Shadows", "kind": "choice", "default": "high", "options": [["low", "Low"], ["medium", "Medium"], ["high", "High"]],
 		"hint": "How sharp the shadows are."},
 	"ao": {"page": "display", "name": "Contact shadows", "kind": "toggle", "default": true, "hint": "Soft shade in corners and under things."},
+	"weather": {"page": "display", "name": "Rain and snow", "kind": "choice", "default": "full", "options": [["full", "All of it"], ["less", "Half as much"]],
+		"hint": "How many drops and flakes are drawn. What the weather does stays the same."},
 	"glow": {"page": "display", "name": "Glow", "kind": "toggle", "default": true, "hint": "Light spilling from lamps, screens and sparks."},
 	"brightness": {"page": "display", "name": "Brightness", "kind": "slider", "default": 1.0, "min": 0.6, "max": 1.8, "step": 0.05, "show": "%",
 		"hint": "Turn it up if dark levels are too dark on your screen."},
@@ -227,6 +234,7 @@ static func offered(id: String) -> bool:
 		"camera": return Registry.camera_mode == ""
 		"blood": return Registry.blood
 		"story": return FileAccess.file_exists(Registry.path("hub_level"))
+		"survival": return Survival.offered()
 		"reflex": return Registry.movement.get("reflex", true) != false
 	return true
 

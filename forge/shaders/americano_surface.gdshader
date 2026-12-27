@@ -22,6 +22,13 @@ uniform float soft = 0.03;
 uniform float sink = 0.0;               // pits: this many metres down it has faded into `deep`
 uniform vec4 deep : source_color = vec4(0.02, 0.02, 0.03, 1.0);
 uniform float deep_glow = 0.0;
+uniform sampler2D sky_top : filter_nearest, repeat_disable;     // weather (§10.14): how high the highest thing over each cell is
+uniform vec2 sky_size = vec2(0.0);        // in cells; 0 = this level has none
+uniform float sky_ground = 0.0;
+uniform float wet = 0.0;                  // how wet the ground under the sky is
+uniform float patter = 0.0;               // how hard it rains on it just now
+uniform float cover = 0.0;                // how much of it lies under snow, or sand
+uniform vec4 cover_color : source_color = vec4(0.9, 0.93, 0.98, 1.0);
 instance uniform float hit_flash = 0.0;
 
 varying vec3 wpos;
@@ -32,6 +39,19 @@ float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float top_at(vec2 xz) {
+	vec2 c = floor(xz / 3.0);
+	if (c.x < 0.0 || c.y < 0.0 || c.x >= sky_size.x || c.y >= sky_size.y) return sky_ground;
+	return texelFetch(sky_top, ivec2(c), 0).r;
 }
 
 void vertex() {
@@ -160,6 +180,37 @@ void fragment() {
 		if (stripes > 0.0) band = mix(b, accent.rgb, smoothstep(-px, px, 0.25 * 0.9 - abs(fract((uv.x + uv.y) / 0.9) - 0.5) * 0.9));
 		col = mix(col, band, in_band);
 		col = mix(col, b, line(wy - band_h, 0.05, px));
+	}
+	// weather, the way it would be drawn: flat puddles with a light edge, flat snow with a wavy one
+	if (sky_size.x > 0.0 && wet + cover > 0.001 && wnorm.y > -0.5) {
+		vec3 q = wpos + wnorm * 0.3;
+		float top = top_at(q.xz);
+		if (q.y + 0.02 > top) {
+			if (is_floor) {
+				col *= 1.0 - wet * 0.16;
+				float lie = vnoise(uv * 0.42 + 7.0) * 0.8 + vnoise(uv * 1.7) * 0.2;
+				float e = max(px * 0.6, 0.004);
+				float pool = smoothstep(-e, e, lie - (1.0 - wet * 0.44)) * step(0.3, wet);
+				float rim = pool * (1.0 - smoothstep(0.018 - e, 0.018 + e, lie - (1.0 - wet * 0.44)));
+				col = mix(col, col * 0.62 + vec3(0.10, 0.14, 0.20), pool);
+				col = mix(col, col * 0.5 + vec3(0.42, 0.46, 0.5), rim);
+				if (patter > 0.02 && pool > 0.5) {
+					vec2 c = floor(uv / 0.8);
+					float ph = TIME * 1.5 + h21(c) * 7.0;
+					vec2 at = (vec2(h21(c + floor(ph)), h21(c + 3.0 + floor(ph))) * 0.5 + 0.25) * 0.8;
+					float ring = line(length(uv - c * 0.8 - at) - fract(ph) * 0.3, 0.02, px) * (1.0 - fract(ph));
+					col += 0.3 * ring * step(h21(c + 9.0 + floor(ph)), patter * 1.4);
+				}
+				float deepness = cover * 1.1 - (vnoise(uv * 0.5) * 0.75 + vnoise(uv * 1.9) * 0.25);
+				float lies = smoothstep(-e, e, deepness);
+				col = mix(col, cover_color.rgb * mix(0.82, 0.98, smoothstep(0.05 - e, 0.05 + e, deepness)), lies);
+				acc *= 1.0 - lies;
+			} else {
+				col *= 1.0 - wet * 0.08;
+				float drift = cover * (0.08 + 0.2 * vnoise(vec2(uv.x * 0.9, 3.0)));
+				if (cover > 0.15) col = mix(col, cover_color.rgb * 0.94, 1.0 - smoothstep(drift - px, drift + px, wpos.y - top));
+			}
+		}
 	}
 	vec3 lamp = accent.rgb * acc;
 	col = mix(col, accent.rgb, acc);

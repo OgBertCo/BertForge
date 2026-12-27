@@ -105,6 +105,9 @@ func _physics_process(delta: float) -> void:
 	if _spread >= FireSystem.SPREAD_DELAY:
 		_spread = FireSystem.SPREAD_DELAY - 0.5
 		_spread_fire()
+	var sky := Weather.here(get_tree())
+	if sky:                             # rain puts fires out, but oil burns on
+		_t += delta * sky.douses(_host.global_position) * (0.4 if _host is LiquidPuddle else 1.0)
 	# a player can put themselves out by sliding or rolling
 	if _host is ForgePlayer and ((_host as ForgePlayer).sliding or (_host as ForgePlayer).rolling) and _t > 0.5:
 		_t += delta * 3.0

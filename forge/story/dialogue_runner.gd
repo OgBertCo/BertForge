@@ -39,7 +39,7 @@ static func aloud(id: String) -> Array:
 			break
 		if str(n.get("text", "")) != "":
 			out.append([str(n.get("speaker", "")), str(n.text)])
-		run((n.get("do", []) as Array).filter(func(a: Array) -> bool: return str(a[0]) in ["flag", "event", "wire", "heal", "xp", "points"]))
+		run((n.get("do", []) as Array).filter(func(a: Array) -> bool: return str(a[0]) in ["flag", "event", "wire", "weather", "heal", "xp", "points"]))
 		at = str(n.get("next", ""))
 		for c: Dictionary in n.get("choices", []):
 			if at == "" and check(c.get("if", {})):
@@ -151,6 +151,7 @@ static func run(actions: Array) -> bool:
 						p.heal(float(act[1]))
 			"event": Story.emit_event(str(act[1]), act[2] if act.size() > 2 else {})
 			"wire": Life.do_action("wire:" + str(act[1]))      # ["wire", "gate"], or "!gate" for off (§10.11)
+			"weather": Life.do_action("weather:" + str(act[1]))      # ["weather", "storm"] (§10.14)
 			"buff": Life.apply_item(str(act[1]))
 			"cutscene":
 				Cutscene.play(str(act[1]))      # it starts once the box has closed

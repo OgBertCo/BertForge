@@ -40,7 +40,7 @@ res://
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
                     ability_base.gd, character_kit.gd, brains, forge_npc.gd, companion.gd, party.gd,
                     ladder_climb.gd, swimmer.gd, zip_glide.gd and grapple.gd (ziplines and the hook),
-                    body_carry.gd, turret, shield wall
+                    body_carry.gd, survival.gd (warmth, food, water), turret, shield wall
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
     enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
@@ -48,6 +48,7 @@ res://
                     wires.gd and switch.gd (what works what), moving_platform.gd, falls.gd (who drops out of the level),
                     zipline.gd, grapple_point.gd, ways.gd (every way that isn't walking, for whoever plans a route),
                     stealth.gd (who notices whom, light, alarm, bodies), watch_camera.gd, alarm_panel.gd,
+                    weather.gd, open_fire.gd (campfires and the like),
                     seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
                     progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions),
@@ -60,12 +61,13 @@ res://
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, editor_pieces.gd (copying, saved rooms),
                     editor_wires.gd (connecting switches, drawing routes), validator, dialogs
     ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory,
-                    match_setup.gd (what to play, where, with how many), lobby, marks_view.gd (signs for flags and teammates)
+                    match_setup.gd (what to play, where, with how many), lobby, marks_view.gd (signs for flags and teammates),
+                    needs_view.gd (the rings for warmth, food and water)
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
                     cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test, rope_test,
-                    stealth_test, saves_test, settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
+                    stealth_test, weather_test, saves_test, settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
@@ -337,6 +339,7 @@ Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns
   machines burn at 2 % max hp/s without panicking. Sliding or rolling helps a burning player.
 - **Liquid**: soaks targets for 15 s; puddles last 45 s (level ones forever). Bullets, blasts or
   fire into a soaked target or puddle ignite it; fire spreads puddle to puddle and person to person.
+- **Rain** puts fires out sooner, and lets electrical boxes reach 8 m where the ground is wet (§10.14).
 - **Clouds**: gas (6 dps, blinds enemies, blocks their sight lines), steam (blinds once, puts
   fires out).
 - **Fixtures** (shoot to trigger): gas pipe, steam valve, electrical box (arcs within 5 m:
@@ -615,6 +618,45 @@ the same way. When nobody is left standing it's over. `"downs": true` in a level
 The sample's `graveyard_shift` starts in one room with four more to open up. `waves_test` plays a small level of its own, and checks that every buying point in the
 sample can be got at.
 
+### 7.15 Warmth, food and water (`forge/actor/survival.gd`)
+Optional, and off unless somebody asks: `"survival": true` in a level's sidecar, or `const SURVIVAL := {"everywhere": true}` in the manifest for
+every mission. Then three small rings over the health bar say how cold, hungry and thirsty the player is, with the degrees where they stand.
+
+**It should be felt, and not nag.** Each of the three goes through two stages. First they're a little slower, and health that comes back by itself (§7.14) stops doing so;
+that's a line on the screen, and frost or a haze of heat at its edges. Only at the very end does it cost health, and never the last of it.
+
+- **Cold and heat** build up while it's colder or warmer than comfortable where they are, and go again in a place that's comfortable. How warm it is: the weather's
+  degrees outside, the level's indoors (§10.14), a fire close by, minus wet clothes. Rain and water make them wet, and a fire dries them.
+- **Food and water** run down by themselves; heat makes thirsty.
+- **What helps:** a fire, a stove, a roof, and items with the effects `hunger`, `thirst` and `warmth`. Whoever needs what they find eats it on the spot, and keeps it
+  otherwise: the inventory opens in missions that have this. A prop with `"interact": {"prompt": "Drink", "action": "drink"}` is a tap: it fills the water up.
+
+`Survival.RULES` are the numbers. The manifest's `SURVIVAL` changes them for the game and `"survival": {...}` for a level:
+
+| | |
+|---|---|
+| `warmth`, `food`, `water` | which of the three there are (all) |
+| `comfort` | the degrees between which nobody minds ([5, 32]) |
+| `chill`, `thaw` | seconds from fine to freezing at 20 degrees less than that (110), and back by a fire (14) |
+| `food_lasts`, `water_lasts` | seconds from full to empty (1500, 1000) |
+| `start` | what they begin a level with (`{"food": 80, "water": 80}`) |
+| `low` | under this, food and water are felt (25) |
+| `hurts`, `least` | health a second at the very end (1.2), and what is always left of it (15). `"least": 0` kills |
+| `wet` | how many degrees colder wet clothes are (9) |
+
+**Fires** are props. In a prop's row, `"warm": {"range": 5, "degrees": 45}` makes it one to stand by, and `fire` gives it flames:
+`{"lit": true, "y": 0.3, "wide": 0.28, "high": 0.8, "range": 9, "color": "#ff8c33", "smoke": true}` (`range` is how far its light goes, and the smoke is
+seen from far away). `"lit": false` where one stands, a tick in the editor's inspector, leaves it for the player to light. A downpour puts out what burns in the open.
+The sample has a campfire, a burn barrel and a heater.
+
+**People differ:** `cold`, `heat` and `appetite` in a character's row or an upgrade (1 is like everybody, 0 doesn't feel it).
+
+**The player has the last word.** *Settings → Difficulty → Cold, hunger and thirst*: off, gentle (slower, and never costs health), normal, hard. It's
+offered in levels that have any of this, and in the main menu if the game sets `"offer": true` or anything else in `SURVIVAL`.
+
+In a story (§15) they arrive as hungry and thirsty as they were in the hub, and go back as they are. Checkpoints keep all of it, but whoever comes back to one isn't on
+their last legs. Online everybody has their own. The Story event `need` (`{"what", "stage"}`) says when one of them gets better or worse.
+
 ---
 
 ## 8. Characters and abilities
@@ -795,7 +837,7 @@ starting with `---`; all rows and storeys the same size. Cell centre:
 | `?` | interact spot (`prompt`, `dialogue`, `action`) | `N` | NPC (`npc`, `dialogue`) |
 | `H` | escort | `%` | terminal (`tag`, `unlocks`, `dialogue`) |
 | `K` | destroy target (`hp`, `tag`) | `Z` | hold zone (`zone`, `w`, `d`) |
-| `L` | collectible | `T` | training dummy |
+| `L` | collectible (`item`), or an item to find (`give`: its id in `ITEMS`) | `T` | training dummy |
 | `O` | power-up spawn | `l` | hanging light (`color`, `energy`, `range`, `beat`) |
 | `x` | explosive barrel | `:` | hazard (`hazard`, §6.11) |
 | `|` | ladder (§10.9; a hole above it) | `'` `/` | shallow / deep water (`flow`, `hurts`, §10.9) |
@@ -813,8 +855,8 @@ on an English keyboard (`é`, `ß`, `ж`).
 look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints, guide, map,
 clocks, wires, pit, falls, auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
-collide, destructible} | {light, pos, energy, range} | {grapple, pos, range, on} | {camera, pos, yaw...} | {alarm, pos, wire} |
-{sell, id, price, pos, yaw} | {flag, pos}]`, stealth (§7.13), downs (§7.14), coop (§16.4), modes (§16.3).
+collide, destructible, lit} | {light, pos, energy, range} | {grapple, pos, range, on} | {camera, pos, yaw...} | {alarm, pos, wire} |
+{sell, id, price, pos, yaw} | {flag, pos}]`, stealth (§7.13), downs (§7.14), coop (§16.4), modes (§16.3), weather (§10.14), survival (§7.15).
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
@@ -834,7 +876,7 @@ Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, gl
 metal, band_h, stripes`; optional `ground` (a surface for floors under open sky), `pool` (one for the ground under water),
 `ladder` (a colour), `water` (colours, §10.9), `elevator` (`frame, color, inside, lamp`, colours), `door`
 (`color, strip, glow`), `pit` (a surface for its walls, plus `deep`, the colour it fades into, and `glow`), `platform`
-(`color, planks`) and `look` (§9.7); `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
+(`color, planks`), `weather` (§10.14) and `look` (§9.7); `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
 storey can have its own theme.
 
 ### 10.6 Building (`GridLevel`)
@@ -870,6 +912,7 @@ What makes a long level work. Sidecar `areas`, a list; where two overlap, the fi
   Doors that still want a keycard stay as they are. An area with nobody in it and no wave doesn't seal.
 - `"wave"` sends that wave the first time you walk in; give the area `W` markers so it arrives there.
 - `"wire"` turns that wire on (§10.11) once everyone in it is down: a gate that opens after the fight.
+- `"weather"` brings that kind of weather when you walk in (§10.14).
 
 Radio events `area:<id>` and `cleared:<id>`; signals `entered` and `cleared` on `GridLevel.areas`.
 
@@ -1055,6 +1098,67 @@ on a wire, or give `"none"` in the profile and `"points"` in an upgrade.
 
 The sample's `cableway` has all of it, and `rope_test` plays it from the first cable to the exit. Three rooms to take from:
 *Cable hall*, *Hook ledge*, *Swing gap*.
+
+### 10.14 Weather (`forge/level/weather.gd`)
+`"weather"` in the sidecar, or in a theme's row for every level that has it (`"weather": ""` in a level: not there):
+
+```json
+"weather": "rain"
+"weather": {"cycle": ["clear", "drizzle", "rain"], "hold": 90, "shift": 20}
+"weather": {"kind": "snow", "degrees": -5, "inside": 3, "when": {"beacon": "blizzard"}}
+```
+
+It falls where a cell is open to the sky (`,` and `~`), and what it does counts there: whoever stands under a roof is dry, sees as usual and only hears it.
+
+| Kind | What it does |
+|---|---|
+| `clear`, `overcast` | nothing |
+| `drizzle`, `rain` | the ground gets wet, noise carries less far, fires go out sooner, shock boxes reach 8 m over wet ground |
+| `storm` | the same and more, with thunder; the wind pushes |
+| `lightning` | strikes the ground near the players, always with a ring to run out of first (55 damage, to anybody) |
+| `snow` | covers the ground, slippery and a little slow |
+| `blizzard`, `sandstorm`, `fog` | nobody sees far, neither the player nor enemies, cameras, bots and turrets; the first two push and muffle |
+| `heat` | only warm (§7.15) |
+| `acid` | hurts whoever is out in it |
+
+| Key | Default | |
+|---|---|---|
+| `kind` | `clear` | the weather there is |
+| `cycle` | | kinds to take in turn, each for about `hold` seconds (90) and changing over `shift` (20). `order`: `back` goes along the list and back again, so it never jumps from sun to storm, `round` starts over, `any` picks. `start` is the first one |
+| `degrees` | 16 | how warm it is outside without any weather; a kind adds its own |
+| `inside` | 18 | and under a roof |
+| `when` | | `{wire: kind}`: weather that comes while a wire is on (§10.11), and goes with it |
+| `plays` | true | false: only to look at |
+| `wind_from` | | degrees like a compass, 0 is north |
+| `shared` | false | levels that say so have the same sky: it's saved with the story, and still raining when you come back |
+
+An **area** (§10.8) with `"weather": "fog"` brings that when the player walks in. A dialogue's action `["weather", "rain"]`, a cutscene's step
+`["weather", "storm", 6]` and `level.weather.change("storm", 6.0)` do it from a story or a script. The Story event `weather` (`{"kind"}`) says that it turns, and the
+signals `turned` and `struck` are there for your own scripts. Checkpoints keep it, and online the host's goes for everybody.
+
+**Kinds of your own** go into the manifest: `const WEATHER := {"ash": {"name": "Ash", "falls": "snow", "amount": 0.4, "color": "#4a4a4a", "sees": 0.7}}`. A row with the name of
+one of the engine's changes only the numbers it has. They are:
+
+| | |
+|---|---|
+| `falls`, `amount`, `color` | `rain`, `snow` or `sand`, how much (0 to 1), and its colour |
+| `dim`, `grey`, `tint`, `fog` | how much sun is lost, how much of the sky is cloud and in what colour, how thick the air is |
+| `wet`, `cover`, `cover_color` | what becomes of the ground: wet, or under snow or sand |
+| `wind` | m/s; from about 5 it's felt |
+| `sees`, `hears` | how far everybody sees and hears out there (1 is as usual) |
+| `grip`, `pace` | how well feet hold and how fast they go |
+| `douse`, `hurts`, `degrees` | how fast fires go out, health a second, warmer or colder |
+| `thunder`, `strikes` | about so many seconds between two |
+| `say` | what the player is told when it's coming |
+
+**For something of your own** in a level: `Weather.here(get_tree())` is the weather there is, or null. `open_at(pos)` and `rains_on(pos)` say whether a place is under the sky,
+`sees(a, b)`, `hears(pos)`, `pace(pos)`, `grip(pos)`, `push(pos, on_floor)`, `douses(pos)` and `degrees(pos)` what it does there.
+
+**Looks.** Both styles have it: wet floors with rings of drops, snow on top of walls, crates and trees, clouds over the sky, and in ink lines that fade in the fog. Drawing it costs
+little (all the drops are one or two draw calls), and *Settings → Display → Rain and snow* halves it. *Lightning flashes* can be turned off for eyes that can't take them.
+`Game.params.weather` starts a level in another weather than its own, for a look or for the same mission on a worse day.
+
+The sample's `whiteout` has snow, a blizzard a lever brings on, and fires on the way; its hub has a sky that changes. Two rooms to take from: *Camp in the open*, *Storm shelter*.
 
 ---
 
@@ -1291,7 +1395,7 @@ What somebody has done once, they aren't told again (the slot's `hints.dat`, §1
   `Hints.tell({...})`; and `game/defs/hints.gd` for the ones that go with a situation anywhere in the game.
 - `on`: any radio event (§7.4). `when`: a situation instead: `hurt, empty` (the magazine), `dry` (no ammunition left),
   `hunted, lost` (§13.8)`, ladder, zipline, hook` (one is near, or in reach)`, water, under_water, companion, companion_down`,
-  `noticed` (somebody is beginning to), `behind` (somebody can be taken down), `body` (in reach), `alarm` or `flag:<x>`.
+  `cold, hot, hungry, thirsty` (§7.15), `noticed` (somebody is beginning to), `behind` (somebody can be taken down), `body` (in reach), `alarm` or `flag:<x>`.
 - `do`: an action of §13.5, or `move, look, sprint, aim, swim, climb, zipline, hook, slide, mantle, hurdle, roll, wall_kick, reflex, dive,
   takedown, carry, kill, trigger:<id>, objective:<id>, switch:<wire>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
 - `late` seconds pass first, so nobody is told what they were about to do anyway; `time` limits how long it stays,
@@ -1415,6 +1519,7 @@ godot --path . res://forge/tools/terrain_test.tscn                 # ladders, wa
 godot --path . res://forge/tools/platform_test.tscn                # switches and what they work, platforms and who rides them, falls, edges caught; the switchyard to the end
 godot --path . res://forge/tools/rope_test.tscn                    # ziplines and the grapple hook, who else uses them, what counts as a way; the cableway to the end
 godot --path . res://forge/tools/stealth_test.tscn                 # being noticed, light, noise, takedowns, bodies, cameras, the alarm, rounds; after hours to the end
+godot --path . res://forge/tools/weather_test.tscn                 # kinds of weather and what they do, lightning, fires, warmth, food and water; whiteout to the end
 godot --path . res://forge/tools/waves_test.tscn                   # who comes in a wave, points, buying, perks, going down and helped up; the graveyard shift
 godot --path . res://forge/tools/match_test.tscn                   # match modes, Capture the Flag, bots that play it; twin yards
 godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags. Starts the second one by itself
@@ -1454,7 +1559,7 @@ picture or a window calls `seen()` in place of `check()`, and is left out. Never
 - **Dialogue** (`DialogueRunner`): node trees with `speaker, text, choices, next, if, do`;
   conditions (`flag, quest, step, money, affection, item, time, tier, with, without`); actions (`flag,
   quest_start, money, item, affection, shop, jobs, job, sleep, heal, event, upgrades, xp, points, join, leave,
-  hint, wire, goto, end`).
+  hint, wire, weather, goto, end`).
   `DialogueRunner.radio()` for non-blocking mission chatter.
 - **Life** (`Life`): money, clock (sleep, rest), needs (hunger / energy / mood), inventory,
   items with effects and next-mission buffs, shops, relationships, job board launching missions
@@ -1483,7 +1588,7 @@ is handed back. Esc skips, and skipping still runs every story step.
   restore, handheld, keep_music`.
 - **Steps:** camera `cut, move, zoom, look, shake, bars`; words `say, caption, title, dialogue`;
   people `walk, run, place, face, gaze, pose, anim, mood, emote, hold, drop, show, hide, spawn,
-  remove`; screen and sound `fade, flash, sound, music`; flow `wait, together, if, do, script,
+  remove`; screen and sound `fade, flash, sound, music, weather`; flow `wait, together, if, do, script,
   mission, goto, end`. Arguments are in the header of `forge/story/cutscene.gd`.
 - **Camera on the move:** `look` on a cut turns the camera to keep someone in the picture; `follow`
   carries it along with them, through walls if they're in the way, so give it a clear run.

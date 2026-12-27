@@ -8,6 +8,29 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.17.0
+
+- **Weather** (`docs/ENGINE.md` §10.14): `"weather": "rain"` in a level or a theme. Drizzle, rain, thunderstorms, lightning that strikes, snow, blizzards, fog, sandstorms, heat and
+  acid rain, in both art styles, and only where there's no roof. The ground gets wet or white, wind pushes, fires go out, and everybody sees and hears less in it: enemies, cameras
+  and bots as well.
+- **It changes** by a list, by a switch, in an area, from a dialogue or a cutscene, or from a script. Levels can share one sky that is saved with the story. A game adds kinds of its own as rows.
+- **Warmth, food and water** (§7.15), for games that want them: off until a level says `"survival": true`. Fires and stoves warm, some have to be lit first, and things to eat and drink
+  help at once. They're felt long before they hurt, and the player can have them gentler, harder or not at all.
+- **In the editor:** weather and survival in the level's Settings, weather for an area, a tick for a fire that isn't lit yet, and `give` for an `L` cell that holds an item. The validator knows
+  the kinds and the rules, and says so when a level is cold and has nowhere to warm up.
+- The sample has the mission **Whiteout**, a hub where it rains now and then, eight props (campfire, burn barrel, heater, pine, water tap, thermos, ration, bottle), the theme `snowfield` and two rooms
+  (camp in the open, storm shelter).
+- New settings: *Rain and snow* (all of it or half), *Lightning flashes* (off for eyes that can't take them), *Cold, hunger and thirst*.
+- New: manifest keys `WEATHER` and `SURVIVAL`; sidecar keys `weather` and `survival`; the theme and area key `weather`; prop row keys `warm` and `fire`; the item effects `thirst` and `warmth`; character
+  keys `cold`, `heat` and `appetite`; the dialogue action and cutscene step `weather`; `"action": "drink"` for a prop's `interact`; Story events `weather`, `need` and `fire`; situations for prompts `cold`, `hot`, `hungry` and `thirsty`; sounds
+  `thunder`, `thunder_far`, `fire_lit` and `fire_out`, and `Sfx.bed()` for sounds that go on; `Weather`, `Survival`, `OpenFire`; `weather_test`.
+
+**For your game:** nothing changes until a level or a theme asks for weather, and there's no hunger in a mission unless you turn it on. To have it: a word in a sidecar, or the editor's Settings. For somewhere to get
+warm, a prop row needs `"warm"` (and `"fire"` for flames). Look through `game/defs/settings.gd` for a setting called `weather`, `flashes` or `survival`: those are the engine's now. Shaders of your own for walls and floors
+don't get wet or white; `pixel_surface.gdshader` shows how it's done (`sky_top` and what goes with it). Own enemies or turrets that look for people themselves can multiply their reach with
+`Weather.sees()`. To take the sample's pieces: `git checkout engine-1.17.0 -- game/rooms/snow_camp.txt game/rooms/snow_camp.json game/rooms/shelter.txt game/rooms/shelter.json game/assets/vox/props`, and their rows
+from `game/defs/props.gd` and `items.gd`.
+
 ## 1.16.0
 
 - **Missions together** (`docs/ENGINE.md` §16.4): any mission for up to four, with the same enemies, doors, objectives and checkpoints for everybody. One

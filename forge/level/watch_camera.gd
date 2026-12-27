@@ -227,6 +227,8 @@ func sees(p: Node3D) -> bool:
 	var to := mid - _eye.global_position
 	if to.length() > val(row, "range") or rad_to_deg((-_eye.global_basis.z).angle_to(to)) > val(row, "fov") * 0.5:
 		return false
+	if level and level.weather and _eye.global_position.distance_to(mid) > val(row, "range") * level.weather.sees(global_position, p.global_position):
+		return false
 	return Combat.line_clear(get_world_3d().direct_space_state, _eye.global_position, mid, [p, self])
 
 

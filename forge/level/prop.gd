@@ -3,7 +3,7 @@ extends Node3D
 ## A decor prop from Registry.props: a voxel model (or a Chibi no Americano sculpt by that name) with optional collider, health (breaks into
 ## voxel chunks), light, and an E-to-interact action (beds, fridges, shop counters, job boards).
 ## Row keys: name, model, size (m per voxel), collide, solid (grid char blocks paths), hp, metal,
-## light {color, energy, range, y}, water (WaterFX), interact {prompt, action, dialogue}, group.
+## light {color, energy, range, y}, warm {range, degrees} and fire {lit, y, wide, high, color, range} (OpenFire, §7.15), water (WaterFX), interact {prompt, action, dialogue}, group.
 
 var prop_id := ""
 var def := {}
@@ -11,15 +11,19 @@ var hp := 0.0
 var team := Combat.TEAM_NEUTRAL
 var model: Node3D
 var _body: StaticBody3D
+var _fire: OpenFire
+var _sky: Weather
 
 
 static func create(id: String, overrides := {}) -> Prop:
 	var p := Prop.new()
 	p.prop_id = id
 	p.def = Registry.prop(id)
-	for k in ["collide", "destructible", "hp", "interact"]:
+	for k in ["collide", "destructible", "hp", "interact", "warm", "fire"]:
 		if overrides.has(k):
 			p.def[k] = overrides[k]
+	if overrides.has("lit") and p.def.has("fire"):        # a fire nobody has lit yet
+		p.def.fire["lit"] = overrides.lit
 	if overrides.has("destructible") and not bool(overrides.destructible):
 		p.def["hp"] = 0
 	p.name = "Prop_" + id
@@ -72,6 +76,12 @@ func _ready() -> void:
 		l.position.y = float(lt.get("y", 1.0))
 		l.shadow_enabled = bool(lt.get("shadow", false))
 		add_child(l)
+	if def.has("warm"):
+		add_to_group("warm")
+		set_meta("warm", def.warm)
+	if def.has("fire"):
+		_fire = OpenFire.make(self, def.fire)
+		add_child(_fire)
 	if def.has("water"):
 		WaterFX.dress(self, def.water)
 	if def.has("interact"):
@@ -89,6 +99,28 @@ func _model_aabb() -> AABB:
 	if model is MeshInstance3D and (model as MeshInstance3D).mesh:
 		return model.transform * (model as MeshInstance3D).mesh.get_aabb()
 	return AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))
+
+
+## The weather it stands in, null without any.
+func sky() -> Weather:
+	if _sky == null:
+		_sky = Weather.here(get_tree())
+	return _sky
+
+
+## Somebody lights its fire. (Beds and counters have an InteractSpot of their own.)
+func interact(_who: Node) -> void:
+	if _fire:
+		_fire.set_lit(true)
+
+
+func save_state() -> Dictionary:
+	return {"lit": _fire.lit} if _fire and _fire.lit != (_fire.row.get("lit", true) == true) else {}
+
+
+func load_state(d: Dictionary) -> void:
+	if _fire:
+		_fire.set_lit(d.get("lit", _fire.row.get("lit", true)) == true)
 
 
 ## Props with hp are damageable: their static body forwards here through Combat.damageable_of.

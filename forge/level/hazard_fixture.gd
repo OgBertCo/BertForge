@@ -102,12 +102,14 @@ func trigger(source: Node = null) -> void:
 
 func _shock(source: Node) -> void:
 	var c := global_position + Vector3.UP * 1.2
+	var sky := Weather.here(get_tree())
+	var reach := 8.0 if sky and sky.plays and sky.wet > 0.5 and sky.open_at(global_position) else 5.0       # wet ground carries it further
 	Sfx.play_at("emp", c, 4.0)
 	Fx.burst(self, c, Vector3.UP, Color(0.5, 0.85, 1.0), 30, 6.0, 0.05, 4.0, 10.0, 0.5)
 	for t in get_tree().get_nodes_in_group("combatant") + get_tree().get_nodes_in_group("npc"):
 		var n := t as Node3D
 		var to := n.global_position + Vector3.UP - c
-		if to.length() > 5.0:
+		if to.length() > reach:
 			continue
 		if not Combat.line_clear(get_world_3d().direct_space_state, c, n.global_position + Vector3.UP, [self, n]):
 			continue

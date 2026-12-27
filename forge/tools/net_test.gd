@@ -61,6 +61,8 @@ class Hands:
 
 func _ready() -> void:
 	foe = TestKit.enemy()
+	Registry.props = Registry.props.duplicate()            # the same on both sides
+	Registry.props["test_fire"] = {"name": "Fire", "collide": false, "color": "#806040", "warm": {"range": 4.0, "degrees": 45.0}, "fire": {"lit": false}}
 	name = "NetTest"
 	_stay.call_deferred()
 	await get_tree().create_timer(0.3).timeout
@@ -191,7 +193,9 @@ func _cell(c: Vector2i) -> Vector3:
 
 func _mission() -> void:
 	var d := LevelData.parse(HALL)
-	d.meta = {"mode": "mission", "name": "Together", "objectives": [{"type": "reach", "id": "out", "text": "Get out"}]}
+	d.meta = {"mode": "mission", "name": "Together", "objectives": [{"type": "reach", "id": "out", "text": "Get out"}],
+		"weather": {"kind": "clear", "shift": 0.4, "degrees": -10, "inside": -10, "when": {"gate": "snow"}}, "survival": true,
+		"props": [{"prop": "test_fire", "pos": [4.5, 0, 16.5]}]}
 	d.set_opts(GATE.x, GATE.y, 0, {"on": "gate"})
 	d.set_opts(LEVER.x, LEVER.y, 0, {"switch": "lever", "wire": "gate"})
 	var alone := LevelData.parse(HALL)
@@ -270,6 +274,20 @@ func _mission() -> void:
 	await secs(0.4)
 	how = await there("mission")
 	check("and it's thrown for both", how.wires.has("gate"))
+	await secs(0.6)
+	how = await there("sky")
+	check("the weather turns for both (%s)" % how.weather, s.level.weather.kind == "snow" and how.weather == "snow")
+	check("each of them is as cold as they are", how.warmth < -1.0 and not how.lit)
+	await there("go", [Vector3(6.0, 0, 16.5)])
+	await secs(0.3)
+	await there("light")
+	var fire: Prop = s.level.placed["prop:0"]
+	check("the guest lights a fire at the host's", await until(2.0, func() -> bool: return fire._fire.lit))
+	await secs(0.3)
+	check("and it burns for both", (await there("sky")).lit == true)
+	s.level.weather.strike(_cell(Vector2i(18, 1)))
+	PlayScene.here.send_strike(_cell(Vector2i(18, 1)))
+	await there("sky")
 	await there("go", [_cell(CARD)])
 	check("a keycard is everybody's", await until(3.0, func() -> bool: return _me().keys.size() == 1) and (await there("mission")).keys == 1)
 	var barrel := s.level.placed[LevelData.key(0, BARREL.x, BARREL.y)] as Node
@@ -430,6 +448,15 @@ func g_mission() -> Dictionary:
 	return {"players": s.people().size(), "begun": s.begun, "name": s.data.meta.get("name", ""), "hp": p.hp, "max_hp": p.max_hp, "kills": p.kills, "score": p.score, "keys": p.keys.size(),
 		"objectives": s.director.objectives.map(func(o: ObjectiveBase) -> String: return o.progress_text()), "wires": s.level.wires.all_on(), "finished": s.director.finished,
 		"wave": s._wave_now(), "screen": _screen()}
+
+
+func g_sky() -> Dictionary:
+	var l := PlayScene.here.level
+	return {"weather": l.weather.kind, "warmth": _me().survival.warmth, "lit": (l.placed["prop:0"] as Prop)._fire.lit}
+
+
+func g_light() -> void:
+	(PlayScene.here.level.placed["prop:0"] as Prop)._fire.interact(_me())
 
 
 func g_match() -> Dictionary:

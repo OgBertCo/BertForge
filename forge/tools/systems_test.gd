@@ -59,7 +59,7 @@ func _saw(name: String) -> bool:
 func _data_audit() -> void:
 	var bad: Array = []
 	var actions := ["flag", "quest_start", "quest_advance", "quest_complete", "money", "item", "take_item",
-		"affection", "shop", "jobs", "job", "sleep", "heal", "event", "buff", "cutscene", "goto", "end", "upgrades", "xp", "points", "join", "leave", "hint"]
+		"affection", "shop", "jobs", "job", "sleep", "heal", "event", "buff", "cutscene", "goto", "end", "upgrades", "xp", "points", "join", "leave", "hint", "wire", "weather"]
 	var conds := ["flag", "not_flag", "quest", "step", "money", "affection", "tier", "item", "time", "with", "without"]
 	for did in Registry.dialogues:
 		var tree: Dictionary = Registry.dialogues[did]
@@ -143,7 +143,7 @@ func _data_audit() -> void:
 				bad.append("shop %s sells missing item '%s'" % [sid, it])
 	for iid in Registry.items:
 		for k in Registry.items[iid].get("effects", {}):
-			if not ["hunger", "energy", "mood", "hp", "buff"].has(k):
+			if not ["hunger", "thirst", "warmth", "energy", "mood", "hp", "buff"].has(k):
 				bad.append("item %s: unknown effect '%s'" % [iid, k])
 	for nid in Registry.npcs:
 		var n: Dictionary = Registry.npcs[nid]
@@ -184,6 +184,17 @@ func _data_audit() -> void:
 			bad.append("enemy %s: unknown rank '%s'" % [eid, e.rank])
 		if e.has("blood") and not Color.html_is_valid(str(e.blood)):
 			bad.append("enemy %s: blood '%s' isn't a colour" % [eid, e.blood])
+	for id: String in Registry.weather:
+		for k: String in Registry.weather[id]:
+			if not Weather.PLAIN.has(k) and not ["name", "glyph", "falls", "color", "tint", "cover_color", "thunder", "strikes", "say"].has(k):
+				bad.append("weather %s: nothing reads '%s'" % [id, k])
+	for tid: String in Registry.themes:
+		var sky: Variant = Registry.themes[tid].get("weather", "")
+		if sky is String and sky != "" and not Weather.rows().has(sky):
+			bad.append("theme %s: there's no weather called '%s'" % [tid, sky])
+	for k: String in Registry.survival:
+		if not Survival.RULES.has(k) and not k in ["everywhere", "offer"]:
+			bad.append("manifest SURVIVAL: there's no rule '%s'" % k)
 	bad.append_array(_upgrade_problems())
 	var ids := []
 	for h: Dictionary in Registry.hints:

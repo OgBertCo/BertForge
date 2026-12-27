@@ -219,6 +219,11 @@ func count_lamps() -> void:
 				g.all = self
 				g.name = "Glass"
 				(n as Node3D).add_child(g)
+	measure()
+
+
+## The light there is everywhere, and again whenever the weather has changed it.
+func measure() -> void:
 	if level.env:
 		var e := level.env.environment
 		_ambient = e.ambient_light_energy * e.ambient_light_color.get_luminance() * 0.4
@@ -274,6 +279,8 @@ class Glass:
 
 ## Something that makes them wonder and come to look, not a shot: steps, a pebble, a whistle.
 func rustle(at: Vector3, radius: float, by: Node = null) -> void:
+	if level.weather:
+		radius *= level.weather.hears(at)
 	if radius < 0.5:
 		return
 	for e: Enemy in get_tree().get_nodes_in_group("enemy"):

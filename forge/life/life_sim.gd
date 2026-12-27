@@ -24,6 +24,7 @@ var carried := {}
 var stash := {}
 var affection := {}
 var buffs := {}
+var sky := {}                    # the weather outside, for levels that share it (Weather)
 var party: Array = []             # ids of the companions who come along on jobs (Party)
 var current_job := ""
 
@@ -42,6 +43,7 @@ func reset() -> void:
 	affection.clear()
 	buffs.clear()
 	party.clear()
+	sky.clear()
 	current_job = ""
 
 
@@ -139,9 +141,12 @@ func has_item(id: String, n := 1) -> bool:
 func apply_item(id: String) -> void:
 	var it: Dictionary = Registry.item(id)
 	var fx: Dictionary = it.get("effects", {})
-	for k in ["hunger", "energy", "mood"]:
-		if fx.has(k):
+	for k: String in ["hunger", "energy", "mood", "thirst"]:
+		if fx.has(k) and needs.has(k):
 			needs[k] = clampf(needs[k] + float(fx[k]), 0.0, 100.0)
+	for p in get_tree().get_nodes_in_group("player"):
+		if p is ForgePlayer and p.is_local and p.survival.on:
+			p.survival.take(fx)
 	if fx.has("hp"):
 		for p in get_tree().get_nodes_in_group("player"):
 			if p.has_method("heal"):
@@ -232,6 +237,17 @@ func do_action(action: String, from: Node = null) -> void:
 			Story.emit_event(parts[1] if parts.size() > 1 else "action", {})
 		"cutscene":
 			Cutscene.play(parts[1] if parts.size() > 1 else "")
+		"drink":                         # as much as they like: a tap, a well
+			for p in get_tree().get_nodes_in_group("player"):
+				if p is ForgePlayer and p.is_local and p.survival.on:
+					p.survival.take({"thirst": 100.0})
+			if needs.has("thirst"):
+				needs["thirst"] = 100.0
+			Sfx.play("wade", -4.0)
+		"weather":                       # "weather:storm"
+			var w := Weather.here(get_tree())
+			if w and parts.size() > 1:
+				w.change(parts[1])
 		"wire":                          # "wire:gate" turns it on, "wire:!gate" off
 			var w := parts[1] if parts.size() > 1 else ""
 			var all := Wires.here(get_tree())
@@ -315,8 +331,11 @@ func mission_finished(result: Dictionary) -> void:
 # ------------------------------------------------------------------ save
 
 func to_dict() -> Dictionary:
+	var out_there := Weather.here(get_tree())
+	if out_there:
+		out_there.remember()
 	return {"money": money, "day": day, "minutes": minutes, "needs": needs, "carried": carried,
-		"stash": stash, "affection": affection, "buffs": buffs, "party": party}
+		"stash": stash, "affection": affection, "buffs": buffs, "party": party, "sky": sky}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -329,5 +348,6 @@ func from_dict(d: Dictionary) -> void:
 	affection = d.get("affection", {})
 	buffs = d.get("buffs", {})
 	party = d.get("party", [])
+	sky = d.get("sky", {})
 	money_changed.emit(money)
 	time_changed.emit(day, minutes)

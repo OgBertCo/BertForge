@@ -20,6 +20,13 @@ uniform float texel = 16.0;
 uniform float sink = 0.0;         // pits: this many metres down it has faded into `deep`
 uniform vec4 deep : source_color = vec4(0.02, 0.02, 0.03, 1.0);
 uniform float deep_glow = 0.0;
+uniform sampler2D sky_top : filter_nearest, repeat_disable;     // weather (§10.14): how high the highest thing over each cell is
+uniform vec2 sky_size = vec2(0.0);        // in cells; 0 = this level has none
+uniform float sky_ground = 0.0;
+uniform float wet = 0.0;                  // how wet the ground under the sky is
+uniform float patter = 0.0;               // how hard it rains on it just now
+uniform float cover = 0.0;                // how much of it lies under snow, or sand
+uniform vec4 cover_color = vec4(0.9, 0.93, 0.98, 1.0);
 instance uniform float hit_flash = 0.0;
 
 varying vec3 wpos;
@@ -29,6 +36,19 @@ float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float top_at(vec2 xz) {
+	vec2 c = floor(xz / 3.0);
+	if (c.x < 0.0 || c.y < 0.0 || c.x >= sky_size.x || c.y >= sky_size.y) return sky_ground;
+	return texelFetch(sky_top, ivec2(c), 0).r;
 }
 
 void vertex() {
@@ -146,6 +166,41 @@ void fragment() {
 	}
 	col *= 1.0 - clamp(g, 0.0, 0.6) * 0.5;
 
+	// weather: what the sky can see is wet, or white
+	float spec = 0.5;
+	if (sky_size.x > 0.0 && wet + cover > 0.001 && wnorm.y > -0.5) {
+		vec3 q = wpos + wnorm * 0.3;
+		float top = top_at(q.xz);
+		if (q.y + 0.02 > top) {
+			vec2 tm = (t + 0.5) / texel;
+			if (is_floor) {
+				float lie = vnoise(tm * 0.55) * 0.8 + n4 * 0.15 + n * 0.05;
+				float pool = step(1.0 - wet * 0.46, vnoise(tm * 0.42 + 7.0) * 0.85 + n4 * 0.15) * step(0.3, wet);
+				col *= 1.0 - wet * mix(0.3, 0.5, pool);
+				r = mix(r, mix(0.42, 0.06, pool), wet);
+				spec = mix(0.5, 0.75, wet * pool);
+				if (pool > 0.5 && patter > 0.02) {               // rings where drops fall in
+					vec2 c = floor(tm / 0.75);
+					float ph = TIME * 1.6 + h21(c) * 7.0;
+					vec2 at = (vec2(h21(c + floor(ph)), h21(c + 3.0 + floor(ph))) * 0.5 + 0.25) * 0.75;
+					float far = abs(length(tm - c * 0.75 - at) - fract(ph) * 0.3);
+					if (far < 0.032 && h21(c + 9.0 + floor(ph)) < patter * 1.4) col += 0.16 * (1.0 - fract(ph));
+				}
+				float deepness = cover * 1.12 - lie;
+				if (deepness > 0.0) {
+					col = cover_color.rgb * (deepness > 0.12 ? 0.97 + 0.03 * n4 : 0.86) * (n > 0.96 ? 1.04 : 1.0);
+					r = 0.9;
+				}
+			} else {
+				col *= 1.0 - wet * 0.18;
+				r = mix(r, r * 0.6, wet);
+				float drift = cover * (0.06 + 0.22 * h21(vec2(floor(t.x / 3.0), 5.0)));      // blown up against the walls
+				if (wpos.y - top < drift && cover > 0.15) col = cover_color.rgb * 0.94;
+			}
+			acc *= 1.0 - step(0.5, cover) * float(is_floor);
+		}
+	}
+
 	vec3 lin = to_linear(col);
 	if (acc > 0.0) lin = mix(lin, to_linear(accent.rgb), acc);
 	float down = sink > 0.0 ? clamp(-(t.y + 0.5) / texel / sink, 0.0, 1.0) : 0.0;
@@ -154,6 +209,7 @@ void fragment() {
 	lin *= 1.0 - down * down * min(deep_glow, 1.0);                 // what glows down there takes no shadows
 	ALBEDO = mix(lin, vec3(1.0, 0.25, 0.3), hit_flash);
 	ROUGHNESS = r;
+	SPECULAR = spec;
 	METALLIC = metal;
 	EMISSION = to_linear(accent.rgb) * acc * accent_glow * (1.0 - down) + deep.rgb * down * down * deep_glow;
 }

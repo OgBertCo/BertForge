@@ -34,6 +34,8 @@ var _toasts: VBoxContainer
 var _subtitle: Label
 var _sub_t := 0.0
 var _vignette: ColorRect
+var _frost: ColorRect               # cold and heat (§7.15)
+var _needs: NeedsView
 var _flash: ColorRect
 var _overlay: Overlay
 var _friends: Friends
@@ -69,6 +71,11 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiKit.theme()
 	add_child(root)
+	_frost = _full_rect(Color.WHITE)
+	var ice := ShaderMaterial.new()
+	ice.shader = preload("res://forge/shaders/frost.gdshader")
+	_frost.material = ice
+	_frost.visible = false
 	_vignette = _full_rect(Color(0.8, 0.0, 0.05, 0.0))
 	_flash = _full_rect(Color(1, 1, 1, 0))
 	_overlay = Overlay.new()
@@ -227,6 +234,10 @@ func _build_vitals() -> void:
 	_breath = UiKit.bar(Color(0.75, 0.93, 1.0), 200, 8)
 	_breath.visible = false
 	bars.add_child(_breath)
+	_needs = NeedsView.new()
+	_needs.visible = false
+	bars.add_child(_needs)
+	bars.move_child(_needs, 0)
 	_xp = UiKit.label("", 14, UiKit.GOLD)
 	_xp.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	_xp.add_theme_constant_override("outline_size", 4)
@@ -492,6 +503,11 @@ func _process(delta: float) -> void:
 	if mode == "hub":
 		var n := Life.needs
 		_hub_info.text = "%s\nMoney  %d\nHunger %d  Energy %d  Mood %d" % [Life.time_string(), Life.money, int(n.hunger), int(n.energy), int(n.mood)]
+		if n.has("thirst"):
+			_hub_info.text = _hub_info.text.replace("  Energy", "  Thirst %d  Energy" % int(n.thirst))
+		var sky := Weather.here(get_tree())
+		if sky:
+			_hub_info.text = _hub_info.text.replace("\nMoney", "   %s\nMoney" % sky.label())
 		if not Life.party.is_empty():
 			_hub_info.text += "\nWith you: " + ", ".join(Life.party.map(Party.name_of))
 	if timer_value >= 0.0:
@@ -501,6 +517,14 @@ func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var p := player
+	_needs.follow(p, real)
+	var chill := p.survival.warmth if _needs.visible and p.survival.has("warmth") else 0.0
+	_frost.visible = absf(chill) > 25.0
+	if _frost.visible:
+		var ice := _frost.material as ShaderMaterial
+		ice.set_shader_parameter("cold", clampf((-chill - 25.0) / 75.0, 0.0, 1.0))
+		ice.set_shader_parameter("heat", clampf((chill - 25.0) / 75.0, 0.0, 1.0))
+		ice.set_shader_parameter("size", _frost.size)
 	_hp.value = 100.0 * p.hp / p.max_hp
 	_armor.value = p.armor
 	_armor.visible = p.armor > 0.0 and mode != "hub"

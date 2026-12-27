@@ -9,6 +9,7 @@ uniform vec3 ink_color : source_color = vec3(0.17, 0.115, 0.12);
 uniform float thickness = 1.25;         // pixels at 720 lines
 uniform float reach = 55.0;             // corners stop being drawn this far off; outlines go on
 uniform float strength = 0.92;
+uniform float fog = 0.0;                // weather (§10.14): lines go under in it like everything else
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0);
@@ -26,6 +27,7 @@ void fragment() {
 	vec4 n0 = texture(nr_tex, SCREEN_UV);
 	vec3 a0 = normalize(n0.xyz * 2.0 - 1.0);
 	float jump = 0.0;
+	float near = d0;                    // the closest thing here: the line is part of that
 	float turn = 0.0;
 	float wall = step(n0.a, 0.93);
 	for (int i = 0; i < 4; i++) {
@@ -35,6 +37,7 @@ void fragment() {
 		float d2 = texture(depth_tex, u2).r;
 		// depth is straight across a flat face, so only a real step bends it
 		jump = max(jump, abs(d1 + d2 - 2.0 * d0) / max(max(d0, max(d1, d2)), 1e-5));
+		near = max(near, max(d1, d2));
 		vec4 n1 = texture(nr_tex, u1);
 		vec4 n2 = texture(nr_tex, u2);
 		if (n1.a < 0.93 && n2.a < 0.93) {
@@ -45,5 +48,5 @@ void fragment() {
 	float ink = smoothstep(0.05, 0.11, jump);
 	ink = max(ink, wall * smoothstep(0.25, 0.5, turn) * (1.0 - smoothstep(reach * 0.5, reach, z)));
 	ALBEDO = ink_color;
-	ALPHA = ink * strength;
+	ALPHA = ink * strength * (fog > 0.0 && near > 0.0 ? exp(-fog * dist(near, SCREEN_UV, INV_PROJECTION_MATRIX)) : 1.0);
 }
