@@ -34,6 +34,12 @@ static func marks(on: CanvasItem, m: SeenMap, f: int, at: Transform2D, way: Wayf
 	if way:
 		for g: Dictionary in way.shown():
 			_goal(on, g, f, at, k, edge)
+	for r: Dictionary in (HUD.current.marks if HUD.current else []):
+		if LevelData.world_to_cell((r.pos as Vector3) + Vector3.DOWN * 0.8).z == f:
+			var p := at * cell_of(r.pos)
+			if edge.has_area() and not edge.has_point(p):
+				p = p.clamp(edge.position + Vector2.ONE * 6.0 * k, edge.end - Vector2.ONE * 6.0 * k)
+			MarksView.sign_at(on, str(r.get("shape", "spot")), p, r.color, 0.8 * k)
 	var show := str(Game.settings.get("map_enemies", "seen"))
 	if show != "off":
 		for e: Node3D in _foes(me):

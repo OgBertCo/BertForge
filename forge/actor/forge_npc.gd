@@ -22,6 +22,9 @@ var hp := 60.0
 var max_hp := 60.0
 var material := "organic"
 var dead := false
+var puppet := false              # a guest's copy: the host's does the walking (FoeSync, §16.2)
+var _net_at := Vector3.INF
+var _net_speed := 0.0
 var body_model: VoxelCharacter
 var level: GridLevel
 var _path := PackedVector3Array()
@@ -100,6 +103,16 @@ func _process(_delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if dead:
+		return
+	if puppet:
+		if _net_at != Vector3.INF:
+			global_position = global_position.lerp(_net_at, minf(delta * 12.0, 1.0)) if global_position.distance_to(_net_at) < 4.0 else _net_at
+			rotation.y = lerp_angle(rotation.y, _yaw, minf(delta * 12.0, 1.0))
+		_talk_t = maxf(_talk_t - delta, 0.0)
+		if body_model:
+			body_model.talking = _talk_t > 0.0
+			body_model.crouching = _cower > 0.0
+			body_model.move_speed = _net_speed
 		return
 	if _ride:
 		var on_it := _ride.tick(delta, 3.0)
@@ -238,6 +251,43 @@ func _face(p: Vector3, delta: float) -> void:
 	rotation.y = _yaw
 
 
+# ------------------------------------------------------------------ on other machines (§16.2)
+
+func net_flags() -> int:
+	return int(following) | int(arrived_exit) << 1 | int(_cower > 0.0) << 2 | int(_talk_t > 0.0) << 3 | int(wading != null and wading.depth > Wading.OVER) << 4
+
+
+func aim_pitch() -> float:
+	return 0.0
+
+
+func set_net_state(at: Vector3, yaw: float, speed: float, flags: int, health: float, _pitch: float) -> void:
+	_net_at = at
+	_yaw = yaw
+	_net_speed = speed
+	following = bool(flags & 1)
+	arrived_exit = bool(flags & 2)
+	_cower = 1.0 if flags & 4 else 0.0
+	if flags & 8:
+		_talk_t = 0.3
+	if body_model:
+		body_model.stance = "swim" if flags & 16 else ""
+	hp = health
+
+
+## The host's is gone.
+func net_gone() -> void:
+	if dead:
+		return
+	_fall(Vector3.ZERO)
+
+
+func show_hit(info: Dictionary) -> Dictionary:
+	var amt := float(info.get("amount", 0.0))
+	Blood.hit(self, info, amt, amt > 15.0, blood_color())
+	return {"dealt": amt, "killed": false}
+
+
 func is_alive() -> bool:
 	return not dead
 
@@ -263,16 +313,20 @@ func take_damage(info: Dictionary) -> Dictionary:
 	if body_model:
 		body_model.flash()
 	if hp <= 0.0:
-		dead = true
-		if body_model:
-			Blood.fallen(body_model.make_ragdoll(velocity + Vector3.UP), blood_color(), 1.6)
-		npc_died.emit(self)
-		Story.emit_event("npc_died", {"id": npc_id})
-		remove_from_group("interactable")
-		collision_layer = 0
-		get_tree().create_timer(0.1, false).timeout.connect(queue_free)
+		_fall(velocity)
 		return {"killed": true, "dealt": amt}
 	return {"dealt": amt}
+
+
+func _fall(v: Vector3) -> void:
+	dead = true
+	if body_model:
+		Blood.fallen(body_model.make_ragdoll(v + Vector3.UP), blood_color(), 1.6)
+	npc_died.emit(self)
+	Story.emit_event("npc_died", {"id": npc_id})
+	remove_from_group("interactable")
+	collision_layer = 0
+	get_tree().create_timer(0.1, false).timeout.connect(queue_free)
 
 
 func blood_color() -> Color:

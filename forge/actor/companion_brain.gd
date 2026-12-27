@@ -13,6 +13,7 @@ var _lead_fired := 0.0
 var _behind := 0.0
 var _heard: ForgePlayer
 var _fought := false
+var _aid := 0.0                 # how long it has been kneeling beside somebody
 
 
 func think(input: ActorInput, real: float) -> void:
@@ -27,6 +28,7 @@ func think(input: ActorInput, real: float) -> void:
 	super(input, real)
 	if c.dead or not enabled:
 		return
+	_help_up(c, real)
 	_keep_loaded(c)
 	_catch_up(c, real)
 	var fighting := target != null and _seen_t > 0.0
@@ -49,10 +51,38 @@ func _wants(p: ForgePlayer, n: Node3D, d: float) -> float:
 	return d * (0.6 if e.target == lead else 1.0)
 
 
+## The nearest player who is on the floor and can still be helped (§7.14).
+static func _hurt(c: Companion) -> ForgePlayer:
+	var best: ForgePlayer = null
+	for p: ForgePlayer in c.get_tree().get_nodes_in_group("player").filter(func(n: Node) -> bool: return n is ForgePlayer and n.down):
+		if best == null or p.global_position.distance_to(c.global_position) < best.global_position.distance_to(c.global_position):
+			best = p
+	return best
+
+
+func _help_up(c: Companion, real: float) -> void:
+	var who := _hurt(c)
+	if who == null or who.global_position.distance_to(c.global_position) > 2.0:
+		_aid = 0.0
+		return
+	_aid += real
+	if _aid < Coop.num("help") * 1.5:
+		return
+	_aid = 0.0
+	if who.puppet:
+		PlayScene.here.send_help(who, c)
+	else:
+		who.helped(c)
+
+
 ## INF: stay where you are.
 func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
 	var c := p as Companion
 	var at := c.global_position
+	var hurt := _hurt(c)
+	if hurt:
+		eager = 2.0
+		return hurt.global_position if at.distance_to(hurt.global_position) > 1.3 else Vector3.INF
 	if not is_instance_valid(c.leader):
 		return Vector3.INF
 	var lift := Elevator.waiting_for(c.level, c)

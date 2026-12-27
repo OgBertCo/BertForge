@@ -6,6 +6,7 @@ var life := 8.0
 var hp := 300.0
 var size := Vector3(3.2, 2.3, 0.15)
 var color := Color(0.35, 0.65, 1.0, 0.35)
+var copy := false                # somebody at another machine has put it up (§16.2)
 var _mat: StandardMaterial3D
 
 
@@ -37,6 +38,12 @@ func _ready() -> void:
 	add_child(mi)
 	scale = Vector3(0.05, 1, 1)
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.15)
+	if not copy and PlayScene.here:
+		_tell.call_deferred()
+
+
+func _tell() -> void:
+	PlayScene.here.send_built("wall", [global_position, rotation.y, life, hp, size, color])
 
 
 func _physics_process(delta: float) -> void:

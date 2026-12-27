@@ -11,6 +11,7 @@ var damage := 6.0
 var rate := 0.14
 var reach := 30.0
 var material := "machine"
+var copy := false                # somebody at another machine has put it up: it only looks as if it fired (§16.2)
 var _head: Node3D
 var _cool := 0.0
 var _target: Node3D
@@ -36,6 +37,12 @@ func _ready() -> void:
 		_head.add_child(m)
 	else:
 		_head.add_child(BodyUtil.placeholder(Color(0.5, 0.9, 0.5), 1.0))
+	if not copy and PlayScene.here:
+		_tell.call_deferred()
+
+
+func _tell() -> void:
+	PlayScene.here.send_built("turret", [global_position, rotation.y, life, team, PlayScene.id_of(owner_actor)])
 
 
 func _physics_process(delta: float) -> void:
@@ -63,7 +70,7 @@ func _physics_process(delta: float) -> void:
 		var end: Vector3 = hit.position if not hit.is_empty() else muzzle + dir * reach
 		Fx.tracer(self, muzzle, end, Color(0.6, 1.0, 0.6))
 		Sfx.play_at("turret", muzzle, -6.0)
-		if not hit.is_empty():
+		if not hit.is_empty() and not copy:
 			var t := Combat.damageable_of(hit.collider)
 			if t and t != owner_actor:
 				var src: Node = owner_actor if is_instance_valid(owner_actor) else self

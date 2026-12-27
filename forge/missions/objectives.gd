@@ -8,7 +8,7 @@ const TYPES := {
 	"exterminate": Exterminate, "kill": Exterminate, "boss": KillBoss, "escort": Escort,
 	"defend": Defend, "hack": Defend, "hold": HoldZone, "unlock": Unlock, "destroy": Destroy,
 	"collect": Collect, "reach": Reach, "survive": Survive, "talk": Talk, "interact": Interact,
-	"event": EventObjective, "switch": ThrowSwitch, "unseen": Unseen,
+	"event": EventObjective, "switch": ThrowSwitch, "unseen": Unseen, "waves": "res://forge/missions/wave_game.gd",
 }
 
 
@@ -16,7 +16,29 @@ static func create(type: String) -> ObjectiveBase:
 	var c: Variant = TYPES.get(type, null)
 	if c == null:
 		return null
+	if c is String:
+		c = load(c)
 	return (c as GDScript).new() if c is GDScript else c.new()
+
+
+## A guest's copy of an objective (§16.4): the host says how it stands and where it is.
+class Told:
+	extends ObjectiveBase
+	var now := ""
+	var where: Array = []
+
+	func progress_text() -> String:
+		return now if now != "" else text
+
+	func default_text() -> String:
+		var o := Objectives.create(str(def.get("type", "")))
+		if o == null:
+			return super()
+		o.def = def
+		return o.default_text()
+
+	func spots() -> Array:
+		return where
 
 
 ## Kill every enemy (or those with a tag, or a count of them).
@@ -364,20 +386,30 @@ class Reach:
 		TriggerZone.get_bus().fired.connect(_on_trigger)
 		# an exit you're already standing in counts
 		for z in tree().get_nodes_in_group("exit"):
-			if not (z as TriggerZone).players_inside().is_empty():
+			if director.all_in(z):
 				_on_trigger("exit", null, z)
 
 	func spots() -> Array:
 		return at_nodes(tree().get_nodes_in_group("trigger").filter(func(z: TriggerZone) -> bool: return z.trigger_id == def.get("trigger", "exit")))
 
-	func _on_trigger(tid: String, _b: Node, _z: TriggerZone) -> void:
-		if active and tid == def.get("trigger", "exit"):
+	func _on_trigger(tid: String, _b: Node, z: TriggerZone) -> void:
+		if active and tid == def.get("trigger", "exit") and (tid != "exit" or director.all_in(z)):
 			complete()
+
+	## Nobody is left behind: with others it takes everybody who can still stand.
+	func progress_text() -> String:
+		var up := director.crowd().size()
+		if up < 2 or def.get("trigger", "exit") != "exit":
+			return text
+		var there := 0
+		for z in tree().get_nodes_in_group("exit"):
+			there = maxi(there, (z as TriggerZone).players_inside().size())
+		return "%s (%d of %d there)" % [text, there, up] if there > 0 else text
 
 	func tick(real: float) -> void:
 		if def.get("trigger", "exit") == "exit":
 			for z in tree().get_nodes_in_group("exit"):
-				if not (z as TriggerZone).players_inside().is_empty():
+				if director.all_in(z):
 					complete()
 
 

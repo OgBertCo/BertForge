@@ -50,7 +50,7 @@ func put(t: Variant, key: String, v: Variant) -> void:
 
 func turns(t: Variant) -> bool:
 	if t is int:
-		return opts_of(t).has("camera") or opts_of(t).has("alarm")
+		return opts_of(t).has("camera") or opts_of(t).has("alarm") or opts_of(t).get("sell", "") == "wire"
 	return t is Vector3i and Wires.can_turn(ed.data.ch(t.x, t.y, t.z))
 
 
@@ -64,6 +64,8 @@ func is_workable(t: Variant) -> bool:
 func title(t: Variant) -> String:
 	if t is int and opts_of(t).has("grapple"):
 		return str(GrapplePoint.KINDS.get(str(opts_of(t).grapple), {}).get("name", "Grapple point"))
+	if t is int and opts_of(t).has("sell"):
+		return BuySpot.name_of(opts_of(t))
 	if t is int and turns(t):
 		return "Alarm" if opts_of(t).has("alarm") else str(WatchCamera.KINDS.get(str(opts_of(t).camera), {}).get("name", "Camera"))
 	if t is int:
@@ -762,6 +764,37 @@ static func _where(s: Array) -> String:
 # ------------------------------------------------------------------ self-test
 
 ## Cameras, alarms and patrols.
+## Flags and buying points: where they go, and what's said about them.
+func _test_games(check: Callable) -> void:
+	var was := ed.data
+	ed.load_data(LevelData.parse("##########\n#........#\n#.S......#\n#........#\n##########"), "")
+	ed.set_storey(0)
+	var put := func(id: String, x: float, z: float) -> void:
+		ed.select_brush(EditorCatalog.by_id(id))
+		ed._hover_point = Vector3(x, 0, z)
+		ed._begin_paint()
+	put.call("flag:red", 5.0, 8.0)
+	put.call("flag:red", 7.0, 5.2)
+	var rows: Array = ed.data.meta.get("props", [])
+	check.call("a flag stands in the middle of its cell, and there's one for each team", rows.size() == 1 and rows[0].flag == "red" and Vector2(rows[0].pos[0], rows[0].pos[2]) == Vector2(7.5, 4.5))
+	var says := func(what: String) -> bool: return LevelValidator.check(ed.data).any(func(i: Dictionary) -> bool: return str(i.text).contains(what))
+	check.call("the validator misses the other one", says.call("Only one team"))
+	put.call("sell:wire", 16.0, 3.6)
+	put.call("sell:ammo", 26.4, 7.5)
+	rows = ed.data.meta.props
+	check.call("a buying point has its back to the wall", is_equal_approx(float(rows[1].yaw), 180.0) and is_equal_approx(float(rows[1].pos[2]), 3.42) and is_equal_approx(float(rows[2].yaw), 90.0))
+	check.call("and is no use without waves", says.call("needs a level with a \"waves\" objective"))
+	ed.data.meta["objectives"] = [{"type": "waves"}]
+	check.call("waves have to come from somewhere", says.call("no place for them to come from"))
+	ed.data.set_ch(4, 2, 0, "D")
+	connect_to(1, Vector3i(4, 2, 0))
+	check.call("one can open a door", str(rows[1].get("wire", "")) != "" and str(ed.data.opts(4, 2, 0).get("on", "")) == str(rows[1].wire) and BuySpot.problem(ed.data, rows[1]) == "")
+	for i in 3:
+		ed.selection = {"type": "prop", "index": i}
+		ed._refresh_inspector()
+	ed.load_data(was, "")
+
+
 func _test_guards(check: Callable, press: Callable) -> void:
 	var was := ed.data
 	var foe := str(Registry.enemy_for.keys()[0]) if not Registry.enemy_for.is_empty() else ""
@@ -915,6 +948,7 @@ func self_test() -> bool:
 	d.set_opts(6, 5, 0, {"platform": "moving"})
 	check.call("and a platform without a route", says.call(d, "no route"))
 	_test_guards(check, press)
+	_test_games(check)
 	d.set_opts(6, 5, 0, {"platform": "moving", "stops": [[40, 0]], "on": "ghost"})
 	check.call("a route off the map, and a switch that isn't there", says.call(d, "outside") and says.call(d, "'ghost'"))
 	d.set_opts(6, 5, 0, {"platform": "moving", "stops": [[4, 0]]})

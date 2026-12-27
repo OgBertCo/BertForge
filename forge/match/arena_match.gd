@@ -1,36 +1,34 @@
 class_name ArenaMatch
-extends Node3D
+extends PlayScene
 ## Arena shooter matches (game/scenes/arena.tscn), offline against bots or online over ENet:
-## free-for-all and team deathmatch, respawns at the safest spawn marker, pickups, score and
+## free-for-all, team deathmatch and Capture the Flag (FlagGame), respawns at the safest spawn marker, pickups, score and
 ## time limits, kill feed, scoreboard (Tab), results and rematch. Modes are rows in MODES; a game
 ## can add more (objective modes plug in by extending this class and overriding the hooks).
-## Online model: each machine owns its own player (health, death); the host owns bots, scores,
-## respawns. Hits on a remote body are routed to that body's owner.
+## Who decides what online is in PlayScene: a player's own machine about them, the host about bots, scores and flags.
+##
+## MODES: name, teams (true: two sides), max_bots, respawn (seconds), flags (true: Capture the Flag),
+## score (what "first to" starts at in the menu), most (the highest it goes) and time (seconds)
 
 const MODES := {
 	"ffa": {"name": "Free-for-all", "teams": false},
 	"tdm": {"name": "Team deathmatch", "teams": true},
 	"duel": {"name": "Duel (1v1)", "teams": false, "max_bots": 1},
+	"ctf": {"name": "Capture the Flag", "teams": true, "flags": true, "score": 3, "most": 15, "respawn": 5.0, "time": 600.0},
 }
 const RESPAWN := 3.0
 const BOT_ID := 1000
 const BOT_NAMES := ["Rook", "Vesper", "Gauge", "Tally", "Moth", "Ferro", "Quill", "Sable", "Brindle", "Juno", "Kestrel", "Patch"]
-const TEAM_COLORS := [Color(1.0, 0.35, 0.35), Color(0.35, 0.6, 1.0)]
+const TEAM_COLORS := FlagStand.COLORS
 
 static var current: ArenaMatch
 
-var level: GridLevel
-var hud: HUD
 var mode := "ffa"
 var params := {}
-var entries := {}              # id -> {node, name, team, kills, deaths, bot, peer, char}
-var local_id := 1
 var score_limit := 15
 var time_left := 300.0
 var over := false
-var online := false
-var _platforms_t := 0.0
-var _state_t := 0.0
+var flags: FlagGame              # Capture the Flag
+var _clock_t := 0.0
 var _respawns := {}            # id -> seconds left
 var _board: Control
 var _board_label: Label
@@ -44,8 +42,7 @@ func _ready() -> void:
 	mode = params.get("mode", "ffa")
 	score_limit = int(params.get("score_limit", 15))
 	time_left = float(params.get("time_limit", 300.0))
-	var path: String = params.get("level", Registry.path("arena_level", ""))
-	var data: LevelData = params.level_data if params.has("level_data") else LevelData.load_file(path)
+	var data := LevelData.from_params(params, Registry.path("arena_level", ""))
 	if data == null:
 		data = LevelData.blank(16, 16)
 	data.meta["drop_weapons"] = data.meta.get("drop_weapons", true)
@@ -57,6 +54,10 @@ func _ready() -> void:
 	hud.chart(SeenMap.new(level))
 	_build_board()
 	local_id = Net.my_id() if online else 1
+	if MODES.get(mode, {}).get("flags", false):
+		flags = FlagGame.new()
+		add_child(flags)
+		flags.setup(self)
 	if not online:
 		_add_entry(local_id, Game.runner, str(Game.settings.player_name), _team_for(0), false, 1)
 		_spawn_body(local_id)
@@ -70,12 +71,13 @@ func _ready() -> void:
 	elif multiplayer.is_server():
 		_host_setup()
 	else:
-		_client_ready.rpc_id(1)
+		ask(&"_client_ready", [])
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	HUD.toast("%s  ·  first to %d" % [MODES.get(mode, {}).get("name", mode), score_limit], UiKit.ACCENT, 4.0)
 
 
 func _exit_tree() -> void:
+	super()
 	if current == self:
 		current = null
 
@@ -88,8 +90,8 @@ func _team_for(i: int) -> int:
 	return i % 2 if is_team_mode() else 100 + i
 
 
-func _add_entry(id: int, char_id: String, nm: String, team: int, bot: bool, peer: int) -> void:
-	entries[id] = {"node": null, "name": nm, "team": team, "kills": 0, "deaths": 0, "bot": bot, "peer": peer, "char": char_id}
+func my_team() -> int:
+	return int(entries.get(local_id, {}).get("team", 0)) % 2
 
 
 func _spawn_body(id: int, pos := Vector3.INF, yaw := 0.0) -> ForgePlayer:
@@ -107,12 +109,8 @@ func _spawn_body(id: int, pos := Vector3.INF, yaw := 0.0) -> ForgePlayer:
 	p.setup(e.char, brain, local)
 	if brain is BotBrain:
 		p.damage_scale = float((brain as BotBrain).skill().get("damage", 1.0))
-	p.name = "P_%d" % id
-	p.puppet = not owned
-	p.team = int(e.team)
-	p.display_name = e.name
 	p.reflex_enabled = false
-	p.set_meta("net_id", id)
+	_enter(id, p)
 	if pos == Vector3.INF:
 		var sp := pick_spawn(p.team)
 		pos = sp.pos
@@ -121,26 +119,13 @@ func _spawn_body(id: int, pos := Vector3.INF, yaw := 0.0) -> ForgePlayer:
 	p.rotation.y = yaw
 	add_child(p)
 	p.died.connect(_on_died)
-	e.node = p
 	if local:
 		hud.bind(p)
 	if not local and p.body_model and is_team_mode():
 		p.body_model.call_deferred("set_tint", TEAM_COLORS[int(e.team) % 2].lerp(Color.WHITE, 0.55))
 	if not local:
-		_name_tag(p, e)
+		_name_tag(p, TEAM_COLORS[int(e.team) % 2] if is_team_mode() else Color(1, 0.9, 0.8))
 	return p
-
-
-func _name_tag(p: ForgePlayer, e: Dictionary) -> void:
-	var l := Label3D.new()
-	l.text = e.name
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.position.y = 2.2
-	l.pixel_size = 0.004
-	l.font_size = 28
-	l.outline_size = 6
-	l.modulate = TEAM_COLORS[int(e.team) % 2] if is_team_mode() else Color(1, 0.9, 0.8)
-	p.add_child(l)
 
 
 ## The spawn marker farthest from living hostiles (team spawns in team modes).
@@ -175,7 +160,9 @@ func _on_died(who: ForgePlayer, killer: Node) -> void:
 	var kid: int = killer.get_meta("net_id", -1) if killer and is_instance_valid(killer) and killer.has_meta("net_id") else -1
 	if online:
 		if not who.puppet:
-			_report_death.rpc(vid, kid)
+			_report_death(vid, kid)
+			if not Net.is_host():
+				tell_all(&"_report_death", [vid, kid])
 		return
 	_score_death(vid, kid)
 
@@ -191,7 +178,7 @@ func _score_death(vid: int, kid: int) -> void:
 	else:
 		entries[vid].kills = int(entries[vid].kills) - 1
 		HUD.toast("%s blew it" % vname, UiKit.DIM, 3.0)
-	_respawns[vid] = RESPAWN
+	_respawns[vid] = float(MODES.get(mode, {}).get("respawn", RESPAWN))
 	_check_win()
 
 
@@ -211,7 +198,14 @@ func _check_win() -> void:
 				return
 
 
+## Somebody has brought a flag home.
+func flag_captured() -> void:
+	_check_win()
+
+
 func team_scores() -> Dictionary:
+	if flags:
+		return {0: flags.caps[0], 1: flags.caps[1]}
 	var ts := {0: 0, 1: 0}
 	for id in entries:
 		ts[int(entries[id].team) % 2] = int(ts.get(int(entries[id].team) % 2, 0)) + int(entries[id].kills)
@@ -222,19 +216,22 @@ func _end(text: String) -> void:
 	if over:
 		return
 	over = true
-	if online and multiplayer.is_server():
-		_end_remote.rpc(text)
+	if online and Net.is_host():
+		tell(&"_scores", [_score_table()])
+		tell(&"_end_remote", [text])
 	for id in entries:
 		var n: ForgePlayer = entries[id].node
 		if n and is_instance_valid(n) and n.brain:
 			n.brain.set("enabled", false)
 	var buttons := []
-	if not online or multiplayer.is_server():
+	if not online or Net.is_host():
 		buttons.append(["Rematch", func() -> void:
 			if online:
 				Net.start_match(params)
 			else:
 				Game.goto(scene_file_path, params)])
+	if online and Net.is_host():
+		buttons.append(["Back to the lobby", Net.to_lobby])
 	buttons.append(["Main menu", func() -> void:
 		Net.leave()
 		Game.goto_menu()])
@@ -248,16 +245,10 @@ func _end_remote(text: String) -> void:
 
 func _process(delta: float) -> void:
 	var real := Game.real_delta(delta)
-	if not over and (not online or multiplayer.is_server()):
+	if not over:
 		time_left -= real
-		if time_left <= 0.0:
-			var best := ""
-			var bk := -999
-			for id in entries:
-				if int(entries[id].kills) > bk:
-					bk = int(entries[id].kills)
-					best = entries[id].name
-			_end("Time! %s leads" % best)
+		if time_left <= 0.0 and Net.is_host():
+			_time_up()
 	hud.timer_value = maxf(time_left, 0.0)
 	if is_instance_valid(hud.player) and hud.map:
 		hud.map.tick(hud.player, real, entries.values().map(func(e: Dictionary) -> Variant: return e.node).filter(func(n: Variant) -> bool:
@@ -268,18 +259,38 @@ func _process(delta: float) -> void:
 			_respawns.erase(id)
 			_respawn(id)
 	_update_top()
+	if hud.player and hud.player.dead and _respawns.has(local_id):
+		hud.wait_text = "Back in %d" % ceili(float(_respawns[local_id]))
+	else:
+		hud.wait_text = ""
 	_board.visible = Input.is_action_pressed("scoreboard") and not over
 	if _board.visible:
 		_board_label.text = _board_text()
 	if online:
-		_state_t -= real
-		if _state_t <= 0.0:
-			_state_t = 0.05
-			_send_states()
-		_platforms_t -= real
-		if _platforms_t <= 0.0 and multiplayer.is_server():
-			_platforms_t = 0.5
-			_send_platforms()
+		_net_tick(real)
+		_clock_t -= real
+		if _clock_t <= 0.0 and Net.is_host():
+			_clock_t = 2.0
+			tell(&"_clock", [time_left])
+
+
+@rpc("authority", "unreliable")
+func _clock(left: float) -> void:
+	time_left = left
+
+
+func _time_up() -> void:
+	if is_team_mode():
+		var ts := team_scores()
+		_end("Time! A draw" if ts[0] == ts[1] else "Time! %s team wins" % ("Red" if ts[0] > ts[1] else "Blue"))
+		return
+	var best := ""
+	var bk := -999
+	for id in entries:
+		if int(entries[id].kills) > bk:
+			bk = int(entries[id].kills)
+			best = entries[id].name
+	_end("Time! %s leads" % best)
 
 
 func _respawn(id: int) -> void:
@@ -288,8 +299,9 @@ func _respawn(id: int) -> void:
 	var n: ForgePlayer = entries[id].node
 	var sp := pick_spawn(int(entries[id].team))
 	if online:
-		if multiplayer.is_server():
-			_respawn_remote.rpc(id, sp.pos, sp.yaw)
+		if Net.is_host():
+			tell(&"_respawn_remote", [id, sp.pos, sp.yaw])
+			_respawn_remote(id, sp.pos, sp.yaw)
 		return
 	if n and is_instance_valid(n):
 		n.respawn(sp.pos + Vector3.UP * 0.1, sp.yaw)
@@ -300,6 +312,8 @@ func _update_top() -> void:
 	if is_team_mode():
 		var ts := team_scores()
 		_top.text = "RED %d   ·   %d BLUE      (to %d)" % [ts[0], ts[1], score_limit]
+		if flags:
+			_top.text += "\n" + flags.words()
 	else:
 		var me: Dictionary = entries.get(local_id, {})
 		var lead := 0
@@ -330,13 +344,13 @@ func _build_board() -> void:
 func _board_text() -> String:
 	var ids := entries.keys()
 	ids.sort_custom(func(a: int, b: int) -> bool: return int(entries[a].kills) > int(entries[b].kills))
-	var lines := PackedStringArray(["%-18s %-12s %6s %6s" % ["Name", "Operator", "Kills", "Deaths"]])
+	var lines := PackedStringArray(["%-18s %-12s %6s %6s" % ["Name", "Operator", "Kills", "Deaths"] + ("   Flags" if flags else "")])
 	for id in ids:
 		var e: Dictionary = entries[id]
 		var tag := ""
 		if is_team_mode():
 			tag = ["[R] ", "[B] "][int(e.team) % 2]
-		lines.append("%-18s %-12s %6d %6d" % [tag + str(e.name) + (" (bot)" if e.bot else ""), Registry.character(e.char).get("name", "").split(" ")[0], int(e.kills), int(e.deaths)])
+		lines.append("%-18s %-12s %6d %6d" % [tag + str(e.name) + (" (bot)" if e.bot else ""), Registry.character(e.char).get("name", "").split(" ")[0], int(e.kills), int(e.deaths)] + ("%8d" % int(e.get("caps", 0)) if flags else ""))
 	return "\n".join(lines)
 
 
@@ -350,10 +364,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			Game.goto_menu()]]
 		if bool(params.get("from_editor", false)):
 			extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(params)])
-		var pm := PauseMenu.open_menu(extra)
-		if online:
-			pm.pause_game = false
-			get_tree().paused = false
+		PauseMenu.open_menu(extra)
 
 
 # ------------------------------------------------------------------ online
@@ -365,9 +376,12 @@ func _host_setup() -> void:
 		_add_entry(int(pid), r.get("char", Registry.character_order[0]), r.get("name", "Player"), _team_for(int(r.get("team", i)) if is_team_mode() else i), false, int(pid))
 		i += 1
 	var bots := int(params.get("bots", 0))
+	if MODES.get(mode, {}).has("max_bots"):
+		bots = maxi(mini(bots, int(MODES[mode].max_bots) + 1 - i), 0)
 	for b in bots:
 		var chars: Array = Registry.character_order
-		_add_entry(BOT_ID + b, chars[(b + 1) % chars.size()], BOT_NAMES[b % BOT_NAMES.size()], _team_for(i + b), true, 1)
+		var red := entries.values().filter(func(e: Dictionary) -> bool: return int(e.team) % 2 == 0).size()        # they even out the sides
+		_add_entry(BOT_ID + b, chars[(b + 1) % chars.size()], BOT_NAMES[b % BOT_NAMES.size()], _team_for((0 if red * 2 <= entries.size() - 1 else 1) if is_team_mode() else i + b), true, 1)
 	for id in entries:
 		var sp := pick_spawn(int(entries[id].team))
 		entries[id]["spawn"] = sp
@@ -376,106 +390,31 @@ func _host_setup() -> void:
 
 @rpc("any_peer", "reliable")
 func _client_ready() -> void:
-	if not multiplayer.is_server():
+	if not Net.is_host():
 		return
-	var to := multiplayer.get_remote_sender_id()
+	var to := _from()
 	for id in entries:
 		var e: Dictionary = entries[id]
 		var n: ForgePlayer = e.node
 		var pos: Vector3 = n.global_position if n else Vector3.ZERO
 		_spawn_remote.rpc_id(to, id, e.char, e.name, int(e.team), bool(e.bot), int(e.peer), pos, n.yaw if n else 0.0)
-	for el: Elevator in level.elevators.values():
-		var stop := el.target if el.moving else el.at
-		_elevator.rpc_id(to, el.cell, stop, stop)
-	for w: String in level.wires.all_on():
-		_wire.rpc_id(to, w, true)
+	_welcome(to)
+	if flags:
+		flags.tell_state(to)
 
 
-# ------------------------------------------------------------------ elevators: the host sends them
-
-func ask_elevator(cell: Vector2i, to: int) -> void:
-	_ask_elevator.rpc_id(1, cell, to)
-
-
-func send_elevator(cell: Vector2i, from: int, to: int) -> void:
-	_elevator.rpc(cell, from, to)
+@rpc("authority", "reliable")
+func _flag(t: int, what: String, by: int, at: Vector3, caps: Array) -> void:
+	if flags:
+		flags.caps = caps
+		flags.hear(t, what, by, at)
 
 
-@rpc("any_peer", "reliable")
-func _ask_elevator(cell: Vector2i, to: int) -> void:
-	if multiplayer.is_server() and level.elevators.has(cell):
-		(level.elevators[cell] as Elevator).call_to(to)
-
-
-@rpc("authority", "call_local", "reliable")
-func _elevator(cell: Vector2i, from: int, to: int) -> void:
-	var el: Elevator = level.elevators.get(cell)
-	if el and from >= 0 and from < el.stops.size() and to >= 0 and to < el.stops.size():
-		el.depart(from, to)
-
-
-# ------------------------------------------------------------------ switches and platforms: likewise
-
-func ask_wire(wire: String, on: bool) -> void:
-	_ask_wire.rpc_id(1, wire, on)
-
-
-func send_wire(wire: String, on: bool) -> void:
-	_wire.rpc(wire, on)
-
-
-## A client has thrown a switch.
-func ask_switch(cell: Vector3i) -> void:
-	_ask_switch.rpc_id(1, cell)
-
-
-@rpc("any_peer", "reliable")
-func _ask_wire(wire: String, on: bool) -> void:
-	if multiplayer.is_server() and Wires.of(level.data).has(wire):
-		level.wires.turn(wire, on)
-
-
-@rpc("any_peer", "reliable")
-func _ask_switch(cell: Vector3i) -> void:
-	var s := level.placed.get(LevelData.key(cell.z, cell.x, cell.y)) as Switch
-	if multiplayer.is_server() and s:
-		s.use()
-
-
-@rpc("authority", "call_local", "reliable")
-func _wire(wire: String, on: bool) -> void:
-	level.wires.set_state(wire, on)
-
-
-## Somebody's grapple hook goes out to a place, or comes back (INF).
-func send_rope(who: ForgePlayer, to: Vector3) -> void:
-	if who.has_meta("net_id") and Net.is_online():
-		_rope.rpc(int(who.get_meta("net_id")), to)
-
-
-@rpc("any_peer", "reliable")
-func _rope(id: int, to: Vector3) -> void:
-	if entries.has(id) and is_instance_valid(entries[id].node) and (entries[id].node as ForgePlayer).puppet:
-		(entries[id].node as ForgePlayer).grapple.set_net(to)
-
-
-@rpc("authority", "unreliable_ordered")
-func _platforms(states: Dictionary) -> void:
-	for k: String in states:
-		var p := level.placed.get(k) as MovingPlatform
-		if p:
-			p.set_net_state(states[k])
-	level.wires.set_time(float(states.get("t", 0.0)))
-
-
-func _send_platforms() -> void:
-	var out := {"t": level.wires.time()}
-	for k: String in level.placed:
-		var p: Variant = level.placed[k]
-		if is_instance_valid(p) and p is MovingPlatform and p.kind in ["moving", "blinking"]:
-			out[k] = p.net_state()
-	if out.size() > 1 or not (level.data.meta.get("clocks", {}) as Dictionary).is_empty():
-		_platforms.rpc(out)
+@rpc("authority", "reliable")
+func _flag_is(t: int, how: String, by: int, at: Vector3, left: float, caps: Array) -> void:
+	if flags:
+		flags.caps = caps
+		flags.flags[t].merge({"how": how, "by": by, "at": at, "left": left}, true)
 
 
 @rpc("authority", "reliable")
@@ -486,70 +425,28 @@ func _spawn_remote(id: int, char_id: String, nm: String, team: int, bot: bool, p
 	_spawn_body(id, pos, yaw)
 
 
-func _send_states() -> void:
-	for id in entries:
-		var n: ForgePlayer = entries[id].node
-		if n == null or not is_instance_valid(n) or n.puppet:
-			continue
-		_state.rpc(id, n.global_transform, n.pitch, n.velocity, n.net_flags(), n.weapons.right if n.weapons else "", n.weapons.left if n.weapons else "")
-
-
-@rpc("any_peer", "unreliable_ordered")
-func _state(id: int, t: Transform3D, pitch: float, vel: Vector3, flags: int, right: String, left: String) -> void:
-	if not entries.has(id):
-		return
-	var n: ForgePlayer = entries[id].node
-	if n == null or not is_instance_valid(n) or not n.puppet:
-		return
-	n.set_net_state(t, pitch, vel, flags)
-	if n.weapons and (n.weapons.right != right or n.weapons.left != left) and right != "":
-		n.weapons.right = right
-		n.weapons.left = left
-		n.weapons._refresh_models()
-
-
-## A local shot hit a body this machine doesn't own: send it to the owner.
-func route_damage(victim: ForgePlayer, info: Dictionary) -> Dictionary:
-	var vid: int = victim.get_meta("net_id", 0)
-	if not entries.has(vid):
-		return {}
-	var src: Node = info.get("source", null)
-	var aid: int = src.get_meta("net_id", -1) if src and src.has_meta("net_id") else -1
-	var owner_peer := int(entries[vid].peer)
-	var amount := float(info.get("amount", 0.0))
-	if owner_peer == Net.my_id():
-		return {}
-	_hit.rpc_id(owner_peer, vid, aid, amount, str(info.get("kind", "bullet")), info.get("point", Vector3.ZERO), info.get("dir", Vector3.ZERO), info.get("launch", Vector3.ZERO))
-	return {"dealt": amount, "killed": false}
-
-
 @rpc("any_peer", "reliable")
-func _hit(vid: int, aid: int, amount: float, kind: String, point: Vector3, dir: Vector3, launch: Vector3) -> void:
-	if not entries.has(vid):
-		return
-	var n: ForgePlayer = entries[vid].node
-	if n == null or n.puppet:
-		return
-	var src: Node = entries[aid].node if entries.has(aid) else null
-	n.take_damage({"amount": amount, "kind": kind, "point": point, "dir": dir, "launch": launch, "source": src})
-
-
-@rpc("any_peer", "call_local", "reliable")
 func _report_death(vid: int, kid: int) -> void:
 	if not entries.has(vid):
 		return
-	var n: ForgePlayer = entries[vid].node
+	var n := body_of(vid)
 	if n and n.puppet and not n.dead:
-		n.die(entries[kid].node if entries.has(kid) else null)
-	if multiplayer.is_server():
+		n.die(body_of(kid))
+	if kid == local_id and kid != vid and body_of(kid):
+		body_of(kid).report_hit(n, {"killed": true, "dealt": 1.0})
+	if Net.is_host():
+		if n and not n.puppet:
+			tell(&"_report_death", [vid, kid])
 		_score_death(vid, kid)
-		_scores.rpc(_score_table())
+		tell(&"_scores", [_score_table()])
+	else:
+		_respawns[vid] = float(MODES.get(mode, {}).get("respawn", RESPAWN))
 
 
 func _score_table() -> Dictionary:
 	var t := {}
 	for id in entries:
-		t[id] = [int(entries[id].kills), int(entries[id].deaths)]
+		t[id] = [int(entries[id].kills), int(entries[id].deaths), int(entries[id].get("caps", 0))]
 	return t
 
 
@@ -559,42 +456,13 @@ func _scores(t: Dictionary) -> void:
 		if entries.has(id):
 			entries[id].kills = t[id][0]
 			entries[id].deaths = t[id][1]
+			entries[id]["caps"] = t[id][2]
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("authority", "reliable")
 func _respawn_remote(id: int, pos: Vector3, yaw: float) -> void:
-	if not entries.has(id):
-		return
-	var n: ForgePlayer = entries[id].node
-	if n and is_instance_valid(n):
+	var n := body_of(id)
+	_respawns.erase(id)
+	if n:
 		n.respawn(pos + Vector3.UP * 0.1, yaw)
 		n.set_net_state(n.global_transform, 0.0, Vector3.ZERO, 0)
-
-
-## Muzzle FX for the other machines (they draw the tracer / a harmless projectile).
-func local_shot(p: ForgePlayer, from: Vector3, dir: Vector3, key: String) -> void:
-	if not online:
-		return
-	_fx_shot.rpc(p.get_meta("net_id", 0), from, dir, key)
-
-
-@rpc("any_peer", "unreliable")
-func _fx_shot(id: int, from: Vector3, dir: Vector3, key: String) -> void:
-	var w: Dictionary = Registry.weapon(key)
-	Sfx.play_at(w.get("sound", "pistol"), from, -2.0, 90.0)
-	if w.get("type", "") == "projectile":
-		var pr := Projectile.spawn(self, from, dir, w.get("projectile", {}), null, 0.0)
-		pr.harmless = true
-		return
-	var hit := Combat.ray(get_world_3d().direct_space_state, from, from + dir * float(w.get("range", 90.0)), [], Layers.WORLD)
-	var end: Vector3 = hit.position if not hit.is_empty() else from + dir * 90.0
-	Fx.tracer(self, from, end, Color(w.get("tracer", "#ffd890")))
-
-
-func on_peer_left(id: int) -> void:
-	if entries.has(id):
-		var n: ForgePlayer = entries[id].node
-		if n and is_instance_valid(n):
-			n.queue_free()
-		HUD.toast("%s left" % entries[id].name, UiKit.DIM)
-		entries.erase(id)

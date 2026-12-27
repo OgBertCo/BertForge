@@ -1,0 +1,589 @@
+{
+  "checkpoints": false,
+  "combat_music": "synth:combat",
+  "env": {
+    "ambient": "#a8acd0",
+    "ambient_energy": 1.0,
+    "fog": "#1a1830",
+    "fog_density": 0.004,
+    "ground": "#0c0d14",
+    "sky_horizon": "#2a2440",
+    "sky_top": "#080a16",
+    "sun": "#a9b4e8",
+    "sun_angle": [
+      -42,
+      150
+    ],
+    "sun_energy": 0.4
+  },
+  "id": "graveyard_shift",
+  "mode": "mission",
+  "music": "synth:ambient",
+  "name": "Graveyard Shift",
+  "objectives": [
+    {
+      "bosses": [
+        "warden"
+      ],
+      "id": "waves",
+      "kinds": [
+        {
+          "kind": "skitter",
+          "share": 3
+        },
+        {
+          "from": 2,
+          "kind": "trooper",
+          "share": 1.5
+        },
+        {
+          "from": 4,
+          "kind": "gunner",
+          "share": 1.5
+        },
+        {
+          "from": 6,
+          "kind": "marksman",
+          "share": 0.5
+        },
+        {
+          "from": 7,
+          "kind": "brute",
+          "share": 0.5
+        },
+        {
+          "from": 10,
+          "kind": "mortar",
+          "share": 0.25
+        }
+      ],
+      "text": "Hold out",
+      "type": "waves"
+    }
+  ],
+  "opts": {
+    "0:10:25": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
+    "0:10:3": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:10:6": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:11:13": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:11:16": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:14:13": {
+      "on": "yard"
+    },
+    "0:14:23": {
+      "on": "store"
+    },
+    "0:14:4": {
+      "on": "yard"
+    },
+    "0:20:19": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:20:23": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:24:7": {
+      "energy": 2.4,
+      "range": 10.0
+    },
+    "0:25:15": {
+      "on": "store"
+    },
+    "0:25:21": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:30:19": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:30:23": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:3:13": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:3:16": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:3:21": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
+    "0:3:24": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
+    "0:3:3": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:3:6": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:7:12": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:7:17": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:7:19": {
+      "on": "pumps"
+    },
+    "0:7:9": {
+      "on": "workshop"
+    },
+    "0:9:22": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    }
+  },
+  "pickup_respawn": 45.0,
+  "props": [
+    {
+      "id": "smg",
+      "pos": [
+        13.5,
+        0.0,
+        30.12
+      ],
+      "price": 900,
+      "sell": "weapon",
+      "yaw": 180.0
+    },
+    {
+      "id": "pistol",
+      "pos": [
+        3.12,
+        0.0,
+        43.5
+      ],
+      "price": 300,
+      "sell": "weapon",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        31.5,
+        0.0,
+        30.42
+      ],
+      "sell": "ammo",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        13.5,
+        0.0,
+        56.58
+      ],
+      "sell": "health",
+      "yaw": 0.0
+    },
+    {
+      "name": "Open the workshop",
+      "pos": [
+        25.5,
+        0.0,
+        30.42
+      ],
+      "price": 750,
+      "sell": "wire",
+      "wire": "workshop",
+      "yaw": 180.0
+    },
+    {
+      "name": "Open the pump room",
+      "pos": [
+        25.5,
+        0.0,
+        56.58
+      ],
+      "price": 750,
+      "sell": "wire",
+      "wire": "pumps",
+      "yaw": 0.0
+    },
+    {
+      "name": "Open the yard",
+      "pos": [
+        41.58,
+        0.0,
+        43.5
+      ],
+      "price": 1250,
+      "sell": "wire",
+      "wire": "yard",
+      "yaw": 90.0
+    },
+    {
+      "id": "shotgun",
+      "pos": [
+        16.5,
+        0.0,
+        3.12
+      ],
+      "price": 1200,
+      "sell": "weapon",
+      "yaw": 180.0
+    },
+    {
+      "id": "fast_hands",
+      "pos": [
+        28.5,
+        0.0,
+        3.42
+      ],
+      "sell": "perk",
+      "yaw": 180.0
+    },
+    {
+      "name": "Open the yard",
+      "pos": [
+        41.58,
+        0.0,
+        19.5
+      ],
+      "price": 1250,
+      "sell": "wire",
+      "wire": "yard",
+      "yaw": 90.0
+    },
+    {
+      "id": "long_stride",
+      "pos": [
+        13.5,
+        0.0,
+        80.58
+      ],
+      "sell": "perk",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        25.5,
+        0.0,
+        80.58
+      ],
+      "sell": "armor",
+      "yaw": 0.0
+    },
+    {
+      "name": "Open the cold store",
+      "pos": [
+        41.58,
+        0.0,
+        64.5
+      ],
+      "price": 1500,
+      "sell": "wire",
+      "wire": "store",
+      "yaw": 90.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        52.5,
+        3.6,
+        22.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        94.5,
+        3.6,
+        19.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        76.5,
+        3.6,
+        37.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        76.5,
+        3.6,
+        10.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        55.5,
+        3.6,
+        37.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        97.5,
+        3.6,
+        37.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        55.5,
+        3.6,
+        7.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        97.5,
+        3.6,
+        7.5
+      ],
+      "range": 15.0
+    },
+    {
+      "pos": [
+        80.58,
+        0.0,
+        22.5
+      ],
+      "sell": "random",
+      "yaw": 90.0
+    },
+    {
+      "id": "rifle",
+      "pos": [
+        85.5,
+        0.0,
+        3.12
+      ],
+      "price": 1600,
+      "sell": "weapon",
+      "yaw": 180.0
+    },
+    {
+      "id": "thick_skin",
+      "pos": [
+        104.58,
+        0.0,
+        13.5
+      ],
+      "sell": "perk",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        61.5,
+        0.0,
+        44.58
+      ],
+      "sell": "ammo",
+      "yaw": 0.0
+    },
+    {
+      "name": "Open the cold store",
+      "pos": [
+        79.5,
+        0.0,
+        44.58
+      ],
+      "price": 1500,
+      "sell": "wire",
+      "wire": "store",
+      "yaw": 0.0
+    },
+    {
+      "id": "hot_loads",
+      "pos": [
+        104.58,
+        0.0,
+        64.5
+      ],
+      "sell": "perk",
+      "yaw": 90.0
+    },
+    {
+      "id": "second_wind",
+      "pos": [
+        61.5,
+        0.0,
+        48.42
+      ],
+      "sell": "perk",
+      "yaw": 180.0
+    },
+    {
+      "id": "grenade_launcher",
+      "pos": [
+        88.5,
+        0.0,
+        48.12
+      ],
+      "price": 2400,
+      "sell": "weapon",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        85.5,
+        0.0,
+        80.58
+      ],
+      "sell": "health",
+      "yaw": 0.0
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "Everybody else has gone home. You have the depot, a sidearm, and whatever the walls are selling."
+        ],
+        [
+          "Control",
+          "Every hit pays. Spend it on a gun, or on a door: one room is a bad place to run in circles."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Something big just walked past the gatehouse."
+        ]
+      ],
+      "on": "wave:5"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Five waves. They're sending more. I'd be flattered."
+        ]
+      ],
+      "on": "cleared_wave:5"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Ten. I've stopped telling people what you're doing out there. Nobody believes me."
+        ]
+      ],
+      "on": "wave:10"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "The yard's open. Mind the sky, it's cold."
+        ]
+      ],
+      "on": "switch:yard"
+    }
+  ],
+  "rots": {
+    "0:6:14": 1,
+    "0:6:15": 1,
+    "0:7:14": 1,
+    "0:7:15": 1
+  },
+  "themes": [
+    "warehouse"
+  ]
+}

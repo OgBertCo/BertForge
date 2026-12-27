@@ -168,6 +168,17 @@ func give(key: String, auto_switch := true) -> bool:
 	return true
 
 
+## Would ammunition for this one be of any use?
+func wants_ammo(key: String) -> bool:
+	var ammo := str(def_of(key).get("ammo", ""))
+	return ammo != "" and int(reserve.get(ammo, 0)) < int(Registry.max_reserve.get(ammo, 999))
+
+
+## All the ammunition for this one that can be carried.
+func fill(key: String) -> void:
+	add_ammo(str(def_of(key).get("ammo", "")), 9999)
+
+
 func add_ammo(ammo: String, n: int) -> bool:
 	if ammo == "":
 		return false
@@ -538,8 +549,8 @@ func _shoot(h: String, key: String, d: Dictionary) -> void:
 	if player.is_local:
 		Sfx.play(d.get("sound", "pistol"), -8.0)
 		Rumble.play(0.1 + kick * 3.0, 0.25 + kick * 2.0, 0.06 + kick * 0.6)
-	if ArenaMatch.current and ArenaMatch.current.online:
-		ArenaMatch.current.local_shot(player, muzzle, -at.basis.z, key)
+	if PlayScene.here and PlayScene.here.online:
+		PlayScene.here.local_shot(player, muzzle, -at.basis.z, key)
 	if viewmodel and not tp:
 		viewmodel.on_shot(h, kick)
 	elif player.body_model:

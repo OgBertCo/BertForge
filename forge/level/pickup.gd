@@ -131,19 +131,41 @@ func _process(delta: float) -> void:
 			Sfx.play_at("spawn", global_position)
 
 
+## On several machines (§16.2): is there one of these for everybody together? In a match, yes. In a mission only of
+## what there's only one of; health, ammunition and guns lie there for each player.
+func shared() -> bool:
+	return has_meta("key") and (ArenaMatch.current != null or kind in ["key", "collectible", "item"])
+
+
 func _on_body(b: Node) -> void:
-	if _away > 0.0 or not visible:
+	if _away > 0.0 or not visible or is_queued_for_deletion():
 		return
-	if not b.has_method("give_pickup"):
+	if not b.has_method("give_pickup") or not PlayScene.mine(b):
 		return
 	if b.give_pickup(kind, id, amount):
-		taken.emit(b, self)
-		Sfx.play_at("pickup_health" if kind == "health" else "pickup", global_position)
-		if respawn > 0.0:
-			_away = respawn
-			_set_active(false)
-		else:
-			queue_free()
+		if PlayScene.here and PlayScene.here.online and shared():
+			PlayScene.here.took(self, b)
+		taken_away(b)
+
+
+func taken_away(b: Node) -> void:
+	taken.emit(b, self)
+	Sfx.play_at("pickup_health" if kind == "health" else "pickup", global_position)
+	if respawn > 0.0:
+		_away = respawn if not PlayScene.guest() or not shared() else respawn + 5.0        # the host says when it's back
+		_set_active(false)
+	else:
+		queue_free()
+
+
+func net_state() -> Dictionary:
+	return {"away": true} if _away > 0.0 else {}
+
+
+func net_load(d: Dictionary) -> void:
+	if d.has("away") != (_away > 0.0):
+		_away = respawn + 5.0 if d.has("away") else 0.0
+		_set_active(not d.has("away"))
 
 
 ## Worked by a switch (§10.11) it's only there while that is on.

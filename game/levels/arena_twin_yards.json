@@ -1,0 +1,72 @@
+{
+  "drop_weapons": true,
+  "id": "arena_twin_yards",
+  "max_players": 10,
+  "mode": "arena",
+  "modes": [
+    "ctf",
+    "tdm",
+    "ffa"
+  ],
+  "name": "Twin Yards",
+  "no_fall_damage": true,
+  "opts": {
+    "0:36:11": {
+      "color": "#7aa8ff",
+      "energy": 2.4,
+      "range": 12.0
+    },
+    "0:5:11": {
+      "color": "#ff8a70",
+      "energy": 2.4,
+      "range": 12.0
+    },
+    "1:20:11": {
+      "amount": 50,
+      "respawn": 25.0
+    },
+    "1:21:11": {
+      "amount": 50,
+      "respawn": 25.0
+    }
+  },
+  "pickup_respawn": 14.0,
+  "props": [
+    {
+      "flag": "red",
+      "pos": [
+        10.5,
+        0.0,
+        34.5
+      ]
+    },
+    {
+      "flag": "blue",
+      "pos": [
+        115.5,
+        0.0,
+        34.5
+      ]
+    }
+  ],
+  "reflex": false,
+  "roof_default": false,
+  "rots": {
+    "0:1:13": 1,
+    "0:1:15": 1,
+    "0:1:7": 1,
+    "0:1:9": 1,
+    "0:38:15": 3,
+    "0:38:7": 3,
+    "0:3:15": 1,
+    "0:3:7": 1,
+    "0:40:13": 3,
+    "0:40:15": 3,
+    "0:40:7": 3,
+    "0:40:9": 3
+  },
+  "themes": [
+    "arena",
+    "arena"
+  ]
+}

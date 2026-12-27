@@ -19,6 +19,21 @@ func setup(p: Node3D, ability_ids: Array) -> void:
 			perks.append(a)
 
 
+## One more ability that runs by itself.
+func add_perk(id: String) -> void:
+	if perks.any(func(a: AbilityBase) -> bool: return a.row.get("key", "") == id):
+		return
+	var a := _make(id, -1)
+	if a:
+		perks.append(a)
+
+
+## The player's row has changed: the abilities' numbers with it.
+func retune() -> void:
+	for a: AbilityBase in slots.filter(func(s: Variant) -> bool: return s != null):
+		a.row.merge(Progress.tuned_ability(Registry.ability(str(a.row.get("key", ""))), _profile()), true)
+
+
 func _profile() -> Dictionary:
 	var d: Variant = player.get("profile")
 	return d if d is Dictionary else {}

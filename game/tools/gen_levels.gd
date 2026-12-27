@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -23,6 +23,8 @@ func _ready() -> void:
 	_switchyard().save(DIR + "/switchyard.txt")
 	_cableway().save(DIR + "/cableway.txt")
 	_after_hours().save(DIR + "/after_hours.txt")
+	_twin_yards().save(DIR + "/arena_twin_yards.txt")
+	_graveyard_shift().save(DIR + "/graveyard_shift.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -352,7 +354,7 @@ static func _holdout() -> LevelData:
 static func _arena() -> LevelData:
 	var d := LevelData.blank(26, 26, 2)
 	d.meta = {"name": "Foundry", "id": "arena_foundry", "mode": "arena", "themes": ["arena", "arena"],
-		"modes": ["ffa", "tdm"], "max_players": 8, "pickup_respawn": 12.0, "drop_weapons": true,
+		"modes": ["ffa", "tdm", "duel"], "max_players": 8, "pickup_respawn": 12.0, "drop_weapons": true,
 		"reflex": false, "no_fall_damage": true, "roof_default": false}
 	fill(d, 1, 1, 24, 24, 0, ",")
 	# central platform on storey 1 with four ramps
@@ -1685,4 +1687,181 @@ static func _after_hours() -> LevelData:
 		put(d, c[0], c[1], 0, "b")
 	for c: Array in [[34, 25], [3, 3], [24, 2]]:
 		put(d, c[0], c[1], 0, "W")
+	return d
+
+
+# ------------------------------------------------------------------ Capture the Flag
+
+## Two yards with a flag in each (§16.3). Only the red half is built by hand: the blue one is the same, turned round, so
+## neither side has it easier.
+static func _twin_yards() -> LevelData:
+	const W := 42
+	const T := 23
+	var d := LevelData.blank(W, T, 2)
+	d.meta = {"name": "Twin Yards", "id": "arena_twin_yards", "mode": "arena", "themes": ["arena", "arena"], "modes": ["ctf", "tdm", "ffa"],
+		"max_players": 10, "pickup_respawn": 14.0, "drop_weapons": true, "reflex": false, "no_fall_damage": true, "roof_default": false, "props": []}
+	fill(d, 1, 1, W - 2, T - 2, 0, ",")
+	# the base: a hall with two gates to the middle and one to each lane
+	room(d, 0, 5, 9, 17, 0, ".")
+	for c: Vector2i in [Vector2i(9, 8), Vector2i(9, 14), Vector2i(4, 5), Vector2i(4, 17)]:
+		d.set_ch(c.x, c.y, 0, ".")
+	put(d, 5, 11, 0, "l", {"color": "#ff8a70", "energy": 2.4, "range": 12.0})
+	for c: Vector2i in [Vector2i(6, 9), Vector2i(6, 13)]:
+		d.set_ch(c.x, c.y, 0, "#")
+	d.set_ch(6, 11, 0, "=")
+	for c: Vector2i in [Vector2i(1, 7), Vector2i(1, 9), Vector2i(1, 13), Vector2i(1, 15), Vector2i(3, 7)]:
+		put(d, c.x, c.y, 0, "R", {}, 1)
+	put(d, 3, 15, 0, "S", {}, 1)
+	put(d, 8, 6, 0, "h")
+	put(d, 8, 16, 0, "a")
+	# walls between the lanes and the middle, with gaps to cut across
+	for y: int in [5, 17]:
+		fill(d, 10, y, 20, y, 0, "#")
+		for x: int in [13, 14, 18]:
+			d.set_ch(x, y, 0, ",")
+	# the lanes: cover to run along
+	for c: Vector2i in [Vector2i(8, 2), Vector2i(12, 3), Vector2i(17, 2), Vector2i(9, 20), Vector2i(14, 19), Vector2i(18, 20)]:
+		d.set_ch(c.x, c.y, 0, "=")
+	put(d, 15, 1, 0, "S")
+	put(d, 11, 21, 0, "S")
+	put(d, 16, 3, 0, "M")
+	put(d, 16, 20, 0, "Q")
+	# the middle: a block to climb, crates to hide behind
+	fill(d, 18, 10, 20, 12, 0, "#")
+	fill(d, 18, 10, 20, 12, 1, ",")
+	ramp_x(d, 14, 11, 0)
+	fill(d, 16, 11, 17, 11, 0, "#")
+	fill(d, 16, 11, 17, 11, 1, ",")
+	put(d, 20, 11, 1, "+", {"amount": 50, "respawn": 25.0})
+	for c: Vector2i in [Vector2i(12, 8), Vector2i(12, 14), Vector2i(16, 8), Vector2i(16, 14)]:
+		d.set_ch(c.x, c.y, 0, "=")
+	put(d, 19, 7, 0, "G")
+	put(d, 19, 15, 0, "h")
+	put(d, 11, 11, 0, "a")
+	put(d, 18, 6, 0, "#")
+	# and the same again from the other side
+	var turned := {">": "<", "<": ">", "R": "B"}
+	for f in 2:
+		for y in T:
+			for x in W / 2:
+				var c := d.ch(x, y, f)
+				var to := Vector2i(W - 1 - x, T - 1 - y)
+				d.set_ch(to.x, to.y, f, turned.get(c, c))
+				if not d.opts(x, y, f).is_empty():
+					d.set_opts(to.x, to.y, f, d.opts(x, y, f).duplicate())
+				if c in "RS" and d.rot(x, y, f) != 0:
+					d.set_rot(to.x, to.y, f, (d.rot(x, y, f) + 2) % 4)
+	d.set_opts(W - 6, 11, 0, {"color": "#7aa8ff", "energy": 2.4, "range": 12.0})
+	var at := LevelData.cell_center(3, 11, 0)
+	d.meta.props.append({"flag": "red", "pos": [at.x, at.y, at.z]})
+	at = LevelData.cell_center(W - 4, 11, 0)
+	d.meta.props.append({"flag": "blue", "pos": [at.x, at.y, at.z]})
+	return d
+
+
+# ------------------------------------------------------------------ waves
+
+## Something to buy, against the wall on that side of the cell: "n", "e", "s" or "w".
+static func sells(d: LevelData, row: Dictionary, x: int, y: int, wall: String) -> void:
+	var at := LevelData.cell_center(x, y, 0)
+	var out: Vector3 = {"n": Vector3(0, 0, -1), "e": Vector3(1, 0, 0), "s": Vector3(0, 0, 1), "w": Vector3(-1, 0, 0)}[wall]
+	at += out * (LevelData.CELL * 0.5 - (0.12 if row.sell == "weapon" else 0.42))
+	d.meta.props.append(row.merged({"pos": [snappedf(at.x, 0.01), 0.0, snappedf(at.z, 0.01)], "yaw": {"n": 180.0, "e": 90.0, "s": 0.0, "w": -90.0}[wall]}))
+
+
+## Wave after wave (§7.14): a depot at night. It starts in one hall; points open the doors to the others, until there's a way
+## all round.
+static func _graveyard_shift() -> LevelData:
+	var d := LevelData.blank(36, 28)
+	d.meta = {"name": "Graveyard Shift", "id": "graveyard_shift", "mode": "mission", "themes": ["warehouse"], "checkpoints": false,
+		"music": "synth:ambient", "combat_music": "synth:combat", "pickup_respawn": 45.0, "props": [],
+		"env": {"sky_top": "#080a16", "sky_horizon": "#2a2440", "ground": "#0c0d14", "ambient": "#a8acd0", "ambient_energy": 1.0,
+			"sun": "#a9b4e8", "sun_energy": 0.4, "sun_angle": [-42, 150], "fog": "#1a1830", "fog_density": 0.004},
+		"objectives": [{"type": "waves", "id": "waves", "text": "Hold out", "bosses": ["warden"],
+			"kinds": [{"kind": "skitter", "share": 3}, {"kind": "trooper", "from": 2, "share": 1.5}, {"kind": "gunner", "from": 4, "share": 1.5},
+				{"kind": "marksman", "from": 6, "share": 0.5}, {"kind": "brute", "from": 7, "share": 0.5}, {"kind": "mortar", "from": 10, "share": 0.25}]}],
+		"radio": [
+			{"on": "start", "lines": [["Control", "Everybody else has gone home. You have the depot, a sidearm, and whatever the walls are selling."],
+				["Control", "Every hit pays. Spend it on a gun, or on a door: one room is a bad place to run in circles."]]},
+			{"on": "wave:5", "lines": [["Control", "Something big just walked past the gatehouse."]]},
+			{"on": "cleared_wave:5", "lines": [["Control", "Five waves. They're sending more. I'd be flattered."]]},
+			{"on": "wave:10", "lines": [["Control", "Ten. I've stopped telling people what you're doing out there. Nobody believes me."]]},
+			{"on": "switch:yard", "lines": [["Control", "The yard's open. Mind the sky, it's cold."]]},
+		]}
+	fill(d, 1, 1, 34, 26, 0, ".")
+	# four rooms and a yard, round in a ring
+	fill(d, 14, 1, 14, 26, 0, "#")
+	fill(d, 1, 9, 13, 9, 0, "#")
+	fill(d, 1, 19, 13, 19, 0, "#")
+	fill(d, 15, 15, 34, 15, 0, "#")
+	fill(d, 15, 1, 34, 14, 0, ",")
+	for c: Array in [[7, 9, "workshop"], [14, 4, "yard"], [14, 13, "yard"], [7, 19, "pumps"], [14, 23, "store"], [25, 15, "store"]]:
+		put(d, c[0], c[1], 0, "D", {"on": c[2]})
+	# the hall where it starts
+	put(d, 6, 14, 0, "S", {}, 1)
+	put(d, 6, 15, 0, "S", {}, 1)
+	put(d, 7, 14, 0, "S", {}, 1)
+	put(d, 7, 15, 0, "S", {}, 1)
+	for c: Array in [[1, 10], [12, 18], [12, 10], [1, 18]]:
+		put(d, c[0], c[1], 0, "W")
+	for c: Array in [[4, 12, "0"], [9, 12, "b"], [10, 12, "b"], [4, 16, "b"], [10, 16, "0"]]:
+		put(d, c[0], c[1], 0, c[2])
+	for c: Array in [[3, 13], [7, 12], [11, 13], [3, 16], [7, 17], [11, 16]]:
+		put(d, c[0], c[1], 0, "l", {"color": "#ffe2b8", "energy": 3.4, "range": 12.0})
+	sells(d, {"sell": "weapon", "id": "smg", "price": 900}, 4, 10, "n")
+	sells(d, {"sell": "weapon", "id": "pistol", "price": 300}, 1, 14, "w")
+	sells(d, {"sell": "ammo"}, 10, 10, "n")
+	sells(d, {"sell": "health"}, 4, 18, "s")
+	sells(d, {"sell": "wire", "wire": "workshop", "price": 750, "name": "Open the workshop"}, 8, 10, "n")
+	sells(d, {"sell": "wire", "wire": "pumps", "price": 750, "name": "Open the pump room"}, 8, 18, "s")
+	sells(d, {"sell": "wire", "wire": "yard", "price": 1250, "name": "Open the yard"}, 13, 14, "e")
+	# the workshop
+	for c: Array in [[1, 1], [12, 1], [1, 8]]:
+		put(d, c[0], c[1], 0, "W")
+	for c: Array in [[4, 4, "d"], [5, 4, "d"], [9, 5, "z"], [9, 3, "b"], [3, 7, "r"], [2, 4, "0"]]:
+		put(d, c[0], c[1], 0, c[2])
+	for c: Array in [[3, 3], [10, 3], [3, 6], [10, 6]]:
+		put(d, c[0], c[1], 0, "l", {"color": "#ffd8a0", "energy": 3.4, "range": 12.0})
+	sells(d, {"sell": "weapon", "id": "shotgun", "price": 1200}, 5, 1, "n")
+	sells(d, {"sell": "perk", "id": "fast_hands"}, 9, 1, "n")
+	sells(d, {"sell": "wire", "wire": "yard", "price": 1250, "name": "Open the yard"}, 13, 6, "e")
+	# the pump room
+	for c: Array in [[1, 25], [12, 26], [1, 20]]:
+		put(d, c[0], c[1], 0, "W")
+	for c: Array in [[4, 22, "x"], [9, 24, "x"], [5, 25, "b"], [10, 21, "0"]]:
+		put(d, c[0], c[1], 0, c[2])
+	for c: Array in [[3, 21], [9, 22], [3, 24], [10, 25]]:
+		put(d, c[0], c[1], 0, "l", {"color": "#9adcff", "energy": 3.2, "range": 12.0})
+	sells(d, {"sell": "perk", "id": "long_stride"}, 4, 26, "s")
+	sells(d, {"sell": "armor"}, 8, 26, "s")
+	sells(d, {"sell": "wire", "wire": "store", "price": 1500, "name": "Open the cold store"}, 13, 21, "e")
+	# the yard, under the sky
+	for c: Array in [[33, 1], [34, 13], [24, 1], [16, 14], [33, 7]]:
+		put(d, c[0], c[1], 0, "W")
+	fill(d, 22, 6, 27, 8, 0, "#")
+	fill(d, 23, 7, 26, 7, 0, ".")
+	for c: Array in [[24, 6], [25, 8]]:
+		put(d, c[0], c[1], 0, ".")
+	for c: Array in [[18, 4, "="], [18, 10, "="], [30, 4, "="], [30, 11, "="], [21, 11, "x"], [29, 8, "x"], [20, 2, "b"], [32, 9, "0"]]:
+		put(d, c[0], c[1], 0, c[2])
+	put(d, 24, 7, 0, "l", {"energy": 2.4, "range": 10.0})
+	for c: Array in [[17, 7], [31, 6], [25, 12], [25, 3], [18, 12], [32, 12], [18, 2], [32, 2]]:
+		d.meta.props.append({"light": [1.0, 0.82, 0.6], "energy": 3.6, "range": 15.0, "pos": [c[0] * 3.0 + 1.5, 3.6, c[1] * 3.0 + 1.5]})
+	sells(d, {"sell": "random"}, 26, 7, "e")
+	sells(d, {"sell": "weapon", "id": "rifle", "price": 1600}, 28, 1, "n")
+	sells(d, {"sell": "perk", "id": "thick_skin"}, 34, 4, "e")
+	sells(d, {"sell": "ammo"}, 20, 14, "s")
+	sells(d, {"sell": "wire", "wire": "store", "price": 1500, "name": "Open the cold store"}, 26, 14, "s")
+	# the cold store
+	for c: Array in [[33, 16], [34, 26], [16, 26], [24, 26]]:
+		put(d, c[0], c[1], 0, "W")
+	for y: int in [18, 21, 24]:
+		for x: int in [18, 19, 22, 23, 28, 29, 32]:
+			put(d, x, y, 0, "0" if (x + y) % 3 != 0 else "b")
+	for c: Array in [[20, 19], [30, 19], [20, 23], [30, 23], [25, 21]]:
+		put(d, c[0], c[1], 0, "l", {"color": "#bfe6ff", "energy": 3.4, "range": 13.0})
+	sells(d, {"sell": "perk", "id": "hot_loads"}, 34, 21, "e")
+	sells(d, {"sell": "perk", "id": "second_wind"}, 20, 16, "n")
+	sells(d, {"sell": "weapon", "id": "grenade_launcher", "price": 2400}, 29, 16, "n")
+	sells(d, {"sell": "health"}, 28, 26, "s")
 	return d

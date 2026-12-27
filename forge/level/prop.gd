@@ -112,8 +112,12 @@ func take_damage(info: Dictionary) -> Dictionary:
 		return {"dealt": 0.0}
 	hp -= float(info.get("amount", 0.0))
 	if hp <= 0.0:
-		Sfx.play_at("hit_metal" if metal else "impact", global_position, 3.0)
-		Fx.burst(self, global_position + Vector3.UP * 0.5, Vector3.UP, Color(def.get("color", "#8a7a6a")), 24, 5.0, 0.12, 0.0, 16.0, 1.0)
-		queue_free()
+		net_gone()
 		return {"killed": true, "dealt": info.amount}
 	return {"dealt": info.amount}
+
+
+func net_gone() -> void:
+	Sfx.play_at("hit_metal" if def.get("metal", false) == true else "impact", global_position, 3.0)
+	Fx.burst(self, global_position + Vector3.UP * 0.5, Vector3.UP, Color(def.get("color", "#8a7a6a")), 24, 5.0, 0.12, 0.0, 16.0, 1.0)
+	queue_free()

@@ -49,7 +49,7 @@ static func friends(a: Node) -> Array:
 	if a == null or not is_instance_valid(a) or not a.is_inside_tree() or not (a.is_in_group("companion") or a.is_in_group("player")):
 		return []
 	var list := a.get_tree().get_nodes_in_group("companion")
-	if list.is_empty():
+	if list.is_empty() and not (PlayScene.here is MissionScene and PlayScene.here.online):
 		return []
 	return (list + a.get_tree().get_nodes_in_group("player")).filter(func(n: Node) -> bool: return n != a and not hostile(a, n))
 
@@ -70,6 +70,8 @@ static func apply(target: Node, info: Dictionary) -> Dictionary:
 	if ds != null and float(ds) != 1.0 and info.has("amount"):
 		info = info.duplicate()
 		info["amount"] = float(info["amount"]) * float(ds)
+	if not PlayScene.mine(target):               # another machine decides about them (§16.2)
+		return PlayScene.here.pass_on(target, info)
 	var r: Variant = target.take_damage(info)
 	if is_instance_valid(target):
 		FireSystem.on_hit(target, info)
@@ -107,13 +109,14 @@ static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, sou
 	q.collision_mask = Layers.PLAYER | Layers.ACTOR | Layers.WORLD | Layers.CORPSE | Layers.BARRIER
 	q.collide_with_areas = false
 	var seen := {}
+	var counts := PlayScene.counts(source)       # a guest sees many blasts, but only its own player's do anything
 	for r in space.intersect_shape(q, 64):
 		if is_instance_valid(r.collider) and r.collider.has_meta("corpse"):
 			var bits: Vector3 = (r.collider as Node3D).global_position
 			Blood.corpse_hit(r.collider, bits, bits - pos + Vector3.UP * 0.4, "blast", 9.0 * clampf(1.0 - pos.distance_to(bits) / radius, 0.1, 1.0))
 			continue
 		var t := damageable_of(r.collider)
-		if t == null or seen.has(t):
+		if t == null or seen.has(t) or not counts:
 			continue
 		seen[t] = true
 		var tp: Vector3 = (t as Node3D).global_position + Vector3.UP * 0.9 if t is Node3D else pos

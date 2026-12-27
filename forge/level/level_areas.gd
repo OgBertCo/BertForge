@@ -95,11 +95,15 @@ func _process(delta: float) -> void:
 		for a: Dictionary in list:
 			if not awake(str(a.id)) and holds(a, c, NEAR):
 				wake(str(a.id))
-		if p.get("is_local") != false and here.is_empty():
+		if here.is_empty() or p.get("is_local") == true:
 			here = of(level.data, c)
+		if p.get("is_local") == true or not PlayScene.hosting():
+			current = str(here.get("id", ""))
+		elif visited.has(str(here.get("id", ""))):
+			here = {}                     # somebody else's, and nothing new
+	if PlayScene.guest():
+		return                           # the host opens and shuts them
 	var id := str(here.get("id", ""))
-	if id != current:
-		current = id
 	if id != "" and not visited.has(id):
 		visited[id] = true
 		if here.get("seal", false) == true:

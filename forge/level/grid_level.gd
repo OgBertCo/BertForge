@@ -24,6 +24,7 @@ var water: WaterMap
 var ladders: Array[Ladder] = []
 var ziplines: Array[Zipline] = []
 var grapples: Array[GrapplePoint] = []
+var flag_stands: Array[FlagStand] = []
 var room_of := {}              # point id -> room index
 var room_links := {}           # room -> {room: true}
 var placed := {}               # "f:x:y", or "prop:<n>" for the sidecar's -> the node made for it
@@ -387,6 +388,7 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 	node.position = pos
 	node.rotation.y = -info.rot * PI / 2.0
 	node.set_meta("cell", cell)
+	node.set_meta("key", LevelData.key(cell.z, cell.x, cell.y))
 	placed[LevelData.key(cell.z, cell.x, cell.y)] = node
 	entities.add_child(node)
 	_wire_up(node, o)
@@ -485,6 +487,14 @@ func _spawn_props() -> void:
 			var a := AlarmPanel.make(p)
 			a.level = self
 			node = a
+		elif p.has("flag"):
+			var fl := FlagStand.make(p)
+			flag_stands.append(fl)
+			node = fl
+		elif p.has("sell"):
+			var b := BuySpot.make(p)
+			b.level = self
+			node = b
 		else:
 			node = Prop.create(p.get("prop", ""), p)
 		if node == null:
@@ -492,6 +502,7 @@ func _spawn_props() -> void:
 		node.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
 		node.rotation.y = deg_to_rad(float(p.get("yaw", 0.0)))
 		placed["prop:%d" % n] = node
+		node.set_meta("key", "prop:%d" % n)
 		entities.add_child(node)
 		if p.has("on"):
 			wires.link(node, p.on, p.get("any", false) == true)
@@ -853,6 +864,10 @@ func room_hops(a: Vector3, b: Vector3, max_hops := 3) -> int:
 
 ## Makes a noise: enemies within `radius` and `hops` rooms of it hear it (§7.3).
 func alert_near(pos: Vector3, radius: float, source: Node = null) -> void:
+	if PlayScene.guest():                 # whoever could hear it is at the host's
+		if PlayScene.counts(source):
+			PlayScene.here.send_noise(pos, radius)
+		return
 	noise.emit(pos, radius, source)
 
 
@@ -937,6 +952,7 @@ func _spawn_elevators() -> void:
 					if o.has("on"):
 						wires.link(el.give_power.bind(i), o.on, o.get("any", false) == true)
 				placed[LevelData.key(f, x, y)] = el
+				el.set_meta("key", LevelData.key(f, x, y))
 
 
 func elevator_at(pos: Vector3) -> Elevator:

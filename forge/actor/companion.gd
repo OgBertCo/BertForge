@@ -15,9 +15,6 @@ extends ForgePlayer
 ##   ...and anything of the character's row they should have differently: hp, speed, start_weapons, abilities
 ## A level brings them ("companions" in the sidecar), or the player meets them there: Party.
 
-signal went_down(who: Companion)
-signal got_up(who: Companion)
-
 const OWN := ["key", "character", "name", "damage", "skill", "near", "leash", "gets_up", "lines"]
 const HELPED := 0.6             # of max health, helped up
 const ALONE := 0.35             # getting up by themselves
@@ -29,7 +26,6 @@ var row := {}
 var leader: ForgePlayer
 var waiting := false            # told to stay where `post` is
 var post := Vector3.ZERO
-var down_t := 0.0
 var _unhurt := 0.0
 var _quiet := 0.0
 var _tag: Label3D
@@ -120,6 +116,7 @@ func die(killer: Node = null) -> void:
 	if dead:
 		return
 	dead = true
+	down = true
 	deaths += 1
 	hp = 0.0
 	down_t = num("gets_up", 14.0)
@@ -159,6 +156,7 @@ func get_up(health := HELPED) -> void:
 	if not dead:
 		return
 	dead = false
+	down = false
 	hp = max_hp * health
 	iframe_t = 1.5
 	_unhurt = 0.0

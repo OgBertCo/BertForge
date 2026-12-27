@@ -46,6 +46,11 @@ func set_power(yes: bool) -> void:
 		_break(global_basis.z)
 
 
+## The host's has come down.
+func net_gone() -> void:
+	_break(global_basis.z)
+
+
 func _break(dir: Vector3) -> void:
 	Sfx.play_at("slam", global_position + Vector3.UP * 2.0, 3.0)
 	Fx.burst(self, global_position + Vector3.UP * 2.0, dir, Color(0.55, 0.53, 0.5), 50, 7.0, 0.22, 0.0, 16.0, 1.4)

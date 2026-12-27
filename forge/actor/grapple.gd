@@ -352,8 +352,8 @@ func _show() -> void:
 
 
 func _tell() -> void:
-	if ArenaMatch.current and not p.puppet:
-		ArenaMatch.current.send_rope(p, at if on else Vector3.INF)
+	if PlayScene.here and not p.puppet:
+		PlayScene.here.send_rope(p, at if on else Vector3.INF)
 
 
 ## What the machine says that plays them.

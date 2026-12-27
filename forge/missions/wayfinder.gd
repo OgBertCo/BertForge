@@ -99,7 +99,7 @@ func look() -> void:
 		for s: Dictionary in _places(o):
 			var g := {"key": _key(o, s), "objective": o, "pos": s.pos, "node": s.get("node"), "radius": float(s.get("radius", RADIUS)), "foe": s.get("node") is Enemy}
 			var node: Node = g.node
-			if m == "markers" or str(o.def.get("guide", "")) == "exact":
+			if m == "markers" or str(o.def.get("guide", "")) == "exact" or s.get("exact", false):
 				g["exact"] = true
 			elif g.foe:
 				g["exact"] = seen.spotted.has(node.get_instance_id())

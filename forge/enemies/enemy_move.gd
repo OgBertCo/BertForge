@@ -105,13 +105,14 @@ func wind_up() -> void:
 	_to = enemy.target.global_position if is_instance_valid(enemy.target) else here - enemy.global_basis.z * 6.0
 	match str(row.get("move", "")):
 		"slam":
-			_mark = GroundMark.circle(enemy, here, num("radius"), t)
+			_mark = _warn(here, num("radius"), t)
 		"charge":
 			_dir = _to - here
 			_dir.y = 0.0
 			_dir = _dir.normalized() if _dir.length() > 0.1 else -enemy.global_basis.z
 			enemy.set_facing(atan2(-_dir.x, -_dir.z))
 			_mark = GroundMark.lane(enemy, here, _dir, num("length"), num("width"), t)
+			_show("lane", [here, _dir, num("length"), num("width"), t])
 
 
 ## The moment it goes off.
@@ -131,7 +132,7 @@ func strike() -> void:
 			v.y += 0.5 * Enemy.GRAVITY * air
 			enemy.velocity = v
 			t = air
-			_mark = GroundMark.circle(enemy, _to, num("radius"), air)
+			_mark = _warn(_to, num("radius"), air)
 			Sfx.play_at("jump", enemy.global_position, 2.0)
 		"summon":
 			_summon()
@@ -177,12 +178,28 @@ func act(delta: float) -> bool:
 
 # ------------------------------------------------------------------ what they're made of
 
-## Everybody on the ground around it is hurt and thrown. A jump at the right moment clears it.
-func _quake(at: Vector3, radius: float) -> void:
-	Fx.ring(enemy, at, radius, Color(1.0, 0.75, 0.4), 0.3)
-	Fx.dust(enemy, at + Vector3.UP * 0.2, Vector3.UP)
+## A ring on the floor, for everybody playing.
+func _warn(at: Vector3, radius: float, sec: float) -> GroundMark:
+	_show("mark", [at, radius, sec])
+	return GroundMark.circle(enemy, at, radius, sec)
+
+
+static func _show(what: String, args: Array) -> void:
+	if PlayScene.hosting():
+		PlayScene.here.show_all(what, args)
+
+
+static func show_quake(world: Node3D, at: Vector3, radius: float) -> void:
+	Fx.ring(world, at, radius, Color(1.0, 0.75, 0.4), 0.3)
+	Fx.dust(world, at + Vector3.UP * 0.2, Vector3.UP)
 	Sfx.play_at("slam", at, 2.0)
 	Game.shake(0.45)
+
+
+## Everybody on the ground around it is hurt and thrown. A jump at the right moment clears it.
+func _quake(at: Vector3, radius: float) -> void:
+	show_quake(enemy, at, radius)
+	_show("quake", [at, radius])
 	for b: Node3D in _near(at, radius):
 		if b.has_method("is_on_floor") and not b.is_on_floor() and b.global_position.y - at.y > 0.45:
 			continue
@@ -220,7 +237,7 @@ func _drop_shell() -> void:
 	var at := enemy.target.global_position + lead + (Vector3(randf_range(-r, r), 0, randf_range(-r, r)) if _n > 1 else Vector3.ZERO)
 	at = _floor_at(at)
 	var fuse := num("fuse", 1.0)
-	GroundMark.circle(enemy, at, num("radius"), fuse)
+	_warn(at, num("radius"), fuse)
 	var id := enemy.get_instance_id()      # it may be gone by then
 	var radius := num("radius")
 	var damage := num("damage")
@@ -229,6 +246,7 @@ func _drop_shell() -> void:
 		if e and e.is_inside_tree() and e.is_alive():
 			Fx.explosion(e, at + Vector3.UP * 0.2, radius)
 			Sfx.play_at("explosion", at, -2.0)
+			_show("boom", [at + Vector3.UP * 0.2, radius])
 			Combat.blast(e, at + Vector3.UP * 0.3, radius, damage, e))
 
 
@@ -238,10 +256,14 @@ func _fan() -> void:
 	var arc := deg_to_rad(num("arc", 360.0))
 	var pr: Dictionary = {"speed": 14.0, "size": 0.18, "life": 5.0, "color": "#ff7a5a", "kind": "energy"}.merged(enemy.weapon.get("projectile", {}), true).merged(row.get("projectile", {}), true)
 	var from := enemy.global_position + Vector3.UP * minf(1.1, float(enemy.def.get("height", 1.8)) * 0.6)
+	var off := float(enemy.def.get("radius", 0.4)) + 0.4
+	var dirs := PackedVector3Array()
 	for i in n:
 		var a := arc * ((i + 0.5 * (_n % 2)) / n - 0.5)
-		var dir := (-enemy.global_basis.z).rotated(Vector3.UP, a)
-		Projectile.spawn(enemy, from + dir * (float(enemy.def.get("radius", 0.4)) + 0.4), dir, pr, enemy, num("damage", 10.0))
+		dirs.append((-enemy.global_basis.z).rotated(Vector3.UP, a))
+	for dir in dirs:
+		Projectile.spawn(enemy, from + dir * off, dir, pr, enemy, num("damage", 10.0))
+	_show("flies", [from, dirs, pr, off])
 	Sfx.play_at("plasma", from, 0.0, 80.0)
 
 

@@ -8,6 +8,29 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.16.0
+
+- **Missions together** (`docs/ENGINE.md` §16.4): any mission for up to four, with the same enemies, doors, objectives and checkpoints for everybody. One
+  player hosts from the menu's Multiplayer page, the others join by address. Levels from the host's own editor are sent along.
+- **Endless waves** (§7.14): the objective `{"type": "waves"}`. Hits and kills pay points, and buying points on the walls take them for guns, ammunition, first aid,
+  perks or the door to the next room. Alone, with companions or online.
+- **Capture the Flag** (§16.3), with bots who guard, steal, walk with whoever carries and go after thieves. Any arena with two teams can be played; two flags in the editor say where they stand.
+- **Down, and helped up.** Online and in waves with company, whoever runs out of health lies on the floor first, and a friend who holds the key gets them up again.
+- **One menu page for all of it**, *Multiplayer* (it was *Arena*): what to play, where, with how many bots or companions, alone or with others. In the lobby everybody picks a character and a side.
+- **In the editor** (§11.5): flags and seven kinds of buying points under Gameplay, seen in place before you click; N connects one with the door it opens. The validator checks them.
+- The sample has the mission **Graveyard Shift**, the arena **Twin Yards** and five perks.
+- Online, matches got better as well: pickups, doors, broken things and fire are the same for everybody, bots even out the teams, and whoever has another version of the game is told so instead of
+  getting into a match that can't work.
+- **Fixed: enemies who only fight up close stood still when they were alerted without having seen anybody**, as those of a wave often are. They go and look now.
+- New: the table `waves` (`RULES`, `PERKS`), the manifest key `COOP`, sidecar keys `coop`, `downs` and `modes`, `props` rows with `sell` and `flag`, radio events `wave:<n>` and `cleared_wave:<n>`,
+  `HUD.marks`, `PlayScene`, `FoeSync`, `MatchSetup`, sounds `wave`, `buy`, `flag_taken`, `flag_lost` and `flag_home`, the flags `--play`, `--port` and `--start-after`, `waves_test`, `match_test` and `net_test`.
+
+**For your game:** all your missions can be played together now. If they shouldn't be, put `const COOP := {"on": false}` into the manifest; for a single one,
+`"coop": false` into its sidecar. Sneaking levels are left out by themselves. Give your game a version of its own (Project Settings, Application, Config) and raise it
+with every build: players with different ones can't join each other. The new table `waves` is only needed for perks; `engine_update -- --add` puts it in place. Own code: `MissionScene` and
+`ArenaMatch` extend `PlayScene` now, `Net.lobby_params` is gone (the host's choice is `MatchSetup.choice`), and `ForgePlayer.score` holds the points of a game in waves. A node of your own that decides something in
+a level should ask `PlayScene.guest()` first (§16.2). To take the sample's levels: `git checkout engine-1.16.0 -- game/levels/graveyard_shift.txt game/levels/graveyard_shift.json game/levels/arena_twin_yards.txt game/levels/arena_twin_yards.json`.
+
 ## 1.15.0
 
 - **Sneaking** (`docs/ENGINE.md` §7.13). `"stealth": true` in a level, or a tick in the editor's Settings, and guards need a moment to notice you,

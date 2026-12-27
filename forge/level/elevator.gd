@@ -115,16 +115,16 @@ func next_stop() -> int:
 func go_to(i: int) -> void:
 	if i < 0 or i >= stops.size() or held(i) or held(at):
 		return
-	if not Net.is_host() and ArenaMatch.current:
-		ArenaMatch.current.ask_elevator(cell, i)
+	if PlayScene.guest():
+		PlayScene.here.ask_elevator(cell, i)
 		return
 	if moving:
 		if i != target and not _calls.has(i):
 			_calls.append(i)
 	elif i != at:
 		_calls.erase(i)
-		if Net.is_online() and ArenaMatch.current:
-			ArenaMatch.current.send_elevator(cell, at, i)
+		if PlayScene.hosting():
+			PlayScene.here.send_elevator(cell, at, i)
 		else:
 			depart(at, i)
 

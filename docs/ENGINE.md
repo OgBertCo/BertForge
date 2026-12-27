@@ -50,14 +50,17 @@ res://
                     stealth.gd (who notices whom, light, alarm, bodies), watch_camera.gd, alarm_panel.gd,
                     seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
-                    progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions)
+                    progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions),
+                    wave_game.gd (endless waves), coop.gd (playing missions together)
     story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
-    match/          arena_match.gd, bot_brain.gd
-    net/            net.gd (autoload Net)
+    match/          arena_match.gd, flag_game.gd (Capture the Flag), bot_brain.gd
+    net/            net.gd (autoload Net: who is connected, the lobby), play_scene.gd (who decides what in a level that several
+                    machines have open), foe_sync.gd (enemies and people on the guests' machines)
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, editor_pieces.gd (copying, saved rooms),
                     editor_wires.gd (connecting switches, drawing routes), validator, dialogs
-    ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory, lobby
+    ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory,
+                    match_setup.gd (what to play, where, with how many), lobby, marks_view.gd (signs for flags and teammates)
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
@@ -103,6 +106,7 @@ Mission (MissionScene)
 ├── Level (GridLevel): Geometry (merged meshes + one concave collider), Entities, environment,
 │                      Music (MusicDirector)
 ├── HUD (CanvasLayer)
+├── Foes (FoeSync), when several machines play it
 ├── Player (ForgePlayer): Head > Camera, Body (VoxelCharacter), Weapons (+ Viewmodel), TPCamera
 └── MissionDirector
 ```
@@ -380,11 +384,11 @@ are done). Types: `exterminate` (all, a `tag`, or a `count`), `boss`, `escort`, 
 (`color`), `destroy` (`tag`), `collect`, `reach` (exit or `trigger`), `survive` (`time`), `talk`
 (`npc`), `interact` (`spot`), `switch` (`wire`, or several `wires`, §10.11), `event` (any Story event, `match`, `count`),
 `unseen` (nobody finds you out, or with `"what": "alarm"` the alarm never rings; `most` times; settled when the mission ends, §7.13). `optional`, `watch`
-(run from the start, count at its stage), `script` (your own ObjectiveBase), and where it is, if the
+(run from the start, count at its stage), `waves` (wave after wave without an end, §7.14), `script` (your own ObjectiveBase), and where it is, if the
 game can't tell by itself: `at`, `area`, `guide` (§13.8). Also `waves`,
 `response_eta`, and `radio`: lines, dialogues, waves, flags or a piece of the `map` (§13.8) fired on `start`,
 `objective:<id>`, `stage:<n>`, `trigger:<id>`, `area:<id>` (walked in), `cleared:<id>` (everyone there
-is down), `switch:<wire>` (turned on), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `alarm` and `quiet` (§7.13), `hack_start`, `complete`, `fail`. Waves arrive at the `W`
+is down), `switch:<wire>` (turned on), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `alarm` and `quiet` (§7.13), `wave:<n>` and `cleared_wave:<n>` (§7.14), `hack_start`, `complete`, `fail`. Waves arrive at the `W`
 markers of the area the player is in, if it has any, and wait while a cutscene plays. `"wire": "gate"` on a radio row turns
 that wire on, `"!gate"` off; on an objective it does so once that is done.
 
@@ -555,6 +559,61 @@ screen says how it went.
 
 The sample's `after_hours` has all of it, and `stealth_test` plays it from the back door to the car. Two rooms to take from: *Camera hall* and
 *Office at night*.
+
+### 7.14 Waves, points and what they buy (`forge/missions/wave_game.gd`, `forge/level/buy_spot.gd`)
+A level with the objective `{"type": "waves"}` is a game of its own: wave after wave, each bigger and tougher than the last, until everybody
+is on the floor. The wave they got to is the score, and the best one is kept. Alone, with companions or online (§16.4) it's the same level.
+
+```json
+"objectives": [{"type": "waves", "bosses": ["warden"], "kinds": ["skitter", {"kind": "gunner", "from": 4, "share": 1.5}]}]
+```
+
+`kinds` says who comes: an enemy's id, or a row with the first wave they're in (`from`) and how many of them there are beside the others
+(`share`). Without it every ordinary enemy of the game may come. `bosses` take turns. Enemies step out at `W` cells: one that can be
+reached from where the players are, not too near, and round a corner if there is one. So a `W` in a part of the level that is still shut
+sends nobody until its door is open. Whoever gets lost comes in again somewhere better.
+
+The numbers are `WaveGame.RULES`. An objective can have its own of any of them, and `RULES` in the manifest's **`waves`** table changes them
+for the whole game:
+
+| | |
+|---|---|
+| `first`, `break` | seconds before the first wave (10) and between two (14) |
+| `count`, `grow`, `most`, `at_once` | how many come first (6), how many more each time (1.7), and at most in a wave (60) or on their feet together (14) |
+| `every`, `hurry` | seconds between two of them (1.3), and how much shorter that gets (0.06) |
+| `health` | tougher by this share each wave (0.05) |
+| `players` | a wave is bigger by this share for every other player (0.55) |
+| `boss_every`, `until` | a boss every so many waves (5); the last wave, or 0 for no end |
+| `recover`, `recover_after` | health a second that comes back by itself (9), and after how many seconds without being hurt (5) |
+| `start`, `hit`, `kill`, `headshot`, `melee`, `help`, `cleared` | points: to begin with (500), and for what they do (10, 50, 30 and 30 on top, 100, 50) |
+
+The difficulty's wave sizes and enemy health count as well (§13.10). The radio can wait for `wave:<n>` and `cleared_wave:<n>`.
+
+**Buying points** are rows in the sidecar's `props`, with their back to a wall:
+
+```json
+{"sell": "weapon", "id": "shotgun", "price": 1200, "pos": [16.5, 0, 3.1], "yaw": 180}
+```
+
+| `sell` | What they get | Price if the row has none |
+|---|---|---|
+| `weapon` | the gun `id`; whoever holds it already gets its ammunition for half | the weapon's `price`, or 1000 |
+| `ammo`, `health`, `armor` | every gun filled up; patched up; a vest | 400, 250, 500 |
+| `random` | a gun they don't have; they find out which | 950 |
+| `perk` | the perk `id`, until the game is over | the perk's `price`, or 1500 |
+| `wire` | turns on `wire` for everybody (§10.11): a door, a lift, a light. Then the point is gone | 750 |
+
+`name` is what stands on it. Everybody pays from their own points (`ForgePlayer.score`, `earn(points)`). In a level without waves the points are shut.
+
+**Perks** are `PERKS` in the `waves` table: `name`, `price`, `desc`, `glyph` and `color` of its cabinet, and what it does, in the words of an upgrade
+(§7.10): `add`, `mult`, `set`, `weapons`, `abilities`, `perk`.
+
+**Down, and helped up.** In waves with somebody at your side, and always online, whoever runs out of health goes down first: they can look about and crawl
+a little while their time runs out. A friend who holds the key for using things beside them gets them up again. Companions do that by themselves, and can be helped
+the same way. When nobody is left standing it's over. `"downs": true` in a level's sidecar has it in any mission with companions; the times are in `Coop.RULES` (§16.4).
+
+The sample's `graveyard_shift` starts in one room with four more to open up. `waves_test` plays a small level of its own, and checks that every buying point in the
+sample can be got at.
 
 ---
 
@@ -754,8 +813,8 @@ on an English keyboard (`é`, `ß`, `ж`).
 look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints, guide, map,
 clocks, wires, pit, falls, auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
-collide, destructible} | {light, pos, energy, range} | {grapple, pos, range, on} | {camera, pos, yaw...} | {alarm, pos, wire}]`,
-stealth (§7.13).
+collide, destructible} | {light, pos, energy, range} | {grapple, pos, range, on} | {camera, pos, yaw...} | {alarm, pos, wire} |
+{sell, id, price, pos, yaw} | {flag, pos}]`, stealth (§7.13), downs (§7.14), coop (§16.4), modes (§16.3).
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
@@ -1085,6 +1144,10 @@ a marker shows the ledge it puts you on. Click one with Q for its reach, its kin
 Cameras and alarms are under Gameplay, *Guards*. They go on the nearest wall by themselves; what a camera sees is drawn on the floor, through
 its whole turn. N connects them like anything else: a switch that works a camera, a camera or an alarm that works a gate.
 
+Flags and buying points are under Gameplay as well, *Capture the Flag* and *Waves: to buy*. There's one flag for each team, so putting a second one down moves it;
+buying points go against the nearest wall. Q and a click for whose flag it is, or what is sold, for how much and what stands on it. A *Way to open* is a switch: N, then the door.
+The validator says when a team has no flag or nowhere to start, a buying point sells something the game doesn't have, or waves have nowhere to come from.
+
 The inspector has the rest: the stops with their height, whether something works while the wire is on or off, *Give it a clock*, the
 wire's name (changed everywhere at once: objectives, radio, prompts, scenes) and its colour.
 
@@ -1352,6 +1415,9 @@ godot --path . res://forge/tools/terrain_test.tscn                 # ladders, wa
 godot --path . res://forge/tools/platform_test.tscn                # switches and what they work, platforms and who rides them, falls, edges caught; the switchyard to the end
 godot --path . res://forge/tools/rope_test.tscn                    # ziplines and the grapple hook, who else uses them, what counts as a way; the cableway to the end
 godot --path . res://forge/tools/stealth_test.tscn                 # being noticed, light, noise, takedowns, bodies, cameras, the alarm, rounds; after hours to the end
+godot --path . res://forge/tools/waves_test.tscn                   # who comes in a wave, points, buying, perks, going down and helped up; the graveyard shift
+godot --path . res://forge/tools/match_test.tscn                   # match modes, Capture the Flag, bots that play it; twin yards
+godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags. Starts the second one by itself
 godot --path . res://forge/tools/saves_test.tscn                   # files that survive a crash, save slots and their menu, the story saving itself
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
@@ -1365,7 +1431,7 @@ godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
 `--time-scale`, `--autoplay`, `--autoshot` (the player's own saves are left alone), `--own-saves` (likewise, for a scene of your own that takes pictures or tests something), `--wait` (seconds from the first picture), `--press=joy:12,joy:0` (pressed one after the other
 before the screenshot, codes as in §13.5; settings aren't saved then), `--view=tp`, `--weapon=<key>` (start holding it),
-`--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
+`--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`, `--port=<n>`; with `--host`: `--play=<ffa, ctf, waves, mission...>`, `--bots=<n>`, `--start-after=<s>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
 Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,
 `--storey=<n>`, `--hover=x,y[,x2,y2]` (the cursor on a cell, or a rectangle being dragged), `--near=<metres>` (the camera
@@ -1433,7 +1499,64 @@ is handed back. Esc skips, and skipping still runs every story step.
 
 ## 16. Multiplayer
 
-ENet listen server (`Net`): host / join by IP, lobby roster, start on every peer. `ArenaMatch`:
-free-for-all, team deathmatch, duel; bots; respawns at the safest spawn; score and time limits;
-scoreboard. Each machine owns its own player's health (hits on a remote body are routed to its
-owner); the host owns bots, scores and respawns, switches, clocks and where platforms are. Pickups aren't synchronised; no lag compensation.
+Matches with bots or people, missions and waves together. One player hosts, the others join by IP address: in the same network that's all, over the internet
+the host has to open the port (24680 UDP) in their router. There is no server of yours to run, and none that finds games for players.
+
+### 16.1 The menu page and the lobby (`forge/ui/match_setup.gd`, `lobby_ui.gd`, `forge/net/net.gd`)
+`MatchSetup` has the rows that say what is played: which mode, waves or a mission; where; bots and their skill, or companions; the score to win. It's on the menu's *Multiplayer* page and in
+the host's lobby, so what you can play alone you can play with others. It offers every level that fits:
+
+- an arena (`"mode": "arena"`), for the modes in its `modes` or, without that, for all of them;
+- a mission in the game's missions table, or one of the player's own from the editor. With a `waves` objective it's under *Waves*.
+
+In the lobby everybody picks their character and, in team modes, their side. Guests read what the host has chosen. A level the guests don't have, from the host's editor, is sent to them. When it's over,
+the host can play again, go on to the next or take everybody back to the lobby.
+
+Whoever joins with another game (`TITLE`) or another version is told so and not let in: levels and tables have to be the same on every machine. The engine's version is compared, and your game's own,
+`application/config/version` in the Project Settings. Raise that one with every build you give to people.
+
+*In code:* `Net.host(port)`, `Net.join(ip, port)`, `Net.roster` (peer id → name, char, team), `Net.start_match(params)`, `Net.to_lobby()`.
+
+### 16.2 Who decides what (`forge/net/play_scene.gd`, `foe_sync.gd`)
+`PlayScene` is what a mission and a match have in common. Each player's own machine decides about that player: where they are, what they shoot, their health. The host decides everything else: enemies, bots,
+companions, what's broken, open, burning or switched on, the score. A guest's level is a copy that is told, and what a guest's player does to it goes to the host: a hit, a hand on something, a noise.
+
+So content needs nothing for it: enemies, weapons, abilities and level files are the same. For something of your own in `forge/level/` or the like:
+
+| | |
+|---|---|
+| it has `save_state()` and `load_state(d)` | then the guests see it too: what a checkpoint can remember can also be sent |
+| `net_state() -> Dictionary`, `net_load(d)` | if the guests have to know something else, or more often |
+| `net_gone()` | how it goes when the host's copy is gone. Without it, it's just removed |
+| `var net_use := true` | using it is up to the host, who runs its `interact()` for the guest's player |
+| `PlayScene.guest()` | true on a guest's machine: don't decide anything there |
+| `PlayScene.mine(node)` | is this body ours to decide about? |
+
+`PlayScene.here` is the scene being played. Online nothing pauses, there is no Reflex Time and no cutscene plays. A dialogue the radio
+starts is read out as lines, and talking to somebody opens the box for whoever talks while the others play on.
+
+**What it doesn't do:** lag compensation (a hit counts where the shooter saw it), protection against cheats, and joining a match from outside: friends type the host's address.
+
+### 16.3 Matches, and Capture the Flag (`forge/match/arena_match.gd`, `flag_game.gd`)
+`ArenaMatch`: free-for-all, team deathmatch, duel, Capture the Flag; bots that even out the teams; respawns at the safest spawn; score and time limits; scoreboard (Tab). Modes are rows of `MODES`:
+`name`, `teams`, `max_bots`, `respawn` (seconds), `time` (seconds, 0 without a limit), `score` and `most` (what it takes to win: suggested and at most), `flags` (true for Capture the Flag).
+
+**Capture the Flag.** Walk into the other team's flag to take it, and bring it to your own, which has to be at home. Whoever falls drops it; its own team sends it back by touching it, anybody of the
+others can pick it up again, and after 20 seconds it goes home by itself. Everybody sees where both flags are, on the picture and on the map. A third of a team's bots stay at home, the others go for the
+flag, and all of them drop that to bring one home, to go after a thief or to walk with whoever carries.
+
+In a level each flag is a row in `props`: `{"flag": "red", "pos": [7.5, 0, 34.5]}` and `"blue"`. Without them they stand in the middle of where the teams start (`R` and `B` cells), so every arena with
+teams can be played. A good one has two ways home at least, one short and open, one longer and covered: `arena_twin_yards` has three.
+
+**Signs.** `HUD.marks` is a list a mode can fill as often as it likes: `{pos, color, shape ("flag", "help" or "spot"), text, k}`. They're drawn over the picture with the distance, at its edge if it's behind you, and on the map.
+
+### 16.4 Missions together (`forge/missions/coop.gd`)
+Any mission can be played by up to four, except those a level keeps for one player with `"coop": false`, and sneaking ones (`"stealth": true`): guards only know one player to notice. The host's
+checkpoints are everybody's: whoever is out is back at the next one, and after a defeat all of them start from the last. Objectives, doors, keycards and what the radio says are shared; health, ammunition
+and guns lie there for each player. Experience and points are each player's own. A mission won together counts as done in everybody's own save; the jobs
+of the story are for one player. In waves, whoever is out comes back when the wave is over.
+
+`COOP` in the manifest changes the numbers (`Coop.RULES`): `on` (false: no missions together), `most` (4 players), `wait` (seconds for the others to load, 20), `foes` (tougher by this share for every other player, 0.25),
+`down` (seconds on the floor, 30), `help` (seconds to get somebody up, 1.6), `health` (what they get up with, 0.4), `back` (seconds until somebody nobody helped is back beside the others, 40; 0: never).
+
+`net_test` starts a second copy of the game and plays a mission, waves and a match with it over the network of this one computer.

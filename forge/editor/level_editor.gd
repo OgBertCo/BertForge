@@ -709,6 +709,12 @@ func watch_row() -> Dictionary:
 	return WatchCamera.put(data, brush.row, Vector3(p.x, hang_height(), p.z), prop_yaw)
 
 
+## A flag or a buying point where the cursor is.
+func stand_row() -> Dictionary:
+	var p := _prop_cursor()
+	return FlagStand.put(brush.row, p) if brush.row.has("flag") else BuySpot.put(data, brush.row, p, prop_yaw)
+
+
 func _rebuild_grid() -> void:
 	var im := ImmediateMesh.new()
 	var mat := StandardMaterial3D.new()
@@ -853,7 +859,7 @@ func _mouse_over_ui() -> bool:
 
 
 func _update_cursor() -> void:
-	if _hover.x < 0 or pieces.placing() or tool != "select" and brush.get("kind", "") in ["prop", "light", "mark", "hook", "watch"]:
+	if _hover.x < 0 or pieces.placing() or tool != "select" and brush.get("kind", "") in ["prop", "light", "mark", "hook", "watch", "stand"]:
 		_cursor.visible = false
 		return
 	_cursor.visible = true
@@ -1170,13 +1176,15 @@ func _begin_paint() -> void:
 		mark_dirty(false)
 		_refresh_inspector()
 		return
-	if kind == "watch":
+	if kind in ["watch", "stand"]:
 		if _hover_point == Vector3.ZERO:
 			return
 		snapshot()
 		if not data.meta.has("props"):
 			data.meta.props = []
-		data.meta.props.append(watch_row())
+		if brush.get("row", {}).has("flag"):              # there's one for each team
+			data.meta.props = (data.meta.props as Array).filter(func(p: Dictionary) -> bool: return p.get("flag", "") != brush.row.flag)
+		data.meta.props.append(watch_row() if kind == "watch" else stand_row())
 		mark_dirty(false)
 		return
 	if kind in ["light", "hook"]:
@@ -1350,6 +1358,9 @@ func _eyedrop() -> void:
 			select_brush(EditorCatalog.by_id("hook:" + str(p.grapple)))
 		elif p.has("camera") or p.has("alarm"):
 			select_brush(EditorCatalog.by_id("watch:" + (str(p.camera) if p.has("camera") else "alarm")))
+			prop_yaw = float(p.get("yaw", 0.0))
+		elif p.has("flag") or p.has("sell"):
+			select_brush(EditorCatalog.by_id("flag:" + str(p.flag) if p.has("flag") else "sell:" + str(p.sell)))
 			prop_yaw = float(p.get("yaw", 0.0))
 		return
 	if _hover.x < 0:
@@ -1901,6 +1912,8 @@ func select_brush(e: Dictionary) -> void:
 		how = "LMB hang one up here · [ ] height · G snap · RMB on it deletes"
 	elif e.get("kind", "") == "watch":
 		how = "LMB put one up, on the wall beside it · Z/X turn it where there's no wall · [ ] height · RMB on it deletes"
+	elif e.get("kind", "") == "stand":
+		how = "LMB put it here · RMB on it deletes" + ("" if e.row.has("flag") else " · Z/X turn it where there's no wall")
 	elif LevelData.is_ramp(e.get("char", "")):
 		how = "LMB place · Z/X change direction"
 	elif e.get("char", "") == "E":
@@ -2172,7 +2185,8 @@ func _inspect_prop(i: int) -> void:
 	var is_light := p.has("light")
 	var is_hook := p.has("grapple")
 	var is_watch := p.has("camera") or p.has("alarm")
-	var title := "Light" if is_light else wires.title(i) if is_watch else str(GrapplePoint.KINDS.get(str(p.grapple), {}).get("name", "Grapple point")) if is_hook else str(Registry.prop(p.get("prop", "")).get("name", p.get("prop", "")))
+	var is_stand := p.has("flag") or p.has("sell")
+	var title := "Flag" if p.has("flag") else BuySpot.name_of(p) if p.has("sell") else "Light" if is_light else wires.title(i) if is_watch else str(GrapplePoint.KINDS.get(str(p.grapple), {}).get("name", "Grapple point")) if is_hook else str(Registry.prop(p.get("prop", "")).get("name", p.get("prop", "")))
 	_inspector.add_child(UiKit.label(title, 17, UiKit.TEXT))
 	var pos: Array = p.get("pos", [0, 0, 0])
 	var g := GridContainer.new()
@@ -2211,6 +2225,8 @@ func _inspect_prop(i: int) -> void:
 		_inspect_hook(p, g, set_num)
 	elif is_watch:
 		_inspect_watch(p, g, set_num)
+	elif is_stand:
+		_inspect_stand(p, g, set_num)
 	elif not is_light:
 		var fr := UiKit.hbox(8)
 		var dial := FacingDial.new()
@@ -2241,7 +2257,7 @@ func _inspect_prop(i: int) -> void:
 			mark_dirty(false))
 		g.add_child(UiKit.label("color", 14))
 		g.add_child(cp)
-	elif not is_hook and not is_watch:
+	elif not is_hook and not is_watch and not is_stand:
 		for k in ["collide", "destructible"]:
 			var kk: String = k
 			var cb := CheckBox.new()
@@ -2331,6 +2347,58 @@ func _inspect_watch(p: Dictionary, g: GridContainer, set_num: Callable) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 260
 	_inspector.add_child(l)
+
+
+## A flag or a buying point: whose, or what it sells and for how much, and what's wrong with it.
+func _inspect_stand(p: Dictionary, g: GridContainer, set_num: Callable) -> void:
+	var pick := func(text: String, key: String, ids: Array, names: Array) -> void:
+		g.add_child(UiKit.label(text, 14))
+		var b := OptionButton.new()
+		for n: String in names:
+			b.add_item(n)
+		b.selected = ids.find(str(p.get(key, "")))
+		b.item_selected.connect(func(i: int) -> void:
+			snapshot()
+			p[key] = ids[i]
+			mark_dirty(false)
+			_refresh_inspector())
+		g.add_child(b)
+	var says := ""
+	if p.has("flag"):
+		pick.call("team", "flag", FlagStand.TEAMS, ["Red", "Blue"])
+		says = FlagStand.problem(data, p)
+	else:
+		if p.sell == "weapon":
+			var guns: Array = Registry.weapon_order.filter(func(id: String) -> bool: return Registry.weapons.has(id))
+			pick.call("gun", "id", guns, guns.map(func(id: String) -> String: return str(Registry.weapon(id).get("name", id))))
+		elif p.sell == "perk":
+			pick.call("perk", "id", Registry.perks.keys(), Registry.perks.keys().map(func(id: String) -> String: return str(Registry.perk(id).get("name", id))))
+		g.add_child(UiKit.label("price", 14))
+		var cost := SpinBox.new()
+		cost.max_value = 100000
+		cost.step = 50
+		cost.value = BuySpot.price_of(p)
+		cost.value_changed.connect(func(v: float) -> void: set_num.call("price", -1, v))
+		g.add_child(cost)
+		g.add_child(UiKit.label("says", 14))
+		var called := LineEdit.new()
+		called.text = str(p.get("name", ""))
+		called.placeholder_text = BuySpot.name_of(p)
+		called.custom_minimum_size.x = 170
+		called.text_submitted.connect(func(t: String) -> void:
+			snapshot()
+			if t.strip_edges() == "":
+				p.erase("name")
+			else:
+				p["name"] = t.strip_edges()
+			mark_dirty(false))
+		g.add_child(called)
+		says = BuySpot.problem(data, p)
+	if says != "":
+		var l := UiKit.label(says, 14, UiKit.WARN)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 260
+		_inspector.add_child(l)
 
 
 # ------------------------------------------------------------------ help, prefs

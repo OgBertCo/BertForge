@@ -70,6 +70,11 @@ const RECIPES := {
 	"bearings": [{"w": "sine", "f0": 392, "f1": 392, "d": 0.5, "g": 0.3, "decay": 7, "a": 0.02}, {"w": "sine", "f0": 587, "f1": 587, "d": 0.8, "g": 0.25, "decay": 5, "a": 0.02, "delay": 0.12}],
 	"alarm": [{"w": "square", "f0": 700, "f1": 1100, "d": 0.5, "g": 0.25, "decay": 2, "lp": 3000}],
 	"objective": [{"w": "sine", "f0": 523, "f1": 523, "d": 0.12, "g": 0.35, "decay": 12}, {"w": "sine", "f0": 659, "f1": 659, "d": 0.12, "g": 0.35, "decay": 12, "delay": 0.1}, {"w": "sine", "f0": 784, "f1": 784, "d": 0.3, "g": 0.35, "decay": 7, "delay": 0.2}],
+	"wave": [{"w": "saw", "f0": 110, "f1": 104, "d": 1.5, "g": 0.32, "decay": 2.2, "a": 0.06, "lp": 900}, {"w": "sine", "f0": 55, "f1": 52, "d": 1.6, "g": 0.6, "decay": 2.0, "a": 0.05}, {"w": "tri", "f0": 220, "f1": 207, "d": 1.1, "g": 0.2, "decay": 3, "a": 0.08, "delay": 0.35}],
+	"buy": [{"w": "square", "f0": 1319, "f1": 1319, "d": 0.05, "g": 0.18, "decay": 30}, {"w": "noise", "d": 0.09, "g": 0.35, "lp": 2400, "decay": 34, "delay": 0.05}, {"w": "sine", "f0": 1760, "f1": 1760, "d": 0.3, "g": 0.22, "decay": 10, "delay": 0.1}],
+	"flag_taken": [{"w": "tri", "f0": 440, "f1": 440, "d": 0.14, "g": 0.35, "decay": 10}, {"w": "tri", "f0": 660, "f1": 660, "d": 0.28, "g": 0.35, "decay": 7, "delay": 0.12}],
+	"flag_lost": [{"w": "tri", "f0": 494, "f1": 494, "d": 0.14, "g": 0.35, "decay": 10}, {"w": "tri", "f0": 330, "f1": 311, "d": 0.4, "g": 0.35, "decay": 5, "delay": 0.13}],
+	"flag_home": [{"w": "tri", "f0": 523, "f1": 523, "d": 0.12, "g": 0.35, "decay": 10}, {"w": "tri", "f0": 659, "f1": 659, "d": 0.12, "g": 0.35, "decay": 10, "delay": 0.1}, {"w": "tri", "f0": 784, "f1": 784, "d": 0.12, "g": 0.35, "decay": 10, "delay": 0.2}, {"w": "tri", "f0": 1047, "f1": 1047, "d": 0.5, "g": 0.35, "decay": 5, "delay": 0.3}],
 	"fail": [{"w": "saw", "f0": 300, "f1": 150, "d": 0.7, "g": 0.3, "decay": 4, "lp": 1200}],
 	"cloak": [{"w": "sine", "f0": 300, "f1": 1400, "d": 0.4, "g": 0.25, "decay": 6}, {"w": "noise", "d": 0.3, "g": 0.15, "hp": 4000, "decay": 9}],
 	"dash": [{"w": "noise", "d": 0.25, "g": 0.4, "lp": 2500, "hp": 300, "decay": 10, "a": 0.02}],
@@ -90,7 +95,7 @@ const VOICE_LIFT := 6.0       # voices sit this far above the rest
 
 ## Per-key gain trims (dB) and pitch variation overrides.
 const GAIN := {"footstep": -8.0, "ui_hover": -6.0, "talk": -8.0}
-const VARY := {"reload_out": 0.02, "reload_in": 0.02, "pump": 0.02, "ui_click": 0.0, "objective": 0.0, "bearings": 0.0, "lift_ding": 0.0, "lift_hum": 0.0}
+const VARY := {"reload_out": 0.02, "reload_in": 0.02, "pump": 0.02, "ui_click": 0.0, "objective": 0.0, "bearings": 0.0, "lift_ding": 0.0, "lift_hum": 0.0, "wave": 0.0, "flag_taken": 0.0, "flag_lost": 0.0, "flag_home": 0.0}
 
 var _cache := {}
 var _pool2d: Array[AudioStreamPlayer] = []

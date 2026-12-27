@@ -126,7 +126,7 @@ func think(input: ActorInput, real: float) -> void:
 			input.tap("weapon_prev")
 		var right := p.global_basis.x
 		var fwd := -p.global_basis.z
-		var desired := move_dir * (eager if not melee else 1.0) + right * _strafe * 0.8
+		var desired := move_dir * (eager * (_flags().hurry(p) if _flags() else 1.0) if not melee else 1.0) + right * _strafe * 0.8
 		if not melee and dist < 6.0:
 			desired -= fwd * 0.6
 		move_dir = desired.normalized() if desired.length() > 0.1 else Vector3.ZERO
@@ -203,8 +203,18 @@ func think(input: ActorInput, real: float) -> void:
 
 
 ## Somewhere to go to as the crow flies, whatever the path graph knows. INF: nowhere like that.
-func _straight(_p: ForgePlayer) -> Vector3:
-	return Vector3.INF
+func _straight(p: ForgePlayer) -> Vector3:
+	var f := _flags()                 # the last steps to a flag, or home with one
+	if f == null:
+		return Vector3.INF
+	var to := f.goal_for(p)
+	return to if to != Vector3.INF and Vector2(to.x - p.global_position.x, to.z - p.global_position.z).length() < 3.6 and absf(to.y - p.global_position.y) < 1.0 \
+		and Combat.line_clear(p.get_world_3d().direct_space_state, p.global_position + Vector3.UP * 0.5, to + Vector3.UP * 0.5, [p]) else Vector3.INF
+
+
+## The game of flags being played, if it is one (§16.3).
+static func _flags() -> FlagGame:
+	return ArenaMatch.current.flags if ArenaMatch.current else null
 
 
 ## Takes the zipline, or the grapple point, that the path goes by from here.
@@ -294,6 +304,9 @@ func _pick_target(p: ForgePlayer) -> void:
 
 ## Where to walk. Vector3.INF: nowhere.
 func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
+	var f := _flags()
+	if f and (p.hp > p.max_hp * 0.35 or f.carried_by(PlayScene.id_of(p)) >= 0):
+		return f.goal_for(p)
 	if fighting:
 		return target.global_position
 	# hurt or out of ammo: go for a pickup

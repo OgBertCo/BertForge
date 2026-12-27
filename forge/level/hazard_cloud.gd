@@ -66,6 +66,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick = 0.25
 	for b in get_overlapping_bodies():
+		if not PlayScene.mine(b):
+			continue
 		if kind == "gas":
 			if b.has_method("take_damage") and (not b.has_method("is_alive") or b.is_alive()):
 				b.take_damage({"amount": dps * 0.25, "point": (b as Node3D).global_position + Vector3.UP, "dir": Vector3.UP,
@@ -81,7 +83,7 @@ func _physics_process(delta: float) -> void:
 				(b as Enemy).blind(5.0)
 	if kind == "steam":
 		for f in get_tree().get_nodes_in_group("burning"):
-			if (f as Node3D).global_position.distance_to(global_position) < radius:
+			if (f as Node3D).global_position.distance_to(global_position) < radius and (f as Burning).copy == false:
 				f.queue_free()
 
 

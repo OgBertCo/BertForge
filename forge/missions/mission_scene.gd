@@ -1,19 +1,31 @@
 class_name MissionScene
-extends Node3D
+extends PlayScene
 ## The first-person mission scene (game/scenes/mission.tscn): builds the level from its file,
 ## spawns the chosen character at the Player Start, enemies at their markers, the HUD and the
 ## mission director, and handles the end of the mission (rewards, retry, back to hub / editor).
 ## Params (Game.params or --args): level, runner, job, story, return_scene, from_editor, buffs,
-## companions ([ids]: §7.11), mission and campaign (ids: §7.9), checkpoint (a snapshot to pick up from: §7.8).
+## companions ([ids]: §7.11), mission and campaign (ids: §7.9), checkpoint (a snapshot to pick up from: §7.8),
+## online (with others, §16.4: every machine builds the level and its own player, the host everything else).
 
-var level: GridLevel
+const SAY_EVERY := 0.25             # seconds between two looks at how the mission stands, for the guests
+
+static var _kept := {}              # with others: what we had on us at the last checkpoint. It's the host who goes back to it
+
 var player: ForgePlayer
 var director: MissionDirector
 var party: Party
 var hints: Hints
 var way: Wayfinder
-var hud: HUD
 var data: LevelData
+var waves := {}                 # the rules if this is a game in waves (WaveGame), {} if not
+var begun := false               # with others: everybody is there, or we've stopped waiting
+var _wait := 0.0
+var _said := {}
+var _say_t := 0.0
+var _out := {}                  # id -> seconds since they're out of it: they'll be back (Coop)
+var _paid := {}                  # who has been paid for in this tick: the pellets of one shot count once
+var _best := 0                   # the wave this machine has come furthest to, before this game
+var _eyes: Camera3D              # looks over a friend's shoulder while we're out
 var level_path := ""
 var from_editor := false
 var checkpoint := {}            # the last snapshot, {} before the first
@@ -21,6 +33,8 @@ var earned := 0                 # experience so far; it only counts once the mis
 
 
 func _ready() -> void:
+	online = Game.params.get("online", false) == true and Net.is_online()
+	local_id = Net.my_id() if online else 1
 	level_path = Game.params.get("level", Game.args.get("level", Registry.path("default_mission", "")))
 	if level_path != "" and not level_path.begins_with("res://") and not level_path.begins_with("user://"):
 		level_path = "res://game/levels/%s.txt" % level_path
@@ -31,8 +45,8 @@ func _ready() -> void:
 		Game.params["procgen"] = pg
 		data = ProcGen.generate(pg.get("template", "random"), int(pg.get("seed", 0)), pg.get("size", "medium"), pg)
 		level_path = ""
-	elif Game.params.has("level_data"):
-		data = Game.params.level_data
+	elif Game.params.has("level_data") or Game.params.has("level_text"):
+		data = LevelData.from_params(Game.params)
 	elif level_path != "":
 		data = LevelData.load_file(level_path)
 	if data == null:
@@ -41,17 +55,35 @@ func _ready() -> void:
 	checkpoint = Game.params.get("checkpoint", {})
 	if not Checkpoint.fits(checkpoint, data):
 		checkpoint = {}
+	if not WaveGame.row_in(data).is_empty():
+		waves = WaveGame.rules_of(WaveGame.row_in(data))
+	BuySpot.open = not waves.is_empty()
 	level = GridLevel.create(data)
 	add_child(level)
-	if not checkpoint.is_empty():
+	if not checkpoint.is_empty() and not guest():      # a guest hears of it from the host
 		Checkpoint.restore_level(level, checkpoint)
 	hud = HUD.new()
 	hud.set_mode("mission")
 	add_child(hud)
+	if online:
+		foes = FoeSync.new()
+		add_child(foes)
+		foes.setup(self)
+	if guest():                       # the rest once the host has said where we stand
+		hud.wait_text = "Waiting for the host"
+		ask(&"_client_ready", [])
+		return
+	_add_entry(local_id, _runner(), str(Game.settings.player_name), 0, false, local_id)
 	_spawn_player()
 	_spawn_party()
 	_spawn_enemies()
+	_set_up()
+
+
+## Everything that needs a player: the mission itself, the way, the tutorial.
+func _set_up() -> void:
 	director = MissionDirector.new()
+	director.mirror = guest()
 	add_child(director)
 	director.setup(level, player)
 	way = Wayfinder.new()
@@ -67,10 +99,22 @@ func _ready() -> void:
 	director.mission_complete.connect(_on_complete)
 	director.mission_failed.connect(_on_failed)
 	director.checkpoint_reached.connect(_save_checkpoint)
-	if checkpoint.is_empty():
-		director.call_deferred("begin")
+	director.wave_cleared.connect(_on_wave_cleared)
+	if online:
+		player.downs = true
+	if not waves.is_empty():
+		_best = Campaign.wave_best(_wave_key())
+		_breathes(player)
+		player.struck.connect(_pay)
+		player.helped_up.connect(func(_who: ForgePlayer) -> void: player.earn(int(waves.help)))
+		if player.score == 0:
+			player.score = int(waves.start)
+	if online:
+		player.brain.set("enabled", begun)
+		hud.wait_text = "" if begun else "Waiting for the others"
+		_wait = Coop.num("wait")
 	else:
-		director.resume.call_deferred(checkpoint.mission)
+		_begin()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not checkpoint.is_empty():
 		return                        # they've seen the opening
@@ -79,12 +123,51 @@ func _ready() -> void:
 	Story.emit_event.call_deferred("entered", {"scene": data.meta.get("id", level_path.get_file().get_basename())})
 
 
+func _begin() -> void:
+	begun = true
+	hud.wait_text = ""
+	if online:
+		player.brain.set("enabled", true)
+	if guest():
+		return
+	if checkpoint.is_empty():
+		director.call_deferred("begin")
+	else:
+		director.resume.call_deferred(checkpoint.mission)
+
+
 func _process(delta: float) -> void:
+	var real := Game.real_delta(delta)
 	if not from_editor:
-		SaveSlots.tick(Game.real_delta(delta))
+		SaveSlots.tick(real)
+	if online:
+		_net_tick(real)
+	if director == null:
+		return
+	if online and not begun and not guest():
+		_wait -= real
+		if _wait <= 0.0 or Net.roster.keys().all(func(id: int) -> bool: return entries.has(id)):
+			tell(&"_go", [])
+			_begin()
+	if player.downs or online:
+		_mind_each_other(real)
+	if hosting():
+		_say_t -= real
+		if _say_t <= 0.0:
+			_say_t = SAY_EVERY
+			var now := director.told()
+			if now != _said:
+				_said = now
+				tell(&"_mission", [now])
+
+
+func _physics_process(_delta: float) -> void:
+	_paid.clear()
 
 
 func _exit_tree() -> void:
+	super()
+	BuySpot.open = false
 	SaveSlots.touch()
 
 
@@ -103,20 +186,33 @@ func _set_reflex() -> void:
 	player.reflex_enabled = on
 
 
-func _spawn_player() -> void:
-	var back: Dictionary = checkpoint.get("player", {})
+func _start() -> Dictionary:
 	var starts := level.spawn_points("S")
-	var start: Dictionary = starts[0] if not starts.is_empty() else {"pos": Vector3(4.5, 0, 4.5), "rot": 0, "opts": {}}
-	start = Game.start_at(start)
+	return Game.start_at(starts[0] if not starts.is_empty() else {"pos": Vector3(4.5, 0, 4.5), "rot": 0, "opts": {}})
+
+
+## Who is played: in this order, by the menu, the command line, the start cell, the level.
+func _runner() -> String:
+	if online:
+		var mine_: Dictionary = Net.roster.get(local_id, {})
+		return str(mine_.get("char", Game.runner))
 	var runner: String = Game.params.get("runner", "")
 	if runner == "":
 		runner = str(Game.args.get("runner", ""))
 	if runner == "":
-		runner = (start.opts as Dictionary).get("runner", data.meta.get("runner", Game.runner))
-	if not back.is_empty():
-		runner = back.who
-	if not Registry.characters.has(runner):
-		runner = Registry.character_order[0]
+		runner = (_start().opts as Dictionary).get("runner", data.meta.get("runner", Game.runner))
+	if checkpoint.has("player"):
+		runner = checkpoint.player.who
+	return runner if Registry.characters.has(runner) else str(Registry.character_order[0])
+
+
+## `at`, `face`: where, if that isn't the start (a guest, by the host's side).
+func _spawn_player(at := Vector3.INF, face := 0.0) -> void:
+	var back: Dictionary = checkpoint.get("player", {})
+	if guest():
+		back = _kept.get("player", {}) if not checkpoint.is_empty() and int(_kept.get("level", 0)) == int(checkpoint.level) else {}
+	var start := _start()
+	var runner: String = entries[local_id].char
 	player = ForgePlayer.new()
 	var brain: ActorBrain = LocalBrain.new()
 	if Game.flag("autoplay"):
@@ -129,8 +225,16 @@ func _spawn_player() -> void:
 	Game.settings_changed.connect(_on_settings)
 	player.position = start.pos + Vector3.UP * 0.1
 	player.rotation.y = -int(start.rot) * PI / 2.0
+	if online:
+		_enter(local_id, player)
+		_set_reflex()
+	else:
+		entries[local_id].node = player
 	add_child(player)
-	if not back.is_empty():
+	if at != Vector3.INF:
+		player.global_position = at + Vector3.UP * 0.1
+		player.set_facing(face)
+	elif not back.is_empty():
 		player.global_position = (back.pos as Vector3) + Vector3.UP * 0.1
 		player.set_facing(float(back.yaw))
 		for n: ForgeNPC in get_tree().get_nodes_in_group("escort"):
@@ -141,7 +245,7 @@ func _spawn_player() -> void:
 	if buffs.has("gauge_mult"):
 		player.gauge_max *= float(buffs.gauge_mult)
 		player.gauge = player.gauge_max
-	if bool(Game.params.get("story", false)):
+	if bool(Game.params.get("story", false)) and not online:
 		var st := Game.state_for(runner)
 		if st.has("hp"):
 			player.hp = clampf(float(st.hp), 25.0, player.max_hp)
@@ -174,6 +278,9 @@ func _spawn_party() -> void:
 			party.join(id, Vector3.INF, 0.0, true)
 	else:
 		party.load_state(checkpoint.get("party", []))
+	party.joined.connect(_on_joined)
+	for c in party.members:
+		_on_joined(c)
 	# whoever is with you already isn't also standing there waiting to be asked, and nobody meets themselves
 	for n: ForgeNPC in get_tree().get_nodes_in_group("npc"):
 		if n.companion != "" and (party.find(n.companion) != null or Party.character_of(n.companion) == player.char_id):
@@ -206,7 +313,7 @@ func _spawn_enemies() -> void:
 # ------------------------------------------------------------------ checkpoints (§7.8)
 
 func _save_checkpoint(label: String, area: String) -> void:
-	if data.meta.get("checkpoints", true) != true or director.finished or not player.is_alive():
+	if data.meta.get("checkpoints", true) != true or director.finished or not (player.is_alive() or online):
 		return
 	if area != "" and checkpoint.get("area", "") == area:
 		return                        # back at the one we came from
@@ -216,18 +323,210 @@ func _save_checkpoint(label: String, area: String) -> void:
 		return
 	checkpoint = Checkpoint.take(self, label, area)
 	checkpoint["area"] = area
-	Campaign.keep_checkpoint(Game.params, checkpoint)
+	if online:
+		tell(&"_checkpoint", [int(checkpoint.level)])
+		_everybody_back()
+	else:
+		Campaign.keep_checkpoint(Game.params, checkpoint)
 	HUD.toast("Checkpoint", UiKit.OK, 2.0)
 
 
+# ------------------------------------------------------------------ minding each other (§7.14, §16.4)
+
+func _mind_each_other(real: float) -> void:
+	var signs := []
+	for id: int in entries:
+		var p := body_of(id)
+		if p == null:
+			continue
+		if not p.dead:
+			_out.erase(id)
+			continue
+		if p.down:
+			if p != player:
+				signs.append({"pos": p.global_position + Vector3.UP * 0.9, "color": UiKit.WARN, "shape": "help", "text": p.display_name})
+		elif not entries[id].bot:
+			_out[id] = float(_out.get(id, 0.0)) + real
+	hud.marks = signs
+	_look_on()
+	if director.finished:
+		return
+	hud.wait_text = "" if begun else hud.wait_text
+	if player.down:
+		hud.wait_text = "Hold on: %d" % ceili(player.down_t)
+	elif player.dead:
+		hud.wait_text = "You're back when this wave is over" if not waves.is_empty() else ("Back in %d" % ceili(maxf(Coop.num("back") - float(_out.get(local_id, 0.0)), 0.0)) if Coop.num("back") > 0.0 else "")
+	if guest():
+		return
+	if director.crowd().is_empty() and not (_all().any(func(p: ForgePlayer) -> bool: return p.down) and party.members.any(func(c: Companion) -> bool: return not c.dead)):
+		director.everybody_is_dead()
+		return
+	if waves.is_empty() and Coop.num("back") > 0.0:
+		for id: int in _out.keys():
+			if float(_out[id]) >= Coop.num("back"):
+				_bring_back(id)
+
+
+func _all() -> Array[ForgePlayer]:
+	var just_me: Array[ForgePlayer] = [player]
+	return people() if online else just_me
+
+
+## Host: somebody is out of it, and now they aren't any more. They come in beside whoever still stands.
+func _bring_back(id: int) -> void:
+	var p := body_of(id)
+	_out.erase(id)
+	if p == null or not p.dead:
+		return
+	var up := director.crowd()
+	var at := p.global_position
+	var face := p.yaw
+	if not p.down and not up.is_empty():
+		at = CompanionBrain.beside(level, up[0])
+		face = up[0].yaw
+	if p.puppet:
+		_come_back.rpc_id(int(entries[id].peer), at, face)
+	else:
+		p.come_back(at, face)
+
+
+func _everybody_back() -> void:
+	for id: int in entries.keys():
+		if not entries[id].bot:
+			_bring_back(id)
+
+
+@rpc("authority", "reliable")
+func _come_back(at: Vector3, face: float) -> void:
+	if player:
+		player.come_back(at, face)
+
+
+## Out of it for now: a look over somebody's shoulder.
+func _look_on() -> void:
+	var whom: ForgePlayer = null
+	if player.dead and not player.down and not director.finished:
+		for f: ForgePlayer in HUD.Friends.list():
+			if not f.dead:
+				whom = f
+				break
+	if whom == null:
+		if _eyes:
+			_eyes.queue_free()
+			_eyes = null
+			player._apply_view()
+		return
+	if _eyes == null:
+		_eyes = Camera3D.new()
+		add_child(_eyes)
+		_eyes.make_current()
+	var from := whom.global_position + Vector3.UP * 1.7
+	var to := from + Vector3(0, 0.5, 2.8).rotated(Vector3.UP, whom.yaw)
+	var hit := Combat.ray(get_world_3d().direct_space_state, from, to, [whom], Layers.WORLD)
+	_eyes.global_position = to if hit.is_empty() else from.lerp(hit.position, 0.85)
+	_eyes.look_at(from + Vector3(0, 0, -6.0).rotated(Vector3.UP, whom.yaw))
+
+
+# ------------------------------------------------------------------ waves (§7.14)
+
+func _wave_key() -> String:
+	var m := str(Game.params.get("mission", ""))
+	return m if m != "" else level_path.get_file().get_basename()
+
+
+func _wave_now() -> int:
+	for o: ObjectiveBase in director.objectives:
+		if o is WaveGame:
+			return (o as WaveGame).wave
+	return int(_said.get("wave", 1))
+
+
+## Points for what our own player has done to somebody.
+func _pay(target: Node, r: Dictionary) -> void:
+	if not target is Enemy:
+		return
+	var killed: bool = r.get("killed", false) == true
+	var id := target.get_instance_id()
+	if not killed and _paid.has(id):
+		return
+	_paid[id] = true
+	player.earn(WaveGame.pay_hit(waves, r.get("headshot", false) == true, killed, killed and player.weapons.is_melee()))
+
+
+func _on_wave_cleared(n: int) -> void:
+	_everybody_back()
+	tell(&"_wave_over", [n])
+	_wave_over(n)
+
+
+@rpc("authority", "reliable")
+func _wave_over(n: int) -> void:
+	if player and player.is_alive():
+		player.earn(int(waves.get("cleared", 0)))
+	if not from_editor:
+		Campaign.note_wave(_wave_key(), n)
+
+
+## A game without an end is over: what it was worth.
+func _waves_end() -> void:
+	var n := maxi(_wave_now(), 1)
+	var got := _bank()
+	if not from_editor:
+		Campaign.note_wave(_wave_key(), n)
+	var line := "You got to wave %d." % n
+	if _best > 0:
+		line += "  Your best before: %d." % _best if n > _best else "  Your best: %d." % _best
+	var b := _end_buttons(false)
+	hud.end_screen("WAVE %d" % n, "%s\n%s%s%s" % [data.meta.get("name", ""), line, _who_did_what(), got], n > _best, b)
+
+
+# ------------------------------------------------------------------ the end
+
+## Kills of everybody, if there's more than one.
+func _who_did_what() -> String:
+	if not online:
+		return "\nKills %d" % player.kills
+	var out := ""
+	for id: int in entries:
+		out += "\n%s   %d" % [entries[id].name, int(entries[id].kills)]
+	return out
+
+
+## Host: it's over for everybody.
+func _tell_end(success: bool, reason: String) -> void:
+	if hosting():
+		var kills := {}
+		for id: int in entries:
+			kills[id] = int(entries[id].kills)
+		tell(&"_mission", [director.told()])
+		tell(&"_over", [success, reason, director.elapsed, kills])
+
+
+@rpc("authority", "reliable")
+func _over(success: bool, reason: String, elapsed: float, kills: Dictionary) -> void:
+	if director == null or director.finished:
+		return
+	director.finished = true
+	director.elapsed = elapsed
+	for id: int in kills:
+		if entries.has(id):
+			entries[id].kills = kills[id]
+	if success:
+		_on_complete()
+	else:
+		Sfx.play("fail", 0.0, 0.0)
+		_on_failed(reason)
+
+
 func _on_complete() -> void:
+	_tell_end(true, "")
 	var reward := int(data.meta.get("reward", 0))
 	var t := "%d:%02d" % [int(director.elapsed) / 60, int(director.elapsed) % 60]
 	Game.state_for(player.char_id)["hp"] = player.hp
 	var got := _bank()
 	Campaign.finished(Game.params, {"time": director.elapsed, "kills": player.kills}, Checkpoint.player_state(player))
 	var last := Campaign.of(Game.params) != "" and Campaign.next(Game.params) == ""
-	_results("CAMPAIGN COMPLETE" if last else "MISSION COMPLETE", "%s\nTime %s   Kills %d%s%s%s" % [data.meta.get("name", ""), t, player.kills, ("   Reward %d" % reward) if reward > 0 else "", "\n" + level.stealth.summary() if level.stealth.on else "", got])
+	_results("CAMPAIGN COMPLETE" if last else "MISSION COMPLETE", "%s\nTime %s   Kills %d%s%s%s%s" % [data.meta.get("name", ""), t, player.kills, _who_did_what() if online else "", ("   Reward %d" % reward) if reward > 0 else "", "\n" + level.stealth.summary() if level.stealth.on else "", got])
 	get_tree().paused = false
 	player.brain.set("enabled", false)
 	_report(true)
@@ -256,14 +555,18 @@ func _bank() -> String:
 
 
 func _on_failed(reason: String) -> void:
-	_failed_screen(reason)
+	_tell_end(false, reason)
+	if waves.is_empty():
+		_failed_screen(reason)
+	else:
+		_waves_end()
 	player.brain.set("enabled", false)
 	_report(false)
 
 
 func _failed_screen(reason: String) -> void:
 	var b := _end_buttons(false)
-	if Difficulty.on() and SettingsTable.offered("difficulty"):
+	if Difficulty.on() and SettingsTable.offered("difficulty") and not guest():
 		b.insert(b.size() - 1, ["Difficulty: %s" % Difficulty.title(), func() -> void:
 			SettingsMenu.open("difficulty").closed.connect(_failed_screen.bind(reason))])
 	hud.end_screen("MISSION FAILED", reason, false, b)
@@ -277,6 +580,8 @@ func _report(success: bool) -> void:
 
 func _end_buttons(success: bool) -> Array:
 	var b := []
+	if online:
+		return _end_buttons_online(success)
 	if from_editor:
 		b.append(["Back to editor  [F5]", _back_to_editor])
 	if success and Campaign.next(Game.params) != "":
@@ -293,10 +598,31 @@ func _end_buttons(success: bool) -> Array:
 	return b
 
 
+## With others it's the host who says what comes next.
+func _end_buttons_online(success: bool) -> Array:
+	var b := []
+	if hosting():
+		if success and Campaign.next(Game.params) != "":
+			var to := Campaign.next(Game.params)
+			b.append(["Next: %s" % Registry.mission(to).get("name", to), func() -> void:
+				Net.start_match(Campaign.params_for(to, Campaign.of(Game.params)).merged({"scene": "mission_scene"}))])
+		if not success and not checkpoint.is_empty():
+			b.append(["Back to the checkpoint", _to_checkpoint])
+		b.append(["Again from the start", _retry])
+		b.append(["Back to the lobby", Net.to_lobby])
+	b.append(["Leave", func() -> void:
+		Net.leave()
+		Game.goto_menu()])
+	return b
+
+
 ## From the very beginning.
 func _retry() -> void:
 	var p := Game.params.duplicate()
 	p.erase("checkpoint")
+	if online:
+		Net.start_match(p)
+		return
 	Campaign.keep_checkpoint(p, {})
 	Game.goto(scene_file_path, p)
 
@@ -304,7 +630,10 @@ func _retry() -> void:
 func _to_checkpoint() -> void:
 	var p := Game.params.duplicate()
 	p["checkpoint"] = checkpoint
-	Game.goto(scene_file_path, p)
+	if online:
+		Net.start_match(p)
+	else:
+		Game.goto(scene_file_path, p)
 
 
 func _back_to_editor() -> void:
@@ -315,17 +644,19 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).physical_keycode == KEY_F5:
 		if from_editor:
 			_back_to_editor()
-	elif ModalPanel.any_open():
+	elif ModalPanel.any_open() or director == null:
 		return
 	elif e.is_action_pressed("pause") and not director.finished:
 		var extra := []
 		if from_editor:
 			extra.append(["Back to editor", _back_to_editor])
-		if not checkpoint.is_empty():
+		if not checkpoint.is_empty() and not guest():
 			extra.append(["Back to the checkpoint", _to_checkpoint])
 		extra.append(["Map", _open_map])
 		extra.append(["Quest log", InventoryUI.open.bind("quests")])
-		PauseMenu.open_menu(extra, _retry)
+		if hosting():
+			extra.append(["Back to the lobby", Net.to_lobby])
+		PauseMenu.open_menu(extra, _retry if not guest() else Callable()).on_leave = Net.leave
 	elif e.is_action_pressed("quest_log"):
 		InventoryUI.open("quests")
 	elif e.is_action_pressed("map"):
@@ -336,3 +667,125 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _open_map() -> void:
 	MapPanel.open(way.seen, way, player)
+
+
+# ------------------------------------------------------------------ online (§16.4)
+
+## Somebody has come along, or been met on the way.
+## In a game of waves health comes back by itself after a while without being hurt; a companion's does anyway.
+func _breathes(p: ForgePlayer) -> void:
+	p.recover = float(waves.get("recover", 0.0))
+	p.recover_after = float(waves.get("recover_after", 5.0))
+
+
+func _on_joined(c: Companion) -> void:
+	if not online:
+		player.downs = not waves.is_empty() or data.meta.get("downs", false) == true
+		return
+	var id := FRIEND_ID + entries.size()
+	while entries.has(id):
+		id += 1
+	_add_entry(id, c.char_id, c.display_name, 0, true, 1)
+	entries[id]["companion"] = c.id
+	entries[id].node = c
+	c.set_meta("net_id", id)
+	tell(&"_spawn_remote", _card(id))
+
+
+func _card(id: int) -> Array:
+	var e: Dictionary = entries[id]
+	var p := body_of(id)
+	return [id, e.char, e.name, e.bot, int(e.peer), p.global_position if p else Vector3.ZERO, p.yaw if p else 0.0, str(e.get("companion", ""))]
+
+
+## Host: a guest has the level up. They get a body beside ours, and hear who and what there is.
+@rpc("any_peer", "reliable")
+func _client_ready() -> void:
+	var to := _from()
+	if not Net.is_host() or to == 0 or director == null or entries.has(to):
+		return
+	var r: Dictionary = Net.roster.get(to, {})
+	var n := people().size()
+	var who := str(r.get("char", ""))
+	_add_entry(to, who if Registry.characters.has(who) else str(Registry.character_order[0]), str(r.get("name", "Player")), 0, false, to)
+	var starts := level.spawn_points("S")
+	var at := CompanionBrain.beside(level, player, 1.5 + 0.7 * n)
+	var face := player.yaw
+	if checkpoint.is_empty() and not begun and starts.size() > n:
+		at = starts[n].pos
+		face = -int(starts[n].rot) * PI / 2.0
+	_spawn_other(to, at, face)
+	callv(&"rpc_id", [to, &"_spawn_remote"] + _card(to))
+	for id: int in entries:
+		if id != to:
+			callv(&"rpc_id", [to, &"_spawn_remote"] + _card(id))
+	tell(&"_spawn_remote", _card(to))
+	_welcome(to)
+	foes.welcome(to)
+	_mission.rpc_id(to, director.told())
+	if begun:
+		_go.rpc_id(to)
+
+
+func _spawn_other(id: int, at: Vector3, face: float) -> void:
+	var e: Dictionary = entries[id]
+	var p: ForgePlayer
+	if str(e.get("companion", "")) != "":
+		var c := Companion.create(str(e.companion))
+		c.leader = player
+		p = c
+	else:
+		p = ForgePlayer.new()
+		p.setup(e.char, null, false)
+	_enter(id, p)
+	p.downs = true
+	p.position = at + Vector3.UP * 0.1
+	p.rotation.y = face
+	add_child(p)
+	if not p is Companion:
+		_name_tag(p, Color(str(p.profile.get("color", "#8fe388"))).lerp(Color.WHITE, 0.3))
+		if not guest():
+			p.fired.connect(director._on_player_fired)
+
+
+@rpc("authority", "reliable")
+func _spawn_remote(id: int, char_id: String, nm: String, bot: bool, peer: int, at: Vector3, face: float, companion: String) -> void:
+	if body_of(id) != null:
+		return
+	_add_entry(id, char_id, nm, 0, bot, peer)
+	entries[id]["companion"] = companion
+	if id == local_id:
+		_spawn_player(at, face)
+		_set_up()
+	else:
+		_spawn_other(id, at, face)
+
+
+@rpc("authority", "reliable")
+func _go() -> void:
+	if player and not begun:
+		_begin()
+
+
+@rpc("authority", "reliable")
+func _mission(how: Dictionary) -> void:
+	_said = how
+	if director:
+		director.take(how)
+
+
+@rpc("authority", "reliable")
+func _checkpoint(stamp: int) -> void:
+	_kept = {"level": stamp, "player": Checkpoint.player_state(player)}
+	HUD.toast("Checkpoint", UiKit.OK, 2.0)
+
+
+@rpc("authority", "reliable")
+func _done(id: String, optional: bool) -> void:
+	Story.emit_event("objective_done", {"id": id, "mission": data.meta.get("id", ""), "optional": optional})
+
+
+@rpc("authority", "reliable")
+func _reveal(what: String) -> void:
+	if way:
+		way.seen.reveal(what)

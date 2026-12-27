@@ -117,6 +117,7 @@ static func check(d: LevelData) -> Array:
 	_check_platforms(d, out)
 	_check_ropes(d, out)
 	_check_guards(d, out)
+	_check_games(d, out)
 	return out
 
 
@@ -212,6 +213,28 @@ static func _check_ropes(d: LevelData, out: Array) -> void:
 			out.append(_w(bad, LevelPiece.cell_of(d, p)))
 	if not hooks.is_empty() and not Ways.hooks(d):
 		out.append(_w("There are grapple points here, but not everybody has a hook (\"grapple\" in MOVEMENT or the character's row): don't let the way through depend on them.", LevelPiece.cell_of(d, hooks[0])))
+
+
+## Flags and buying points that don't work, waves with nowhere to come from (§16.3, §7.14).
+static func _check_games(d: LevelData, out: Array) -> void:
+	var flags := {}
+	for p: Dictionary in d.meta.get("props", []):
+		var bad := FlagStand.problem(d, p) if p.has("flag") else (BuySpot.problem(d, p) if p.has("sell") else "")
+		if bad != "":
+			out.append(_w(bad, LevelPiece.cell_of(d, p)))
+		if p.has("flag"):
+			flags[str(p.flag)] = LevelPiece.cell_of(d, p)
+	if flags.size() == 1:
+		out.append(_w("Only one team has a flag here.", flags.values()[0]))
+	var modes: Variant = d.meta.get("modes")
+	if modes is Array:
+		for m: Variant in modes:
+			if not ArenaMatch.MODES.has(m):
+				out.append(_w("\"modes\" has \"%s\", which is none of %s." % [m, ", ".join(ArenaMatch.MODES.keys())], Vector3i(-1, -1, -1)))
+		if (modes as Array).any(func(m: Variant) -> bool: return ArenaMatch.MODES.get(m, {}).get("teams", false)) and (d.find_all("R").is_empty() or d.find_all("B").is_empty()):
+			out.append(_w("Teams play here, but there aren't places to start for both (R and B).", Vector3i(-1, -1, -1)))
+	if not WaveGame.row_in(d).is_empty() and d.find_all("W").is_empty():
+		out.append(_w("This is a game in waves, but there is no place for them to come from (W).", Vector3i(-1, -1, -1)))
 
 
 ## Cameras that see nothing, alarms nobody gets to, and patrols that lead nowhere (§7.13).

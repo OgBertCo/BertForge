@@ -102,8 +102,8 @@ func interact(actor: Node) -> void:
 func use() -> void:
 	if level == null or once and is_on():
 		return
-	if not Net.is_host() and ArenaMatch.current:
-		ArenaMatch.current.ask_switch(get_meta("cell", Vector3i.ZERO))
+	if PlayScene.guest():
+		PlayScene.here.ask_switch(get_meta("cell", Vector3i.ZERO))
 		return
 	if time > 0.0:
 		_left = time

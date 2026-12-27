@@ -12,6 +12,11 @@ signal damaged(amount: float, from_pos: Vector3)
 signal interact_pressed
 signal respawned
 signal view_changed(mode: String)
+signal struck(target: Node, result: Dictionary)        # a hit of ours has done something
+signal went_down(who: ForgePlayer)
+signal got_up(who: ForgePlayer)
+signal helped_up(who: ForgePlayer)                     # we have got somebody back on their feet
+signal earned(points: int)                             # or spent, below 0
 
 # --- tuning (§4.1). Keep these as defaults; profiles scale them.
 const WALK := 8.0
@@ -45,6 +50,7 @@ const JUMP_BUFFER := 0.12
 const CATCH := 0.25              # an edge is caught if it's no higher than this above where they jumped from
 const CATCH_HIGH := 2.3          # and that much if it's a platform's
 const GRUDGE := 6.0              # seconds after a hit in which a fall counts for whoever dealt it
+const CRAWL := 1.3               # m/s, on the floor
 
 # --- identity
 var char_id := ""
@@ -86,7 +92,16 @@ var meter := 0.0                   # optional second meter (profile "meter")
 var dead := false
 var kills := 0
 var deaths := 0
-var score := 0
+var score := 0                     # points to spend (a wave game)
+var perks := {}                    # what they've bought with them: id -> row
+var recover := 0.0                 # health a second that comes back by itself...
+var recover_after := 5.0           # ...once nothing has hurt them for so many seconds (a wave game)
+var _calm := 0.0
+var downs := false                 # what would kill them only puts them on the floor, for a friend to help up (§7.14)
+var down := false                  # that's where they are: dead for everybody else, but not for good
+var down_t := 0.0                  # seconds left of that (a Companion's: until they get up)
+var helping: ForgePlayer           # who we're getting back on their feet
+var help_t := 0.0
 
 # --- movement state
 var yaw := 0.0
@@ -1148,18 +1163,34 @@ func _update_status(real: float) -> void:
 	stun_t = maxf(stun_t - real, 0.0)
 	slow_t = maxf(slow_t - real, 0.0)
 	_grip = maxf(_grip - real, 0.0)
+	_calm += real
+	if recover > 0.0 and hp < max_hp and _calm >= recover_after:
+		hp = minf(hp + recover * real, max_hp)
+
+
+## True if this is a copy: then their own machine has been told instead.
+func _elsewhere(what: StringName, args: Array) -> bool:
+	if puppet and PlayScene.here:
+		PlayScene.here.send_touch(self, what, args)
+	return puppet
 
 
 func stun(sec: float) -> void:
+	if _elsewhere(&"stun", [sec]):
+		return
 	stun_t = maxf(stun_t, sec)
 
 
 func slow(sec: float, k: float) -> void:
+	if _elsewhere(&"slow", [sec, k]):
+		return
 	slow_t = maxf(slow_t, sec)
 	slow_k = k
 
 
 func flashbang(sec: float) -> void:
+	if _elsewhere(&"flashbang", [sec]):
+		return
 	flash_t = maxf(flash_t, sec)
 	if is_local:
 		Sfx.muffle(sec)
@@ -1209,9 +1240,18 @@ func _update_interact() -> void:
 		interact_pressed.emit()
 		_reached = Time.get_ticks_msec()
 		if focus:
-			focus.interact(self)
+			_use(focus)
 	elif focus is Zipline and not is_on_floor() and Time.get_ticks_msec() - _reached < REACH_BUFFER:
 		focus.interact(self)                  # a moment too early is early enough
+	_keep_helping(Game.real_delta(get_physics_process_delta_time()))
+
+
+## What the level belongs to another machine for is asked of that one (§16.2).
+func _use(n: Node) -> void:
+	if PlayScene.here and PlayScene.here.asks_host(n):
+		PlayScene.here.ask_use(n)
+	else:
+		n.interact(self)
 
 
 ## From behind, before they know (Enemy.seize).
@@ -1259,13 +1299,14 @@ func damage_taken_mult() -> float:
 	return m
 
 
+## A network copy of us has been hit: our own machine decides, this only shows it (PlayScene.route_damage).
+func show_hit(info: Dictionary) -> void:
+	_bleed(info, float(info.get("amount", 0.0)))
+
+
 func take_damage(info: Dictionary) -> Dictionary:
 	if puppet:
-		# a network copy: the owner's machine decides (ArenaMatch routes the hit there)
-		var sent: Dictionary = ArenaMatch.current.route_damage(self, info) if ArenaMatch.current else {}
-		if float(sent.get("dealt", 0.0)) > 0.0:
-			_bleed(info, float(sent.dealt))
-		return sent
+		return PlayScene.here.route_damage(self, info) if PlayScene.here else {}
 	if dead or iframe_t > 0.0 or Cutscene.active():
 		return {}
 	var src: Node = info.get("source", null)
@@ -1287,6 +1328,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 	if hp - amt <= 0.0 and kit.on_lethal(amt, from):
 		return {"dealt": 0.0}
 	hp -= amt
+	_calm = 0.0
 	var launch: Vector3 = info.get("launch", Vector3.ZERO)
 	if launch.length() > 0.1:
 		velocity += launch.limit_length(18.0) * 0.45
@@ -1364,11 +1406,159 @@ func stand_still() -> void:
 	_was_floor = true
 
 
-func die(killer: Node = null) -> void:
-	if dead:
-		return
+# ------------------------------------------------------------------ down, and up again (§7.14)
+
+## On the floor: out of the fight, but a friend can get them back on their feet before their time is up.
+func _go_down() -> void:
 	dead = true
+	down = true
 	deaths += 1
+	down_t = Coop.num("down")
+	hp = 0.0
+	carry.drop()
+	stand_still()
+	helping = null
+	if is_local:
+		Sfx.muffle(1.0)
+		Game.set_reflex_scale(1.0)
+		AudioServer.playback_speed_scale = 1.0
+		HUD.banner("You're down", "Somebody has to help you up", UiKit.DANGER)
+	show_down()
+
+
+## What that looks like, on every machine.
+func show_down() -> void:
+	dead = true
+	down = true
+	collision_layer = 0
+	add_to_group("interactable")
+	if body_model:
+		body_model.move_speed = 0.0
+		body_model.stance = "down"
+	if weapons and weapons.viewmodel:
+		weapons.viewmodel.visible_fp = false
+	Sfx.play_at("death", global_position, -4.0)
+	went_down.emit(self)
+
+
+## They can look about and drag themselves along, and that's all.
+func _down_update(delta: float, real: float) -> void:
+	down_t -= real
+	_apply_look()
+	var dir := _wish_dir()
+	velocity.x = move_toward(velocity.x, dir.x * CRAWL, 20.0 * delta)
+	velocity.z = move_toward(velocity.z, dir.z * CRAWL, 20.0 * delta)
+	velocity.y -= gravity * delta
+	move_and_slide()
+	head.position.y = lerpf(head.position.y, 0.55, minf(real * 4.0, 1.0))
+	if cam:
+		cam.position = Vector3.ZERO
+		cam.rotation.z = lerpf(cam.rotation.z, 0.18, minf(real * 3.0, 1.0))
+	if down_t <= 0.0:
+		die(last_foe())
+
+
+## Back on their feet, by themselves or with help.
+func get_up(health := 0.4) -> void:
+	if not down or puppet:
+		return
+	hp = max_hp * health
+	iframe_t = 2.0
+	head.position.y = HEAD_STAND
+	show_up()
+	Sfx.play_at("heal", global_position)
+
+
+## Back in the game after they were out of it, somewhere else.
+func come_back(at: Vector3, face: float, health := 0.7) -> void:
+	if not dead or puppet:
+		return
+	stand_still()
+	global_position = at + Vector3.UP * 0.1
+	set_facing(face)
+	down = true
+	get_up(health)
+
+
+## `by` has helped them.
+func helped(by: ForgePlayer) -> void:
+	if down:
+		get_up(Coop.num("health"))
+		if is_local and is_instance_valid(by):
+			HUD.toast("%s has helped you up" % by.display_name, UiKit.OK)
+
+
+func show_up() -> void:
+	dead = false
+	down = false
+	collision_layer = Layers.PLAYER
+	remove_from_group("interactable")
+	_stand_again()
+	_apply_view()
+	got_up.emit(self)
+
+
+## A body to look at again, after a fall.
+func _stand_again() -> void:
+	if body_model == null:
+		return
+	body_model.visible = true
+	body_model.stance = ""
+	if body_model.parts.is_empty() or body_model.dead:
+		body_model.dead = false
+		body_model.build()
+		body_model.rotation = Vector3(0, PI, 0)
+		if weapons:
+			weapons._refresh_models()
+
+
+## Holding the key beside somebody who is down.
+func help(who: ForgePlayer) -> void:
+	helping = who
+	help_t = 0.0
+
+
+func _keep_helping(real: float) -> void:
+	if helping == null:
+		return
+	if not is_instance_valid(helping) or not helping.down or not input.is_held("interact") or helping.global_position.distance_to(global_position) > 2.8:
+		helping = null
+		return
+	help_t += real
+	focus = helping
+	focus_prompt = "Helping %s up  %d%%" % [helping.display_name, mini(int(100.0 * help_t / Coop.num("help")), 100)]
+	if help_t < Coop.num("help"):
+		return
+	var who := helping
+	helping = null
+	if who.puppet:
+		PlayScene.here.send_help(who, self)
+	else:
+		who.helped(self)
+	helped_up.emit(who)
+
+
+func interact_prompt(_actor: Node) -> String:
+	return "Help %s up (hold)" % display_name if down else ""
+
+
+func interact(actor: Node) -> void:
+	if down and actor is ForgePlayer:
+		(actor as ForgePlayer).help(self)
+
+
+func die(killer: Node = null) -> void:
+	if dead and not down:
+		return
+	if downs and not down:
+		_go_down()
+		return
+	if down:
+		down = false
+		remove_from_group("interactable")
+	else:
+		deaths += 1
+	dead = true
 	sliding = false
 	charging = false
 	climb.on = null
@@ -1392,6 +1582,9 @@ func die(killer: Node = null) -> void:
 
 func _dead_update(delta: float, real: float) -> void:
 	_dead_t += real
+	if down:
+		_down_update(delta, real)
+		return
 	velocity.x = move_toward(velocity.x, 0, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, 0, 20.0 * delta)
 	velocity.y -= gravity * delta
@@ -1404,6 +1597,7 @@ func _dead_update(delta: float, real: float) -> void:
 ## Brings the body back (arena respawn, mission retry).
 func respawn(pos: Vector3, face := 0.0) -> void:
 	dead = false
+	down = false
 	hp = max_hp
 	armor = 0.0
 	gauge = gauge_max
@@ -1420,12 +1614,8 @@ func respawn(pos: Vector3, face := 0.0) -> void:
 	head.position.y = HEAD_STAND
 	iframe_t = 1.0
 	keys.clear()
-	if body_model:
-		body_model.visible = true
-		if body_model.parts.is_empty() or body_model.dead:
-			body_model.dead = false
-			body_model.build()
-			body_model.rotation = Vector3(0, PI, 0)
+	remove_from_group("interactable")
+	_stand_again()
 	if weapons:
 		weapons.reset_for_respawn(profile)
 	_apply_view()
@@ -1461,10 +1651,11 @@ func give_pickup(kind: String, id: String, amount: float) -> bool:
 
 ## Hit feedback from any of our damage sources (weapons, abilities, kicks).
 func _on_hit_result(target: Node, r: Dictionary) -> void:
-	if r.is_empty():
+	if r.is_empty() or puppet:
 		return
 	var killed := bool(r.get("killed", false))
 	hit_confirmed.emit(bool(r.get("headshot", false)), killed)
+	struck.emit(target, r)
 	kit.on_hit(target, r)
 	if killed:
 		kit.on_kill(target)
@@ -1477,6 +1668,47 @@ func _on_hit_result(target: Node, r: Dictionary) -> void:
 
 func report_hit(target: Node, r: Dictionary) -> void:
 	_on_hit_result(target, r)
+
+
+# ------------------------------------------------------------------ points, and what they buy (§7.14)
+
+func earn(points: int) -> void:
+	if points != 0:
+		score = maxi(score + points, 0)
+		earned.emit(points)
+
+
+## Something bought for this game only: a row like an upgrade's (Progress), from the manifest's "waves" table.
+func give_perk(id: String) -> void:
+	var row := Registry.perk(id)
+	if row.is_empty() or perks.has(id):
+		return
+	perks[id] = row
+	var was := float(profile.get("hp", 100.0))
+	Progress.add_to(profile, row, 1)
+	_retune(float(profile.get("hp", 100.0)) - was)
+	if str(row.get("perk", "")) != "":
+		kit.add_perk(str(row.perk))
+
+
+func lose_perks() -> void:
+	if perks.is_empty():
+		return
+	perks.clear()
+	profile = Registry.character(char_id)
+	Progress.equip(profile, char_id)
+	kit.setup(self, profile.get("abilities", []))
+	_retune(0.0)
+
+
+func _retune(more_hp: float) -> void:
+	max_hp = float(profile.get("hp", 100.0))
+	hp = minf(hp + more_hp, max_hp)
+	gauge_max = float(profile.get("gauge", 100.0))
+	_apply_tuning()
+	kit.retune()
+	weapons.defs.clear()
+	weapons.ammo_changed.emit()
 
 
 # ------------------------------------------------------------------ network puppets
@@ -1492,6 +1724,29 @@ func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
 		body_model.stance = "climb" if flags & 8 else ("swim" if flags & 16 else ("hang" if flags & 32 else ""))
 		body_model.climb_step = global_position.y
 	swim.active = bool(flags & 16)
+	if bool(flags & 64) != FireSystem.is_burning(self):
+		if flags & 64:
+			FireSystem.light_copy(self)
+		else:
+			FireSystem.extinguish(self)
+	if downs:
+		_show_state(flags >> 7 & 3)
+
+
+## 0 on their feet, 1 down, 2 gone until they're brought back. Another machine says so.
+func _show_state(what: int) -> void:
+	if what == (0 if not dead else (1 if down else 2)):
+		if down and body_model:
+			body_model.stance = "down"
+		return
+	match what:
+		0:
+			show_up()
+		1:
+			show_down()
+		2:
+			down = true                    # for good, whether we've seen them go down or not
+			die()
 
 
 func _puppet_update(delta: float) -> void:
@@ -1501,7 +1756,7 @@ func _puppet_update(delta: float) -> void:
 
 
 func net_flags() -> int:
-	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5)
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7)
 
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character

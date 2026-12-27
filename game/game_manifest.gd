@@ -25,6 +25,7 @@ const DEFS := {
 	"bodies": "res://game/defs/bodies.gd",
 	"sculpts": "res://game/defs/sculpts.gd",
 	"settings": "res://game/defs/settings.gd",
+	"waves": "res://game/defs/waves.gd",
 }
 
 const VOX := {
@@ -71,6 +72,10 @@ const MOVEMENT := {
 ## Sneaking (docs/ENGINE.md §7.13). Levels made for it say "stealth": true; "everywhere": true makes every level one. Any
 ## number of Stealth.RULES can be another here ("takedown": false for none at all), and "lines" are the words guards say.
 const STEALTH := {}
+
+## Missions with others, online (docs/ENGINE.md §16.4). "on": false keeps them for one player; any number of Coop.RULES can
+## be another here: "most" players, "down" seconds on the floor before it's over, "foes" how much tougher for each player more.
+const COOP := {}
 
 ## How many save slots the player has (1: none, there is just the one game). Another file you keep for each of them goes into
 ## SAVE_FILES, and SaveSlots.path("mine.json") says where it is.

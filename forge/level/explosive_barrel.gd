@@ -51,6 +51,10 @@ func take_damage(info: Dictionary) -> Dictionary:
 	return {"dealt": info.amount}
 
 
+func net_gone() -> void:
+	_explode()
+
+
 func _explode() -> void:
 	var p := global_position + Vector3.UP * 0.6
 	Sfx.play_at("explosion", p, 6.0, 90.0)

@@ -27,11 +27,14 @@ signal mission_failed(reason: String)
 signal objectives_changed
 ## Somewhere worth going back to. `area` is the one just walked into, if that's what it is.
 signal checkpoint_reached(label: String, area: String)
+## A game in waves (WaveGame): wave `n` is dead.
+signal wave_cleared(n: int)
 
 static var current: MissionDirector      # the mission being played, for whoever wants to send for a wave
 
 var level: GridLevel
-var player: ForgePlayer
+var player: ForgePlayer          # the one at this machine
+var mirror := false              # a guest's: the host runs the mission and says how it stands (take)
 var objectives: Array = []
 var sequential := true
 var stage := 0
@@ -66,6 +69,8 @@ func setup(lv: GridLevel, p: ForgePlayer) -> void:
 			o = (load(r.script) as GDScript).new()
 		else:
 			o = Objectives.create(r.get("type", ""))
+		if mirror and o:
+			o = Objectives.Told.new()
 		if o == null:
 			push_warning("MissionDirector: unknown objective type %s" % r.get("type", ""))
 			continue
@@ -86,8 +91,114 @@ func setup(lv: GridLevel, p: ForgePlayer) -> void:
 	if player:
 		player.fired.connect(_on_player_fired)
 		player.died.connect(func(_p: ForgePlayer, _k: Node) -> void:
-			if bool(meta.get("fail_on_death", true)):
-				_fail("You were killed"))
+			if not player.downs:                        # with others about, MissionScene watches over who still stands
+				everybody_is_dead())
+
+
+func everybody_is_dead() -> void:
+	if level.data.meta.get("fail_on_death", true) == true:
+		_fail("You were killed" if not player.downs else "Nobody is left standing")
+
+
+# ------------------------------------------------------------------ several players (§16.4)
+
+## Everybody who plays and still stands.
+func crowd() -> Array[ForgePlayer]:
+	var all: Array[ForgePlayer] = [player]
+	if PlayScene.here and PlayScene.here.online:
+		all = PlayScene.here.people()
+	return all.filter(func(p: ForgePlayer) -> bool: return is_instance_valid(p) and p.is_alive())
+
+
+## Is everybody who still stands in there?
+func all_in(z: TriggerZone) -> bool:
+	var there := z.players_inside()
+	var up := crowd()
+	return not up.is_empty() and up.all(func(p: ForgePlayer) -> bool: return there.has(p))
+
+
+## Something for every player's screen or ears.
+func _everywhere(method: StringName, args: Array) -> void:
+	if PlayScene.hosting():
+		PlayScene.here.tell(method, args)
+
+
+func say(text: String, color := UiKit.TEXT, time := 3.5) -> void:
+	HUD.toast(text, color, time)
+	_everywhere(&"_toast", [text, color, time])
+
+
+func banner(big: String, small := "", color := UiKit.TEXT) -> void:
+	HUD.banner(big, small, color)
+	_everywhere(&"_banner", [big, small, color])
+
+
+func sound(key: String) -> void:
+	Sfx.play(key, -2.0, 0.0)
+	_everywhere(&"_sound", [key])
+
+
+func radio_line(speaker: String, text: String, secs: float) -> void:
+	DialogueRunner.radio(speaker, text, secs)
+	_everywhere(&"_radio", [speaker, text, secs])
+
+
+func wave_over(n: int) -> void:
+	wave_cleared.emit(n)
+
+
+## How the mission stands, for the guests.
+func told() -> Dictionary:
+	var list := []
+	for o: ObjectiveBase in objectives:
+		list.append([o.active, o.done, o.failed, o.progress_text() if o.active else o.text, _told_spots(o) if o.active else []])
+	var out := {"stage": stage, "timer": ceilf(HUD.current.timer_value) if HUD.current else -1.0, "objectives": list}
+	for o: ObjectiveBase in objectives:
+		if o is WaveGame:
+			out["wave"] = (o as WaveGame).wave
+	return out
+
+
+static func _told_spots(o: ObjectiveBase) -> Array:
+	if o.def.has("at") or o.def.has("area"):
+		return []                     # it's in the level file, they can see for themselves
+	var out := []
+	for s: Dictionary in o.spots():
+		if s.has("node") and not is_instance_valid(s.node):
+			continue
+		var t := s.duplicate()
+		if t.has("node"):
+			t["node"] = PlayScene.here.ref_of(s.node)
+			if t.node == null:
+				t.erase("node")
+			else:
+				t.erase("pos")            # they have one of their own to look at
+		out.append(t)
+	return out
+
+
+## The same on a guest's side.
+func take(d: Dictionary) -> void:
+	stage = int(d.stage)
+	hud_timer(float(d.timer))
+	for i in mini(objectives.size(), (d.objectives as Array).size()):
+		var o := objectives[i] as Objectives.Told
+		var s: Array = d.objectives[i]
+		o.active = s[0]
+		o.done = s[1]
+		o.failed = s[2]
+		o.now = s[3]
+		o.where = []
+		for w: Dictionary in s[4]:
+			var n := PlayScene.here.deref(w.node) as Node3D if w.has("node") else null
+			var r := w.duplicate()
+			r.erase("node")
+			if n:
+				r["node"] = n
+				r["pos"] = n.global_position
+			if r.has("pos"):
+				o.where.append(r)
+	_push_hud()
 
 
 func begin() -> void:
@@ -137,7 +248,7 @@ func _on_area(a: Dictionary) -> void:
 		return
 	var id := str(a.id)
 	if str(a.get("name", "")) != "":
-		HUD.toast(str(a.name), UiKit.ACCENT, 3.5)
+		say(str(a.name), UiKit.ACCENT, 3.5)
 	if a.get("checkpoint", true) == true:
 		checkpoint_reached.emit(str(a.get("name", "")), id)
 	if str(a.get("wave", "")) != "":
@@ -168,6 +279,8 @@ func _process(delta: float) -> void:
 		return
 	var real := Game.real_delta(delta) * Game.speed
 	elapsed += real
+	if mirror:
+		return
 	_send_waves(delta)
 	for o: ObjectiveBase in objectives:
 		if o.active:
@@ -197,6 +310,8 @@ func _tick_radio_timers() -> void:
 
 ## Fires every radio entry listening for this event.
 func radio_event(ev: String) -> void:
+	if mirror:
+		return
 	for i in _radio.size():
 		if (_radio[i] as Dictionary).get("on", "") == ev:
 			_fire_radio(i)
@@ -222,10 +337,14 @@ func _fire_radio(i: int) -> void:
 		level.wires.turn(str(r.wire).trim_prefix("!"), not str(r.wire).begins_with("!"))
 	if r.has("map") and Wayfinder.current:
 		Wayfinder.current.seen.reveal(str(r.map))
-		HUD.toast("Your map has something new", UiKit.ACCENT)
-	if r.has("dialogue"):
-		DialogueRunner.start(r.dialogue)
+		say("Your map has something new", UiKit.ACCENT)
+		_everywhere(&"_reveal", [str(r.map)])
 	var lines: Array = r.get("lines", [])
+	if r.has("dialogue"):
+		if PlayScene.here and PlayScene.here.online:         # nobody stops to talk while the others are being shot at
+			lines = DialogueRunner.aloud(str(r.dialogue)) + lines
+		else:
+			DialogueRunner.start(r.dialogue)
 	var delay := float(r.get("delay", 0.0))
 	for l in lines:
 		var line: Array = l
@@ -233,27 +352,28 @@ func _fire_radio(i: int) -> void:
 		var spk := str(line[0])
 		var txt := str(line[1])
 		if delay <= 0.0:
-			DialogueRunner.radio(spk, txt, secs)
+			radio_line(spk, txt, secs)
 		else:
-			get_tree().create_timer(delay, false).timeout.connect(func() -> void: DialogueRunner.radio(spk, txt, secs))
+			get_tree().create_timer(delay, false).timeout.connect(func() -> void: radio_line(spk, txt, secs))
 		delay += secs
 
 
 # ------------------------------------------------------------------ objectives
 
 func on_objective_done(o: ObjectiveBase) -> void:
-	Sfx.play("objective", -2.0, 0.0)
-	HUD.toast("Objective complete: " + o.text, UiKit.OK)
+	sound("objective")
+	say("Objective complete: " + o.text, UiKit.OK)
 	radio_event("objective:" + o.id)
 	level.wires.turn(str(o.def.get("wire", "")) if o.def.get("type", "") != "switch" else "", true)
 	Story.emit_event("objective_done", {"id": o.id, "mission": level.data.meta.get("id", ""), "optional": o.optional})
+	_everywhere(&"_done", [o.id, o.optional])
 	_check_stage()
 	objectives_changed.emit()
 
 
 func on_objective_failed(o: ObjectiveBase, reason: String) -> void:
 	if o.optional:
-		HUD.toast("Optional objective failed: " + o.text, UiKit.WARN)
+		say("Optional objective failed: " + o.text, UiKit.WARN)
 		_check_stage()
 		return
 	_fail(reason if reason != "" else "Objective failed: " + o.text)
@@ -322,7 +442,7 @@ func raise_alarm() -> void:
 
 
 func _on_player_fired(_pos: Vector3) -> void:
-	if not _alarm and not level.stealth.on:          # where the point is to sneak, a shot is only as bad as who hears it
+	if not mirror and not _alarm and not level.stealth.on:          # where the point is to sneak, a shot is only as bad as who hears it
 		_send_for_help()
 
 
@@ -331,7 +451,7 @@ func _send_for_help() -> void:
 	var eta := float(level.data.meta.get("response_eta", 0.0))
 	if eta > 0.0:
 		_response_t = eta
-		HUD.toast("Shots fired: response squad en route", UiKit.WARN)
+		say("Shots fired: response squad en route", UiKit.WARN)
 
 
 func waves_pending() -> int:
@@ -342,6 +462,8 @@ func waves_pending() -> int:
 ## it has any, otherwise at the ones furthest away. "at": "P" uses the response squad's markers.
 ## Returns how many are coming. `tag`: marks them all, whatever the wave says.
 func spawn_wave(name: Variant, at := "", tag := "") -> int:
+	if mirror:
+		return 0
 	var waves: Dictionary = level.data.meta.get("waves", {})
 	var w: Dictionary = waves.get(str(name), {}) if name is String else name
 	if w.is_empty():
@@ -352,7 +474,8 @@ func spawn_wave(name: Variant, at := "", tag := "") -> int:
 		points = level.spawn_points("W")
 	if points.is_empty():
 		return 0
-	var ppos := player.global_position if player else Vector3.ZERO
+	var up := crowd()
+	var ppos: Vector3 = up.pick_random().global_position if not up.is_empty() else (player.global_position if player else Vector3.ZERO)
 	points = _near_the_action(points, ppos)
 	points.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.pos as Vector3).distance_to(ppos) > (b.pos as Vector3).distance_to(ppos))
 	var kinds: Array = w.get("kinds", ["grunt"])
@@ -369,7 +492,7 @@ func spawn_wave(name: Variant, at := "", tag := "") -> int:
 ## The size of a wave, as hard as the player wants it. Never fewer where a count has to be killed: there might
 ## not be enough to go round.
 func _how_many(count: int) -> int:
-	var k := Difficulty.of("wave_size")
+	var k := Difficulty.of("wave_size") * Coop.toughness(PlayScene.here.people().size() if PlayScene.here and PlayScene.here.online else 1)
 	if k < 1.0 and objectives.any(func(o: ObjectiveBase) -> bool: return o is Objectives.Exterminate and o.def.has("count") and not o.done):
 		k = 1.0
 	return maxi(roundi(count * k), 1) if count > 0 else 0
@@ -419,8 +542,9 @@ func _send_waves(delta: float) -> void:
 		e.area = q.area
 		level.entities.add_child(e)
 		e.global_position = (q.pos as Vector3) + Vector3(randf_range(-0.8, 0.8), 0.1, randf_range(-0.8, 0.8))
+		var up := crowd()
 		if player:
-			e.alert_to(player.global_position)
+			e.alert_to((up.pick_random() as ForgePlayer).global_position if not up.is_empty() else player.global_position)
 		Fx.burst(e, e.global_position + Vector3.UP, Vector3.UP, Color(0.7, 0.4, 1.0), 14, 3.0, 0.06, 3.0, 0.0, 0.5)
 		Sfx.play_at("spawn", e.global_position)
 	_expect()

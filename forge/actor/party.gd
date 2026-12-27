@@ -10,6 +10,8 @@ extends Node
 
 static var current: Party
 
+signal joined(c: Companion)
+
 const HOLD := 0.35               # seconds on the command key that mean "come back" instead of "go there"
 
 var level: GridLevel
@@ -71,6 +73,7 @@ func join(id: String, at := Vector3.INF, face := 0.0, quietly := false) -> Compa
 	c.rotation.y = face if at != Vector3.INF else leader.rotation.y
 	leader.get_parent().add_child(c)
 	c.level = level
+	joined.emit(c)
 	if not quietly:
 		c.say("join", true)
 	Story.emit_event("companion_joined", {"id": id})

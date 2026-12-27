@@ -178,6 +178,13 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 		"watch":
 			var row: Dictionary = m.get("row", {})
 			root.add_child(AlarmPanel.stand_in() if row.has("alarm") else WatchCamera.stand_in(row, null, not thumb))
+			if thumb:                              # it looks towards -z, away from the picture
+				(root.get_child(-1) as Node3D).rotation.y += PI
+		"stand":
+			var row: Dictionary = m.get("row", {})
+			root.add_child(FlagStand.stand_in(row) if row.has("flag") else BuySpot.stand_in(row))
+			if thumb and row.has("sell"):
+				(root.get_child(-1) as Node3D).rotation.y += PI
 		"mark":
 			root.add_child(EditorMarks.build_model(str(m.get("mark", "actor"))))
 		"room":
@@ -241,6 +248,10 @@ static func free_thing(p: Dictionary, d: LevelData = null) -> Node3D:
 		n = WatchCamera.stand_in(p, d)
 	elif p.has("alarm"):
 		n = AlarmPanel.stand_in()
+	elif p.has("flag"):
+		n = FlagStand.stand_in(p)
+	elif p.has("sell"):
+		n = BuySpot.stand_in(p)
 	else:
 		n = Node3D.new()
 		var art := Prop.build_model(Registry.prop(p.get("prop", "")))
@@ -476,6 +487,7 @@ class Turntable:
 			_model.queue_free()
 		_model = PreviewRenderer.build_model(e)
 		pivot.add_child(_model)
+		pivot.rotation.y = PI if e.get("kind", "") in ["watch", "stand"] else 0.0
 		if not is_inside_tree():
 			await tree_entered
 		await get_tree().process_frame

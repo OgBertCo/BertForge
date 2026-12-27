@@ -41,20 +41,38 @@ func take_damage(info: Dictionary) -> Dictionary:
 	return {"killed": false, "dealt": 0.0}
 
 
+## A guest's own shot: it doesn't wait to be told (§16.2).
+func show_hit(info: Dictionary) -> Dictionary:
+	shatter(info.get("dir", Vector3.FORWARD))
+	return {"killed": false, "dealt": 0.0}
+
+
 func shatter(dir := Vector3.FORWARD) -> void:
 	if broken:
 		return
+	if PlayScene.guest():
+		PlayScene.here.send_touch(self, &"shatter", [dir])
 	broken = true
-	Sfx.play_at("glass", global_position + Vector3.UP * 1.5, 2.0)
-	Fx.burst(self, _mesh.global_position, dir, Color(0.75, 0.9, 1.0, 0.8), 30, 5.0, 0.06, 0.5, 14.0, 0.9)
-	_shape.set_deferred("disabled", true)
-	_mesh.visible = false
+	_fall(dir)
 	for lv in get_tree().get_nodes_in_group("level"):
 		(lv as GridLevel).alert_near(global_position, 16.0, null)
 
 
+func _fall(dir: Vector3) -> void:
+	Sfx.play_at("glass", global_position + Vector3.UP * 1.5, 2.0)
+	Fx.burst(self, _mesh.global_position, dir, Color(0.75, 0.9, 1.0, 0.8), 30, 5.0, 0.06, 0.5, 14.0, 0.9)
+	_shape.set_deferred("disabled", true)
+	_mesh.visible = false
+
+
 func save_state() -> Dictionary:
 	return {"broken": true} if broken else {}
+
+
+func net_load(_d: Dictionary) -> void:
+	if not broken:
+		broken = true
+		_fall(Vector3.FORWARD)
 
 
 func load_state(_d: Dictionary) -> void:

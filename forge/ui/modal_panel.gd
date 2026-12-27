@@ -27,7 +27,7 @@ func _ready() -> void:
 		_base_captured = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	open_count += 1
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if pause_game:
+	if pause_game and not Net.is_online():        # nobody stops the game for the others
 		get_tree().paused = true
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)

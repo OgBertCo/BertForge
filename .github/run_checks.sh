@@ -102,6 +102,9 @@ group() {
 			tool fights 300 fights_test
 			tool progress 240 progress_test
 			tool stealth 300 stealth_test
+			tool waves 240 waves_test
+			tool matches 300 match_test
+			tool together 300 net_test
 			tool terrain 300 terrain_test -- --only=ladders,water,flooded,mission
 			tool elevators 300 terrain_test -- --only=elevators,riders,tower
 			tool switches 240 platform_test -- --only=wires,switches,platforms,lifts,reach ;;

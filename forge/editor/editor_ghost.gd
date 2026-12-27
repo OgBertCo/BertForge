@@ -27,7 +27,7 @@ var _things_of: Array = []
 
 func refresh() -> void:
 	var kind := str(ed.brush.get("kind", ""))
-	var free := kind in ["prop", "mark", "light", "hook", "watch"]
+	var free := kind in ["prop", "mark", "light", "hook", "watch", "stand"]
 	var piece := ed.pieces.placing()
 	var on: bool = ed.tool in ["paint", "rect"] and not ed._stroke_erase and ed.marks.looking < 0 and (piece or not ed._mouse_over_ui())
 	if kind == "zone":
@@ -61,10 +61,10 @@ func refresh() -> void:
 		elif kind in ["light", "hook"]:
 			_model.position.y = ed.hang_height()
 		_model.rotation.y = deg_to_rad(ed.prop_yaw) if not kind in ["light", "hook"] else 0.0
-		if kind == "watch":                    # on the wall beside it, if there is one
-			var row := ed.watch_row()
+		if kind in ["watch", "stand"]:         # on the wall beside it, if there is one
+			var row := ed.watch_row() if kind == "watch" else ed.stand_row()
 			_model.position = GrapplePoint.at(row)
-			_model.rotation.y = deg_to_rad(float(row.yaw))
+			_model.rotation.y = deg_to_rad(float(row.get("yaw", 0.0)))
 
 
 func shows() -> bool:
@@ -139,7 +139,7 @@ func make() -> Node3D:
 			return n
 		"hook":
 			return GrapplePoint.stand_in({"grapple": ed.brush.hook})
-		"watch":
+		"watch", "stand":
 			return PreviewRenderer.build_model(ed.brush)
 		"light":
 			var c: Array = ed.brush.light

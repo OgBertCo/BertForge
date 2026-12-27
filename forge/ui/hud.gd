@@ -47,6 +47,14 @@ var _end: Control
 var _boss_rows := {}
 var extra: Control              # game modes add their own widgets here (scoreboards...)
 var timer_value := -1.0
+var marks: Array = []          # what everybody may know of, over the picture and on the map (MarksView)
+var ended := ""                  # what the end screen says, "" while there is none
+var wait_text := ""            # while the player can't do anything: "Back in 3"
+var _points: Label
+var _paid := 0.0               # how brightly the points still shine
+var _wait: Label
+var _banner: VBoxContainer
+var _banner_t := 0.0
 
 
 func _init() -> void:
@@ -123,6 +131,25 @@ func _ready() -> void:
 	var sneak := StealthView.new()
 	sneak.hud = self
 	root.add_child(sneak)
+	var signs := MarksView.new()
+	signs.hud = self
+	root.add_child(signs)
+	_banner = UiKit.vbox(0)
+	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_banner.position = Vector2(-400, 150)
+	_banner.custom_minimum_size = Vector2(800, 0)
+	_banner.modulate.a = 0.0
+	root.add_child(_banner)
+	for px: int in [40, 19]:
+		var l := UiKit.label("", px, UiKit.TEXT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 8)
+		_banner.add_child(l)
+	_wait = _label_at(Control.PRESET_CENTER, Vector2(-300, 100), Vector2(600, 34), 24, UiKit.TEXT)
+	_wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wait.add_theme_color_override("font_outline_color", Color.BLACK)
+	_wait.add_theme_constant_override("outline_size", 6)
 	extra = Control.new()
 	extra.set_anchors_preset(Control.PRESET_FULL_RECT)
 	extra.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -205,6 +232,11 @@ func _build_vitals() -> void:
 	_xp.add_theme_constant_override("outline_size", 4)
 	_xp.visible = false
 	bars.add_child(_xp)
+	_points = UiKit.label("", 20, UiKit.GOLD)
+	_points.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_points.add_theme_constant_override("outline_size", 5)
+	_points.visible = false
+	bars.add_child(_points)
 
 
 func _build_ammo() -> void:
@@ -233,6 +265,7 @@ func bind(p: ForgePlayer) -> void:
 	_face.text = str(p.profile.get("name", "?")).substr(0, 1)
 	p.hit_confirmed.connect(func(head: bool, killed: bool) -> void: _cross.hit(head, killed))
 	p.damaged.connect(_on_damaged)
+	p.earned.connect(func(_n: int) -> void: _paid = 1.0)
 	_meter.visible = p.profile.has("meter")
 	_apply_mode()
 
@@ -298,6 +331,12 @@ static func toast(text: String, color := UiKit.TEXT, time := 3.5) -> void:
 		current._toast(text, color, time)
 
 
+## Large, in the middle, for a moment: a wave begins, a flag is home.
+static func banner(big: String, small := "", color := UiKit.TEXT, time := 2.6) -> void:
+	if current:
+		current._show_banner(big, small, color, time)
+
+
 static func subtitle_line(text: String, time := 3.0) -> void:
 	if current:
 		current.subtitle(text, time)
@@ -336,6 +375,14 @@ func _toast(text: String, color: Color, time: float) -> void:
 
 
 ## Moves the subtitles up by so many pixels, for something that goes under them.
+func _show_banner(big: String, small: String, color: Color, time: float) -> void:
+	(_banner.get_child(0) as Label).text = big
+	(_banner.get_child(0) as Label).add_theme_color_override("font_color", color.lightened(0.25))
+	(_banner.get_child(1) as Label).text = Keys.fill(small)
+	(_banner.get_child(1) as Label).visible = small != ""
+	_banner_t = time
+
+
 func lift_subtitles(px: float) -> void:
 	_subtitle.offset_top = -170.0 - px
 	_subtitle.offset_bottom = -110.0 - px
@@ -399,6 +446,7 @@ func _set_objectives(lines: Array) -> void:
 func end_screen(title_text: String, sub: String, success: bool, buttons: Array) -> void:
 	if _end:
 		_end.queue_free()
+	ended = title_text
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_end = Control.new()
 	_end.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -427,6 +475,7 @@ func hide_end_screen() -> void:
 	if _end:
 		_end.queue_free()
 		_end = null
+		ended = ""
 
 
 # ------------------------------------------------------------------ per frame
@@ -436,6 +485,9 @@ func _process(delta: float) -> void:
 	_sub_t -= real
 	_subtitle.visible = _sub_t > 0.0
 	_vignette.color.a = maxf(_vignette.color.a - real * 0.8, 0.0)
+	_banner_t = maxf(_banner_t - real, 0.0)
+	_banner.modulate.a = 0.0 if Cutscene.active() else clampf(_banner_t / 0.5, 0.0, 1.0)
+	_wait.text = wait_text
 	_lead.text = ("> " + Keys.fill(Story.lead())) if Story.lead() != "" and mode != "arena" else ""
 	if mode == "hub":
 		var n := Life.needs
@@ -474,6 +526,14 @@ func _process(delta: float) -> void:
 			_ammo.text = "%d" % w.mag("r") if int(d.get("mag", 0)) > 0 else ""
 			_reserve.text = "/ %d %s" % [w.reserve_for("r"), d.get("ammo", "")] if int(d.get("mag", 0)) > 0 else ""
 		_loadout.text = w.loadout_name() + ("   RELOADING" if w.reloading() else "")
+	_paid = maxf(_paid - real * 2.0, 0.0)
+	_points.visible = BuySpot.open and mode == "mission"
+	_points.text = "%d points" % p.score + ("   " + ", ".join(p.perks.values().map(func(r: Dictionary) -> String: return str(r.get("name", "")))) if not p.perks.is_empty() else "")
+	_points.modulate = Color.WHITE.lerp(Color(1.6, 1.6, 1.3), _paid)
+	if p.down:
+		_flash.color = Color(0.25, 0.0, 0.02, 0.32)
+	else:
+		_flash.color = Color(1, 1, 1, _flash.color.a)
 	_prompt.text = Keys.prompt("interact", p.focus_prompt) if not ModalPanel.any_open() else ""
 	_cross.queue_redraw()
 	_slots.queue_redraw()
@@ -616,24 +676,36 @@ class AbilitySlots:
 			draw_colored_polygon(pts, c)
 
 
-## The companions, above the player's own bars: name, health, and what they're up to.
+## Whoever is on our side, companions and other players, above the player's own bars: name, health, what they're up to.
 class Friends:
 	extends Control
 	const ROW := 34.0
 
+	static func list() -> Array:
+		var out := []
+		if Party.current:
+			out.append_array(Party.current.members)
+		if PlayScene.here is MissionScene:
+			for id: int in PlayScene.here.entries:
+				var p := PlayScene.here.body_of(id)
+				if p and id != PlayScene.here.local_id and not out.has(p):
+					out.append(p)
+		return out
+
 	func _draw() -> void:
-		if Party.current == null:
-			return
 		var font := get_theme_default_font()
-		var y := -ROW * Party.current.members.size()
-		for c in Party.current.members:
-			var col := c.color() if not c.dead else UiKit.WARN
+		var all := list()
+		var y := -ROW * all.size()
+		for c: ForgePlayer in all:
+			var col := Color(str(c.profile.get("color", "#8fe388"))) if not c.dead else UiKit.WARN
 			var note := ""
-			if c.dead:
+			if c.dead and not c.down:
+				note = "out"
+			elif c.dead:
 				note = "down   %d" % ceili(c.down_t) if c.down_t > 0.0 else "needs help"
-			elif c.waiting:
+			elif c is Companion and (c as Companion).waiting:
 				note = "waiting"
-			elif (c.brain as CompanionBrain).ordered != null:
+			elif c is Companion and (c.brain as CompanionBrain).ordered != null:
 				note = "on it"
 			var text := c.display_name + ("   " + note if note != "" else "")
 			draw_string_outline(font, Vector2(0, y + 13), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)

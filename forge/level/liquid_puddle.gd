@@ -45,7 +45,7 @@ func _ready() -> void:
 func _on_body(b: Node) -> void:
 	if lit:
 		FireSystem.ignite(b, _source, global_position)
-	elif b.is_in_group("combatant") or b.is_in_group("npc"):
+	elif PlayScene.mine(b) and (b.is_in_group("combatant") or b.is_in_group("npc")):
 		FireSystem.soak(b, FireSystem.SOAK_TIME)
 
 
@@ -55,7 +55,10 @@ func light(source: Node = null) -> void:
 	lit = true
 	_source = source
 	_burn_t = 10.0
-	FireSystem.ignite(self, source, global_position)
+	if PlayScene.mine(self):
+		FireSystem.ignite(self, source, global_position)
+	else:
+		FireSystem.light_copy(self)
 	Sfx.play_at("explosion", global_position, -10.0)
 	for b in get_overlapping_bodies():
 		FireSystem.ignite(b, source, global_position)

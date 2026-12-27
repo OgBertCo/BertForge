@@ -105,6 +105,9 @@ var _errand: AlarmPanel             # the alarm it's running to
 var _errand_t := 0.0
 var _ask := 0.0                     # until it thinks of the alarm again
 var _seized := false                # somebody has it from behind
+var puppet := false                 # a copy: the enemy itself is on the host's machine (§16.2)
+var last_head := false              # the last hit was one to the head
+var _net := []                      # what the host last said: [where, yaw, speed, flags, pitch]
 var _round: PackedVector3Array      # the stops of its patrol, from its options
 var _leg := 0
 var _back := false
@@ -141,7 +144,7 @@ func _ready() -> void:
 		if not rd.is_empty():
 			def = rd
 			kind = opts.role
-	_tough = Difficulty.of("foe_hp")
+	_tough = _toughness()
 	hp = float(def.get("hp", 30.0)) * float(opts.get("hp_mult", 1.0)) * _tough
 	max_hp = hp
 	material = def.get("material", "organic")
@@ -166,7 +169,7 @@ func _ready() -> void:
 		_round.append(post + s)
 	for g in get_tree().get_nodes_in_group("level"):
 		level = g
-	if level:
+	if level and not puppet:
 		level.noise.connect(_on_noise)
 	frozen = bool(Game.params.get("freeze_enemies", false))
 	if wave:
@@ -187,6 +190,8 @@ func _ready() -> void:
 	_laser.visible = false
 	_laser.top_level = true
 	add_child(_laser)
+	if PlayScene.hosting() and PlayScene.here.foes:
+		PlayScene.here.foes.enter(self)
 
 
 func _build_model() -> void:
@@ -236,6 +241,9 @@ func _arm() -> void:
 
 func _physics_process(delta: float) -> void:
 	if state == "dead":
+		return
+	if puppet:
+		_puppet(delta)
 		return
 	_wet(delta)
 	if frozen:
@@ -366,8 +374,13 @@ func _timers(delta: float) -> void:
 
 
 ## The player changed how hard this is: the same share of its health is left.
+## With every other player in the mission they take a bit more (§16.4).
+static func _toughness() -> float:
+	return Difficulty.of("foe_hp") * (Coop.toughness(Net.roster.size()) if PlayScene.here is MissionScene and PlayScene.here.online else 1.0)
+
+
 func fit_difficulty() -> void:
-	var k := Difficulty.of("foe_hp") / _tough
+	var k := _toughness() / _tough
 	_tough *= k
 	hp *= k
 	max_hp *= k
@@ -781,15 +794,17 @@ func _chase(delta: float) -> void:
 			_follow_path(speed, delta)
 	else:
 		_laser.visible = false
-		_set_path_throttled(last_seen)
-		_follow_path(speed, delta)
-		if global_position.distance_to(last_seen) < 2.0 or _path.is_empty():
-			state = "search"
-			_search = _search_time()
-			_wander = 0.0
-		if _calm <= 0.0:
-			state = "search"
-			_search = _search_time()
+		_go_look(speed, delta)
+
+
+## To where they were last seen, or where somebody said they are.
+func _go_look(speed: float, delta: float) -> void:
+	_set_path_throttled(last_seen)
+	_follow_path(speed, delta)
+	if global_position.distance_to(last_seen) < 2.0 or _path.is_empty() or _calm <= 0.0:
+		state = "search"
+		_search = _search_time()
+		_wander = 0.0
 
 
 var _seen_cache := false
@@ -823,8 +838,8 @@ func _go_home(delta: float) -> void:
 
 
 func _melee_behaviour(delta: float, speed: float, seeing: bool, ready: bool) -> void:
-	if target == null or not is_instance_valid(target):
-		state = "search"
+	if target == null or not is_instance_valid(target):          # told, and hasn't seen anybody yet
+		_go_look(speed, delta)
 		return
 	var tp := target.global_position
 	var d := tp.distance_to(global_position)
@@ -901,8 +916,11 @@ func _draw_laser() -> void:
 	if target == null:
 		return
 	var a := eye()
-	var b: Vector3 = target.aim_point() if target.has_method("aim_point") else target.global_position
 	_laser.visible = true
+	_lay_laser(a, target.aim_point() if target.has_method("aim_point") else target.global_position)
+
+
+func _lay_laser(a: Vector3, b: Vector3) -> void:
 	_laser.global_position = (a + b) * 0.5
 	_laser.scale = Vector3(1, 1, a.distance_to(b))
 	_laser.look_at(b, Vector3.UP)
@@ -919,9 +937,6 @@ func _fire_once() -> void:
 		acc *= 0.75
 	if target.get("kit") != null and target.kit.hides_player():
 		acc *= 0.12
-	Sfx.play_at(weapon.get("sound", "pistol"), muzzle, -2.0, 80.0)
-	if is_instance_valid(_muzzle):
-		Fx.muzzle_flash(_muzzle, Color(weapon.get("flash", "#ffb060")), 0.2, true)
 	if weapon.get("type", "hitscan") == "projectile":
 		var pr: Dictionary = weapon.get("projectile", {})
 		var lead: Vector3 = tp + (target.velocity if target is CharacterBody3D else Vector3.ZERO) * (muzzle.distance_to(tp) / float(pr.get("speed", 40.0))) * acc
@@ -930,7 +945,13 @@ func _fire_once() -> void:
 		var aim_dir := Projectile.ballistic_dir(muzzle, lead, float(pr.get("speed", 40.0)), float(pr.get("gravity", 0.0)), bool(pr.get("lob", false)))
 		var dir: Vector3 = aim_dir + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))
 		Projectile.spawn(self, muzzle, dir, weapon.get("projectile", {}), self, float(def.get("damage", 8.0)))
+		show_shot(muzzle, PackedVector3Array())
+		if PlayScene.hosting():
+			PlayScene.here.foe_shot(self, muzzle, PackedVector3Array())
+			PlayScene.here.show_all("flies", [muzzle, PackedVector3Array([dir.normalized()]), pr, 0.0])
 		return
+	var ends := PackedVector3Array()
+	var struck := []
 	var pellets := int(weapon.get("pellets", 1))
 	for i in pellets:
 		var hit_it := randf() < acc
@@ -939,16 +960,30 @@ func _fire_once() -> void:
 			aim += Vector3(randf_range(-1, 1), randf_range(-0.6, 0.9), randf_range(-1, 1)).normalized() * randf_range(0.6, 1.6)
 		var dir: Vector3 = (aim - muzzle).normalized()
 		var hit := Combat.ray(get_world_3d().direct_space_state, muzzle, muzzle + dir * float(weapon.get("range", 60.0)), [self])
-		var end: Vector3 = hit.position if not hit.is_empty() else muzzle + dir * 60.0
-		Fx.tracer(self, muzzle, end, Color(weapon.get("tracer", "#ff9a6a")))
+		ends.append(hit.position if not hit.is_empty() else muzzle + dir * 60.0)
 		if hit.is_empty():
 			continue
 		var t := Combat.damageable_of(hit.collider)
 		if t != null and t != self:
-			Combat.apply(t, {"amount": float(def.get("damage", 8.0)) / pellets * (1.0 if pellets == 1 else 2.0), "point": hit.position, "dir": dir,
-				"source": self, "kind": "bullet", "launch": dir * 1.0})
+			struck.append([t, {"amount": float(def.get("damage", 8.0)) / pellets * (1.0 if pellets == 1 else 2.0), "point": hit.position, "dir": dir,
+				"source": self, "kind": "bullet", "launch": dir * 1.0}])
 		else:
 			Fx.sparks(self, hit.position, hit.normal)
+	show_shot(muzzle, ends)
+	if PlayScene.hosting():
+		PlayScene.here.foe_shot(self, muzzle, ends)
+	for s: Array in struck:
+		if is_instance_valid(s[0]):
+			Combat.apply(s[0], s[1])
+
+
+## What a shot looks and sounds like. `ends`: where its bullets went.
+func show_shot(muzzle: Vector3, ends: PackedVector3Array) -> void:
+	Sfx.play_at(weapon.get("sound", "pistol"), muzzle, -2.0, 80.0)
+	if is_instance_valid(_muzzle):
+		Fx.muzzle_flash(_muzzle, Color(weapon.get("flash", "#ffb060")), 0.2, true)
+	for end in ends:
+		Fx.tracer(self, muzzle, end, Color(weapon.get("tracer", "#ff9a6a")))
 
 
 # ------------------------------------------------------------------ movement helpers
@@ -1134,11 +1169,110 @@ func _animate(delta: float) -> void:
 	body_model.combat = bool(def.get("melee", false)) and state == "chase"
 
 
+# ------------------------------------------------------------------ on several machines (§16.2)
+
+const NET_STATES := ["idle", "chase", "search", "curious"]
+const NET_STANCES := ["", "raise", "swim", "climb"]
+
+
+## What a copy has to know besides where it is.
+func net_flags() -> int:
+	var f := maxi(NET_STATES.find(state), 0)
+	if body_model:
+		f |= maxi(NET_STANCES.find(body_model.stance), 0) << 2
+		f |= int(body_model.aiming) << 4 | int(body_model.combat) << 5 | int(body_model.airborne) << 6
+	return f | int(_laser.visible) << 7 | int(_shift_t > 0.0) << 8 | int(_guard != "") << 9 | int(FireSystem.is_burning(self)) << 10 | int(_boss_bar_shown) << 11
+
+
+## How far up or down it aims.
+func aim_pitch() -> float:
+	if not is_instance_valid(target):
+		return 0.0
+	var to := (target.aim_point() if target.has_method("aim_point") else target.global_position + Vector3.UP) as Vector3 - eye()
+	return atan2(to.y, Vector2(to.x, to.z).length())
+
+
+func set_net_state(at: Vector3, yaw: float, speed: float, flags: int, health: float, pitch: float) -> void:
+	if _net.is_empty() or global_position.distance_to(at) > 6.0:
+		global_position = at
+	_net = [at, yaw, speed, flags, pitch]
+	state = NET_STATES[flags & 3]
+	var changed := not is_equal_approx(hp, health) or (_guard != "") != bool(flags >> 9 & 1) or (flags >> 11 & 1 == 1) != _boss_bar_shown
+	hp = health
+	if (_guard != "") != bool(flags >> 9 & 1):
+		_guard = "host" if _guard == "" else ""
+		_show_bubble(_guard != "")
+	_shift_t = 1.0 if flags >> 8 & 1 else 0.0
+	_boss_bar_shown = flags >> 11 & 1 == 1
+	if boss and _boss_bar_shown and changed:
+		_bar()
+	if bool(flags >> 10 & 1) != FireSystem.is_burning(self):
+		if FireSystem.is_burning(self):
+			FireSystem.extinguish(self)
+		else:
+			FireSystem.light_copy(self)
+
+
+## A copy walks to where the host says it is.
+func _puppet(delta: float) -> void:
+	_flinch = maxf(_flinch - delta, 0.0)
+	if _net.is_empty():
+		return
+	var was := global_position
+	global_position = was.lerp(_net[0], minf(delta * 12.0, 1.0))
+	velocity = (global_position - was) / maxf(delta, 0.001)
+	_yaw = lerp_angle(rotation.y, _net[1], minf(delta * 14.0, 1.0))
+	rotation.y = _yaw
+	var f: int = _net[3]
+	_laser.visible = f >> 7 & 1 == 1
+	if _laser.visible:
+		var a := eye()
+		var dir := Vector3.FORWARD.rotated(Vector3.RIGHT, _net[4]).rotated(Vector3.UP, _yaw)
+		var hit := Combat.ray(get_world_3d().direct_space_state, a, a + dir * 60.0, [self])
+		_lay_laser(a, hit.position if not hit.is_empty() else a + dir * 60.0)
+	if body_model:
+		body_model.stance = NET_STANCES[f >> 2 & 3]
+		body_model.climb_step = global_position.y
+		body_model.move_speed = _net[2]
+		body_model.aiming = f >> 4 & 1 == 1
+		body_model.combat = f >> 5 & 1 == 1
+		body_model.airborne = f >> 6 & 1 == 1
+
+
+## A copy has been hit by our own player: it shows, and this is our guess at what it did. The host has the last word.
+func show_hit(info: Dictionary) -> Dictionary:
+	if state == "dead":
+		return {}
+	var p: Vector3 = info.get("point", aim_point())
+	var dir: Vector3 = info.get("dir", Vector3.FORWARD)
+	if untouchable():
+		Fx.sparks(self, p, -dir)
+		Sfx.play_at("hit_metal", p, -6.0)
+		return {"dealt": 0.0}
+	var amt := float(info.get("amount", 0.0))
+	var head := _is_head(info, p)
+	_react(p, dir, amt * (2.0 if head else 1.0), head, info)
+	return {"headshot": head, "dealt": amt, "killed": false}
+
+
+func _is_head(info: Dictionary, p: Vector3) -> bool:
+	return bool(info.get("headshot_ok", true)) and material != "machine" and p.y - global_position.y > HEAD_H * float(def.get("scale", 1.0)) and (info.get("launch", Vector3.ZERO) as Vector3).length() < 6.0
+
+
+## True if this is a copy: then the host has been told instead.
+func _elsewhere(what: StringName, args: Array) -> bool:
+	if puppet and PlayScene.here:
+		PlayScene.here.send_touch(self, what, args)
+	return puppet
+
+
 # ------------------------------------------------------------------ damage (§6.8)
 
 func take_damage(info: Dictionary) -> Dictionary:
 	if state == "dead":
 		return {}
+	if puppet:
+		return PlayScene.here.pass_on(self, info) if PlayScene.here else {}
 	if untouchable():
 		Fx.sparks(self, info.get("point", aim_point()), -(info.get("dir", Vector3.FORWARD) as Vector3))
 		Sfx.play_at("hit_metal", info.get("point", aim_point()), -6.0)
@@ -1157,9 +1291,9 @@ func take_damage(info: Dictionary) -> Dictionary:
 		Sfx.play_at("hit_metal", p, -2.0)
 		return {"dealt": 0.0}
 	# 2. headshots on humanoids
-	var head := false
-	if bool(info.get("headshot_ok", true)) and material != "machine" and p.y - global_position.y > HEAD_H * float(def.get("scale", 1.0)) and (info.get("launch", Vector3.ZERO) as Vector3).length() < 6.0:
-		head = true
+	var head := _is_head(info, p)
+	last_head = head
+	if head:
 		amt *= 2.0
 	# 3. taken by surprise
 	var sneaky := level != null and state in Stealth.CALM and src != null and src.is_in_group("player")
@@ -1234,6 +1368,8 @@ func interact(who: Node) -> void:
 
 ## Held from behind: it can't move or call out, and a moment later it's over.
 func seize(by: Node) -> void:
+	if _elsewhere(&"seize", [by]):
+		return
 	_seized = true
 	velocity = Vector3.ZERO
 	_stun = maxf(_stun, 1.0)
@@ -1311,7 +1447,10 @@ func blood_color() -> Color:
 
 func _die(killer: Node, launch: Vector3) -> void:
 	state = "dead"
-	Wires.fire(self, str(opts.get("wire", "")))
+	if not puppet:
+		Wires.fire(self, str(opts.get("wire", "")))
+		if PlayScene.hosting() and PlayScene.here.foes:
+			PlayScene.here.foes.left(self, killer, launch)
 	if level:
 		level.stealth.lost_sight(self, 0.0)
 	_laser.visible = false
@@ -1350,7 +1489,7 @@ func _die(killer: Node, launch: Vector3) -> void:
 			li.global_position = (level.falls.spot(self)[0] if _lost and level else global_position) + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.5, 0.5))
 	if boss:
 		HUD.boss(self, "", -1.0)
-	for e in (get_tree().get_nodes_in_group("enemy") if level == null or level.stealth.rules.get("bodies") != true else []):       # or else they have to find it
+	for e in (get_tree().get_nodes_in_group("enemy") if not puppet and (level == null or level.stealth.rules.get("bodies") != true) else []):       # or else they have to find it
 		var en := e as Enemy
 		if en != self and en.state != "dead" and en.state != "chase" and en.global_position.distance_to(global_position) < 20.0:
 			if en._can_see_point(global_position + Vector3.UP):
@@ -1369,14 +1508,20 @@ func _can_see_point(p: Vector3) -> bool:
 
 ## Impairments other code can call (§7.3).
 func stun(sec: float) -> void:
+	if _elsewhere(&"stun", [sec]):
+		return
 	_stun = maxf(_stun, sec)
 
 
 func blind(sec: float) -> void:
+	if _elsewhere(&"blind", [sec]):
+		return
 	_blind = maxf(_blind, sec)
 
 
 func emp(sec: float) -> void:
+	if _elsewhere(&"emp", [sec]):
+		return
 	if material != "organic":
 		_stun = maxf(_stun, sec)
 	else:
@@ -1384,6 +1529,8 @@ func emp(sec: float) -> void:
 
 
 func alert_to(pos: Vector3) -> void:
+	if _elsewhere(&"alert_to", [pos]):
+		return
 	last_seen = pos
 	_become_alert()
 
@@ -1393,13 +1540,15 @@ func _spd() -> float:
 
 
 func slow(sec: float, k: float) -> void:
+	if _elsewhere(&"slow", [sec, k]):
+		return
 	_slow_t = maxf(_slow_t, sec)
 	_slow_k = k
 
 
 ## Burning people run around in a panic (§6.11). Bosses and machines don't.
 func panic(sec: float) -> void:
-	if boss or material == "machine" or bool(def.get("turret", false)):
+	if boss or material == "machine" or bool(def.get("turret", false)) or puppet:
 		return
 	_panic_t = maxf(_panic_t, sec)
 	_laser.visible = false
@@ -1460,32 +1609,13 @@ func _bar() -> void:
 
 ## Its health is down to a phase's "at": it stops, takes in what the row says, and goes on differently.
 func _enter_phase(p: Dictionary) -> void:
-	phase += 1
+	show_phase(phase + 1)
+	if PlayScene.hosting():
+		PlayScene.here.show_all("phase", [PlayScene.id_of(self), phase])
 	_shift_t = float(p.get("pause", 1.2))
 	_stun = 0.0
 	_burst_left = 0
 	_cool = 0.5
-	_laser.visible = false
-	for k: String in p:
-		if not k in ["at", "pause", "wave", "guard", "say", "shove", "event"]:
-			def[k] = p[k]
-	material = def.get("material", "organic")
-	_shield = maxf(_shield, float(p.get("shield_hp", 0.0)))
-	if p.has("weapon"):
-		weapon = Registry.weapon(str(p.weapon))
-		_arm()
-	if p.has("tint") and body_model:
-		body_model.set_tint(Color(p.tint))
-	if p.has("moves") or _move:
-		_learn(def.get("moves", []))
-	if body_model:
-		body_model.flash()
-		body_model.stance = "raise"
-	Sfx.play_at("enemy_alert", eye(), 4.0)
-	Game.shake(0.4)
-	_shove(float(p.get("shove", 5.0)))
-	if p.has("say"):
-		DialogueRunner.radio(str((Registry.enemies.get(kind, def) as Dictionary).get("name", kind)), str(p.say))
 	if p.has("wave"):
 		var guards := call_wave(p.wave, "guard:%d" % get_instance_id() if p.get("guard", false) == true else "")
 		if p.get("guard", false) == true and guards > 0:
@@ -1502,6 +1632,35 @@ func _enter_phase(p: Dictionary) -> void:
 		_bar()
 
 
+## What a phase changes about it, and how that looks. `quietly`: it had happened before we came.
+func show_phase(n: int, quietly := false) -> void:
+	phase = n
+	var p: Dictionary = (def.get("phases", []) as Array)[n - 2]
+	_laser.visible = false
+	for k: String in p:
+		if not k in ["at", "pause", "wave", "guard", "say", "shove", "event"]:
+			def[k] = p[k]
+	material = def.get("material", "organic")
+	_shield = maxf(_shield, float(p.get("shield_hp", 0.0)))
+	if p.has("weapon"):
+		weapon = Registry.weapon(str(p.weapon))
+		_arm()
+	if p.has("tint") and body_model:
+		body_model.set_tint(Color(p.tint))
+	if p.has("moves") or _move:
+		_learn(def.get("moves", []))
+	if quietly:
+		return
+	if body_model:
+		body_model.flash()
+		body_model.stance = "raise"
+	Sfx.play_at("enemy_alert", eye(), 4.0)
+	Game.shake(0.4)
+	_shove(float(p.get("shove", 5.0)))
+	if p.has("say"):
+		DialogueRunner.radio(str((Registry.enemies.get(kind, def) as Dictionary).get("name", kind)), str(p.say))
+
+
 ## Whoever is close is pushed out of the way, unhurt.
 func _shove(radius: float) -> void:
 	if radius <= 0.0:
@@ -1510,7 +1669,7 @@ func _shove(radius: float) -> void:
 	for t: Node3D in _targets():
 		var away := t.global_position - global_position
 		away.y = 0.0
-		if away.length() < radius and t is CharacterBody3D:
+		if away.length() < radius and t is CharacterBody3D and PlayScene.mine(t):
 			(t as CharacterBody3D).velocity += away.normalized() * 9.0 + Vector3.UP * 4.0
 			if t.get("momentum") != null:
 				t.set("momentum", true)

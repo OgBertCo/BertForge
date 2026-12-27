@@ -75,7 +75,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if state != "running" and state != "paused":
+	if state != "running" and state != "paused" or PlayScene.guest():
 		return
 	var real := Game.real_delta(delta)
 	var present := true
@@ -123,6 +123,28 @@ func save_state() -> Dictionary:
 
 func load_state(_d: Dictionary) -> void:
 	state = "done"
+	_refresh()
+
+
+## A copy only shows what the host's is doing (§16.2).
+func net_state() -> Dictionary:
+	return {} if state == "idle" else {"state": state, "progress": snappedf(progress, 0.01), "hp": roundf(hp), "max": max_hp}
+
+
+func net_load(d: Dictionary) -> void:
+	if d.is_empty():
+		return
+	if d.state == "dead" and state != "dead":
+		Fx.explosion(self, global_position + Vector3.UP, 3.0)
+		Sfx.play_at("explosion", global_position)
+	elif d.state == "done" and state != "done":
+		Sfx.play_at("objective", global_position + Vector3.UP)
+	elif float(d.progress) > progress and state == "running":
+		Sfx.play_at("beep", global_position + Vector3.UP, -6.0)
+	state = d.state
+	progress = float(d.progress)
+	hp = float(d.hp)
+	max_hp = float(d.max)
 	_refresh()
 
 

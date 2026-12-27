@@ -119,6 +119,20 @@ static func load_file(p: String) -> LevelData:
 	return d
 
 
+## The level a scene has been told to play (Game.params): one it was handed, one that came over the net as text, or a
+## file. null: none of them.
+static func from_params(p: Dictionary, or_else := "") -> LevelData:
+	if p.get("level_data") is LevelData:
+		return p.level_data
+	if p.has("level_text"):
+		var d := parse(str(p.level_text))
+		d.meta = (p.get("level_meta", {}) as Dictionary).duplicate(true)
+		d.path = str(p.get("level", ""))
+		return d
+	var file := str(p.get("level", or_else))
+	return load_file(file) if file != "" else null
+
+
 static func sidecar_path(p: String) -> String:
 	return p.get_basename() + ".json"
 

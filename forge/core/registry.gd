@@ -47,6 +47,9 @@ var upgrades := {}           # what players can buy with experience (Progress); 
 var upgrade_groups: Array = []
 var upgrade_levels := {}
 var upgrade_xp := {}
+var wave_rules := {}         # manifest "waves" table, RULES: other numbers for games played in waves (WaveGame.RULES)
+var perks := {}              # and PERKS: what players can buy there with points (BuySpot)
+var coop := {}               # manifest COOP: other numbers for playing missions together (Coop.RULES)
 var procgen := {}            # the game's own templates for generated levels (ProcGen), {} = the engine's
 var vox_dirs := {}
 var movement := {}            # manifest MOVEMENT: default movement tuning / toggles
@@ -83,6 +86,7 @@ func load_all() -> void:
 	vox_dirs = c.get("VOX", {})
 	movement = c.get("MOVEMENT", {})
 	stealth = c.get("STEALTH", {})
+	coop = c.get("COOP", {})
 	camera_mode = c.get("CAMERA", "")
 	blood = c.get("BLOOD", true) == true
 	paths = c.get("PATHS", {})
@@ -136,6 +140,9 @@ func load_all() -> void:
 	upgrade_groups = up.get("GROUPS", [])
 	upgrade_levels = up.get("LEVELS", {})
 	upgrade_xp = up.get("XP", {})
+	var wv := _consts(defs, "waves")
+	wave_rules = wv.get("RULES", {})
+	perks = wv.get("PERKS", {})
 	var cs := _consts(defs, "cutscenes")
 	cutscenes = cs.get("CUTSCENES", {})
 	cutscene_poses = cs.get("POSES", {})
@@ -214,6 +221,10 @@ func theme(id: String) -> Dictionary:
 
 func prop(id: String) -> Dictionary:
 	return _copy(props, id)
+
+
+func perk(id: String) -> Dictionary:
+	return _copy(perks, id)
 
 
 func item(id: String) -> Dictionary:

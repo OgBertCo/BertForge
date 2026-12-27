@@ -1,0 +1,496 @@
+extends Node
+## Two machines, for real (BERT-FORGE §16): this scene hosts, starts the game a second time without a window to be its guest,
+## and has that one do things. Then both sides have to agree.
+##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,flags]
+## It brings its own levels, so it says the same in every game.
+
+const HALL := """
+######################
+#S......#............#
+#S......D............#
+#S......#....a.......#
+#..)....#..........X.#
+#.....!.#.x..........#
+######################
+"""
+const GATE := Vector2i(8, 2)
+const LEVER := Vector2i(3, 4)
+const CARD := Vector2i(6, 5)
+const BARREL := Vector2i(10, 5)
+const PIT := """
+################
+#S.....#.......#
+#S.....D.......#
+#......#.......#
+#.W....#.......#
+################
+"""
+const YARD := """
+##################
+#R......=.......B#
+#................#
+#R..=...##...=..B#
+#.......##.......#
+#R......=.......B#
+##################
+"""
+const RED := Vector3(4.5, 0, 10.5)
+const BLUE := Vector3(49.5, 0, 10.5)
+
+var results := []
+var port := 0
+var other := 0                      # the guest's number
+var foe := ""
+var _have := false
+var _answer: Variant = null
+
+
+## Holds the keys it's told to.
+class Hands:
+	extends ActorBrain
+	var held := []
+
+	func think(input: ActorInput, _real: float) -> void:
+		for b in ActorInput.BUTTONS:
+			input.set_held(b, held.has(b))
+		input.move = Vector2.ZERO
+		input.look = Vector2.ZERO
+		input.commit()
+
+
+func _ready() -> void:
+	foe = TestKit.enemy()
+	name = "NetTest"
+	_stay.call_deferred()
+	await get_tree().create_timer(0.3).timeout
+	if Game.args.get("role", "") == "guest":
+		_be_the_guest()
+	else:
+		_host()
+
+
+## Matches change the scene; this one stays beside it.
+func _stay() -> void:
+	reparent(get_tree().root)
+	var stand_in := Node.new()
+	get_tree().root.add_child(stand_in)
+	get_tree().current_scene = stand_in
+
+
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
+	print(("PASS  " if ok else "FAIL  ") + what)
+
+
+func secs(t: float) -> void:
+	await get_tree().create_timer(t, true, false, true).timeout
+
+
+func until(sec: float, so: Callable) -> bool:
+	var end := Time.get_ticks_msec() + int(sec * 1000.0)
+	while Time.get_ticks_msec() < end:
+		if so.call():
+			return true
+		await get_tree().physics_frame
+	return so.call()
+
+
+# ------------------------------------------------------------------ the host
+
+func _host() -> void:
+	port = 25000 + OS.get_process_id() % 9000
+	var log_file := OS.get_user_data_dir().path_join("net_test_%d.log" % port)
+	check("a game to join", Net.host(port))
+	check("another game, or another version of this one, isn't let in", Net._refusal({"game": Registry.title, "version": "0.0.1"}) != ""
+		and Net._refusal({"game": "Something else", "version": ForgeVersion.VERSION}) != "" and Net._refusal(Net._my_info()) == "")
+	var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file", log_file,
+		"res://forge/tools/net_test.tscn", "--", "--role=guest", "--port=%d" % port])
+	var here := await until(40.0, func() -> bool: return Net.roster.size() == 2)
+	check("somebody joins", here)
+	if here:
+		for id: int in Net.roster:
+			if id != 1:
+				other = id
+		var only := str(Game.args.get("only", "")).split(",", false)
+		for part: Array in [["mission", _mission], ["waves", _waves], ["flags", _flags]]:
+			if only.is_empty() or only.has(part[0]):
+				await (part[1] as Callable).call()
+		var said := log_file.get_basename() + ".txt"
+		var screen := "CONNECTION LOST" if PlayScene.here else ""        # in the lobby it only closes
+		Net.leave()
+		check("when the host leaves, the guest is told", await until(6.0, func() -> bool: return FileAccess.file_exists(said)) and FileAccess.get_file_as_string(said) == screen)
+		DirAccess.remove_absolute(said)
+	if not await until(4.0, func() -> bool: return not OS.is_process_running(pid)):
+		OS.kill(pid)
+	var log_text := FileAccess.get_file_as_string(log_file)
+	check("nothing broke at the guest's", log_text != "" and not log_text.contains("SCRIPT ERROR"))
+	if log_text.contains("ERROR"):
+		print(log_text.right(6000).indent("      | "))
+	DirAccess.remove_absolute(log_file)
+	var fails := results.filter(func(r: Array) -> bool: return not r[1]).size()
+	print("net test: %d checks, %d failed" % [results.size(), fails])
+	get_tree().quit(1 if fails > 0 else 0)
+
+
+## Has the guest do g_<what>, and waits for what comes of it.
+func there(what: String, args := []) -> Variant:
+	_have = false
+	_answer = null
+	_do.rpc_id(other, what, args)
+	if not await until(12.0, func() -> bool: return _have):
+		check("the guest answers (%s)" % what, false)
+	return _answer
+
+
+@rpc("any_peer", "reliable")
+func _answered(a: Variant) -> void:
+	_answer = a
+	_have = true
+
+
+func _me() -> ForgePlayer:
+	return PlayScene.here.body_of(PlayScene.here.local_id) if PlayScene.here else null
+
+
+func _them() -> ForgePlayer:
+	return PlayScene.here.body_of(other) if PlayScene.here else null
+
+
+## The same level on both sides, and everybody in it.
+func _start(params: Dictionary) -> bool:
+	var was := PlayScene.here
+	Net.start_match(params)
+	var ok := await until(25.0, func() -> bool: return PlayScene.here != null and PlayScene.here != was and _them() != null and (not PlayScene.here is MissionScene or (PlayScene.here as MissionScene).begun))
+	if ok:
+		_take_over(_me())
+		await there("ready")
+	return ok
+
+
+func _take_over(p: ForgePlayer) -> Hands:
+	if p.brain is Hands:
+		return p.brain
+	p.brain.queue_free()
+	p.brain = Hands.new()
+	p.brain.body = p
+	p.add_child(p.brain)
+	return p.brain
+
+
+func _put(p: ForgePlayer, at: Vector3) -> void:
+	p.stand_still()
+	p.global_position = at + Vector3.UP * 0.05
+
+
+func _cell(c: Vector2i) -> Vector3:
+	return LevelData.cell_center(c.x, c.y, 0)
+
+
+# ------------------------------------------------------------------ a mission together
+
+func _mission() -> void:
+	var d := LevelData.parse(HALL)
+	d.meta = {"mode": "mission", "name": "Together", "objectives": [{"type": "reach", "id": "out", "text": "Get out"}]}
+	d.set_opts(GATE.x, GATE.y, 0, {"on": "gate"})
+	d.set_opts(LEVER.x, LEVER.y, 0, {"switch": "lever", "wire": "gate"})
+	var alone := LevelData.parse(HALL)
+	alone.meta = {"mode": "mission", "stealth": true}
+	check("a level says whether it's fit for it", Coop.refusal(d) == "" and Coop.refusal(alone) != "" and Coop.refusal(null) != "")
+	if not await _start({"scene": "mission_scene", "level_data": d}):
+		check("both are in the mission", false)
+		return
+	var s := PlayScene.here as MissionScene
+	var how: Dictionary = await there("mission")
+	check("both are in the mission", s.people().size() == 2 and how.players == 2 and how.begun)
+	check("a level only the host has comes along", how.name == "Together")
+	check("they start side by side", _them().global_position.distance_to(_me().global_position) < 8.0)
+	check("the guest hears what to do", how.objectives.size() == 1 and how.objectives[0].begins_with("Get out"))
+	# enemies
+	var e := Enemy.create(foe, {"tag": "one"})
+	e.position = Vector3(16.5, 0.1, 4.5)
+	s.level.entities.add_child(e)
+	e.frozen = true
+	await secs(0.4)
+	var seen: Array = await there("foes")
+	check("an enemy is there for both, at the same place", seen.size() == 1 and (seen[0][0] as Vector3).distance_to(e.global_position) < 0.5 and seen[0][1] == foe)
+	check("tougher because there are two", is_equal_approx(e.max_hp / float(e.def.get("hp", 30.0)), Coop.toughness(2) * Difficulty.of("foe_hp")))
+	var hp := e.hp
+	await there("hit", [3.0])
+	check("the guest's hit counts", await until(2.0, func() -> bool: return e.hp < hp))
+	await there("hit", [99999.0])
+	check("the guest can kill it", await until(2.0, func() -> bool: return _foe() == null) and int(s.entries[other].kills) == 1)
+	await secs(0.3)
+	how = await there("mission")
+	check("and is told so", how.kills == 1 and (await there("foes")).is_empty())
+	# being hurt
+	var e2 := Enemy.create(foe, {"tag": "two"})
+	e2.position = Vector3(16.5, 0.1, 4.5)
+	s.level.entities.add_child(e2)
+	e2.frozen = true
+	await secs(0.2)
+	Combat.apply(_them(), {"amount": 11.0, "kind": "bullet", "source": e2, "point": _them().aim_point(), "dir": Vector3.LEFT})
+	await secs(0.4)
+	how = await there("mission")
+	check("an enemy hurts the guest (%.0f)" % how.hp, how.hp < how.max_hp)
+	var had := _them().hp
+	Combat.apply(_them(), {"amount": 11.0, "kind": "bullet", "source": _me(), "point": _them().aim_point(), "dir": Vector3.LEFT})
+	await secs(0.3)
+	check("a friend doesn't", (await there("mission")).hp >= how.hp - 0.1 and had > 0.0)
+	# down, and up again
+	_put(_them(), _them().global_position)
+	await there("hurt", [9999.0])
+	check("the guest goes down, and the host sees it", await until(2.0, func() -> bool: return _them().down))
+	_put(_me(), _them().global_position + Vector3(1.2, 0, 0))
+	(_me().brain as Hands).held = ["interact"]
+	_me().help(_them())
+	check("the host helps them up", await until(4.0, func() -> bool: return not _them().down))
+	(_me().brain as Hands).held = []
+	check("and up they are", (await there("mission")).hp > 0.0)
+	_me().iframe_t = 0.0
+	_me().take_damage({"amount": 99999.0, "source": e2})
+	check("the host goes down", _me().down and not s.director.finished)
+	await secs(0.2)
+	await there("help", [_me().global_position])
+	check("and the guest helps", await until(4.0, func() -> bool: return _me().is_alive()))
+	# the level
+	await there("go", [_cell(LEVER) + Vector3(1.2, 0, 0)])
+	await secs(0.3)
+	await there("use", [LevelData.key(0, LEVER.x, LEVER.y)])
+	check("the guest throws the switch at the host's", await until(2.0, func() -> bool: return s.level.wires.is_on("gate")))
+	await secs(0.4)
+	how = await there("mission")
+	check("and it's thrown for both", how.wires.has("gate"))
+	await there("go", [_cell(CARD)])
+	check("a keycard is everybody's", await until(3.0, func() -> bool: return _me().keys.size() == 1) and (await there("mission")).keys == 1)
+	var barrel := s.level.placed[LevelData.key(0, BARREL.x, BARREL.y)] as Node
+	_put(_me(), _cell(Vector2i(3, 2)))
+	await there("go", [_cell(Vector2i(2, 3))])
+	barrel.call("take_damage", {"amount": 9999.0})
+	await secs(0.6)
+	check("what blows up is gone for both", not is_instance_valid(barrel) and not await there("stands", [LevelData.key(0, BARREL.x, BARREL.y)]))
+	# out
+	e2.queue_free()
+	_put(_me(), _cell(Vector2i(19, 4)))
+	await secs(0.5)
+	check("one alone can't leave", not s.director.finished)
+	how = await there("mission")
+	check("the guest hears who is waiting: %s" % how.objectives[0], how.objectives[0].contains("1 of 2"))
+	await there("go", [_cell(Vector2i(19, 4))])
+	check("both can", await until(3.0, func() -> bool: return s.director.finished))
+	await secs(0.3)
+	how = await there("mission")
+	check("and it's over for both", how.finished and how.screen == "MISSION COMPLETE")
+	# and round again
+	Net.to_lobby()
+	await secs(1.5)
+	check("back in the lobby, still together", Net.roster.size() == 2 and PlayScene.here == null and await there("lobby"))
+	var lobby: LobbyUI = null
+	for n in get_tree().root.find_children("*", "LobbyUI", true, false):
+		lobby = n
+	check("and the lobby is open, with what to play next", lobby != null and lobby._setup != null)
+	if lobby and lobby._setup:
+		check("the guest reads what the host has chosen", (await there("reads")) == lobby._setup.about())
+		check("more than can play together: it doesn't start", MatchSetup.is_match(MatchSetup.choice.what) or lobby._setup.refusal(99) != "")
+
+
+# ------------------------------------------------------------------ waves together
+
+func _waves() -> void:
+	var d := LevelData.parse(PIT)
+	d.meta = {"mode": "mission", "name": "Pit", "checkpoints": false, "objectives": [{"type": "waves", "id": "waves", "kinds": [foe], "first": 0.4, "break": 1.0,
+		"count": 2, "grow": 0, "every": 0.1, "boss_every": 0, "start": 300, "kill": 50}], "props": [{"sell": "wire", "wire": "gate", "price": 200, "pos": [19.5, 0, 4.5]}]}
+	d.set_opts(7, 2, 0, {"on": "gate"})
+	if not await _start({"scene": "mission_scene", "level_data": d}):
+		check("both are in the pit", false)
+		return
+	var s := PlayScene.here as MissionScene
+	var w: WaveGame = s.director.objectives[0]
+	check("the first wave comes", await until(5.0, func() -> bool: return w.wave == 1 and w.coming.is_empty()))
+	for f: Enemy in w.alive():
+		f.frozen = true
+	await secs(0.5)
+	var how: Dictionary = await there("mission")
+	check("the guest is told which one", how.wave == 1 and how.objectives[0].contains("wave 1") and (await there("foes")).size() == w.alive().size())
+	check("everybody has points of their own", how.score == 300 and _me().score == 300)
+	await there("hit", [99999.0])
+	await secs(0.5)
+	how = await there("mission")
+	check("the guest is paid for what the guest does (%d)" % how.score, how.score >= 350 and _me().score == 300)
+	await there("go", [Vector3(19.5, 0, 6.0)])
+	await secs(0.3)
+	await there("buy")
+	check("the guest opens the way for both", await until(2.0, func() -> bool: return s.level.wires.is_on("gate")))
+	var left: int = (await there("mission")).score
+	check("and pays for it", left == how.score - 200)
+	await there("hurt", [99999.0])
+	await until(2.0, func() -> bool: return _them().down)
+	await there("bleed")
+	check("nobody helped: the guest is out for now", await until(3.0, func() -> bool: return _them().dead and not _them().down) and not s.director.finished)
+	for f: Enemy in w.alive():
+		f.take_damage({"amount": 99999.0, "source": _me()})
+	check("the wave is over, and they're back", await until(4.0, func() -> bool: return _them().is_alive()))
+	check("then the next one", await until(5.0, func() -> bool: return w.wave == 2 and w.coming.is_empty()))
+	for f: Enemy in w.alive():
+		f.frozen = true
+	await secs(2.2)
+	await there("hurt", [99999.0])
+	_me().iframe_t = 0.0
+	_me().take_damage({"amount": 99999.0})
+	check("everybody on the floor: that's it", await until(4.0, func() -> bool: return s.director.finished))
+	await secs(0.4)
+	how = await there("mission")
+	check("for both, and both know how far they got: %s" % how.screen, how.finished and how.screen == "WAVE 2")
+
+
+# ------------------------------------------------------------------ Capture the Flag
+
+func _flags() -> void:
+	var d := LevelData.parse(YARD)
+	d.meta = {"mode": "arena", "name": "Yard", "roof_default": false, "props": [{"flag": "red", "pos": [RED.x, 0, RED.z]}, {"flag": "blue", "pos": [BLUE.x, 0, BLUE.z]}]}
+	if not await _start({"scene": "arena_scene", "level_data": d, "mode": "ctf", "bots": 0, "score_limit": 2, "time_limit": 300.0}):
+		check("both are in the match", false)
+		return
+	var a := PlayScene.here as ArenaMatch
+	check("one on each side", _me().team % 2 != _them().team % 2)
+	var ours := _me().team % 2
+	var homes := [RED, BLUE]
+	_put(_me(), Vector3(25.5, 0, 4.5))
+	await there("go", [homes[ours]])
+	check("the guest takes the host's flag", await until(2.0, func() -> bool: return a.flags.flags[ours].how == "carried" and a.flags.flags[ours].by == other))
+	await secs(0.2)
+	var how: Dictionary = await there("match")
+	check("the guest knows", how.flags[ours] == "carried")
+	await there("go", [homes[1 - ours]])
+	check("and brings it home", await until(2.0, func() -> bool: return a.flags.caps[1 - ours] == 1))
+	await secs(0.3)
+	how = await there("match")
+	check("both count the same", how.caps == a.flags.caps and how.flags == ["home", "home"])
+	await there("go", [Vector3(25.5, 0, 16.5)])
+	await secs(2.5)
+	await there("hurt", [99999.0, true])
+	check("a kill is counted at both", await until(2.0, func() -> bool: return int(a.entries[1].kills) == 1) and (await there("match")).kills[1] == 1)
+	check("and the guest is back after a while", await until(9.0, func() -> bool: return _them().is_alive() and _them().hp > 0.0))
+	for i in 1:
+		await there("go", [homes[ours]])
+		await until(2.0, func() -> bool: return a.flags.flags[ours].how == "carried")
+		await there("go", [homes[1 - ours]])
+	check("the second one ends it", await until(3.0, func() -> bool: return a.over))
+	await secs(0.3)
+	check("for both", (await there("match")).over)
+
+
+# ------------------------------------------------------------------ the guest
+
+func _be_the_guest() -> void:
+	port = int(Game.args.get("port", 0))
+	for i in 20:
+		if Net.is_online():
+			break
+		Net.join("127.0.0.1", port)
+		await until(1.5, Net.is_online)
+	Net.disconnected.connect(func() -> void:
+		await secs(0.5)
+		var said := FileAccess.open(OS.get_user_data_dir().path_join("net_test_%d.txt" % port), FileAccess.WRITE)
+		said.store_string(_screen())
+		said.close()
+		get_tree().quit())
+	await secs(170.0)
+	get_tree().quit(1)
+
+
+@rpc("any_peer", "reliable")
+func _do(what: String, args: Array) -> void:
+	var a: Variant = await Callable(self, "g_" + what).callv(args)
+	_answered.rpc_id(1, a)
+
+
+func _screen() -> String:
+	return HUD.current.ended if HUD.current else ""
+
+
+func g_ready() -> bool:
+	await until(10.0, func() -> bool: return _me() != null)
+	_take_over(_me())
+	return true
+
+
+func g_mission() -> Dictionary:
+	var s := PlayScene.here as MissionScene
+	var p := _me()
+	return {"players": s.people().size(), "begun": s.begun, "name": s.data.meta.get("name", ""), "hp": p.hp, "max_hp": p.max_hp, "kills": p.kills, "score": p.score, "keys": p.keys.size(),
+		"objectives": s.director.objectives.map(func(o: ObjectiveBase) -> String: return o.progress_text()), "wires": s.level.wires.all_on(), "finished": s.director.finished,
+		"wave": s._wave_now(), "screen": _screen()}
+
+
+func g_match() -> Dictionary:
+	var a := PlayScene.here as ArenaMatch
+	var kills := {}
+	for id: int in a.entries:
+		kills[id] = int(a.entries[id].kills)
+	return {"caps": a.flags.caps, "flags": a.flags.flags.map(func(f: Dictionary) -> String: return f.how), "over": a.over, "kills": kills}
+
+
+func _foe() -> Enemy:
+	for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+		if e.is_alive():
+			return e
+	return null
+
+
+func g_foes() -> Array:
+	return get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.is_alive()).map(func(e: Enemy) -> Array: return [e.global_position, e.kind, e.hp])
+
+
+func g_hit(amount: float) -> bool:
+	var e := _foe()
+	if e:
+		_me()._on_hit_result(e, Combat.apply(e, {"amount": amount, "source": _me(), "point": e.global_position + Vector3.UP * 0.8, "dir": Vector3.FORWARD, "kind": "bullet"}))
+	return e != null
+
+
+func g_hurt(amount: float, by_host := false) -> void:
+	_me().iframe_t = 0.0
+	_me().take_damage({"amount": amount, "source": PlayScene.here.body_of(1)} if by_host else {"amount": amount})
+
+
+func g_bleed() -> void:
+	_me().down_t = 0.05
+
+
+func g_help(at: Vector3) -> void:
+	_put(_me(), at + Vector3(1.2, 0, 0))
+	await secs(0.2)
+	var h := _take_over(_me())
+	h.held = ["interact"]
+	_me().help(PlayScene.here.body_of(1))
+	await until(4.0, func() -> bool: return not PlayScene.here.body_of(1).down)
+	h.held = []
+
+
+func g_go(at: Vector3) -> void:
+	_put(_me(), at)
+	await secs(0.15)
+
+
+func g_use(key: String) -> void:
+	_me()._use(PlayScene.here.level.placed[key])
+
+
+func g_buy() -> void:
+	_me()._use(get_tree().get_first_node_in_group("buy_spot"))
+
+
+func g_stands(key: String) -> bool:
+	var n: Variant = PlayScene.here.level.placed.get(key)
+	return is_instance_valid(n) and not (n as Node).is_queued_for_deletion()
+
+
+func g_reads() -> String:
+	await secs(0.3)
+	for n in get_tree().root.find_children("*", "LobbyUI", true, false):
+		return (n as LobbyUI)._what.text
+	return ""
+
+
+func g_lobby() -> bool:
+	return PlayScene.here == null and Net.is_online() and get_tree().current_scene.scene_file_path.ends_with("main_menu.tscn")

@@ -1,5 +1,5 @@
 extends Control
-## Main menu: story (hub), missions, arena (bots / host / join), level editor, model viewer,
+## Main menu: story (hub), missions, multiplayer (matches, waves, missions together; alone, hosted or joined), level editor, model viewer,
 ## settings. A turntable 3D preview shows the selected operator.
 
 var _pages := {}
@@ -11,7 +11,7 @@ var _char_desc: Label
 var _char_icons: AbilityIcon.Row
 var _mission_level := ""
 var _upgrades: Button             # on the Missions page, for the operator picked on the right
-var _arena := {"mode": "ffa", "bots": 5, "difficulty": 1, "map": "", "score": 15, "time": 300}
+var _match: MatchSetup            # the Multiplayer page's rows
 var _difficulties: Array = []     # its pickers, on the Story and the Missions page
 var _status: Label
 var _slot: Button                 # whose saves these are
@@ -38,7 +38,7 @@ func _ready() -> void:
 	left.add_child(UiKit.label(c.get("SUBTITLE", "BERT-FORGE"), 17, UiKit.DIM))
 	_nav = TabRow.new("Menu", 6)
 	left.add_child(_nav)
-	for p in [["Story", "story"], ["Missions", "missions"], ["Arena", "arena"], ["Create", "create"], ["Scenes", "scenes"], ["Settings", "settings"]]:
+	for p in [["Story", "story"], ["Missions", "missions"], ["Multiplayer", "arena"], ["Create", "create"], ["Scenes", "scenes"], ["Settings", "settings"]]:
 		if not _has_page(p[1]):
 			continue
 		_nav.add(p[1], p[0])
@@ -73,19 +73,20 @@ func _ready() -> void:
 	Game.settings_changed.connect(_show_difficulty)
 	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
 	MenuNav.add(self, false)
+	if Game.params.get("lobby", false) == true and Net.is_online():
+		_open_lobby.call_deferred()            # back from a match, all of us
 	_cli_net()
 
 
-## Test harness: --host [--start-after=s] hosts and starts a match; --join=<ip> joins one.
+## Test harness: --host [--play=ctf] [--start-after=s] hosts and starts a match; --join=<ip> joins one.
 func _cli_net() -> void:
 	if Game.flag("host"):
-		_arena.map = Registry.path("arena_level", _arena.map)
-		_arena.bots = int(Game.args.get("bots", 2))
+		MatchSetup.choice.what = str(Game.args.get("play", "ffa"))
+		MatchSetup.choice.bots = int(Game.args.get("bots", 2))
 		if Net.host(int(Game.args.get("port", Net.DEFAULT_PORT))):
-			Net.lobby_params = _arena_params(true)
-			LobbyUI.open()
+			var l := LobbyUI.open()
 			await get_tree().create_timer(float(Game.args.get("start-after", 8.0))).timeout
-			Net.start_match(Net.lobby_params)
+			l.start()
 	elif Game.args.has("join"):
 		if Net.join(str(Game.args.join), int(Game.args.get("port", Net.DEFAULT_PORT))):
 			LobbyUI.open()
@@ -97,7 +98,8 @@ func _has_page(id: String) -> bool:
 		"story":
 			return FileAccess.file_exists(Registry.path("hub_level"))
 		"arena":
-			return not _arena_maps().is_empty()
+			_match = MatchSetup.new()
+			return not _match.empty()
 		"scenes":
 			return not _scene_list().is_empty()
 	return true
@@ -456,49 +458,16 @@ func _play_mission(level: String) -> void:
 
 func _arena_page() -> Control:
 	var v := _page()
-	v.add_child(UiKit.label("Arena", 24, UiKit.GOLD))
-	var g := GridContainer.new()
-	g.columns = 2
-	g.add_theme_constant_override("h_separation", 12)
-	v.add_child(g)
-	g.add_child(UiKit.label("Mode", 15))
-	var mode := OptionButton.new()
-	for m in ArenaMatch.MODES:
-		mode.add_item(ArenaMatch.MODES[m].name)
-	mode.item_selected.connect(func(i: int) -> void: _arena.mode = ArenaMatch.MODES.keys()[i])
-	g.add_child(mode)
-	g.add_child(UiKit.label("Map", 15))
-	var maps := OptionButton.new()
-	var map_paths := _arena_maps()
-	for p in map_paths:
-		maps.add_item(p.get_file().get_basename().capitalize())
-	_arena.map = map_paths[0] if not map_paths.is_empty() else ""
-	maps.item_selected.connect(func(i: int) -> void: _arena.map = map_paths[i])
-	g.add_child(maps)
-	g.add_child(UiKit.label("Bots", 15))
-	var bots := SpinBox.new()
-	bots.min_value = 0
-	bots.max_value = 11
-	bots.value = _arena.bots
-	bots.value_changed.connect(func(x: float) -> void: _arena.bots = int(x))
-	g.add_child(bots)
-	g.add_child(UiKit.label("Bot skill", 15))
-	var diff := OptionButton.new()
-	for dn in ["Easy", "Normal", "Hard"]:
-		diff.add_item(dn)
-	diff.selected = 1
-	diff.item_selected.connect(func(i: int) -> void: _arena.difficulty = i)
-	g.add_child(diff)
-	g.add_child(UiKit.label("Score limit", 15))
-	var sl := SpinBox.new()
-	sl.min_value = 5
-	sl.max_value = 100
-	sl.value = _arena.score
-	sl.value_changed.connect(func(x: float) -> void: _arena.score = int(x))
-	g.add_child(sl)
-	v.add_child(UiKit.button("Play vs bots", func() -> void:
-		Game.goto(Registry.path("arena_scene", "res://game/scenes/arena.tscn"), _arena_params(false))))
-	v.add_child(UiKit.label("Online (ENet, direct IP / LAN)", 18, UiKit.ACCENT))
+	v.add_child(UiKit.label("Multiplayer", 24, UiKit.GOLD))
+	if _match == null or _match.get_parent():
+		_match = MatchSetup.new()
+	v.add_child(_match)
+	var alone := UiKit.button("", _match.play_alone)
+	var fit := func() -> void: alone.text = "Play against bots" if MatchSetup.is_match(MatchSetup.choice.what) else "Play without others"
+	_match.changed.connect(fit)
+	fit.call()
+	v.add_child(alone)
+	v.add_child(UiKit.label("Online (direct IP, or in the same network)", 18, UiKit.ACCENT))
 	var name_edit := LineEdit.new()
 	name_edit.text = str(Game.settings.player_name)
 	name_edit.placeholder_text = "Your name"
@@ -521,36 +490,20 @@ func _arena_page() -> Control:
 	v.add_child(row2)
 	row2.add_child(UiKit.button("Host", func() -> void:
 		if Net.host(int(port.value)):
-			Net.lobby_params = _arena_params(true)
-			LobbyUI.open()))
+			_open_lobby()))
 	row2.add_child(UiKit.button("Join", func() -> void:
 		if Net.join(ip.text, int(port.value)):
-			LobbyUI.open()))
+			_open_lobby()))
 	return v
 
 
-func _arena_params(online: bool) -> Dictionary:
-	return {"level": _arena.map, "mode": _arena.mode, "bots": _arena.bots, "difficulty": _arena.difficulty,
-		"score_limit": _arena.score, "time_limit": _arena.time, "runner": Game.runner, "online": online}
-
-
-func _arena_maps() -> Array:
-	return _level_files().filter(func(p: String) -> bool:
-		var data := LevelData.load_file(p)
-		return data != null and data.mode() == "arena")
-
-
-func _level_files() -> Array:
-	var out := []
-	for dir in ["res://game/levels", Game.levels_dir()]:
-		var d := DirAccess.open(dir)
-		if d == null:
-			continue
-		for f in d.get_files():
-			var p: String = dir + "/" + f
-			if f.ends_with(".txt") and not out.has(p):
-				out.append(p)
-	return out
+## The host chooses in there; what they chose is on this page too, afterwards.
+func _open_lobby() -> void:
+	var l := LobbyUI.open()
+	if l:
+		l.closed.connect(func() -> void:
+			_again("arena", _arena_page)
+			_select_char(Game.runner))
 
 
 func _create_page() -> Control:
@@ -575,7 +528,7 @@ func _scene_list() -> Array:
 			var d: Dictionary = Registry.cutscenes[id]
 			if d.get("listed", true) != false:
 				_scenes_found.append({"id": id, "name": d.get("name", id.capitalize()), "level": d.get("level", "")})
-		for p: String in _level_files():
+		for p: String in MatchSetup.level_files():
 			var lv := LevelData.load_file(p)
 			if lv == null:
 				continue
@@ -617,7 +570,7 @@ func _settings_page() -> Control:
 func _pick_file(cb: Callable) -> void:
 	if MenuNav.on:
 		var l := LevelList.new()       # a file window is no fun with a controller
-		l.files = _level_files().filter(func(p: String) -> bool:
+		l.files = MatchSetup.level_files().filter(func(p: String) -> bool:
 			var data := LevelData.load_file(p)
 			return data != null and data.mode() == "mission")
 		l.picked = cb

@@ -47,8 +47,8 @@ func is_on(wire: String) -> bool:
 func turn(wire: String, on: bool, passing := false) -> void:
 	if wire == "":
 		return
-	if not Net.is_host() and ArenaMatch.current:
-		ArenaMatch.current.ask_wire(wire, on)
+	if PlayScene.guest():
+		PlayScene.here.ask_wire(wire, on)
 		return
 	if on and passing:
 		_passing[wire] = true
@@ -56,8 +56,8 @@ func turn(wire: String, on: bool, passing := false) -> void:
 		_passing.erase(wire)
 	if on == is_on(wire):
 		return
-	if Net.is_online() and ArenaMatch.current:
-		ArenaMatch.current.send_wire(wire, on)
+	if PlayScene.hosting():
+		PlayScene.here.send_wire(wire, on)
 	else:
 		set_state(wire, on)
 

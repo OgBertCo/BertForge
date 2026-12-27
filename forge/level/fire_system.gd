@@ -28,6 +28,10 @@ static func ignite(target: Node, source: Node = null, origin := Vector3.INF) -> 
 		return
 	if not can_burn(target):
 		return
+	if not PlayScene.mine(target):
+		if PlayScene.counts(source):
+			PlayScene.here.send_fire("burn", target, source)
+		return
 	var b := burning_of(target)
 	var o: Vector3 = (target as Node3D).global_position if origin == Vector3.INF else origin
 	if b:
@@ -38,6 +42,15 @@ static func ignite(target: Node, source: Node = null, origin := Vector3.INF) -> 
 	b.origin = o
 	target.add_child(b)
 	clear_soak(target)
+
+
+## The flames on a copy of something that burns on another machine (§16.2): they do nothing.
+static func light_copy(target: Node) -> void:
+	if is_burning(target) or not target is Node3D:
+		return
+	var b := Burning.new()
+	b.copy = true
+	target.add_child(b)
 
 
 static func burning_of(n: Node) -> Burning:
@@ -74,6 +87,9 @@ static func extinguish(n: Node) -> void:
 static func soak(target: Node, sec := SOAK_TIME) -> void:
 	if target == null or not is_instance_valid(target):
 		return
+	if not PlayScene.mine(target):
+		PlayScene.here.send_fire("soak", target, null)
+		return
 	target.set_meta("soaked_until", _now() + sec)
 	var bm: Variant = target.get("body_model")
 	if bm is VoxelCharacter:
@@ -95,12 +111,24 @@ static func clear_soak(n: Node) -> void:
 
 
 static func spawn_puddle(world: Node, pos: Vector3, life := 45.0, radius := 1.7) -> LiquidPuddle:
+	var key := ""
+	if PlayScene.here and PlayScene.here.online:
+		key = PlayScene.here.new_key()
+		PlayScene.here.send_built("puddle", [key, pos, life, radius])
+	return make_puddle(world, key, pos, life, radius)
+
+
+## `key`: what it's called on every machine, "" if there's only this one.
+static func make_puddle(world: Node, key: String, pos: Vector3, life: float, radius: float) -> LiquidPuddle:
 	var root := world.get_tree().current_scene if world.is_inside_tree() else world
 	var p := LiquidPuddle.new()
 	p.life = life
 	p.radius = radius
 	root.add_child(p)
 	p.global_position = pos
+	if key != "":
+		p.set_meta("key", key)
+		PlayScene.here.level.placed[key] = p
 	return p
 
 
@@ -119,17 +147,23 @@ static func on_hit(target: Node, info: Dictionary) -> void:
 
 ## A shot or projectile struck the world here: puddles under it ignite.
 static func on_impact(world: Node, pos: Vector3, kind := "bullet", source: Node = null) -> void:
-	if not IGNITERS.has(kind) or world == null or not world.is_inside_tree():
+	if not IGNITERS.has(kind) or world == null or not world.is_inside_tree() or not PlayScene.counts(source):
 		return
 	for p in world.get_tree().get_nodes_in_group("puddle"):
 		var pu := p as LiquidPuddle
 		if not pu.lit and Vector2(pu.global_position.x - pos.x, pu.global_position.z - pos.z).length() < pu.radius + 0.3 and absf(pu.global_position.y - pos.y) < 1.0:
+			if PlayScene.guest():
+				PlayScene.here.send_spark(pos, 0.0)
+				return
 			pu.light(source)
 
 
 ## Explosions light puddles and soaked people, and often set flammable props going.
 static func on_blast(world: Node, pos: Vector3, radius: float, source: Node = null) -> void:
-	if world == null or not world.is_inside_tree():
+	if world == null or not world.is_inside_tree() or not PlayScene.counts(source):
+		return
+	if PlayScene.guest():
+		PlayScene.here.send_spark(pos, radius)
 		return
 	var tree := world.get_tree()
 	for p in tree.get_nodes_in_group("puddle"):

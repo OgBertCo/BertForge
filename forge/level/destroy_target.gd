@@ -101,6 +101,15 @@ func take_damage(info: Dictionary) -> Dictionary:
 	return {"dealt": amt}
 
 
+func net_load(d: Dictionary) -> void:
+	if d.is_empty():
+		return
+	if d.dead == true and not dead:
+		Sfx.play_at("explosion", global_position + Vector3.UP, 8.0, 100.0)
+		Fx.explosion(self, global_position + Vector3.UP * 1.5, 6.0)
+	load_state(d)
+
+
 func _burn_out() -> void:
 	_core.visible = false
 	_bar.visible = false

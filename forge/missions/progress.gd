@@ -214,41 +214,39 @@ static func reset(who := "") -> void:
 static func equip(profile: Dictionary, who: String) -> void:
 	if not on():
 		return
-	var guns := []                       # [[which weapons, {key: share}]]
-	var powers := []
-	var perks := []
-	var gifts := []
 	for id: String in offered(who):
-		var n := rank(who, id)
-		if n < 1:
-			continue
-		var u: Dictionary = Registry.upgrades[id]
-		for k: String in u.get("add", {}):
-			profile[k] = _plain(profile, k) + float(u.add[k]) * n
-		for k: String in u.get("mult", {}):
-			profile[k] = _plain(profile, k) * maxf(1.0 + float(u.mult[k]) * n, 0.05)
-		for k: String in u.get("set", {}):
-			profile[k] = u.set[k]
-		for w: String in u.get("weapons", {}):
-			guns.append([w, _shares(u.weapons[w], n)])
-		for a: String in u.get("abilities", {}):
-			powers.append([a, _shares(u.abilities[a], n)])
-		var give: Dictionary = u.get("give", {})
-		for w: String in give.get("weapons", []):
-			profile["start_weapons"] = (profile.get("start_weapons", ["fists"]) as Array) + [w]
-			gifts.append(w)
-		if give.has("ability"):
-			var slots: Array = (profile.get("abilities", []) as Array).duplicate()
-			while slots.size() < 5:
-				slots.append("")
-			slots[clampi(int(give.ability[1]), 1, 5) - 1] = give.ability[0]
-			profile["abilities"] = slots
-		if str(u.get("perk", "")) != "":
-			perks.append([u.perk, n])
-	profile["tuned_weapons"] = guns
-	profile["tuned_abilities"] = powers
-	profile["perks"] = perks
-	profile["gifts"] = gifts
+		if rank(who, id) > 0:
+			add_to(profile, Registry.upgrades[id], rank(who, id))
+
+
+## Puts `n` ranks of one row into a character's. The game modes' perks use the same words as upgrades.
+static func add_to(profile: Dictionary, u: Dictionary, n: int) -> void:
+	for k: String in u.get("add", {}):
+		profile[k] = _plain(profile, k) + float(u.add[k]) * n
+	for k: String in u.get("mult", {}):
+		profile[k] = _plain(profile, k) * maxf(1.0 + float(u.mult[k]) * n, 0.05)
+	for k: String in u.get("set", {}):
+		profile[k] = u.set[k]
+	for w: String in u.get("weapons", {}):              # [which weapons, {key: share}]
+		_more(profile, "tuned_weapons", [w, _shares(u.weapons[w], n)])
+	for a: String in u.get("abilities", {}):
+		_more(profile, "tuned_abilities", [a, _shares(u.abilities[a], n)])
+	var give: Dictionary = u.get("give", {})
+	for w: String in give.get("weapons", []):
+		profile["start_weapons"] = (profile.get("start_weapons", ["fists"]) as Array) + [w]
+		_more(profile, "gifts", w)
+	if give.has("ability"):
+		var slots: Array = (profile.get("abilities", []) as Array).duplicate()
+		while slots.size() < 5:
+			slots.append("")
+		slots[clampi(int(give.ability[1]), 1, 5) - 1] = give.ability[0]
+		profile["abilities"] = slots
+	if str(u.get("perk", "")) != "":
+		_more(profile, "perks", [u.perk, n])
+
+
+static func _more(profile: Dictionary, k: String, what: Variant) -> void:
+	profile[k] = (profile.get(k, []) as Array) + [what]
 
 
 ## Somebody's full health with all that.

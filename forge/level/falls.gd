@@ -73,9 +73,13 @@ func _fell(n: Node3D, group: String) -> void:
 			return
 		var price := cost()
 		if price == INF:
+			if p.downs:                       # where their friends can get to them
+				_put_back(p)
 			p.die(p.last_foe())
 			return
 		_come_back(p, price)
+	elif n.get("puppet") == true:
+		return                                # the host sees to them (§16.2)
 	elif n is Enemy:
 		(n as Enemy).fall_out(level.nearest_floor(n.global_position))
 	else:

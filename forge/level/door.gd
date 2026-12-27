@@ -294,6 +294,21 @@ func load_state(_d: Dictionary) -> void:
 		(lv as GridLevel).set_cell_blocked(cell, false)
 
 
+func net_state() -> Dictionary:
+	var d := {}
+	if unlocked and lock_color != "" and worked == "":
+		d["unlocked"] = true
+	if sealed:
+		d["sealed"] = true
+	return d
+
+
+func net_load(d: Dictionary) -> void:
+	if d.get("unlocked", false) == true:
+		unlock()
+	seal(d.get("sealed", false) == true)
+
+
 # interactable
 func interact_prompt(actor: Node) -> String:
 	if sealed:

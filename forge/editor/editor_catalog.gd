@@ -70,6 +70,9 @@ static func entries() -> Array:
 	# --- what helps the guards of a level for sneaking
 	for w: Dictionary in WatchCamera.palette():
 		out.append({"id": w.id, "label": w.label, "cat": "Gameplay", "sub": "Guards", "kind": "watch", "row": w.row, "high": w.high, "model": {"type": "watch", "row": w.row}, "color": w.color, "glyph": "", "desc": w.desc})
+	# --- flags, and what points buy in a game of waves
+	for w: Dictionary in FlagStand.palette() + BuySpot.palette():
+		out.append({"id": w.id, "label": w.label, "cat": "Gameplay", "sub": w.sub, "kind": "stand", "row": w.row, "model": {"type": "stand", "row": w.row}, "color": w.color, "glyph": "", "desc": w.desc})
 	# --- enemies, sorted by group then hp
 	var en_ids: Array = Registry.enemies.keys()
 	en_ids.sort_custom(func(a: String, b: String) -> bool: return float(Registry.enemies[a].get("hp", 0)) < float(Registry.enemies[b].get("hp", 0)))

@@ -83,6 +83,20 @@ static func best(mission: String) -> Dictionary:
 	return _load().best.get(mission, {})
 
 
+## The furthest anybody here has come in a game of waves (§7.14). `key`: the mission's id, or the level's file name.
+static func wave_best(key: String) -> int:
+	return int((_load().get("waves", {}) as Dictionary).get(key, 0))
+
+
+static func note_wave(key: String, n: int) -> void:
+	var d := _load()
+	if not d.has("waves"):
+		d["waves"] = {}
+	if n > int(d.waves.get(key, 0)):
+		d.waves[key] = n
+		_save()
+
+
 ## A mission was won: called by the mission scene.
 static func finished(p: Dictionary, stats: Dictionary, player: Dictionary) -> void:
 	var m := str(p.get("mission", ""))

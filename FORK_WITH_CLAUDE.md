@@ -176,7 +176,8 @@ question notes what it changes, so you can explain why you're asking.
 3. **Life-sim layer?** Money, shops, needs, sleep and a day cycle, relationships and gifts,
    job board? Or none (pure action)? → `Life`, hub scene.
 4. **Objective types** missions need beyond the built-ins (§7.4).
-5. **Multiplayer:** arena modes (FFA, teams, duel, new ones), bots, online hosting?
+5. **Multiplayer:** matches (free-for-all, teams, duel, Capture the Flag, new ones) with bots, missions together, endless waves? (§16, §7.14) Or none?
+   For how many? Do players go down and get helped up, or is a hit too many the end? → `COOP`, `game/defs/waves.gd`.
 6. **Cutscenes:** none, a few short ones (arrivals, bosses, endings), or story-heavy? Who talks, and
    should lines wait for a key? (§15.1)
 
@@ -383,9 +384,18 @@ How to get there, in the order that works:
   the manifest) or remove that page; missions still work standalone.
 
 ### 4.8 Multiplayer modes
-Rows in `ArenaMatch.MODES` (`forge/match/arena_match.gd`) cover score modes. Objective modes
-(capture, king of the hill) extend `ArenaMatch`: override the score and win hooks and add the
-markers (`Z` zones, `O` power-ups) to arena levels (`"mode": "arena"`).
+Rows in `ArenaMatch.MODES` (`forge/match/arena_match.gd`) cover modes that only count kills. One with a goal of its own (king of the hill, a payload)
+is a node beside the match that decides at the host and tells the guests, like `flag_game.gd` (§16.3): fill `HUD.marks` so that everybody knows
+where to go, and give the bots a `goal_for`. Missions and waves need nothing extra to be played by several (§16.4).
+
+- **An arena for flags** (`"modes": ["ctf", "tdm"]`): the same for both sides, so draw one half and turn it. 25 to 40 cells between the flags, three
+  ways across that see little of each other, a flag room with two doors at least, starts (`R`, `B`) near the flag but not on it, health and
+  ammunition on the longer ways. `_twin_yards()` in `game/tools/gen_levels.gd` does that.
+- **A level for waves** (`{"type": "waves"}`): a first room with a gun on the wall and two doors to buy, rooms in a ring, so that running in circles
+  always works, no dead end without a reason to go there, `W` cells in every room at its edges. Prices so that the first door or the first gun is
+  affordable after the first wave. `_graveyard_shift()` is commented part by part.
+- **A mission for several:** wide doors, two ways into a fight, groups of enemies instead of single ones. What only one can carry (a keycard) counts for all.
+- Play it alone first, then with a second copy of the game on the same computer: host in one window, join `127.0.0.1` in the other.
 
 ### 4.9 Hazards
 Place `:` cells with `opts.hazard` (§6.11). New hazard: a row in `forge/level/hazards.gd`

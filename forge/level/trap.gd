@@ -121,9 +121,11 @@ func _set_off() -> void:
 			Sfx.play_at("blade_hit", global_position, 2.0)
 			for t in _inside:
 				_hurt(t, 28.0)
-				if t.has_method("slow"):
+				if t.has_method("slow") and PlayScene.mine(t):
 					t.slow(2.0, 0.5)
 		"tripwire":
+			if _spent:
+				return
 			armed = false
 			_spent = true
 			_beam.visible = false
@@ -136,10 +138,19 @@ func _set_off() -> void:
 
 
 func _hurt(t: Node, amount: float) -> void:
-	if not is_instance_valid(t):
+	if not is_instance_valid(t) or not PlayScene.mine(t):
 		return
 	Combat.apply(t, {"amount": amount, "point": (t as Node3D).global_position + Vector3.UP * 0.3, "dir": Vector3.UP,
 		"source": null, "kind": "melee", "headshot_ok": false})
+
+
+func net_state() -> Dictionary:
+	return {"spent": true} if _spent else {}
+
+
+func net_load(d: Dictionary) -> void:
+	if d.has("spent"):
+		_set_off()
 
 
 func _physics_process(delta: float) -> void:
@@ -158,7 +169,7 @@ func _physics_process(delta: float) -> void:
 		if _tick <= 0.0:
 			_tick = 0.5
 			for t in _inside:
-				if is_instance_valid(t):
+				if is_instance_valid(t) and PlayScene.mine(t):
 					if t.has_method("slow"):
 						t.slow(1.0, 0.4)
 					_hurt(t, 1.5)

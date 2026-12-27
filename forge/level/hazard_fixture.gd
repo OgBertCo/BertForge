@@ -115,11 +115,20 @@ func _shock(source: Node) -> void:
 		var dir := Vector3(to.x, 0, to.z).normalized()
 		Combat.apply(n, {"amount": 25.0, "point": n.global_position + Vector3.UP, "dir": dir, "source": null,
 			"kind": "energy", "launch": dir * 9.0 + Vector3.UP * 3.0, "stun": 1.5})
-		if n.has_method("emp"):
+		if n.has_method("emp") and PlayScene.mine(n):
 			n.emp(3.0)
 	for p in get_tree().get_nodes_in_group("puddle"):
 		if (p as Node3D).global_position.distance_to(global_position) < 5.0:
 			(p as LiquidPuddle).light(source)
+
+
+func net_state() -> Dictionary:
+	return {"used": true} if used else {}
+
+
+func net_load(d: Dictionary) -> void:
+	if d.has("used") and not used:
+		trigger()
 
 
 ## A jagged lightning line between two points.

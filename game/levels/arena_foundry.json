@@ -5,7 +5,8 @@
   "mode": "arena",
   "modes": [
     "ffa",
-    "tdm"
+    "tdm",
+    "duel"
   ],
   "name": "Foundry",
   "no_fall_damage": true,

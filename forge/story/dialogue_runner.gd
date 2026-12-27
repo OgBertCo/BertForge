@@ -27,6 +27,28 @@ static func start(id: String, speaker: Node = null) -> void:
 		root.add_child(box)
 
 
+## What there is to hear of a dialogue when nobody can stop and answer (a mission with others, §16.4): the way through
+## it that needs no choice, or the first one, as [[speaker, text]]. What its nodes do happens.
+static func aloud(id: String) -> Array:
+	var d: Dictionary = Registry.dialogues.get(id, {})
+	var out := []
+	var at := "start"
+	for i in 12:
+		var n: Dictionary = d.get(at, {})
+		if n.is_empty() or not check(n.get("if", {})):
+			break
+		if str(n.get("text", "")) != "":
+			out.append([str(n.get("speaker", "")), str(n.text)])
+		run((n.get("do", []) as Array).filter(func(a: Array) -> bool: return str(a[0]) in ["flag", "event", "wire", "heal", "xp", "points"]))
+		at = str(n.get("next", ""))
+		for c: Dictionary in n.get("choices", []):
+			if at == "" and check(c.get("if", {})):
+				at = str(c.get("next", ""))
+		if at == "" or at == "end":
+			break
+	return out
+
+
 ## A single line in the box, with a Continue button.
 static func say(speaker: String, text: String) -> void:
 	var box := DialogueBox.new()

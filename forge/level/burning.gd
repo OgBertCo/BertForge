@@ -6,6 +6,7 @@ extends Node3D
 var source: Node
 var origin := Vector3.ZERO
 var duration := 6.0
+var copy := false                # what burns is on another machine: only the flames are here
 var _t := 0.0
 var _tick := 0.0
 var _spread := 0.0
@@ -31,7 +32,7 @@ func _ready() -> void:
 		_height = 0.6
 		_width = (_host as LiquidPuddle).radius * 0.8
 	_build_fx()
-	if actor and _host.has_method("panic") and not _no_panic():
+	if actor and not copy and _host.has_method("panic") and not _no_panic():
 		_host.panic(FireSystem.ACTOR_BURN)
 	Sfx.play_at("slowmo_out", _host.global_position, -8.0)
 	if _host.is_in_group("player") and _host.get("is_local"):
@@ -92,6 +93,10 @@ func _physics_process(delta: float) -> void:
 	_light.light_energy = 1.6 + sin(_t * 23.0) * 0.4 + randf() * 0.3
 	if _host.has_method("is_alive") and not _host.is_alive():
 		queue_free()
+		return
+	if copy:
+		if _t > duration * 3.0:
+			queue_free()
 		return
 	_tick -= delta
 	if _tick <= 0.0:

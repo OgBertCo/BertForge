@@ -29,6 +29,7 @@ var size := 0.1
 var status := {}
 var shootable := false
 var harmless := false            # network visual copy: never deals damage
+var theirs := false              # a copy of an enemy's: shooting it down is told to the host
 var on_shot: Callable            # optional: func(pos: Vector3) when shot in the air (needs shootable)
 var _hitbox: StaticBody3D
 var _spent := false              # exploded or shot: never detonates twice (its own blast reaches its hitbox)
@@ -227,6 +228,8 @@ func _explode(pos: Vector3, n: Vector3, direct: Node = null) -> void:
 func take_damage(info: Dictionary) -> Dictionary:
 	if _spent:
 		return {}
+	if theirs and PlayScene.guest() and PlayScene.counts(info.get("source")):
+		PlayScene.here.send_shot_down(global_position)
 	if on_shot.is_valid():
 		_spent = true
 		on_shot.call(global_position)
