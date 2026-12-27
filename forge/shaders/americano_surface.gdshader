@@ -165,6 +165,7 @@ void fragment() {
 	col = mix(col, accent.rgb, acc);
 	float down = sink > 0.0 ? clamp(-wpos.y / sink, 0.0, 1.0) : 0.0;
 	col = mix(col, deep.rgb, floor(down * 5.0 + 0.5) / 5.0);
+	col *= 1.0 - down * down * min(deep_glow, 1.0);                 // what glows down there takes no shadows
 	v_lit = mix(col, vec3(0.95, 0.89, 0.80), hit_flash);
 	ALBEDO = max(v_lit * shade, vec3(0.002));
 	// under 1: the ink pass draws the corners of walls, and leaves characters' faces alone

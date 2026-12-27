@@ -2,13 +2,13 @@ class_name EditorCatalog
 extends RefCounted
 ## Builds the editor palette from the engine's core characters and the game registries, so new
 ## enemies, weapons, props and NPCs appear without editor changes (BERT-FORGE §11.2).
-## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "mark" | "zone" | "room"), char, opts, model, color,
+## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "hook" | "mark" | "zone" | "room"), char, opts, model, color,
 ## desc, glyph}. model: {type: "terrain" | "character" | "vox" | "live" (what the game itself builds for that
 ## character) | "marker", path, rig, size, char, opts}.
 
 const CATEGORY_ORDER := ["Rooms", "Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Areas & zones", "Cutscene marks"]
 const SUB_ORDER := {
-	"Terrain": ["Structure", "Openings", "Vertical", "Platforms & pits", "Water", "Destructible"],
+	"Terrain": ["Structure", "Openings", "Vertical", "Platforms & pits", "Ropes & hooks", "Water", "Destructible"],
 	"Gameplay": ["Spawns", "Objectives", "Switches", "Logic"],
 	"Weapons & pickups": ["Weapons", "Health & armour", "Ammo", "Hazards"],
 	"Lights": ["Fixtures", "Free lights"],
@@ -33,7 +33,7 @@ static func entries() -> Array:
 		out.append(_room(path))
 	# --- core characters
 	for c: String in LevelData.CORE:
-		if c in [Hazards.CHAR, Switch.CHAR, MovingPlatform.CHAR]:
+		if c in [Hazards.CHAR, Switch.CHAR, MovingPlatform.CHAR, Zipline.CHAR]:
 			continue
 		var d: Dictionary = LevelData.CORE[c]
 		var cat: String = d.group
@@ -58,6 +58,15 @@ static func entries() -> Array:
 		var pf: Dictionary = MovingPlatform.KINDS[k]
 		out.append({"id": "platform:" + k, "label": pf.name, "cat": "Terrain", "sub": "Platforms & pits", "kind": "cell", "char": MovingPlatform.CHAR, "opts": {"platform": k}, "fallback": k == "moving",
 			"model": {"type": "live", "char": MovingPlatform.CHAR, "opts": {"platform": k}}, "color": pf.color, "glyph": MovingPlatform.CHAR, "desc": pf.desc})
+	# --- ziplines are cells, grapple points hang wherever you like
+	for both: bool in [false, true]:
+		out.append({"id": "zipline:both" if both else "zipline", "label": "Zipline, both ways" if both else "Zipline", "cat": "Terrain", "sub": "Ropes & hooks", "kind": "cell", "char": Zipline.CHAR,
+			"opts": {"both": true} if both else {}, "model": {"type": "live", "char": Zipline.CHAR, "opts": {"to": [1.6, 0.0, -0.7 if not both else 0.0], "both": both}}, "color": LevelData.CORE[Zipline.CHAR].color, "glyph": Zipline.CHAR,
+			"desc": "A cable to ride%s. Put it where it starts, then select it, press T and click where it ends, on another storey too." % (", there and back" if both else "")})
+	for k: String in GrapplePoint.KINDS:
+		var gp: Dictionary = GrapplePoint.KINDS[k]
+		out.append({"id": "hook:" + k, "label": gp.name, "cat": "Terrain", "sub": "Ropes & hooks", "kind": "hook", "hook": k, "model": {"type": "hook", "hook": k}, "color": gp.color, "glyph": "",
+			"desc": gp.desc})
 	# --- enemies, sorted by group then hp
 	var en_ids: Array = Registry.enemies.keys()
 	en_ids.sort_custom(func(a: String, b: String) -> bool: return float(Registry.enemies[a].get("hp", 0)) < float(Registry.enemies[b].get("hp", 0)))

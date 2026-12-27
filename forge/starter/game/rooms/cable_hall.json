@@ -1,0 +1,9 @@
+{
+  "about": "A pit too wide to jump, and a cable that takes you over it and back.",
+  "group": "Ropes & hooks",
+  "mode": "room",
+  "name": "Cable hall",
+  "opts": {
+    "0:3:3": {"both": true, "to": [12, 0]}
+  }
+}

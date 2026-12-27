@@ -29,8 +29,9 @@ static func _save() -> void:
 		f.close()
 
 
-## Reads the file again (after pointing save_path somewhere else).
-static func reload() -> void:
+## Reads the file again (after pointing save_path somewhere else). Not called reload(): scripts have one of their own,
+## which would be the one that runs, and it puts save_path back.
+static func read_again() -> void:
 	_data = {}
 
 

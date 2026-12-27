@@ -40,6 +40,7 @@ const REFLEX_SCALE := 0.3
 const REFLEX_DRAIN := 16.0
 const REFLEX_REGEN := 4.0
 const COYOTE := 0.12
+const REACH_BUFFER := 300        # ms
 const JUMP_BUFFER := 0.12
 const CATCH := 0.25              # an edge is caught if it's no higher than this above where they jumped from
 const CATCH_HIGH := 2.3          # and that much if it's a platform's
@@ -136,10 +137,12 @@ var _hold: MovingPlatform        # the platform they're pulling themselves up on
 var _hold_at := Vector3.ZERO
 var _foe: Node                   # who hit them last, and when
 var _foe_at := -99999
+var _reached := -99999           # when they last reached for something
 
 # --- view
 var cam_roll := 0.0
 var _roll_kick := 0.0
+var _rushing := 0.0
 var bob_t := 0.0
 var step_t := 0.0
 var reflex_ts := 1.0
@@ -162,6 +165,8 @@ var kit := CharacterKit.new()
 var wading := Wading.new(self, null)
 var climb := LadderClimb.new(self)
 var swim := Swimmer.new(self)
+var zip := ZipGlide.new(self)
+var grapple := Grapple.new(self)
 var tp_cam: TPCamera
 var level: GridLevel
 
@@ -336,6 +341,8 @@ func enter_cutscene() -> void:
 	aiming = false
 	crouch_amt = 0.0
 	climb.on = null
+	zip.let_go()
+	grapple.let_go()
 	focus = null
 	focus_prompt = ""
 	input.clear()
@@ -400,7 +407,7 @@ func _physics_process(delta: float) -> void:
 	_update_status(real)
 	wading.level = level if is_instance_valid(level) else null
 	wading.tick(real)
-	if climb.tick(delta, real) or swim.tick(delta, real):
+	if grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
 		_held_up(delta, real)
 		return
 	aiming = input.is_held("aim") and weapons.can_aim() and not rolling
@@ -451,7 +458,7 @@ func _physics_process(delta: float) -> void:
 	_update_body_model(real)
 
 
-## The rest of a frame on a ladder or swimming, where they move by themselves.
+## The rest of a frame on a ladder, a zipline or a rope, or swimming, where they move by themselves.
 func _held_up(delta: float, real: float) -> void:
 	aiming = input.is_held("aim") and weapons.can_aim() and not hands_busy()
 	_update_sprint(real)
@@ -467,6 +474,11 @@ func _held_up(delta: float, real: float) -> void:
 	if is_local:
 		_update_interact()
 	_update_body_model(real)
+
+
+## Hanging from something, with a hand free.
+func hangs() -> bool:
+	return zip.on != null or grapple.holds
 
 
 ## Holding on to a ladder, or under water: no weapons, no abilities.
@@ -1000,7 +1012,7 @@ func _update_reflex(real: float) -> void:
 	var want := false
 	if reflex_enabled:
 		var moving_fast := sprint_on() and hspeed() > 3.0
-		want = (aiming and (moving_fast or sliding or (momentum and not is_on_floor()))) or kit.wants_reflex()
+		want = (aiming and (moving_fast or sliding or hangs() or (momentum and not is_on_floor()))) or kit.wants_reflex()
 		want = want and gauge > 1.0
 	var drain := kit.gauge_drain()
 	if want:
@@ -1075,17 +1087,24 @@ func _update_camera(real: float) -> void:
 		cam.rotation.z = cam_roll
 		var fov_base := float(Game.settings.fov)
 		var zoom: float = weapons.ads_fov() if weapons else ADS_FOV
-		cam.fov = lerpf(fov_base, zoom, ads) + (6.0 if sliding else 0.0) * (1.0 - ads)
+		cam.fov = lerpf(fov_base, zoom, ads) + (6.0 if sliding else _rush()) * (1.0 - ads)
 	if tp_cam:
 		tp_cam.roll = cam_roll
 		tp_cam.ads = ads
+
+
+## A little wider the faster they fly along a line.
+func _rush() -> float:
+	_rushing = lerpf(_rushing, clampf((velocity.length() - 8.0) * 0.9, 0.0, 7.0) if hangs() else 0.0, 0.08)
+	return _rushing
 
 
 func _update_body_model(real: float) -> void:
 	if body_model == null:
 		return
 	body_model.move_speed = hspeed()
-	body_model.stance = "swim" if swim.active else ""
+	if not puppet:                             # a network copy is told what it does (set_net_state)
+		body_model.stance = "swim" if swim.active else ("hang" if hangs() else "")
 	body_model.airborne = not is_on_floor() and _air_t > 0.1
 	body_model.crouching = (crouch_amt > 0.5 and not sliding) or sliding
 	var gun := weapons != null and not weapons.is_melee()
@@ -1152,12 +1171,20 @@ func _update_interact() -> void:
 		if s > best_score and n.has_method("interact_prompt") and n.interact_prompt(self) != "":
 			best_score = s
 			best = n
+	var line := grapple.offer()              # lights them up, whatever else is near
+	if best == null and not hands_busy():
+		best = zip.offer()
+		if best == null:
+			best = line
 	focus = best
 	focus_prompt = best.interact_prompt(self) if best else ""
 	if input.just_pressed("interact"):
 		interact_pressed.emit()
+		_reached = Time.get_ticks_msec()
 		if focus:
 			focus.interact(self)
+	elif focus is Zipline and not is_on_floor() and Time.get_ticks_msec() - _reached < REACH_BUFFER:
+		focus.interact(self)                  # a moment too early is early enough
 
 
 # ------------------------------------------------------------------ damage (§6.8)
@@ -1287,6 +1314,9 @@ func stand_still() -> void:
 	charging = false
 	momentum = false
 	climb.on = null
+	zip.let_go()
+	grapple.let_go()
+	velocity = Vector3.ZERO
 	_carried = Vector3.ZERO
 	_was_floor = true
 
@@ -1299,6 +1329,8 @@ func die(killer: Node = null) -> void:
 	sliding = false
 	charging = false
 	climb.on = null
+	zip.let_go(velocity)
+	grapple.let_go()
 	Sfx.play_at("death", global_position)
 	if is_local:
 		Sfx.muffle(2.0)
@@ -1413,7 +1445,7 @@ func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
 	sliding = bool(flags & 2)
 	aiming = bool(flags & 4)
 	if body_model:
-		body_model.stance = "climb" if flags & 8 else ("swim" if flags & 16 else "")
+		body_model.stance = "climb" if flags & 8 else ("swim" if flags & 16 else ("hang" if flags & 32 else ""))
 		body_model.climb_step = global_position.y
 	swim.active = bool(flags & 16)
 
@@ -1425,16 +1457,17 @@ func _puppet_update(delta: float) -> void:
 
 
 func net_flags() -> int:
-	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4)
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5)
 
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character
 ## profile. Keys: walk, sprint, ads_speed, jump, gravity, climb, swim (m/s), breath (seconds under water, 0 = no need to breathe); slide, wall_kick, mantle,
 ## kick, hurdle, reflex (true / false); ledge: which edges they pull themselves up on in mid-air, "jumps" (one they
-## nearly made), "all" (any within reach) or "none". Anything missing keeps the engine default.
+## nearly made), "all" (any within reach) or "none"; grapple: what their hook bites, "points" (the level's), "all" (anything)
+## or "none"; grapple_reach (m). Anything missing keeps the engine default.
 func _apply_tuning() -> void:
 	var t: Dictionary = Registry.movement.duplicate()
-	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "climb", "swim", "breath", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex", "ledge"]:
+	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "climb", "swim", "breath", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex", "ledge", "grapple", "grapple_reach"]:
 		if profile.has(k):
 			t[k] = profile[k]
 	walk = float(t.get("walk", WALK))
@@ -1450,6 +1483,8 @@ func _apply_tuning() -> void:
 	can_wall_kick = bool(t.get("wall_kick", true))
 	can_mantle = bool(t.get("mantle", true))
 	ledges = str(t.get("ledge", "jumps" if can_mantle else "none"))
+	grapple.how = Grapple.of(t)
+	grapple.reach = float(t.get("grapple_reach", Grapple.REACH))
 	can_kick = bool(t.get("kick", true))
 	can_hurdle = bool(t.get("hurdle", true))
 	can_reflex = bool(t.get("reflex", true))

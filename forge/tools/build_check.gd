@@ -30,7 +30,7 @@ func _ready() -> void:
 	Story.save_path = SAVE              # never the player's own
 	Campaign.save_path = SAVE
 	Progress.save_path = SAVE + ".xp"
-	Campaign.reload()
+	Campaign.read_again()
 	_tables()
 	_files()
 	await _scenes()

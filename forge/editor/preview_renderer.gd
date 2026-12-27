@@ -173,6 +173,8 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 				root.add_child(n)
 			else:
 				root.add_child(_marker(entry, thumb))
+		"hook":
+			root.add_child(GrapplePoint.stand_in({"grapple": m.get("hook", "pull")}))
 		"mark":
 			root.add_child(EditorMarks.build_model(str(m.get("mark", "actor"))))
 		"room":
@@ -224,12 +226,14 @@ static func thing(d: LevelData, c: Vector3i, top := 99, at := 0) -> Node3D:
 	return n
 
 
-## A prop or light that's placed freely, in its place.
-static func free_thing(p: Dictionary) -> Node3D:
+## A prop, light or grapple point that's placed freely, in its place.
+static func free_thing(p: Dictionary, d: LevelData = null) -> Node3D:
 	var n: Node3D
 	if p.has("light"):
 		var lc: Array = p.light
 		n = LevelEditor.light_model(Color(float(lc[0]), float(lc[1]), float(lc[2])), float(p.get("energy", 2.0)), float(p.get("range", 9.0)))
+	elif p.has("grapple"):
+		n = GrapplePoint.stand_in(p, d)
 	else:
 		n = Node3D.new()
 		var art := Prop.build_model(Registry.prop(p.get("prop", "")))
@@ -261,7 +265,7 @@ static func things(d: LevelData, most: int, arrows := false) -> Node3D:
 					root.add_child(arrow)
 	for p: Dictionary in d.meta.get("props", []):
 		if root.get_child_count() < most:
-			root.add_child(free_thing(p))
+			root.add_child(free_thing(p, d))
 	return root
 
 

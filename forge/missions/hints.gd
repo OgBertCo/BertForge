@@ -18,8 +18,8 @@ extends Node
 const SETTING := "hints"
 ## Doing these for so long, or so far, counts as having done them: metres, radians, seconds. The rest is once.
 const DOING := {"move": 4.0, "look": 1.2, "sprint": 0.6, "aim": 0.4, "swim": 0.6, "climb": 0.5,
-	"slide": 1.0, "mantle": 1.0, "hurdle": 1.0, "roll": 1.0, "wall_kick": 1.0, "reflex": 1.0, "dive": 1.0}
-const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "water", "under_water", "companion", "companion_down", "lost"]
+	"slide": 1.0, "mantle": 1.0, "hurdle": 1.0, "roll": 1.0, "wall_kick": 1.0, "reflex": 1.0, "dive": 1.0, "zipline": 1.0, "hook": 1.0}
+const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "zipline", "hook", "water", "under_water", "companion", "companion_down", "lost"]
 const GAP := 0.5                 # between one prompt and the next
 const STAYS := {true: 14.0, false: 6.0}       # with something to do, and without
 
@@ -308,7 +308,7 @@ func _watch(real: float) -> Dictionary:
 	_was["kicks"] = f.kicks
 	if kicked:
 		out["wall_kick"] = 1.0
-	for s: Array in [["slide", f.sliding], ["mantle", f.mantling], ["hurdle", f.hurdling], ["roll", f.rolling], ["reflex", f.reflex_on]]:
+	for s: Array in [["slide", f.sliding], ["mantle", f.mantling], ["hurdle", f.hurdling], ["roll", f.rolling], ["reflex", f.reflex_on], ["zipline", f.zip.on != null], ["hook", f.grapple.holds]]:
 		if s[1] == true and _was.get(s[0]) != true:
 			out[s[0]] = 1.0
 		_was[s[0]] = s[1]
@@ -331,6 +331,10 @@ func _is(when: String) -> bool:
 			return not w.is_melee() and int(w.wr().get("mag", 0)) > 0 and w.mag("r") == 0 and w.reserve_for("r") == 0
 		"ladder":
 			return _near_ladder(p)
+		"zipline":
+			return p.focus is Zipline and (p.focus as Zipline).runs()
+		"hook":
+			return p.focus is GrapplePoint
 		"water":
 			return p.swim.active
 		"under_water":

@@ -447,6 +447,18 @@ func _wire(wire: String, on: bool) -> void:
 	level.wires.set_state(wire, on)
 
 
+## Somebody's grapple hook goes out to a place, or comes back (INF).
+func send_rope(who: ForgePlayer, to: Vector3) -> void:
+	if who.has_meta("net_id") and Net.is_online():
+		_rope.rpc(int(who.get_meta("net_id")), to)
+
+
+@rpc("any_peer", "reliable")
+func _rope(id: int, to: Vector3) -> void:
+	if entries.has(id) and is_instance_valid(entries[id].node) and (entries[id].node as ForgePlayer).puppet:
+		(entries[id].node as ForgePlayer).grapple.set_net(to)
+
+
 @rpc("authority", "unreliable_ordered")
 func _platforms(states: Dictionary) -> void:
 	for k: String in states:

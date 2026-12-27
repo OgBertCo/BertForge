@@ -1,6 +1,6 @@
 class_name LadderRide
 extends RefCounted
-## Takes an enemy or an NPC up or down a ladder that lies on their path: to it, along it, and off it.
+## Takes an enemy or an NPC up or down a ladder that lies on their path: to it, along it, and off it. (ZipRide: a zipline.)
 ## One at a time; the next waits. Being thrown or stunned knocks them off (let_go).
 
 var body: CharacterBody3D
@@ -9,13 +9,14 @@ var to := Vector3.ZERO
 var stage := 0                   # 0 going to it, 1 on it, 2 stepping off
 
 
-## If a -> b goes by ladder, the ride. null if not.
+## If a -> b goes by ladder or zipline, the ride. null if not.
 static func between(b: CharacterBody3D, level: GridLevel, a: Vector3, to_: Vector3) -> LadderRide:
 	if level == null:
 		return null
 	var l := level.ladder_between(a, to_)
 	if l == null:
-		return null
+		var z := level.zip_between(a, to_)
+		return ZipRide.on_line(b, z, a) if z else null
 	var r := LadderRide.new()
 	r.body = b
 	r.ladder = l
@@ -48,6 +49,11 @@ func tick(delta: float, speed: float) -> bool:
 				let_go()
 				return false
 	return true
+
+
+## Which way to look on the way.
+func facing() -> Vector3:
+	return ladder.dir
 
 
 func let_go() -> void:

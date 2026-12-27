@@ -25,6 +25,12 @@ static func marks(on: CanvasItem, m: SeenMap, f: int, at: Transform2D, way: Wayf
 		var el: Elevator = m.level.elevators[c]
 		if el.stops.has(f) and m.seen(Vector3i(c.x, c.y, f)):
 			_lift(on, at * (Vector2(c) + Vector2(0.5, 0.5)), k)
+	for z in m.level.ziplines:
+		_cable(on, m, z, f, at, k)
+	for g in m.level.grapples:
+		var c := GrapplePoint.node_of(m.data, g.global_position)
+		if m.seen(c) and (c.z == f or g.lands and LevelData.world_to_cell(g.land + Vector3.UP * 0.05).z == f) and (me.get("grapple") == null or me.grapple.how != "none"):
+			on.draw_arc(at * cell_of(g.global_position), 2.6 * k, 0.0, TAU, 14, SeenMap.ROPE if g.runs() else Color(SeenMap.ROPE, 0.4), 1.4 * k, true)
 	if way:
 		for g: Dictionary in way.shown():
 			_goal(on, g, f, at, k, edge)
@@ -68,6 +74,24 @@ static func _dot(on: CanvasItem, p: Vector2, r: float, c: Color, edge: Rect2) ->
 		return
 	on.draw_circle(p, r + 1.0, Color(0, 0, 0, 0.7))
 	on.draw_circle(p, r, c)
+
+
+## A zipline on the storeys it touches, as far as its start or its end has been seen; an arrow for where it takes you.
+static func _cable(on: CanvasItem, m: SeenMap, z: Zipline, f: int, at: Transform2D, k: float) -> void:
+	if not is_instance_valid(z) or z.links().is_empty():
+		return
+	var a: Vector3i = z.links()[0][0]
+	var b: Vector3i = z.links()[0][1]
+	if f < mini(a.z, b.z) or f > maxi(a.z, b.z) or not (m.seen(a) or m.seen(b)):
+		return
+	var from := at * cell_of(z.global_position)
+	var to := at * cell_of(z.global_position + z.to)
+	var col := SeenMap.ROPE if z.runs() else Color(SeenMap.ROPE, 0.35)
+	on.draw_line(from, to, col, 1.4 * k, true)
+	for end: Array in [[to, (to - from).normalized()]] + ([[from, (from - to).normalized()]] if z.both else []):
+		var way: Vector2 = end[1]
+		var side := Vector2(-way.y, way.x)
+		on.draw_colored_polygon(PackedVector2Array([end[0], end[0] - way * 6.0 * k + side * 3.0 * k, end[0] - way * 6.0 * k - side * 3.0 * k]), col)
 
 
 static func _lift(on: CanvasItem, p: Vector2, k: float) -> void:

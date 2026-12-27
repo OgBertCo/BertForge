@@ -8,6 +8,30 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.14.0
+
+- **Ziplines** (`docs/ENGINE.md` §4.12, §10.13): a cable from here to there, on any storey, one way or both. Shoot while you ride, kick
+  whoever's in the way, leap off with all your speed. A switch can give it power. Enemies, bots, NPCs and companions ride along.
+- **A grapple hook.** Points in a level pull you up to a ledge or let you swing over a gap; they light up when you can reach them. With
+  `"grapple": "all"` it bites into any wall as well, and pulls light enemies to you. By game, by character or as an upgrade.
+- **In the editor** (§11.5): both under Terrain, *Ropes & hooks*. T and one click say where a zipline ends, and the line is red while
+  something's in its way. The validator names points nobody can use and says why, and the level report rides and swings on its way.
+- The sample has a mission of it, **Cableway**, three more rooms (cable hall, hook ledge, swing gap) and the upgrade *Barbed hook*.
+- **Fixed: `progress_test`, `longlevel_test` and `--check-build` wrote to the player's own `campaign.dat` and `progress.dat` and deleted them**
+  (since 1.8.0). `Campaign.reload()` and `Progress.reload()` never ran: every script has a `reload()` of its own, and that one put
+  the path back to the real file. They're called `read_again()` now, and `check_scripts` refuses such names. Tests and
+  `--autoshot` pictures keep to files of their own from the start, `user://tools_*.dat`.
+- Fixed: enemies who came running let go of a ladder a few times before they climbed it. Online, somebody on a ladder was shown standing. What glows at the bottom of a pit no longer takes shadows, so mist looks like mist.
+- New: the character `\`, sidecar `props` rows with `grapple`, `MOVEMENT` values `grapple` and `grapple_reach`, the action and button
+  `grapple`, sounds `zip`, `hook` and `hook_bite`, `zipline` and `hook` for tutorial prompts, the editor flag `--select-prop`, `rope_test`.
+
+**For your game:** check `game/defs/level_chars.gd` for a `\`, and `game/defs/settings.gd` for an action called `grapple`: both are the
+engine's now, so give yours another one. Every character can use grapple points from the start, and there are none until you hang some up;
+`"grapple": "none"` in `MOVEMENT` rules them out. Code of your own that calls `Campaign.reload()` or `Progress.reload()` has to call
+`read_again()`: do this one, the old name still runs and does the wrong thing. `LevelEditor.light_height()` is now `hang_height()`. If you ran the
+tests of 1.8.0 to 1.13.0 on the computer you play your game on, finished campaign missions, experience and upgrades of missions played
+outside the story may be gone there. Players who only have your exported game never ran them. To take the sample's rooms: `git checkout engine-1.14.0 -- game/rooms`.
+
 ## 1.13.0
 
 - **Switches** (`docs/ENGINE.md` §10.11): levers, buttons, pressure plates and targets to shoot. They work doors, platforms, elevators,

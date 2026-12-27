@@ -1,0 +1,10 @@
+{
+  "about": "A gap nobody can jump and something to swing on over the middle of it. Jump to let go on the way up.",
+  "group": "Ropes & hooks",
+  "mode": "room",
+  "name": "Swing gap",
+  "opts": {},
+  "props": [
+    {"grapple": "swing", "pos": [25.5, 7.6, 10.5]}
+  ]
+}

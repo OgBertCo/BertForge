@@ -14,6 +14,7 @@ signal alerted(enemy: Enemy)
 signal phase_changed(enemy: Enemy, phase: int)
 
 const GRAVITY := 20.0
+const THROWN := 0.6              # of a launch is what they get
 const LEASH := 16.0
 const CALM_TIME := 10.0
 const SEARCH_TIME := 14.0
@@ -758,6 +759,7 @@ func _follow_path(speed: float, delta: float) -> void:
 	if _path_i > 0 and is_on_floor():
 		_ride = LadderRide.between(self, level, _path[_path_i - 1], _path[_path_i])
 		if _ride:
+			velocity = Vector3.ZERO              # or running would count as being thrown (_on_ladder)
 			return
 	var wp := _path[_path_i]
 	var dir := wp - global_position
@@ -768,12 +770,12 @@ func _follow_path(speed: float, delta: float) -> void:
 	_face(global_position + dir, delta, 8.0)
 
 
-## What it can do to get somewhere: climb ladders (unless its row says "climbs": false), swim ("swims": true).
+## What it can do to get somewhere: climb ladders and take ziplines (unless its row says "climbs": false), swim ("swims": true).
 func _can_do() -> int:
-	return (GridLevel.CLIMB if def.get("climbs", true) == true else 0) | (GridLevel.SWIM if def.get("swims", false) == true else 0) | (GridLevel.RIDE if level.ai_elevators else 0)
+	return (GridLevel.CLIMB | GridLevel.ZIP if def.get("climbs", true) == true else 0) | (GridLevel.SWIM if def.get("swims", false) == true else 0) | (GridLevel.RIDE if level.ai_elevators else 0)
 
 
-## True while it's busy with a ladder. A blow that stuns or throws it knocks it off.
+## True while it's busy with a ladder or a zipline. A blow that stuns or throws it knocks it off.
 func _on_ladder(delta: float) -> bool:
 	if _stun > 0.0 or velocity.length() > 4.0:
 		_ride.let_go()
@@ -787,7 +789,7 @@ func _on_ladder(delta: float) -> bool:
 		else:
 			body_model.stance = ""
 	if _ride:
-		_yaw = lerp_angle(_yaw, atan2(-_ride.ladder.dir.x, -_ride.ladder.dir.z), minf(delta * 10.0, 1.0))
+		_yaw = lerp_angle(_yaw, atan2(-_ride.facing().x, -_ride.facing().z), minf(delta * 10.0, 1.0))
 		rotation.y = _yaw
 	return _ride != null
 
@@ -985,7 +987,7 @@ func _apply_raw(amt: float, src: Node, launch: Vector3) -> bool:
 		_die(src, launch)
 		return true
 	if launch.length() > 9.0 and not armored and not bool(def.get("dazable", false)):
-		velocity += launch * 0.6
+		velocity += launch * THROWN
 		_stun = maxf(_stun, 0.8)
 	elif launch.length() > 9.0 and bool(def.get("dazable", false)):
 		_stun = maxf(_stun, 1.2)

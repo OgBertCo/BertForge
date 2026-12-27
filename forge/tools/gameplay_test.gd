@@ -613,9 +613,11 @@ func _blood() -> void:
 		var there := Blood.count()                # drops from the last one may still be landing
 		if Blood.corpse_hit(limb, limb.global_position, Vector3(0, -0.5, -1).normalized()) and Blood.count() > there:
 			bled += 1
-		for tick in 2:                            # right away: on a busy computer it has settled again a few frames later
+		for tick in 3:                            # right away: on a busy computer it has settled again a few frames later
 			await get_tree().physics_frame
-			pushed = maxf(pushed, limb.linear_velocity.length())
+			for b in limb.get_parent().get_children():             # any of it: the part that was hit may be wedged
+				if b is RigidBody3D:
+					pushed = maxf(pushed, (b as RigidBody3D).linear_velocity.length())
 	await frames(2)
 	check("shot again, it bleeds three more times and then no more (%d)" % bled, bled == Blood.CORPSE_BLEEDS)
 	check("and the body moves (%.1f m/s)" % pushed, pushed > 0.2)

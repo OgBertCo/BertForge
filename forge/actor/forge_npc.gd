@@ -104,7 +104,7 @@ func _physics_process(delta: float) -> void:
 	if _ride:
 		var on_it := _ride.tick(delta, 3.0)
 		_ride.pose(body_model)
-		_yaw = atan2(-_ride.ladder.dir.x, -_ride.ladder.dir.z)
+		_yaw = atan2(-_ride.facing().x, -_ride.facing().z)
 		rotation.y = _yaw
 		if not on_it:
 			_ride = null
@@ -146,7 +146,7 @@ func _physics_process(delta: float) -> void:
 			_repath -= delta
 			if _repath <= 0.0:
 				_repath = 0.5
-				_path = level.find_path(global_position, leader.global_position, GridLevel.CLIMB | GridLevel.RIDE) if level else PackedVector3Array([leader.global_position])
+				_path = level.find_path(global_position, leader.global_position, GridLevel.CLIMB | GridLevel.RIDE | GridLevel.ZIP) if level else PackedVector3Array([leader.global_position])
 				_path_i = 0
 			_follow(5.5 if d > 6.0 else 3.6, delta)
 		else:

@@ -21,8 +21,8 @@ const HIDDEN := []
 ## Levels of difficulty of your own in place of the engine's (BERT-FORGE §13.10):
 ##   const DIFFICULTIES := {"calm": {"name": "Calm", "hint": "...", "values": {"foe_damage": 0.4, "foe_aim": 0.6}}, "normal": {...}}
 
-## New actions, or other standard keys for the engine's. Read one with Input.is_action_just_pressed("grapple").
-##   "grapple": {"name": "Grapple", "group": "move", "keys": [KEY_G, "joy:13"]},
+## New actions, or other standard keys for the engine's. Read one with Input.is_action_just_pressed("lamp").
+##   "lamp": {"name": "Lamp", "group": "move", "keys": [KEY_G, "joy:13"]},
 ##   "melee": {"keys": [KEY_X, "mouse:8", "joy:8"]},
 const ACTIONS := {
 }

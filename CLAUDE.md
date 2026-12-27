@@ -61,6 +61,7 @@ godot --path . res://forge/tools/fights_test.tscn
 godot --path . res://forge/tools/progress_test.tscn
 godot --path . res://forge/tools/terrain_test.tscn
 godot --path . res://forge/tools/platform_test.tscn
+godot --path . res://forge/tools/rope_test.tscn
 godot --path . res://forge/tools/settings_test.tscn
 godot --path . res://forge/tools/menu_test.tscn
 godot --path . res://forge/tools/assist_test.tscn

@@ -54,11 +54,13 @@ func turns(t: Variant) -> bool:
 func is_workable(t: Variant) -> bool:
 	if t is int:
 		var p := opts_of(t)
-		return p.has("light") or Registry.prop(str(p.get("prop", ""))).has("light")
+		return p.has("light") or p.has("grapple") or Registry.prop(str(p.get("prop", ""))).has("light")
 	return t is Vector3i and Wires.can_be_worked(ed.data.ch(t.x, t.y, t.z))
 
 
 func title(t: Variant) -> String:
+	if t is int and opts_of(t).has("grapple"):
+		return str(GrapplePoint.KINDS.get(str(opts_of(t).grapple), {}).get("name", "Grapple point"))
 	if t is int:
 		return "Light" if opts_of(t).has("light") else str(Registry.prop(str(opts_of(t).get("prop", ""))).get("name", "Prop"))
 	var c: Vector3i = t
@@ -96,7 +98,7 @@ func ends(wire: String) -> Dictionary:
 func begin(how: String) -> bool:
 	var t: Variant = chosen()
 	if t == null or how == "route" and not _goes(t):
-		ed.message("Select a moving platform first (Q)" if how == "route" else "Select a switch, or something it could work, first (Q)")
+		ed.message("Select a moving platform or a zipline first (Q)" if how == "route" else "Select a switch, or something it could work, first (Q)")
 		return false
 	if how == "":
 		how = "works" if turns(t) and (t is Vector3i and ed.data.ch(t.x, t.y, t.z) == Switch.CHAR or not is_workable(t)) else ("by" if is_workable(t) else "")
@@ -135,7 +137,12 @@ func leave() -> void:
 
 
 func _goes(t: Variant) -> bool:
-	return t is Vector3i and ed.data.ch(t.x, t.y, t.z) == MovingPlatform.CHAR and str(opts_of(t).get("platform", "moving")) == "moving"
+	return _is_line(t) or t is Vector3i and ed.data.ch(t.x, t.y, t.z) == MovingPlatform.CHAR and str(opts_of(t).get("platform", "moving")) == "moving"
+
+
+## A zipline has only one place to go to.
+func _is_line(t: Variant) -> bool:
+	return t is Vector3i and ed.data.ch(t.x, t.y, t.z) == Zipline.CHAR
 
 
 ## Connects a switch with something it works, or lets go of it if it did.
@@ -143,7 +150,7 @@ func connect_to(source: Vector3i, target: Variant) -> void:
 	ed.snapshot()
 	var w := str(opts_of(source).get("wire", ""))
 	if w == "":
-		var stem := "light" if target is int else str({"D": "gate" if opts_of(target).get("door", "") == "gate" else "door", MovingPlatform.CHAR: "platform", Hazards.CHAR: "trap", "E": "elevator",
+		var stem := ("hook" if opts_of(target).has("grapple") else "light") if target is int else str({Zipline.CHAR: "zipline", "D": "gate" if opts_of(target).get("door", "") == "gate" else "door", MovingPlatform.CHAR: "platform", Hazards.CHAR: "trap", "E": "elevator",
 			"X": "exit", "l": "light", "J": "pad", "%": "terminal"}.get(ed.data.ch(target.x, target.y, target.z), "wire"))
 		w = Wires.free_name(ed.data, stem)
 		put(source, "wire", w)
@@ -179,7 +186,7 @@ func click(cell: Vector3i, prop: int) -> void:
 		return
 	if mode == "works":
 		if not is_workable(t):
-			ed.message("A switch can't work that. Doors, platforms, lights, traps, jump pads, terminals, elevators and the exit it can")
+			ed.message("A switch can't work that. Doors, platforms, ziplines, lights, traps, jump pads, terminals, elevators and the exit it can")
 		elif t is Vector3i and t == from:
 			ed.message("That's the switch itself")
 		else:
@@ -201,6 +208,9 @@ func stops() -> Array:
 ## One more stop, where the cursor is. The last one again takes it away.
 func add_stop(c: Vector3i) -> void:
 	var home: Vector3i = from
+	if _is_line(from):
+		_run_to(home, c)
+		return
 	var all := stops().duplicate(true)
 	var up := (c.z - home.z) * LevelData.STOREY
 	ed.snapshot()
@@ -213,6 +223,20 @@ func add_stop(c: Vector3i) -> void:
 	else:
 		all.append([c.x - home.x, c.y - home.y] + ([up] if up != 0.0 else []))
 	set_stops(home, all)
+
+
+## Where a zipline ends: one click and it's done.
+func _run_to(home: Vector3i, c: Vector3i) -> void:
+	if c.x == home.x and c.y == home.y:
+		ed.message("That's where it starts. Click where it ends, on another storey too (PgUp / PgDn)")
+		return
+	var up := (c.z - home.z) * LevelData.STOREY
+	ed.snapshot()
+	put(home, "to", [c.x - home.x, c.y - home.y] + ([up] if up != 0.0 else []))
+	ed.mark_dirty(false)
+	stop()
+	var bad := Zipline.problem(ed.data, home)
+	ed.message(bad if bad != "" else "It runs to %s" % _where(opts_of(home).to))
 
 
 static func _up(s: Array) -> float:
@@ -279,6 +303,8 @@ func status() -> String:
 			return "Click what %s works; click it again to let go. PgUp / PgDn for other storeys.   Enter, Esc or right-click: done" % title(from)
 		"by":
 			return "Click the switch that works %s; click it again to let go.   Enter, Esc or right-click: done" % title(from)
+		"route" when _is_line(from):
+			return "Click where the zipline ends. PgUp / PgDn: on another storey.   Enter, Esc or right-click: leave it as it is"
 		"route":
 			return "Click where the platform goes next (%d so far). PgUp / PgDn: a stop on another storey. Right-click: take back the last.   Enter or Esc: done" % stops().size()
 	return ""
@@ -305,6 +331,8 @@ func at(t: Variant) -> Vector3:
 			up = 3.6
 		":", "J":
 			up = 0.3
+		Zipline.CHAR:
+			up = Zipline.height_of(o)
 	return LevelData.cell_center(c.x, c.y, c.z) + Vector3.UP * up
 
 
@@ -340,6 +368,23 @@ func rebuild() -> void:
 			_deck(route, points[i], size, Color(tint, 0.4 if here else 0.22))
 			if here:
 				_number(route, points[i], str(i), tint)
+	for c in ed.data.find_all(Zipline.CHAR):                # its cable shows by itself; this says where it goes, and that it can't
+		var way := Zipline.to_of(opts_of(c))
+		var here: bool = mine != null and _same(c, mine)
+		var bad := Zipline.problem(ed.data, c) != ""
+		if way == Vector3.ZERO or c.z > top or not (ed.labels or here or bad):
+			continue
+		var tint := Color("#ff5a4a") if bad else Zipline.tint(ed.data, opts_of(c))
+		var a := at(c)
+		_line(a, a + way, Color(tint, 0.9 if here or bad else 0.35), 0.06 if here or bad else 0.04, false)
+		_deck(_wires, a + way - Vector3.UP * (Zipline.height_of(opts_of(c)) - 0.12), Vector2(1.6, 1.6), Color(tint, 0.5 if here else 0.25))
+	if mine is int and opts_of(mine).has("grapple") and str(opts_of(mine).grapple) != "swing":
+		var pos := GrapplePoint.at(opts_of(mine))
+		var on := GrapplePoint.ledge(ed.data, pos)
+		if on.x >= 0:
+			var land := LevelData.cell_center(on.x, on.y, on.z)
+			_line(pos, land, Color("#ffb24a"), 0.05, false)
+			_deck(_wires, land + Vector3.UP * 0.12, Vector2(1.6, 1.6), Color("#ffb24a", 0.45))
 
 
 static func _same(a: Variant, b: Variant) -> bool:
@@ -358,7 +403,16 @@ func refresh() -> void:
 		c.queue_free()
 	if to == null or from == null or _same(to, from) and mode != "route":
 		return
-	if mode == "route":
+	if mode == "route" and _is_line(from):
+		var home: Vector3i = from
+		var c: Vector3i = to
+		var trial := ed.data.duplicate_data()
+		trial.set_opts(home.x, home.y, home.z, opts_of(home).merged({"to": [c.x - home.x, c.y - home.y, (c.z - home.z) * LevelData.STOREY]}, true))
+		var tint := Color("#ff5a4a") if Zipline.problem(trial, home) != "" else Zipline.tint(ed.data, opts_of(home))
+		var high := Vector3.UP * Zipline.height_of(opts_of(home))
+		_line(at(home), LevelData.cell_center(c.x, c.y, c.z) + high, tint, 0.07, false, _next)
+		_deck(_next, LevelData.cell_center(c.x, c.y, c.z) + Vector3.UP * 0.12, Vector2(1.6, 1.6), Color(tint, 0.5))
+	elif mode == "route":
 		var home: Vector3i = from
 		var o := opts_of(home)
 		var last: Vector3 = LevelData.cell_center(home.x, home.y, home.z) + MovingPlatform.stops_of(o)[-1]
@@ -613,6 +667,17 @@ func _clock_row(w: String, box: VBoxContainer) -> void:
 
 
 func _route_box(c: Vector3i, box: VBoxContainer) -> void:
+	if _is_line(c):
+		var way := Zipline.to_of(opts_of(c))
+		_heading(box, "Goes nowhere yet" if way == Vector3.ZERO else "Runs %.0f m: %s%s" % [way.length(), _where(opts_of(c).to), "" if absf(way.y) < 0.1 else ", %.1f m %s" % [absf(way.y), "up" if way.y > 0.0 else "down"]])
+		var bad := Zipline.problem(ed.data, c)
+		if bad != "" and way != Vector3.ZERO:
+			var l := UiKit.label(bad, 14, UiKit.WARN)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = 260
+			box.add_child(l)
+		box.add_child(UiKit.button("Click where it ends (T)" if way == Vector3.ZERO else "Another end (T)", begin.bind("route")))
+		return
 	var all: Array = opts_of(c).get("stops", [])
 	_heading(box, "Route" + (": it doesn't go anywhere yet" if all.is_empty() else ""))
 	for i in all.size():
@@ -741,6 +806,28 @@ func self_test() -> bool:
 	check.call("a room put down twice has two wires: " + str(Wires.of(big).keys()), Wires.of(big).size() == 2 and Wires.of(big).values().all(func(e: Dictionary) -> bool: return e.from.size() == 1 and e.to.size() == 1))
 	LevelPiece.place(big, LevelPiece.take(d, Vector3i(3, 3, 0), Vector3i(3, 3, 0)), Vector3i(3, 25, 0))
 	check.call("a lever by itself works the same as the first", (Wires.of(big)["way"].from as Array).size() == 2)
+	# a zipline: T, one click, and that's it
+	brush.call("zipline", Vector3i(4, 8, 0))
+	check.call("ziplines and grapple points are in the palette", ["zipline", "zipline:both", "hook:pull", "hook:swing"].all(func(id: String) -> bool: return not EditorCatalog.by_id(id).is_empty()) and EditorCatalog.for_cell(Zipline.CHAR, {}).get("id", "") == "zipline")
+	ed.set_tool("select")
+	ed.selection = {"type": "cell", "cell": Vector3i(4, 8, 0)}
+	press.call(KEY_T)
+	click(Vector3i(14, 8, 0), -1)
+	check.call("T and a click say where a zipline ends", mode == "" and ed.data.opts(4, 8, 0).get("to", []) == [10, 0] and Zipline.problem(ed.data, Vector3i(4, 8, 0)) == "")
+	ed.select_brush(EditorCatalog.by_id("hook:swing"))
+	ed._hover_point = LevelData.cell_center(8, 3, 0)
+	ed._begin_paint()
+	var hung: Dictionary = ed.data.meta.get("props", [{}])[-1]
+	check.call("a swing point is hung up high", str(hung.get("grapple", "")) == "swing" and float(hung.pos[1]) == 7.5)
+	ed._rebuild_props()
+	check.call("and seen from the floor below it", (ed._props.get_child(-1) as Node3D).visible)
+	ed.selection = {"type": "prop", "index": ed.data.meta.props.size() - 1}
+	ed._refresh_inspector()
+	check.call("and can have a switch", is_workable(ed.data.meta.props.size() - 1) and title(ed.data.meta.props.size() - 1) == "Swing point")
+	ed.undo()
+	ed.undo()
+	ed.undo()
+	d = ed.data
 	# what the checks say
 	var says := func(q: LevelData, text: String) -> bool: return LevelValidator.check(q).any(func(i: Dictionary) -> bool: return str(i.text).contains(text))
 	d.meta.erase("radio")

@@ -115,6 +115,7 @@ static func check(d: LevelData) -> Array:
 	_check_cutscenes(d, out)
 	_check_wires(d, out)
 	_check_platforms(d, out)
+	_check_ropes(d, out)
 	return out
 
 
@@ -195,6 +196,21 @@ static func _check_platforms(d: LevelData, out: Array) -> void:
 				was = at
 		if bad != "":
 			out.append(_w("This platform's route goes %s." % bad, c))
+
+
+## Ziplines that lead nowhere, and grapple points out of everybody's reach (§10.13).
+static func _check_ropes(d: LevelData, out: Array) -> void:
+	for c in d.find_all(Zipline.CHAR):
+		var bad := Zipline.problem(d, c)
+		if bad != "":
+			out.append(_w(bad, c))
+	var hooks := (d.meta.get("props", []) as Array).filter(func(p: Dictionary) -> bool: return p.has("grapple"))
+	for p: Dictionary in hooks:
+		var bad := GrapplePoint.problem(d, p)
+		if bad != "":
+			out.append(_w(bad, LevelPiece.cell_of(d, p)))
+	if not hooks.is_empty() and not Ways.hooks(d):
+		out.append(_w("There are grapple points here, but not everybody has a hook (\"grapple\" in MOVEMENT or the character's row): don't let the way through depend on them.", LevelPiece.cell_of(d, hooks[0])))
 
 
 ## Areas that share an id, lie outside the level, lock doors they don't have or ask for a wave nobody wrote.
@@ -325,7 +341,7 @@ static func _terminal_unlocks(d: LevelData, color: String) -> bool:
 static func _flood(d: LevelData, from: Vector3i) -> Dictionary:
 	var seen := {from: true}
 	var stack: Array[Vector3i] = [from]
-	var ways := MovingPlatform.ways(d)
+	var ways := Ways.all(d)
 	while not stack.is_empty():
 		var c: Vector3i = stack.pop_back()
 		var ch := d.ch(c.x, c.y, c.z)

@@ -16,7 +16,7 @@ const WIRES := ["clocks", "wires"]                         # and by the name of 
 const TURN := {">": "V", "V": "<", "<": "^", "^": ">"}     # clockwise, seen from above
 const SIDE := {"n": "e", "e": "s", "s": "w", "w": "n"}
 ## Cells that look the same from every side, or that go by the walls beside them. The rest has a rot to turn.
-const STILL := "#.,~_`\"&J|ED123([{><V^xh+as*c!@$LlOX"
+const STILL := "#.,~_`\"&J|ED123([{><V^xh+as*c!@$LlOX\\"
 
 
 # ------------------------------------------------------------------ out of a level
@@ -266,6 +266,9 @@ static func _moved(p: LevelData, mirror: bool) -> LevelData:
 						var wide: Variant = o.get("w", 1.0)
 						o["w"] = o.get("d", 1.0)
 						o["d"] = wide
+				elif c == Zipline.CHAR and p.opts(x, y, f).get("to") is Array:
+					var way: Array = p.opts(x, y, f).to
+					q.opts(n.x, n.y, n.z)["to"] = ([_back(way[0]), way[1]] if mirror else [_back(way[1]), way[0]]) + way.slice(2)
 				elif c == "E" and p.opts(x, y, f).has("doors"):
 					var said := str(p.opts(x, y, f).doors)
 					var now := ""
@@ -280,7 +283,7 @@ static func _moved(p: LevelData, mirror: bool) -> LevelData:
 		for x: Dictionary in q.meta.get(t, []):
 			var at: Array = x.get("pos", [0, 0, 0])
 			x["pos"] = [_round(p.width * LevelData.CELL - float(at[0])), at[1], at[2]] if mirror else [_round(p.height * LevelData.CELL - float(at[2])), at[1], at[0]]
-			if x.has("yaw") or not x.has("light"):
+			if x.has("yaw") or not x.has("light") and not x.has("grapple"):
 				x["yaw"] = fposmod(-float(x.get("yaw", 0.0)) if mirror else float(x.get("yaw", 0.0)) - 90.0, 360.0)
 	for t: String in ZONES:
 		for z: Dictionary in q.meta.get(t, []):
@@ -325,7 +328,9 @@ static func without(p: LevelData, furniture: bool, play: bool) -> LevelData:
 					q.set_opts(x, y, f, {})
 					q.set_rot(x, y, f, 0)
 	if furniture:
-		q.meta.erase("props")
+		q.meta["props"] = (q.meta.get("props", []) as Array).filter(func(x: Dictionary) -> bool: return x.has("grapple"))
+		if q.meta.props.is_empty():
+			q.meta.erase("props")
 	if play:
 		for t: String in ["marks", "areas", "music_zones", "talk"]:
 			q.meta.erase(t)

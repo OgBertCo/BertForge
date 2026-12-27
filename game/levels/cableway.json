@@ -1,0 +1,284 @@
+{
+  "areas": [
+    {
+      "id": "station",
+      "name": "Upper Station",
+      "rect": [
+        1,
+        7,
+        12,
+        15
+      ],
+      "storey": 2
+    },
+    {
+      "id": "pylon",
+      "name": "The Pylon",
+      "rect": [
+        25,
+        7,
+        34,
+        15
+      ],
+      "storey": 0
+    },
+    {
+      "id": "bank",
+      "name": "Far Bank",
+      "rect": [
+        44,
+        8,
+        54,
+        26
+      ],
+      "storey": 0
+    },
+    {
+      "id": "winch",
+      "name": "Winch House",
+      "rect": [
+        55,
+        8,
+        58,
+        26
+      ],
+      "storey": 2
+    },
+    {
+      "id": "valley",
+      "name": "Valley Station",
+      "rect": [
+        1,
+        20,
+        14,
+        28
+      ],
+      "storey": 0
+    }
+  ],
+  "auto_light_step": 4,
+  "auto_lights": true,
+  "combat_music": "synth:combat",
+  "hints": [
+    {
+      "do": "zipline",
+      "late": 5.0,
+      "on": "start",
+      "text": "{key:interact} takes hold of the cable. {key:jump} leaps off it, {key:crouch} lets go",
+      "time": 14.0
+    },
+    {
+      "do": "hook",
+      "late": 7.0,
+      "on": "area:pylon",
+      "text": "Look at the ring over the ledge and press {key:interact}: your hook takes you up",
+      "time": 14.0
+    },
+    {
+      "do": "objective:winch",
+      "late": 1.0,
+      "on": "switch:arm",
+      "text": "The arm is out. Hook on to it over the gap with {key:interact}, and let go on the far side with {key:jump}",
+      "time": 12.0
+    }
+  ],
+  "id": "cableway",
+  "mode": "mission",
+  "music": "synth:ambient",
+  "name": "Cableway",
+  "objectives": [
+    {
+      "id": "winch",
+      "stage": 0,
+      "text": "Get the winch running",
+      "type": "switch",
+      "wire": "winch"
+    },
+    {
+      "id": "out",
+      "stage": 1,
+      "text": "Ride down to the valley station and leave",
+      "type": "reach"
+    },
+    {
+      "id": "survey",
+      "item": "survey",
+      "optional": true,
+      "stage": 0,
+      "text": "Find the old survey",
+      "type": "collect"
+    }
+  ],
+  "opts": {
+    "0:2:24": {
+      "on": "winch"
+    },
+    "0:39:3": {
+      "item": "survey"
+    },
+    "1:31:7": {
+      "once": true,
+      "switch": "lever",
+      "wire": "arm"
+    },
+    "2:12:11": {
+      "to": [
+        15,
+        0,
+        -9.0
+      ]
+    },
+    "2:55:23": {
+      "on": "winch",
+      "speed": 15,
+      "to": [
+        -43,
+        1,
+        -9.0
+      ]
+    },
+    "2:58:18": {
+      "once": true,
+      "switch": "lever",
+      "wire": "winch"
+    }
+  },
+  "pit": {
+    "deep": "#a9c3d6",
+    "glow": 1.0
+  },
+  "props": [
+    {
+      "grapple": "pull",
+      "pos": [
+        92.0,
+        6.3,
+        27.7
+      ]
+    },
+    {
+      "grapple": "pull",
+      "pos": [
+        113.3,
+        2.2,
+        13.5
+      ]
+    },
+    {
+      "grapple": "pull",
+      "pos": [
+        102.7,
+        2.2,
+        22.5
+      ]
+    },
+    {
+      "grapple": "swing",
+      "on": "arm",
+      "pos": [
+        118.5,
+        7.6,
+        34.5
+      ]
+    },
+    {
+      "grapple": "pull",
+      "pos": [
+        155.3,
+        6.4,
+        37.5
+      ]
+    },
+    {
+      "grapple": "pull",
+      "pos": [
+        164.3,
+        10.9,
+        40.5
+      ]
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "The cableway. Nobody has ridden it in thirty years, and somebody wants it running by tonight."
+        ],
+        [
+          "Control",
+          "The winch house is on the other side. There was a bridge."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Somebody got there first. Mind the edge. Or help them mind it."
+        ]
+      ],
+      "on": "area:pylon"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "That's the crane arm. It won't lift anything any more, but it'll hold you."
+        ]
+      ],
+      "on": "switch:arm"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Listen to that. It's running!"
+        ],
+        [
+          "Control",
+          "The long cable goes all the way down to the valley. So did they, just now. Feet first, then."
+        ]
+      ],
+      "on": "objective:winch",
+      "wave": "valley"
+    }
+  ],
+  "reward": 900,
+  "rots": {
+    "0:29:13": 1,
+    "0:31:13": 3,
+    "0:33:10": 3,
+    "0:47:12": 1,
+    "0:47:23": 3,
+    "0:49:13": 3,
+    "0:50:19": 3,
+    "1:31:7": 2,
+    "1:53:9": 2,
+    "2:10:15": 2,
+    "2:1:15": 2,
+    "2:2:11": 1,
+    "2:56:20": 2,
+    "2:57:13": 3,
+    "2:58:18": 3,
+    "2:6:15": 2
+  },
+  "themes": [
+    "outdoor",
+    "outdoor",
+    "foundry"
+  ],
+  "waves": {
+    "valley": {
+      "count": 4,
+      "interval": 0.5,
+      "kinds": [
+        "trooper",
+        "skitter",
+        "trooper",
+        "gunner"
+      ]
+    }
+  }
+}

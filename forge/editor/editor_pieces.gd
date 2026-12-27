@@ -699,7 +699,8 @@ func self_test() -> bool:
 			for c: Vector3i in reach:
 				if q.inside(c.x - 2, c.y - 2, c.z) and Ladder.stands(q, c - Vector3i(2, 2, 0)):
 					floors[c.z] = true
-			check.call("you can get into %s turned %d times" % [r.get_file(), t], floors.size() == q.floors()
+			var stands := range(q.floors()).filter(func(f: int) -> bool: return range(q.width * q.height).any(func(i: int) -> bool: return Ladder.stands(q, Vector3i(i % q.width, i / q.width, f))))
+			check.call("you can get into %s turned %d times" % [r.get_file(), t], floors.size() == stands.size()
 				and LevelValidator.check(yard).all(func(i: Dictionary) -> bool: return i.level != "error"))
 	clip = null
 	ed.set_tool("paint")

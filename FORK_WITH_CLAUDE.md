@@ -185,7 +185,7 @@ question notes what it changes, so you can explain why you're asking.
 3. **Music:** synthesized styles, the user's own tracks, or none? Combat music? Music zones?
 4. **Language and naming conventions** for items, abilities, places.
 5. **Keys and settings:** keep the standard keys, or move some? Does the game need actions of its own (a
-   lamp, a grapple)? Settings of its own, or some it shouldn't offer? → `game/defs/settings.gd` (§4.12).
+   lamp, a radio)? Settings of its own, or some it shouldn't offer? → `game/defs/settings.gd` (§4.12).
 
 ### Round 9: Scope
 1. **First playable milestone** (recommend: one character, three weapons, two enemies, one theme,
@@ -343,7 +343,7 @@ visit, not a measurement: play it too.
 | Aim | Route | Enemies, waves included | Areas | Sample to look at |
 |---|---|---|---|---|
 | A skirmish, under 2 min | 150 m | 5 to 10 | 1 or 2 | `calibration` (26 x 16) |
-| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys), `high_rise` (24 x 24, 4 storeys), `switchyard` (54 x 30, 2 storeys) |
+| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys), `high_rise` (24 x 24, 4 storeys), `switchyard` (54 x 30, 2 storeys), `cableway` (60 x 30, 3 storeys) |
 | A full mission, 5 to 10 min | 600 to 1000 m | 40 to 80 | 5 to 9 | `night_freight` (64 x 44, 2 storeys) |
 | Longer | 1200 m and up | 60 and up | 6 and up | ProcGen size `huge`, or a campaign |
 
@@ -476,6 +476,21 @@ platform where missing it costs nothing. The rooms under *Switches & platforms* 
 those first. A game about something else can do without: `"falls": "free"` in the sidecar makes a drop a detour and no punishment,
 `"ledge": "none"` in `MOVEMENT` turns off catching edges. Walks in `longlevel_test` don't ride or jump: write a run like
 `_mission()` in `platform_test`, which plays `switchyard`.
+
+### 4.21 Ziplines and the grapple hook
+Ask early whether the game wants a hook at all, because levels are built round it: `"grapple"` in `MOVEMENT` is `"points"` (only where the
+level offers it), `"all"` (anywhere, with its own key) or `"none"`. `"points"` is the safe choice. With `"all"` every wall is a way up,
+so close off what must stay closed with a ceiling, and test for it. As a reward it goes well in an upgrade (`"set": {"grapple": "all"}`).
+
+- **A zipline** (`\` with `"to": [dx, dy, up]`, §10.13) is a reward and a way in: a long one shows the next area from above before the
+  player is in it. Put an enemy where it lands, for the feet. One that waits for power makes a good end to a fight.
+- **A pull point** goes at the edge of a ledge, a metre or two above it. Let the player see the ring from where they come in.
+- **A swing point** goes 7 m or more over the middle of a gap of about nine cells, under open sky or a second storey of air. The first one belongs
+  over a drop that costs little.
+- A way down a cable isn't a way back. The level report and the validator see one-way lines, so run both.
+
+The rooms under *Ropes & hooks* are tried and tested. `cableway` in `game/tools/gen_levels.gd` is commented part by part, and
+`_mission()` in `rope_test` plays it.
 
 ---
 

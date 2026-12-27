@@ -10,6 +10,8 @@ const HINTS := [
 	{"id": "companion", "when": "companion", "text": "{key:command} sends your companions where you look, or at whom\nHold it to call them back", "do": "command", "time": 12.0},
 	{"id": "help_up", "when": "companion_down", "text": "Somebody's down. Go to them and press {key:interact}", "do": "event:companion_up"},
 	{"id": "ladder", "when": "ladder", "text": "Walk into a ladder to climb it. {key:jump} lets go", "do": "climb"},
+	{"id": "zipline", "when": "zipline", "text": "{key:interact} takes hold of the cable. {key:jump} leaps off it, {key:crouch} lets go", "do": "zipline", "time": 10.0},
+	{"id": "hook", "when": "hook", "text": "{key:interact} throws your grapple hook at the ring. {key:jump} lets go of it early", "do": "hook", "time": 10.0},
 	{"id": "dive", "when": "water", "text": "Look down and swim to dive. {key:jump} takes you up", "do": "dive", "time": 10.0},
 	{"id": "breath", "when": "under_water", "text": "Watch your breath: {key:jump} takes you up", "time": 5.0},
 ]

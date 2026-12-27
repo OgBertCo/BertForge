@@ -15,6 +15,7 @@ const GAP := 180.0              # seconds between checkpoints before it's worth 
 
 var d: LevelData
 var _next := {}                 # cell -> cells you can step to
+var _gates := {}                # [cell, cell] -> the options of the zipline or grapple point between them that needs power
 var _keys := {}                 # colours in hand, and "wire:<name>" for those that are on
 var _found := {}                # what the level offers: cell -> {kind, ...}
 
@@ -34,7 +35,8 @@ func _run() -> Dictionary:
 		notes.append("Not a mission: there's nothing to walk." if d.mode() != "mission" else "No player start (S), so there's no route to measure.")
 		return out
 	_link()
-	var ways := MovingPlatform.ways(d)
+	var ways := Ways.all(d)
+	_gates = Ways.gates(d)
 	for c: Vector3i in ways:
 		_next[c] = _next.get(c, []) + ways[c]
 	var wires := Wires.of(d)
@@ -167,7 +169,7 @@ func _look_round(out: Dictionary) -> void:
 						_found[cell] = {"kind": "pickup", "sec": 1.0}
 				if c in ["h", "+"]:
 					out.health += 1
-				if c == Switch.CHAR or c == MovingPlatform.CHAR:
+				if c == Switch.CHAR or c == MovingPlatform.CHAR or c == Zipline.CHAR:
 					_found[cell] = {"kind": "thing", "sec": 1.5}
 				elif c in ["h", "+", "a", "s", "*", "c", "!", "@", "$", "L"]:
 					_found[cell] = {"kind": "pickup", "sec": 1.0}
@@ -320,6 +322,8 @@ func _leg(from: Vector3i, goals: Array) -> Array:
 					came[c + s] = c
 					cost[c + s] = at
 			for n: Vector3i in _next.get(c, []):
+				if not _gates.is_empty() and _gates.has([c, n]) and not _on(_gates[[c, n]]):
+					continue                 # a zipline without power
 				var far := ceili(Vector2(n.x - c.x, n.y - c.y).length())
 				var then := at + (1 if far <= 1 else far + 1)
 				if then < int(cost.get(n, 1 << 30)) and _passable(n):
@@ -340,7 +344,10 @@ func _leg(from: Vector3i, goals: Array) -> Array:
 
 ## Do the switches that work a cell stand right? One that has to be off is no trouble: it was, to begin with.
 func _powered(c: Vector3i) -> bool:
-	var o := d.opts(c.x, c.y, c.z)
+	return _on(d.opts(c.x, c.y, c.z))
+
+
+func _on(o: Dictionary) -> bool:
 	var on: Array = o.get("on", []) if o.get("on") is Array else ([o.on] if str(o.get("on", "")) != "" else [])
 	var yes := func(w: Variant) -> bool: return str(w).begins_with("!") or _keys.has("wire:" + str(w))
 	return on.is_empty() or (on.any(yes) if o.get("any", false) == true else on.all(yes))

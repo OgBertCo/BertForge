@@ -31,7 +31,7 @@ var _heard := []
 
 func _ready() -> void:
 	Campaign.save_path = "user://campaign_test.dat"
-	Campaign.reload()
+	Campaign.read_again()
 	Progress.save_path = "user://progress_longlevel.dat"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campaign.save_path))
 	var only := str(Game.args.get("only", ""))
@@ -190,7 +190,7 @@ func _checkpoints() -> void:
 	var second := scene.checkpoint
 	# it has to survive being written to disk
 	Campaign.keep_checkpoint({"level": "res://x.txt", "runner": p.char_id}, second)
-	Campaign.reload()
+	Campaign.read_again()
 	check("the checkpoint is kept for next time", Campaign.has_saved() and Campaign.saved_name() == "X: by hand")
 	second = Campaign._load().saved.checkpoint
 	await _play({"level_data": _level(), "runner": p.char_id, "checkpoint": second})
@@ -232,7 +232,7 @@ func _campaigns() -> void:
 	check("only its first mission is open", Campaign.is_open("t", "t_one") and not Campaign.is_open("t", "t_two") and Campaign.upcoming("t") == "t_one")
 	Campaign.keep_checkpoint(p, {"label": "Halfway"})
 	Campaign.finished(p, {"time": 90.0, "kills": 7}, {"who": Game.runner, "armor": 40.0, "weapons": {}})
-	Campaign.reload()
+	Campaign.read_again()
 	check("winning opens the next and is remembered", Campaign.is_open("t", "t_two") and Campaign.is_done("t", "t_one") and Campaign.upcoming("t") == "t_two")
 	check("the checkpoint is gone with the mission it belonged to", not Campaign.has_saved())
 	Campaign.finished(p, {"time": 120.0, "kills": 9}, {})

@@ -174,6 +174,11 @@ func _ready() -> void:
 		_refresh_inspector()
 		if Game.flag("connect") or Game.flag("route"):
 			wires.begin("route" if Game.flag("route") else "")
+	if Game.args.has("select-prop"):
+		set_tool("select")
+		selection = {"type": "prop", "index": int(Game.args["select-prop"])}
+		_refresh_inspector()
+		wires.rebuild.call_deferred()
 	if pieces.placing():
 		_pick()
 		pieces.follow()
@@ -663,10 +668,11 @@ func _rebuild_props() -> void:
 		c.queue_free()
 	var arr: Array = data.meta.get("props", [])
 	for i in arr.size():
-		var n := PreviewRenderer.free_thing(arr[i])
+		var n := PreviewRenderer.free_thing(arr[i], data)
 		n.set_meta("prop_index", i)
 		_props.add_child(n)
-		if n.position.y > (storey + 1) * H + 0.5 and not show_upper:
+		var over := 5.0 if arr[i].has("grapple") else 0.5        # something to hook into is seen from the floor it's used from
+		if n.position.y > (storey + 1) * H + over and not show_upper:
 			n.visible = false
 
 
@@ -692,9 +698,9 @@ static func light_model(col: Color, energy: float, reach: float) -> Node3D:
 	return n
 
 
-## How high the brush hangs a free light.
-func light_height() -> float:
-	return storey * H + 2.6 + prop_height
+## How high the brush hangs a free light, or something to hook into.
+func hang_height() -> float:
+	return storey * H + float({"pull": 2.0, "swing": 7.5}.get(brush.get("hook", ""), 2.6)) + prop_height
 
 
 func _rebuild_grid() -> void:
@@ -841,7 +847,7 @@ func _mouse_over_ui() -> bool:
 
 
 func _update_cursor() -> void:
-	if _hover.x < 0 or pieces.placing() or tool != "select" and brush.get("kind", "") in ["prop", "light", "mark"]:
+	if _hover.x < 0 or pieces.placing() or tool != "select" and brush.get("kind", "") in ["prop", "light", "mark", "hook"]:
 		_cursor.visible = false
 		return
 	_cursor.visible = true
@@ -1158,12 +1164,13 @@ func _begin_paint() -> void:
 		mark_dirty(false)
 		_refresh_inspector()
 		return
-	if kind == "light":
+	if kind in ["light", "hook"]:
 		snapshot()
 		var p := _prop_cursor()
 		if not data.meta.has("props"):
 			data.meta.props = []
-		data.meta.props.append({"light": brush.light, "pos": [p.x, light_height(), p.z], "energy": 2.2, "range": 9.0})
+		var where := [snappedf(p.x, 0.01), snappedf(hang_height(), 0.01), snappedf(p.z, 0.01)]
+		data.meta.props.append({"light": brush.light, "pos": where, "energy": 2.2, "range": 9.0} if kind == "light" else {"grapple": brush.hook, "pos": where})
 		mark_dirty(false)
 		return
 	if _hover.x < 0:
@@ -1324,6 +1331,8 @@ func _eyedrop() -> void:
 			select_brush(EditorCatalog.by_id("prop:" + str(p.prop)))
 			prop_yaw = float(p.get("yaw", 0.0))
 			_refresh_dial()
+		elif p.has("grapple"):
+			select_brush(EditorCatalog.by_id("hook:" + str(p.grapple)))
 		return
 	if _hover.x < 0:
 		return
@@ -1373,7 +1382,7 @@ func _update_selection_box() -> void:
 				(_sel_box.mesh as BoxMesh).size = aabb.size + Vector3.ONE * 0.1
 				_sel_box.global_transform = n.global_transform * Transform3D(Basis(), aabb.get_center())
 				_sel_box.visible = true
-				if not (data.meta.props[selection.index] as Dictionary).has("light"):
+				if (data.meta.props[selection.index] as Dictionary).has("prop"):
 					if _sel_arrow == null:
 						_sel_arrow = PreviewRenderer.facing_arrow(Color(1.0, 0.85, 0.3))
 						add_child(_sel_arrow)
@@ -1870,6 +1879,8 @@ func select_brush(e: Dictionary) -> void:
 		how = "Click drops it (Shift: and keep one in hand) · Z/X turn · M mirror · Space holds it still, then arrows or dragging move it · PgUp/PgDn storey · Esc puts it away"
 	elif e.get("kind", "") == "light":
 		how = "LMB place a light 2.6 m up · [ ] height · RMB on it deletes"
+	elif e.get("kind", "") == "hook":
+		how = "LMB hang one up here · [ ] height · G snap · RMB on it deletes"
 	elif LevelData.is_ramp(e.get("char", "")):
 		how = "LMB place · Z/X change direction"
 	elif e.get("char", "") == "E":
@@ -2007,7 +2018,7 @@ func _inspect_cell(c: Vector3i) -> void:
 	for f: Array in fields:
 		_inspector.add_child(_opt_field(c, o, f))
 	# any extra keys not covered by the known fields
-	var known := fields.map(func(f: Array) -> String: return f[0]) + ["stops"] + (["wire"] if wires.turns(c) else []) + (["on", "any"] if wires.is_workable(c) else [])
+	var known := fields.map(func(f: Array) -> String: return f[0]) + ["stops", "to"] + (["wire"] if wires.turns(c) else []) + (["on", "any"] if wires.is_workable(c) else [])
 	for k in o:
 		if not known.has(k):
 			_inspector.add_child(_opt_field(c, o, [k, "text"]))
@@ -2045,6 +2056,7 @@ func _fields_for(ch: String, o := {}) -> Array:
 			var sw := str(o.get("switch", "lever"))
 			var f := [["switch", "choice", Switch.KINDS.keys()], ["time", "number", "stays" if sw != "plate" else "0"], ["once", "bool"], ["height", "number", 2.1 if sw == "target" else 1.25]]
 			return f.slice(0, 3) if sw == "plate" else (f if sw == "target" else f + [["lock", "choice", ["", "red", "blue", "gold"]], ["prompt", "text"]])
+		Zipline.CHAR: return [["both", "bool"], ["speed", "number", 13], ["height", "number", 2.9]]
 		MovingPlatform.CHAR:
 			var kind := str(o.get("platform", "moving"))
 			var more: Array = {"moving": [["travel", "choice", MovingPlatform.TRAVEL], ["speed", "number", 2.6], ["wait", "number", 1], ["delay", "number", 0]], "crumbling": [["time", "number", 0.8], ["back", "number", 3]],
@@ -2138,7 +2150,8 @@ func _inspect_prop(i: int) -> void:
 		return
 	var p: Dictionary = arr[i]
 	var is_light := p.has("light")
-	var title := "Light" if is_light else str(Registry.prop(p.get("prop", "")).get("name", p.get("prop", "")))
+	var is_hook := p.has("grapple")
+	var title := "Light" if is_light else str(GrapplePoint.KINDS.get(str(p.grapple), {}).get("name", "Grapple point")) if is_hook else str(Registry.prop(p.get("prop", "")).get("name", p.get("prop", "")))
 	_inspector.add_child(UiKit.label(title, 17, UiKit.TEXT))
 	var pos: Array = p.get("pos", [0, 0, 0])
 	var g := GridContainer.new()
@@ -2161,18 +2174,21 @@ func _inspect_prop(i: int) -> void:
 		sp.value = float(pos[idx])
 		sp.value_changed.connect(func(v: float) -> void: set_num.call("", idx, v))
 		g.add_child(sp)
-	g.add_child(UiKit.label("yaw", 14))
-	var ys := SpinBox.new()
-	ys.min_value = 0
-	ys.max_value = 360
-	ys.step = 15
-	ys.value = float(p.get("yaw", 0.0))
-	ys.value_changed.connect(func(v: float) -> void:
-		set_num.call("yaw", -1, v)
-		_refresh_inspector()
-		_update_selection_box())
-	g.add_child(ys)
-	if not is_light:
+	if not is_hook:
+		g.add_child(UiKit.label("yaw", 14))
+		var ys := SpinBox.new()
+		ys.min_value = 0
+		ys.max_value = 360
+		ys.step = 15
+		ys.value = float(p.get("yaw", 0.0))
+		ys.value_changed.connect(func(v: float) -> void:
+			set_num.call("yaw", -1, v)
+			_refresh_inspector()
+			_update_selection_box())
+		g.add_child(ys)
+	if is_hook:
+		_inspect_hook(p, g, set_num)
+	elif not is_light:
 		var fr := UiKit.hbox(8)
 		var dial := FacingDial.new()
 		var deg := fposmod(-float(p.get("yaw", 0.0)), 360.0)
@@ -2202,7 +2218,7 @@ func _inspect_prop(i: int) -> void:
 			mark_dirty(false))
 		g.add_child(UiKit.label("color", 14))
 		g.add_child(cp)
-	else:
+	elif not is_hook:
 		for k in ["collide", "destructible"]:
 			var kk: String = k
 			var cb := CheckBox.new()
@@ -2226,6 +2242,43 @@ func _inspect_prop(i: int) -> void:
 		_refresh_inspector()))
 	row.add_child(UiKit.button("Delete", _delete_selection))
 	wires.inspect(i, _inspector)
+
+
+## A grapple point: what kind, how far it reaches, and what comes of using it here.
+func _inspect_hook(p: Dictionary, g: GridContainer, set_num: Callable) -> void:
+	g.add_child(UiKit.label("reach", 14))
+	var far := SpinBox.new()
+	far.max_value = 60
+	far.step = 0.5
+	far.suffix = "m"
+	far.value = float(p.get("range", Grapple.REACH))
+	far.value_changed.connect(func(v: float) -> void: set_num.call("range", -1, v))
+	g.add_child(far)
+	g.add_child(UiKit.label("kind", 14))
+	var kind := OptionButton.new()
+	for k: String in GrapplePoint.KINDS:
+		kind.add_item(str(GrapplePoint.KINDS[k].name))
+	kind.selected = GrapplePoint.KINDS.keys().find(str(p.get("grapple", "pull")))
+	kind.item_selected.connect(func(i: int) -> void:
+		snapshot()
+		p["grapple"] = GrapplePoint.KINDS.keys()[i]
+		mark_dirty(false)
+		_refresh_inspector())
+	g.add_child(kind)
+	var bad := GrapplePoint.problem(data, p)
+	var says := bad
+	if bad == "":
+		var on := GrapplePoint.ledge(data, GrapplePoint.at(p))
+		if str(p.get("grapple", "pull")) == "swing":
+			says = "You swing on it until you let go."
+		elif on.x >= 0:
+			says = "It puts you down beside it, in the cell %d, %d of storey %d." % [on.x, on.y, on.z + 1]
+		else:
+			says = "There's no floor beside it, so you fly on past it. For a ledge, hang it at most %.1f m above the floor, and no more than %d m from it." % [GrapplePoint.LEDGE_UP, int(GrapplePoint.LEDGE_OUT)]
+	var l := UiKit.label(says, 14, UiKit.WARN if bad != "" else UiKit.DIM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 260
+	_inspector.add_child(l)
 
 
 # ------------------------------------------------------------------ help, prefs

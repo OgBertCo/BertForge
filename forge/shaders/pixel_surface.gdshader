@@ -151,6 +151,7 @@ void fragment() {
 	float down = sink > 0.0 ? clamp(-(t.y + 0.5) / texel / sink, 0.0, 1.0) : 0.0;
 	if (is_floor) down = sink > 0.0 ? 1.0 : 0.0;
 	lin = mix(lin, deep.rgb, floor(down * 12.0 + n4 * 0.6) / 12.0);
+	lin *= 1.0 - down * down * min(deep_glow, 1.0);                 // what glows down there takes no shadows
 	ALBEDO = mix(lin, vec3(1.0, 0.25, 0.3), hit_flash);
 	ROUGHNESS = r;
 	METALLIC = metal;

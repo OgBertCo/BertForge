@@ -6,7 +6,7 @@ extends RefCounted
 ## A game adds actions in the table its manifest calls "settings" (game/defs/settings.gd):
 ##   ACTIONS {id: {name, group, keys, in}}   new ones, or the engine's with other keys
 ##   HIDDEN_ACTIONS [id]                     engine actions this game doesn't use: unbound, not listed
-## A new action is read like any other: Input.is_action_just_pressed("grapple").
+## A new action is read like any other: Input.is_action_just_pressed("lamp").
 ##
 ## A binding is a short code: "key:W" (the key in that place on a US keyboard, whatever is printed on
 ## it), "mouse:1", "joy:0" or "jaxis:5+". Tables may write KEY_W for "key:W". Up to two keys or mouse
@@ -28,6 +28,7 @@ const ACTIONS := {
 	"jump": {"name": "Jump", "group": "move", "keys": [KEY_SPACE, "joy:0"]},
 	"crouch": {"name": "Crouch, slide", "group": "move", "keys": [KEY_CTRL, KEY_C, "joy:1"]},
 	"sprint": {"name": "Sprint", "group": "move", "keys": [KEY_SHIFT, "joy:7"]},
+	"grapple": {"name": "Grapple hook, at anything", "group": "move", "keys": [KEY_X, "mouse:8"], "needs": "free_hooks"},
 	"fire": {"name": "Fire", "group": "fight", "keys": ["mouse:1", "jaxis:5+"]},
 	"aim": {"name": "Aim, block", "group": "fight", "keys": ["mouse:2", "jaxis:4+"]},
 	"reload": {"name": "Reload", "group": "fight", "keys": [KEY_R, "joy:2"]},

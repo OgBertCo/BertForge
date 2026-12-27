@@ -12,6 +12,11 @@ func _ready() -> void:
 		if s == null or not s.can_instantiate():
 			print("FAILED: ", f)
 			bad += 1
+			continue
+		for m in s.get_script_method_list():
+			if int(m.flags) & METHOD_FLAG_STATIC and ClassDB.class_has_method("GDScript", m.name):
+				print("FAILED: %s: a static function can't be called %s(), scripts have one of their own and that one would run" % [f, m.name])
+				bad += 1
 	print("Checked %d scripts, %d failed" % [files.size(), bad])
 	get_tree().quit(1 if bad > 0 else 0)
 

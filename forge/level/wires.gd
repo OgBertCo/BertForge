@@ -277,7 +277,7 @@ static func can_turn(c: String) -> bool:
 
 ## And can it be worked by one ("on")?
 static func can_be_worked(c: String) -> bool:
-	return c in ["D", "1", "2", "3", MovingPlatform.CHAR, Hazards.CHAR, "J", "%", "E", "?", ";", "X", "&", "l"] or _is_pickup(c) \
+	return c in ["D", "1", "2", "3", MovingPlatform.CHAR, Zipline.CHAR, Hazards.CHAR, "J", "%", "E", "?", ";", "X", "&", "l"] or _is_pickup(c) \
 		or Registry.level_char(c).get("kind", "") == "prop" and Registry.prop(str(Registry.level_char(c).get("id", ""))).has("light")
 
 

@@ -21,6 +21,7 @@ var scene: MissionScene
 
 func _ready() -> void:
 	check("tools run on a file of their own", Game.is_tool and Game.settings_path != "user://settings.cfg")
+	check("and leave the player's saves alone", [Campaign.save_path, Progress.save_path, Hints.save_path].all(func(p: String) -> bool: return p.begins_with("user://tools_")))
 	var only := str(Game.args.get("only", ""))
 	file = "user://settings_test%s.cfg" % only        # parts can run side by side
 	Game.settings_path = file
@@ -123,17 +124,17 @@ func _tables() -> void:
 	Registry.settings_table = {
 		"SETTINGS": {"gore": {"page": "extra", "name": "Gore", "kind": "slider", "default": 0.5, "min": 0.0, "max": 1.0, "show": "%"}},
 		"PAGES": [["extra", "Extra"]], "DEFAULTS": {"fov": 95.0, "crouch_mode": "toggle", "shake": 7.0}, "HIDDEN": ["bob"],
-		"ACTIONS": {"grapple": {"name": "Grapple", "group": "move", "keys": [KEY_G, "joy:13"]}, "melee": {"keys": [KEY_X]}},
+		"ACTIONS": {"lamp": {"name": "Lamp", "group": "move", "keys": [KEY_G, "joy:13"]}, "melee": {"keys": [KEY_X]}},
 		"HIDDEN_ACTIONS": ["pair"]}
 	SettingsTable.refresh()
 	Keys.setup()
 	check("a game can add a setting on a page of its own", SettingsTable.on_page("extra") == ["gore"] and SettingsTable.defaults().gore == 0.5)
 	check("a game can start the engine's settings elsewhere", SettingsTable.row("fov").default == 95.0 and SettingsTable.row("crouch_mode").default == "toggle" and SettingsTable.row("shake").default == 1.0)
 	check("a game can leave one out", not SettingsTable.on_page("game").has("bob") and SettingsTable.on_page("game").has("shake"))
-	check("a game can add an action", InputMap.has_action("grapple") and Keys.label("grapple") == "G")
+	check("a game can add an action", InputMap.has_action("lamp") and Keys.label("lamp") == "G")
 	check("a game can move the engine's keys", Keys.codes("melee") == ["key:X"] and Keys.actions().melee.name == "Quick melee")
 	check("a game can drop an action", InputMap.action_get_events("pair").is_empty())
-	InputMap.erase_action("grapple")
+	InputMap.erase_action("lamp")
 	Registry.settings_table = was
 	SettingsTable.refresh()
 	Keys.setup()

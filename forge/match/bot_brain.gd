@@ -69,10 +69,10 @@ func think(input: ActorInput, real: float) -> void:
 	_seen_t -= real
 	# --- where to go
 	_repath -= real
-	if _repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF):
+	if (_repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF)) and not p.hangs():
 		_repath = repath_every
 		_goal = _choose_goal(p, fighting)
-		_path = p.level.find_path(p.global_position, _goal, GridLevel.CLIMB | GridLevel.SWIM | GridLevel.RIDE) if _goal != Vector3.INF else PackedVector3Array()
+		_path = p.level.find_path(p.global_position, _goal, GridLevel.CLIMB | GridLevel.SWIM | GridLevel.RIDE | GridLevel.ZIP | (GridLevel.HOOK if p.grapple.how != "none" else 0)) if _goal != Vector3.INF else PackedVector3Array()
 		_path_i = 0
 	var lift := Elevator.on_path(p.level, _path, _path_i)
 	if not lift.is_empty() and (lift.el as Elevator).done(p, lift.to):
@@ -81,6 +81,7 @@ func think(input: ActorInput, real: float) -> void:
 	var close := 0.5 if p.level.elevator_at(p.global_position) else 1.0      # in an elevator they go by the door, not the wall beside it
 	while lift.is_empty() and _path_i < _path.size() and Vector2(_path[_path_i].x - p.global_position.x, _path[_path_i].z - p.global_position.z).length() < close:
 		_path_i += 1
+	_take_line(p)
 	var move_dir := Vector3.ZERO
 	var straight := _straight(p)
 	if straight != Vector3.INF:
@@ -167,6 +168,11 @@ func think(input: ActorInput, real: float) -> void:
 	if p.climb.on:
 		_on_ladder(p, input)
 		return
+	if p.hangs() or p.grapple.on:                # along they go; nothing to do but look and shoot
+		move_dir = Vector3.ZERO
+		_stuck_t = 0.0
+		input.set_held("jump", false)
+		input.set_held("crouch", false)
 	if p.swim.active:
 		_in_water(p, input)
 	if p.weapons.mag("r") <= 0 and not p.weapons.is_melee():
@@ -199,6 +205,19 @@ func think(input: ActorInput, real: float) -> void:
 ## Somewhere to go to as the crow flies, whatever the path graph knows. INF: nowhere like that.
 func _straight(_p: ForgePlayer) -> Vector3:
 	return Vector3.INF
+
+
+## Takes the zipline, or the grapple point, that the path goes by from here.
+func _take_line(p: ForgePlayer) -> void:
+	if _path_i < 1 or _path_i >= _path.size() or p.hangs() or p.grapple.on or not p.is_on_floor() or p.hands_busy():
+		return
+	var z := p.level.zip_between(_path[_path_i - 1], _path[_path_i])
+	if z and z.in_reach(p.global_position):
+		p.zip.grab(z)
+		return
+	var g := p.level.hook_between(_path[_path_i - 1], _path[_path_i]) if p.grapple.how != "none" else null
+	if g and Combat.line_clear(p.get_world_3d().direct_space_state, p.head.global_position, g.global_position, [p]):
+		p.grapple.hook(g)
 
 
 ## Up or down, whichever way the path goes on.

@@ -27,7 +27,7 @@ var _things_of: Array = []
 
 func refresh() -> void:
 	var kind := str(ed.brush.get("kind", ""))
-	var free := kind in ["prop", "mark", "light"]
+	var free := kind in ["prop", "mark", "light", "hook"]
 	var piece := ed.pieces.placing()
 	var on: bool = ed.tool in ["paint", "rect"] and not ed._stroke_erase and ed.marks.looking < 0 and (piece or not ed._mouse_over_ui())
 	if kind == "zone":
@@ -58,9 +58,9 @@ func refresh() -> void:
 		_model.position = ed._prop_cursor()
 		if ed.brush.get("mark", "") == "camera":
 			_model.position.y += EditorMarks.EYE
-		elif kind == "light":
-			_model.position.y = ed.light_height()
-		_model.rotation.y = deg_to_rad(ed.prop_yaw) if kind != "light" else 0.0
+		elif kind in ["light", "hook"]:
+			_model.position.y = ed.hang_height()
+		_model.rotation.y = deg_to_rad(ed.prop_yaw) if not kind in ["light", "hook"] else 0.0
 
 
 func shows() -> bool:
@@ -133,6 +133,8 @@ func make() -> Node3D:
 			n.add_child(m)
 			n.add_child(_plain(PreviewRenderer.facing_arrow(Color(ed.brush.get("color", "#ffffff")))))
 			return n
+		"hook":
+			return GrapplePoint.stand_in({"grapple": ed.brush.hook})
 		"light":
 			var c: Array = ed.brush.light
 			var n := LevelEditor.light_model(Color(float(c[0]), float(c[1]), float(c[2])), 2.2, 9.0)

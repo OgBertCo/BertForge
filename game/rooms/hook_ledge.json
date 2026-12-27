@@ -1,0 +1,10 @@
+{
+  "about": "A door upstairs and no stairs: look at the ring over the ledge and hook on.",
+  "group": "Ropes & hooks",
+  "mode": "room",
+  "name": "Hook ledge",
+  "opts": {},
+  "props": [
+    {"grapple": "pull", "pos": [20.3, 6.4, 10.5]}
+  ]
+}

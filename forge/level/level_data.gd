@@ -26,6 +26,7 @@ const CORE := {
 	"E": {"name": "Elevator shaft", "group": "Terrain", "sub": "Vertical", "color": "#c0a0ff"},
 	"`": {"name": "Pit", "group": "Terrain", "sub": "Platforms & pits", "color": "#6f7a99"},
 	"\"": {"name": "Platform", "group": "Terrain", "sub": "Platforms & pits", "color": "#4fd0ff"},
+	"\\": {"name": "Zipline", "group": "Terrain", "sub": "Ropes & hooks", "color": "#ffd24a"},
 	"|": {"name": "Ladder (to the storey above)", "group": "Terrain", "sub": "Vertical", "color": "#c0a070"},
 	"'": {"name": "Shallow water", "group": "Terrain", "sub": "Water", "color": "#6ab8d0"},
 	"/": {"name": "Deep water", "group": "Terrain", "sub": "Water", "color": "#2a6a9a"},
@@ -373,6 +374,8 @@ func roofed(x: int, y: int, f: int) -> bool:
 		elif n == "," or n == "~":
 			commas += 1
 	if dots == 0 and commas == 0:
+		if c == "`" and f + 1 < floors() and is_void(ch(x, y, f + 1)):         # a gorge from wall to wall, with more air above
+			return false
 		return bool(meta.get("roof_default", mode() == "mission"))
 	return dots >= commas
 
@@ -386,6 +389,58 @@ func blocks(x: int, y: int, f: int) -> bool:
 	if lc.get("kind", "") == "prop":
 		return bool(Registry.prop(lc.id).get("solid", false))
 	return false
+
+
+## What's in the way of a straight line between two places in the world: "" or a few words for it ("a wall"). A closed
+## door counts, glass too; props and whoever walks about don't.
+func in_the_way(a: Vector3, b: Vector3) -> String:
+	var n := maxi(ceili(a.distance_to(b) / 0.3), 1)
+	var was := a
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		var x := floori(p.x / CELL)
+		var y := floori(p.z / CELL)
+		var f := floori(p.y / STOREY)
+		var from := floori(was.y / STOREY)
+		was = p
+		if x < 0 or y < 0 or x >= width or y >= height or f >= floors() and from >= floors():
+			continue
+		if from != f:
+			var over := maxi(from, f)                # the floor between the two
+			if over == 0 and not is_pit(x, y, 0) or over > 0 and over < floors() and not no_floor(x, y, over):
+				return "a floor"
+			if over > 0 and roofed(x, y, over - 1):
+				return "a ceiling"
+		if f < 0:
+			if not is_pit(x, y, 0):
+				return "the ground"
+			continue
+		if f >= floors():
+			continue
+		var c := ch(x, y, f)
+		if c == "." or c == "," or c == "~":
+			continue
+		var up := p.y - f * STOREY
+		if c == "#":
+			return "a wall"
+		if c == "&":
+			return "a wall that can break"
+		if is_window(c):
+			return "a window"
+		if is_door(c):
+			return "a door"
+		if c == "=" and up < LOW_WALL_H:
+			return "a low wall"
+		if c == "E":
+			return "an elevator"
+		if is_ramp(c):
+			var d: Vector2i = RAMP_DIR[c]
+			var along := (p.x / CELL - x - 0.5) * d.x + (p.z / CELL - y - 0.5) * d.y + 0.5
+			if up < STOREY * 0.5 * (along + (1.0 if ch(x - d.x, y - d.y, f) == c else 0.0)):
+				return "a ramp"
+		elif up < 2.0 and blocks(x, y, f):
+			return "something solid"
+	return ""
 
 
 func resize(w: int, h: int) -> void:

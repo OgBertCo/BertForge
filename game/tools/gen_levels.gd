@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -21,6 +21,7 @@ func _ready() -> void:
 	_waterworks().save(DIR + "/waterworks.txt")
 	_high_rise().save(DIR + "/high_rise.txt")
 	_switchyard().save(DIR + "/switchyard.txt")
+	_cableway().save(DIR + "/cableway.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -1393,4 +1394,115 @@ static func _switchyard() -> LevelData:
 	put(d, 38, 20, 0, "W")
 	put(d, 38, 13, 0, "a")
 	put(d, 28, 26, 0, "X", {"on": "bay"})
+	return d
+
+
+static func hook(d: LevelData, kind: String, x: float, y: float, z: float, more := {}) -> void:
+	if not d.meta.has("props"):
+		d.meta["props"] = []
+	d.meta.props.append(({"grapple": kind, "pos": [x, y, z]} as Dictionary).merged(more))
+
+
+## An old cable station over a gorge: ziplines, ledges to be pulled up to, a gap to swing over, and the long way down.
+static func _cableway() -> LevelData:
+	var d := LevelData.blank(60, 30, 3)
+	for f in 3:
+		room(d, 0, 0, 59, 29, f, "`" if f == 0 else "~")
+	d.meta = {"name": "Cableway", "id": "cableway", "mode": "mission", "themes": ["outdoor", "outdoor", "foundry"],
+		"reward": 900, "auto_lights": true, "auto_light_step": 4, "music": "synth:ambient", "combat_music": "synth:combat",
+		"pit": {"deep": "#a9c3d6", "glow": 1.0},      # mist at the bottom of the gorge
+		"areas": [
+			{"id": "station", "name": "Upper Station", "rect": [1, 7, 12, 15], "storey": 2},
+			{"id": "pylon", "name": "The Pylon", "rect": [25, 7, 34, 15], "storey": 0},
+			{"id": "bank", "name": "Far Bank", "rect": [44, 8, 54, 26], "storey": 0},
+			{"id": "winch", "name": "Winch House", "rect": [55, 8, 58, 26], "storey": 2},
+			{"id": "valley", "name": "Valley Station", "rect": [1, 20, 14, 28], "storey": 0},
+		],
+		"objectives": [
+			{"type": "switch", "id": "winch", "wire": "winch", "text": "Get the winch running", "stage": 0},
+			{"type": "reach", "id": "out", "text": "Ride down to the valley station and leave", "stage": 1},
+			{"type": "collect", "id": "survey", "item": "survey", "text": "Find the old survey", "optional": true, "stage": 0},
+		],
+		"waves": {"valley": {"count": 4, "kinds": ["trooper", "skitter", "trooper", "gunner"], "interval": 0.5}},
+		"hints": [
+			{"on": "start", "text": "{key:interact} takes hold of the cable. {key:jump} leaps off it, {key:crouch} lets go", "do": "zipline", "late": 5.0, "time": 14.0},
+			{"on": "area:pylon", "text": "Look at the ring over the ledge and press {key:interact}: your hook takes you up", "do": "hook", "late": 7.0, "time": 14.0},
+			{"on": "switch:arm", "text": "The arm is out. Hook on to it over the gap with {key:interact}, and let go on the far side with {key:jump}", "do": "objective:winch", "late": 1.0, "time": 12.0},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Control", "The cableway. Nobody has ridden it in thirty years, and somebody wants it running by tonight."],
+				["Control", "The winch house is on the other side. There was a bridge."]]},
+			{"on": "area:pylon", "lines": [["Control", "Somebody got there first. Mind the edge. Or help them mind it."]]},
+			{"on": "switch:arm", "lines": [["Control", "That's the crane arm. It won't lift anything any more, but it'll hold you."]]},
+			{"on": "objective:winch", "wave": "valley", "lines": [["Control", "Listen to that. It's running!"],
+				["Control", "The long cable goes all the way down to the valley. So did they, just now. Feet first, then."]]},
+		]}
+	# --- the upper station, on top of the west cliff
+	for f in 2:
+		fill(d, 1, 7, 12, 15, f, "#")
+	fill(d, 9, 7, 12, 15, 2, ",")
+	room(d, 0, 6, 8, 16, 2)
+	put(d, 8, 11, 2, "D")
+	put(d, 2, 11, 2, "S", {}, 1)
+	for c: Array in [[1, 7, "r"], [2, 7, "r"], [1, 15, "d"], [4, 7, "v"], [6, 15, "a"], [7, 7, "h"], [9, 7, "b"], [9, 8, "b"], [10, 15, "0"]]:
+		put(d, c[0], c[1], 2, c[2], {}, 2 if c[1] == 15 else 0)
+	put(d, 12, 11, 2, "\\", {"to": [15, 0, -9.0]})
+	# --- the pylon: an island in the gorge, and a block on it that only a hook gets you up
+	fill(d, 26, 7, 34, 15, 0, ",")
+	fill(d, 29, 7, 32, 8, 0, "#")
+	fill(d, 29, 7, 32, 8, 1, ",")
+	put(d, 31, 7, 1, ")", {"switch": "lever", "wire": "arm", "once": true}, 2)
+	put(d, 29, 7, 1, "h")
+	hook(d, "pull", 92.0, 6.3, 27.7)
+	for e: Array in [[31, 13, "e", 3], [33, 10, "g", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 29, 13, 0, "=", {}, 1)
+	put(d, 31, 10, 0, "b")
+	put(d, 26, 15, 0, "a")
+	put(d, 34, 15, 0, "s")
+	# the survey, on a rock of its own; a second hook brings you back
+	fill(d, 38, 3, 39, 4, 0, ",")
+	put(d, 39, 3, 0, "L", {"item": "survey"})
+	put(d, 38, 3, 0, "+")
+	hook(d, "pull", 113.3, 2.2, 13.5)
+	hook(d, "pull", 102.7, 2.2, 22.5)
+	# --- the gap where the bridge was: what's left of it hangs above
+	hook(d, "swing", 118.5, 7.6, 34.5, {"on": "arm"})
+	# --- the far bank, two ledges and the winch house on top of the east cliff
+	fill(d, 44, 8, 54, 26, 0, ",")
+	fill(d, 52, 9, 54, 14, 0, "#")
+	fill(d, 52, 9, 54, 14, 1, ",")
+	for f in 2:
+		fill(d, 55, 8, 58, 26, f, "#")
+	fill(d, 55, 8, 58, 26, 2, ",")
+	fill(d, 37, 11, 54, 11, 2, ",")
+	put(d, 37, 11, 2, "+")
+	hook(d, "pull", 155.3, 6.4, 37.5)
+	hook(d, "pull", 164.3, 10.9, 40.5)
+	for e: Array in [[49, 13, "e", 3], [50, 19, "g", 3], [47, 23, "k", 3]]:
+		put(d, e[0], e[1], 0, e[2], {}, e[3])
+	put(d, 47, 12, 0, "=", {}, 1)
+	put(d, 48, 18, 0, "0")
+	put(d, 45, 25, 0, "a")
+	put(d, 54, 26, 0, "h")
+	put(d, 53, 9, 1, "e", {}, 2)
+	room(d, 55, 15, 59, 21, 2)
+	put(d, 57, 15, 2, "D")
+	put(d, 57, 21, 2, "D")
+	put(d, 58, 18, 2, ")", {"switch": "lever", "wire": "winch", "once": true}, 3)
+	put(d, 57, 19, 2, "e")
+	put(d, 57, 13, 2, "k", {}, 3)
+	put(d, 56, 16, 2, "q")
+	put(d, 56, 20, 2, "q", {}, 2)
+	put(d, 57, 24, 2, "h")
+	put(d, 58, 9, 2, "s")
+	put(d, 55, 23, 2, "\\", {"to": [-43, 1, -9.0], "on": "winch", "speed": 15})
+	# --- the valley station, where the long cable ends
+	fill(d, 1, 20, 14, 28, 0, ",")
+	fill(d, 1, 21, 5, 27, 0, ".")
+	put(d, 2, 24, 0, "X", {"on": "winch"})
+	for c: Array in [[1, 21, "r"], [1, 22, "r"], [5, 27, "b"], [8, 21, "0"], [13, 28, "a"], [1, 27, "h"]]:
+		put(d, c[0], c[1], 0, c[2])
+	for c: Array in [[8, 24], [6, 22], [10, 26]]:
+		put(d, c[0], c[1], 0, "W")
 	return d

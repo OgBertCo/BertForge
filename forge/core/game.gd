@@ -43,6 +43,8 @@ func _ready() -> void:
 		settings_path = "user://settings_tools.cfg"      # the player's own file isn't read or written by tests
 	else:
 		load_settings()
+	if is_tool or args.has("autoshot"):
+		_own_saves()
 	apply_settings()
 	menu_nav = MenuNav.new()
 	add_child(menu_nav)
@@ -63,6 +65,16 @@ func _ready() -> void:
 		_autoshot.call_deferred()
 	if args.has("check-build"):                 # an exported game doesn't take a scene from the command line
 		goto.call_deferred("res://forge/tools/build_check.tscn")
+
+
+## Tests and screenshots play missions too, and leave the player's own checkpoint, experience and prompts alone: they start
+## from nothing, in files of their own.
+func _own_saves() -> void:
+	for s: String in ["campaign", "progress", "hints"]:       # not by name: this file loads before nearly everything
+		var path := "user://tools_%s.dat" % s
+		(load("res://forge/missions/%s.gd" % s) as GDScript).set("save_path", path)
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 ## Test harness (§14): --autoshot=<png> [--wait=s] [--view=tp] saves a screenshot and quits.

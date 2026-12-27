@@ -109,7 +109,8 @@ group() {
 			tool menu 180 menu_test
 			tool assist 240 assist_test
 			tool americano 120 americano_test
-			tool cutscene 300 cutscene_test ;;
+			tool cutscene 300 cutscene_test
+			tool ropes 300 rope_test ;;
 		levels)
 			tool longlevel 480 longlevel_test
 			tool platforms 420 platform_test -- --only=routes,crumbling,falls,jumps,others,mission ;;

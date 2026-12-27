@@ -14,12 +14,16 @@ const H := LevelData.STOREY
 const CLIMB := 1
 const SWIM := 2
 const RIDE := 4                 # elevators
+const ZIP := 8                  # ziplines
+const HOOK := 16                # grapple points with a ledge
 
 var data: LevelData
 var markers := {}              # char -> Array of {cell, pos, rot, opts}
 var astar := AStar3D.new()      # for somebody who walks and climbs ladders; others: graph_for()
 var water: WaterMap
 var ladders: Array[Ladder] = []
+var ziplines: Array[Zipline] = []
+var grapples: Array[GrapplePoint] = []
 var room_of := {}              # point id -> room index
 var room_links := {}           # room -> {room: true}
 var placed := {}               # "f:x:y", or "prop:<n>" for the sidecar's -> the node made for it
@@ -230,6 +234,8 @@ func _scan_and_spawn() -> void:
 	markers.clear()
 	doors.clear()
 	placed.clear()
+	ziplines.clear()
+	grapples.clear()
 	for f in data.floors():
 		for y in data.height:
 			for x in data.width:
@@ -293,6 +299,8 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 			var mp := MovingPlatform.make(o, MovingPlatform.tint(d, cell, o))
 			mp.look = Registry.theme(d.theme_for(cell.z)).get("platform", {})
 			return mp
+		Zipline.CHAR:
+			return Zipline.make(o, Zipline.tint(d, o))
 		_:
 			var lc: Dictionary = Registry.level_char(c)
 			if lc.get("kind", "") == "pickup":
@@ -311,8 +319,10 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 	var node := fitting(data, cell, c, o)
 	if node is Door:
 		doors[LevelData.key(cell.z, cell.x, cell.y)] = node
-	elif node is Switch or node is MovingPlatform:
+	elif node is Switch or node is MovingPlatform or node is Zipline:
 		node.set("level", self)
+		if node is Zipline:
+			ziplines.append(node)
 	match c:
 		"K":
 			var t := DestroyTarget.new()
@@ -455,6 +465,11 @@ func _spawn_props() -> void:
 			l.omni_range = float(p.get("range", 9.0))
 			l.shadow_enabled = bool(p.get("shadow", false))
 			node = l
+		elif p.has("grapple"):
+			var g := GrapplePoint.make(p)
+			g.level = self
+			grapples.append(g)
+			node = g
 		else:
 			node = Prop.create(p.get("prop", ""), p)
 		if node == null:
@@ -537,10 +552,11 @@ func build_graph() -> void:
 	_build_rooms()
 
 
-## An elevator goes to a floor it was locked for: the graphs with rides are made anew when somebody asks.
-func forget_rides() -> void:
+## An elevator goes to a floor it was locked for, or a zipline got its power: the graphs with those in them are made anew
+## when somebody asks.
+func forget_rides(what := RIDE) -> void:
 	for how: int in _graphs.keys():
-		if how & RIDE:
+		if how & what:
 			_graphs.erase(how)
 	astar = graph_for(CLIMB)
 
@@ -555,6 +571,10 @@ func graph_for(how: int) -> AStar3D:
 		how &= ~RIDE
 	elif ai_elevators:
 		how |= RIDE
+	if ziplines.is_empty():
+		how &= ~ZIP
+	if not grapples.any(func(g: GrapplePoint) -> bool: return g.lands):
+		how &= ~HOOK
 	if not _graphs.has(how):
 		_graphs[how] = _make_graph(how)
 		for id: int in _blocked:
@@ -611,7 +631,46 @@ func _make_graph(how: int) -> AStar3D:
 				if astar.has_point(pid(l.cell.x, l.cell.y, l.cell.z)) and astar.has_point(pid(e.x, e.y, e.z)):
 					astar.connect_points(pid(l.cell.x, l.cell.y, l.cell.z), pid(e.x, e.y, e.z))
 	_link_elevators(astar, how & RIDE != 0)
+	if how & ZIP:
+		for z in ziplines:
+			if not z.runs():
+				continue
+			for l: Array in z.links():
+				_link(astar, l[0], l[1])
+	if how & HOOK:
+		for g in grapples:
+			if g.lands and g.runs():
+				for c in g.near_stands():
+					_link(astar, c, LevelData.world_to_cell(g.land + Vector3.UP * 0.05))
 	return astar
+
+
+func _link(astar: AStar3D, a: Vector3i, b: Vector3i) -> void:
+	if astar.has_point(pid(a.x, a.y, a.z)) and astar.has_point(pid(b.x, b.y, b.z)):
+		astar.connect_points(pid(a.x, a.y, a.z), pid(b.x, b.y, b.z), false)
+
+
+## The zipline that takes you from one of these points of a path to the other, null if none does.
+func zip_between(a: Vector3, b: Vector3) -> Zipline:
+	if a.distance_to(b) < C * 1.8:
+		return null
+	for z in ziplines:
+		if is_instance_valid(z) and z.runs():
+			for l: Array in z.links():
+				if LevelData.world_to_cell(a + Vector3.UP * 0.05) == l[0] and LevelData.world_to_cell(b + Vector3.UP * 0.05) == l[1]:
+					return z
+	return null
+
+
+## And the grapple point.
+func hook_between(a: Vector3, b: Vector3) -> GrapplePoint:
+	if a.distance_to(b) < C * 1.2:
+		return null
+	for g in grapples:
+		if is_instance_valid(g) and g.lands and g.runs() and Vector2(b.x - g.land.x, b.z - g.land.z).length() < 0.6 and absf(b.y - g.land.y) < 1.0 \
+				and g.near_stands().has(LevelData.world_to_cell(a + Vector3.UP * 0.05)):
+			return g
+	return null
 
 
 func set_cell_blocked(cell: Vector3i, blocked: bool) -> void:
@@ -655,7 +714,7 @@ func find_path(from: Vector3, to: Vector3, how := CLIMB) -> PackedVector3Array:
 	# The path starts at the graph point nearest `from` (our cell's centre). If we're already past
 	# it toward the next point, drop it: walking back to it on every replan pinned slow walkers
 	# (brutes, escorts) inside their first cell.
-	if path.size() > 1 and ladder_between(path[0], path[1]) == null:
+	if path.size() > 1 and ladder_between(path[0], path[1]) == null and not (how & ZIP and zip_between(path[0], path[1])) and not (how & HOOK and hook_between(path[0], path[1])):
 		var ab := Vector2(path[1].x - path[0].x, path[1].z - path[0].z)
 		var ap := Vector2(from.x - path[0].x, from.z - path[0].z)
 		if ab.dot(ap) > 0.0 and absf(from.y - path[0].y) < 1.5:

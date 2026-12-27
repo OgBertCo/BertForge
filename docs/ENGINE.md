@@ -38,12 +38,13 @@ res://
                     fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
                     ability_base.gd, character_kit.gd, brains, forge_npc.gd, companion.gd, party.gd,
-                    ladder_climb.gd, swimmer.gd, turret, shield wall
+                    ladder_climb.gd, swimmer.gd, zip_glide.gd and grapple.gd (ziplines and the hook), turret, shield wall
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
     enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
                     pickups, props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music,
                     wires.gd and switch.gd (what works what), moving_platform.gd, falls.gd (who drops out of the level),
+                    zipline.gd, grapple_point.gd, ways.gd (every way that isn't walking, for whoever plans a route),
                     seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
                     progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions)
@@ -57,7 +58,7 @@ res://
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
-                    cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test,
+                    cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test, rope_test,
                     settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
@@ -141,6 +142,8 @@ remote players therefore run the same movement and combat code as the local play
 | `breath` | 18 s | under water; 0: nobody needs any |
 | `slide`, `wall_kick`, `mantle`, `kick`, `hurdle`, `reflex` | true | switch parkour moves off |
 | `ledge` | `"jumps"` | which edges you catch in mid-air (§4.7): `"jumps"`, `"all"`, `"none"` |
+| `grapple` | `"points"` | what the grapple hook bites (§4.12): `"points"`, `"all"`, `"none"` |
+| `grapple_reach` | 20 m | how far it goes |
 
 Fixed: ground acceleration 70 m/s², air 22, crouch ×0.5, hip / ADS FOV from settings / weapon,
 capsule 0.35 m radius, 1.8 m tall (1.2 crouched), head at 1.62 m (1.02 crouched). Profiles also
@@ -199,6 +202,26 @@ with a push away from the wall, crouch slides. The hands are busy: no shooting, 
 water you float with your head out and can still shoot; look down and swim, or crouch, to dive, jump to
 come up, and swim against the side to climb out. Under water the hands are busy, sound is muffled and
 `breath` runs down (a bar appears); after that it hurts. Falling into deep water never does.
+
+### 4.12 Ziplines and the grapple hook
+**Ziplines** (`ZipGlide`, §10.13): Interact takes hold of a cable over your head, also in mid-air. One hand holds on, so you can shoot and
+aim. Jump leaps off and keeps all the speed, crouch lets go. Whoever is in the way gets both feet: 1.5 times the profile's
+`kick`, and they fly. An armoured one stops you. A hard blow throws you off.
+
+**The hook** (`Grapple`): `grapple` in `MOVEMENT`, in a profile or in an upgrade's `set` says what it bites.
+
+| | |
+|---|---|
+| `"points"` | the grapple points of a level: look at one, Interact. They light up when they're near enough and in sight |
+| `"all"` | any wall, ceiling or enemy as well, with a key of its own (`grapple`: X, or a side button of the mouse) |
+| `"none"` | they have none, and points show nothing |
+
+A pull point near a ledge puts you down on the ledge, any other flings you on past it. On a swing point the rope shortens by itself so that
+your feet clear the ground: hold forwards to build up speed, and jump on the way up to fly on. With `"all"`, a hook in a wall near its top
+takes you over the edge. A light enemy comes to you, stunned; to an armoured one or a boss, you go. The key is
+only listed in Settings once a character or an upgrade has `"all"`; in the sample that's the upgrade *Barbed hook*.
+
+Online, the others see you hang there, and the rope.
 
 ---
 
@@ -325,7 +348,7 @@ Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns
 `name, group (editor folder), model, rig, tint, scale, height, radius, hp, speed, weapon, damage,
 cooldown, burst, accuracy, range, material (organic | synthetic | machine)`. Flags: `melee`,
 `marksman` (+ `telegraph`), `turret` (+ `traverse`), `boss`, `armored`, `dazable`, `patrol`,
-`shield_hp`, `armor`, `drop_chance`, `climbs: false` (won't use ladders), `swims: true` (at home in deep
+`shield_hp`, `armor`, `drop_chance`, `climbs: false` (won't use ladders or ziplines), `swims: true` (at home in deep
 water), `moves` and `phases` (§7.12), `loot [{item, chance, quest}]`, `rank` (`minion`, the default, or
 `miniboss`; `boss: true` is its own), `reaction` (seconds, instead of the rank's), `blood` (colour).
 
@@ -653,7 +676,7 @@ starting with `---`; all rows and storeys the same size. Cell centre:
 | `x` | explosive barrel | `:` | hazard (`hazard`, §6.11) |
 | `|` | ladder (§10.9; a hole above it) | `'` `/` | shallow / deep water (`flow`, `hurts`, §10.9) |
 | `)` | switch: lever, button, plate, target (`switch`, `wire`, §10.11) | `"` | platform: moving, crumbling, blinking, still (`platform`, §10.12) |
-| `` ` `` | pit (lowest storey; further up a hole) | | |
+| `` ` `` | pit (lowest storey; further up a hole) | `\` | zipline (`to`, `both`, §10.13) |
 | `h +` | health / armour | `a s * c` | bullets / shells / rockets / cells |
 
 ### 10.3 Game characters
@@ -666,13 +689,13 @@ on an English keyboard (`é`, `ß`, `ж`).
 look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints, guide, map,
 clocks, wires, pit, falls, auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
-collide, destructible} | {light, pos, energy, range}]`.
+collide, destructible} | {light, pos, energy, range} | {grapple, pos, range, on}]`.
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
 values of the theme's light and sky (§10.5) for this level: `night_freight` uses it to make it night.
 `areas` are in §10.8, `checkpoints` in §7.8, `companions` in §7.11, `water` in §10.9, `elevators`, `basements` and
-`storey_names` in §10.10, `clocks` and `wires` in §10.11, `pit` and `falls` in §10.12, `hints` in §13.7, `guide` and `map` in §13.8. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
+`storey_names` in §10.10, `clocks` and `wires` in §10.11, `pit` and `falls` in §10.12, grapple points in §10.13, `hints` in §13.7, `guide` and `map` in §13.8. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
 
 **Facing.** Everything that faces a way (spawns, enemies, NPCs, props, terminals, dummies)
 faces north (-z, the top of the map) at `rot` 0, turning clockwise: 1 east, 2 south, 3 west.
@@ -874,6 +897,40 @@ don't work. The validator and the level report count with the same numbers (`Mov
 
 The sample's `switchyard` has all of it in one mission, and `platform_test` plays it from the first lever to the exit.
 
+### 10.13 Ziplines and grapple points (`forge/level/zipline.gd`, `grapple_point.gd`)
+**A zipline** is a `\` cell. It starts over that cell, and its options say the rest:
+
+| Option | Default | |
+|---|---|---|
+| `to` | | `[dx, dy, up]`: where it ends, in cells from here and metres up. `[15, 0, -9]` goes down two storeys |
+| `both` | false | it takes you back as well |
+| `speed` | 13 m/s | downhill it gets faster by itself |
+| `height` | 2.9 m | the cable over the floor, at both ends |
+| `on` | | a wire (§10.11): without power nobody can ride |
+
+Enemies, bots, NPCs and companions ride them when it's their way, one after the other (`"climbs": false` in an enemy's row: not that one).
+Nothing may stand in the way, not even a wall it only grazes; the editor draws such a line red, and the validator says what it is.
+In a level builder write `Zipline.CHAR`.
+
+**Grapple points** hang freely, as rows in the sidecar's `props`: `{"grapple": "pull", "pos": [x, y, z]}`, in metres. `range` limits
+from how far (the hook's own 20 m otherwise), `on` is a wire. They come with a chain, an arm or a post, whatever is near enough to hold them.
+
+| | |
+|---|---|
+| `pull` | a floor within 3 m to the side, and from 0.8 m above to 2.7 m below it, is its ledge: you're put down there |
+| `swing` | hang it 7 m or more over the floor they come from, at most 15 m to the side of where they stand. It carries you over 27 m |
+
+Whatever is out of sight is out of reach: a ceiling between the player and the point counts, so a swing needs open sky (`,` and `~`) or a
+second storey of air.
+
+**What counts as a way.** The validator, the level report, bots and enemies all know both. A hook only counts for the first two if every
+character that can be played there has one, so nobody gets stuck who hasn't. Mind the way back: a zipline down to an island needs something
+that leads off it. A level where nobody should use hooks just has no points; for one where they're the reward, put the points
+on a wire, or give `"none"` in the profile and `"points"` in an upgrade.
+
+The sample's `cableway` has all of it, and `rope_test` plays it from the first cable to the exit. Three rooms to take from:
+*Cable hall*, *Hook ledge*, *Swing gap*.
+
 ---
 
 ## 11. Level editor (`forge/editor/`)
@@ -952,7 +1009,11 @@ colour show what works what, also from storey to storey, and a platform's way wi
   inspector asks which.
 - **T** with a moving platform selected: click where it goes next, one stop after the other. PgUp / PgDn first for a stop on another
   storey; Backspace or a right click takes the last one back.
-- Enter or Esc ends either. Ctrl+Z takes back one click.
+- **T** with a zipline selected: one click says where it ends. The line is red while something is in its way.
+- Enter or Esc ends any of them. Ctrl+Z takes back one click.
+
+Ziplines and grapple points are in the palette under Terrain, *Ropes & hooks*. A grapple point goes where the mouse is, `[` and `]` set its height;
+a marker shows the ledge it puts you on. Click one with Q for its reach, its kind and a switch.
 
 The inspector has the rest: the stops with their height, whether something works while the wire is on or off, *Give it a clock*, the
 wire's name (changed everywhere at once: objectives, radio, prompts, scenes) and its colour.
@@ -1051,7 +1112,7 @@ from another, and the page says so; `in` lists the places an action is used, and
   Keys go by their place on the keyboard, so WASD is ZQSD on a French one, and the page shows what's printed there.
 - *A game's own* go in the same `game/defs/settings.gd`: `ACTIONS` (new ones, or other standard keys for
   the engine's), `HIDDEN_ACTIONS` (unbound and not listed), `GROUPS` (headings). Read one with
-  `Input.is_action_just_pressed("grapple")`; for something a character does, add it to
+  `Input.is_action_just_pressed("lamp")`; for something a character does, add it to
   `ActorInput.BUTTONS`, so bots and other players can do it too.
 - *Never write a key into a text.* `{key:interact}` becomes the key the player has, on the keyboard or the
   controller, whichever they touched last; `{key:move}` is all four directions. It works in objectives,
@@ -1096,8 +1157,8 @@ What somebody has done once, they aren't told again (`user://hints.dat`; the set
 - *Where:* a level's sidecar; a `;` cell with `hint` and `hint_do`; the dialogue action `["hint", text, do]`;
   `Hints.tell({...})`; and `game/defs/hints.gd` for the ones that go with a situation anywhere in the game.
 - `on`: any radio event (§7.4). `when`: a situation instead: `hurt, empty` (the magazine), `dry` (no ammunition left),
-  `hunted, lost` (§13.8)`, ladder, water, under_water, companion, companion_down` or `flag:<x>`.
-- `do`: an action of §13.5, or `move, look, sprint, aim, swim, climb, slide, mantle, hurdle, roll, wall_kick, reflex, dive,
+  `hunted, lost` (§13.8)`, ladder, zipline, hook` (one is near, or in reach)`, water, under_water, companion, companion_down` or `flag:<x>`.
+- `do`: an action of §13.5, or `move, look, sprint, aim, swim, climb, zipline, hook, slide, mantle, hurdle, roll, wall_kick, reflex, dive,
   kill, trigger:<id>, objective:<id>, switch:<wire>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
 - `late` seconds pass first, so nobody is told what they were about to do anyway; `time` limits how long it stays,
   `count` how often it has to be done, `again` shows it every time.
@@ -1199,6 +1260,7 @@ godot --path . res://forge/tools/fights_test.tscn                  # special mov
 godot --path . res://forge/tools/progress_test.tscn                # experience, upgrades and their screen, tutorial prompts
 godot --path . res://forge/tools/terrain_test.tscn                 # ladders, water, swimming, who drowns, elevators and who rides them; the waterworks and the high rise to the end
 godot --path . res://forge/tools/platform_test.tscn                # switches and what they work, platforms and who rides them, falls, edges caught; the switchyard to the end
+godot --path . res://forge/tools/rope_test.tscn                    # ziplines and the grapple hook, who else uses them, what counts as a way; the cableway to the end
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://forge/tools/assist_test.tscn                  # the map of what you've seen, directions, aim help and rumble, difficulty
@@ -1209,13 +1271,13 @@ godot --headless --path . res://forge/tools/level_report.tscn      # how long is
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
-`--time-scale`, `--autoplay`, `--autoshot`, `--wait` (seconds from the first picture), `--press=joy:12,joy:0` (pressed one after the other
+`--time-scale`, `--autoplay`, `--autoshot` (the player's own saves are left alone), `--wait` (seconds from the first picture), `--press=joy:12,joy:0` (pressed one after the other
 before the screenshot, codes as in §13.5; settings aren't saved then), `--view=tp`, `--weapon=<key>` (start holding it),
 `--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
 Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,
 `--storey=<n>`, `--hover=x,y[,x2,y2]` (the cursor on a cell, or a rectangle being dragged), `--near=<metres>` (the camera
-on that cell), `--look=<camera mark>`, `--scenes[=<id>]`, `--report`, `--select=x,y` (a cell), with `--connect` or `--route` as if by N or T (§11.5).
+on that cell), `--look=<camera mark>`, `--scenes[=<id>]`, `--report`, `--select=x,y` (a cell), `--select-prop=<n>` (a free prop, light or grapple point), with `--connect` or `--route` as if by N or T (§11.5).
 After adding a script with a new `class_name`, run `godot --headless --path . --import` once so
 the class is registered.
 

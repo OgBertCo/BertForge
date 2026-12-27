@@ -35,6 +35,8 @@ const UPGRADES := {
 
 	"roll": {"name": "Dodge roll", "group": "One of a kind", "cost": 2, "level": 3, "who": ["nova", "pip", "juniper", "ida"], "set": {"dodge_roll": true},
 		"desc": "Tap a direction twice to roll out of the way."},
+	"hook": {"name": "Barbed hook", "group": "One of a kind", "cost": 2, "level": 2, "set": {"grapple": "all"},
+		"desc": "Your grapple hook bites into anything: walls, ceilings, and whoever is standing there. It has a key of its own."},
 	"scavenger": {"name": "Waste not", "group": "One of a kind", "cost": 2, "level": 4, "perk": "scavenger",
 		"desc": "Everyone you put down leaves you a few rounds for the gun in your hand."},
 	"second_wind": {"name": "Second wind", "group": "One of a kind", "cost": 3, "level": 6, "needs": "vest", "perk": "second_wind",

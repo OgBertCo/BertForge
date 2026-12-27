@@ -65,8 +65,8 @@ func frames(n: int) -> void:
 
 
 func _forget() -> void:
-	Progress.reload()
-	Campaign.reload()
+	Progress.read_again()
+	Campaign.read_again()
 	Progress.story_book = {}
 	Hints.forget_all()
 	for p: String in [Progress.save_path, Campaign.save_path]:
@@ -109,7 +109,7 @@ func _buying() -> void:
 	check("and end", Progress.refusal(who, "vest") == "You have all of it" and not Progress.buy(who, "vest"))
 	Progress.give_back(who)
 	check("every point can be taken back", Progress.points(who) == 10 and Progress.rank(who, "vest") == 0)
-	Progress.reload()
+	Progress.read_again()
 	check("the file remembers", Progress.level(who) == 6)
 	Progress.reset()
 

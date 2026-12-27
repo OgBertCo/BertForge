@@ -54,6 +54,17 @@ var camera_mode := ""         # manifest CAMERA: fp | tp | toggle ("" = the play
 var blood := true              # manifest BLOOD: false = this game never shows any, and has no option for it
 var settings_table := {}     # the game's own settings, keys and what it leaves out (SettingsTable, Keys)
 var paths := {}              # named scenes / levels the engine can jump to
+## Who has a hook that bites anything, or can buy one: the key for it is only there if somebody does.
+var free_hooks: Dictionary:
+	get:
+		var out := {}
+		for id: String in characters:
+			if Grapple.of(characters[id]) == "all":
+				out[id] = true
+		for id: String in upgrades:
+			if str((upgrades[id].get("set", {}) as Dictionary).get("grapple", "")) == "all":
+				out[id] = true
+		return out
 
 
 func _ready() -> void:

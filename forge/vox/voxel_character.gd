@@ -18,7 +18,7 @@ var crouching := false
 var combat := false            # fighting stance: knees bent, weight forward
 var blade_guard := false       # a blade held up and across (block)
 var sitting := false
-var stance := ""               # the whole body busy with something: raise (about to strike) | climb | swim | down
+var stance := ""               # the whole body busy with something: raise (about to strike) | climb | swim | hang | down
 var climb_step := 0.0          # metres up the ladder, which moves the hands and feet (climb)
 var ragdoll := false
 var scripted := false          # something else drives the limbs through set_pose()
@@ -292,6 +292,8 @@ func _process(delta: float) -> void:
 		return
 	if stance == "swim":
 		_pose_swim(delta)
+	elif stance == "hang":
+		_pose_hang()
 	elif stance == "down":
 		_pose_down()
 		return
@@ -411,6 +413,29 @@ func _pose_swim(delta: float) -> void:
 	_pose("leg_l", Vector3(lerpf(-0.35, 0.7, go) - k * 0.35, 0, -0.1))
 	_pose("shin_r", Vector3(0.5 - k * 0.35, 0, 0))
 	_pose("shin_l", Vector3(0.5 + k * 0.35, 0, 0))
+
+
+## From a handle or a rope: up on the left arm, legs trailing. The other hand is for a gun.
+func _pose_hang() -> void:
+	var go := clampf(move_speed / 12.0, 0.0, 1.0)
+	var k := sin(_t * 3.2)
+	_root_offset(Vector3.ZERO)
+	_pose("torso", Vector3(0.12 + go * 0.2, k * 0.04, 0.06))
+	if parts.has("torso"):
+		parts.torso.position = _rest.torso + _offset
+	_pose("arm_l", Vector3(-2.95 - go * 0.1, 0, -0.12))
+	_pose("forearm_l", Vector3(-0.12, 0, 0))
+	if aiming or aim_both:
+		_pose("arm_r", Vector3(-PI / 2.0 + 0.05, 0.1, 0))
+		_pose("forearm_r", Vector3(-0.05, 0, 0))
+	else:
+		_pose("arm_r", Vector3(-2.75 - go * 0.1, 0, 0.1))
+		_pose("forearm_r", Vector3(-0.3, 0, 0))
+	_pose("leg_r", Vector3(0.15 + go * 0.5 + k * 0.08, 0, 0.04))
+	_pose("leg_l", Vector3(-0.35 + go * 0.55 - k * 0.08, 0, -0.04))
+	_pose("shin_r", Vector3(0.7, 0, 0))
+	_pose("shin_l", Vector3(0.95, 0, 0))
+	_pose("head", Vector3(-0.1, 0, 0))
 
 
 ## On both knees, holding on.

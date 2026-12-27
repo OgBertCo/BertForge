@@ -78,7 +78,7 @@ static func _keep() -> void:
 
 
 ## Reads the file again (after pointing save_path somewhere else).
-static func reload() -> void:
+static func read_again() -> void:
 	_read = false
 
 
