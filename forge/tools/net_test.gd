@@ -13,6 +13,7 @@ const HALL := """
 #.....!.#.x..........#
 ######################
 """
+const SLOW := {"speed": 0.2, "life": 2.5, "radius": 1.0, "blast": 5.0}        # something thrown that stays up for a while
 const GATE := Vector2i(8, 2)
 const LEVER := Vector2i(3, 4)
 const CARD := Vector2i(6, 5)
@@ -203,6 +204,15 @@ func _mission() -> void:
 	var how: Dictionary = await there("mission")
 	check("both are in the mission", s.people().size() == 2 and how.players == 2 and how.begun)
 	check("a level only the host has comes along", how.name == "Together")
+	_throw(_me())
+	await secs(0.4)
+	check("what the host throws is seen by the guest, once", _in_the_air() == [1, 0] and await there("air") == [1, 1])
+	await secs(2.6)
+	check("and is gone for both", _in_the_air()[0] == 0 and (await there("air"))[0] == 0)
+	await there("throw")
+	await secs(0.4)
+	check("what the guest throws is seen by the host, once", _in_the_air() == [1, 1] and await there("air") == [1, 0])
+	await secs(2.6)
 	check("they start side by side", _them().global_position.distance_to(_me().global_position) < 8.0)
 	check("the guest hears what to do", how.objectives.size() == 1 and how.objectives[0].begins_with("Get out"))
 	# enemies
@@ -439,6 +449,24 @@ func _foe() -> Enemy:
 
 func g_foes() -> Array:
 	return get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.is_alive()).map(func(e: Enemy) -> Array: return [e.global_position, e.kind, e.hp])
+
+
+## Things in the air: [all of them, those that are only a picture].
+func _in_the_air() -> Array:
+	var all := get_tree().get_nodes_in_group("projectile")
+	return [all.size(), all.filter(func(p: Projectile) -> bool: return p.harmless).size()]
+
+
+func _throw(p: ForgePlayer) -> void:
+	Projectile.spawn(p, p.head.global_position + Vector3.UP * 0.6, Vector3.UP, SLOW, p, 0.0)
+
+
+func g_air() -> Array:
+	return _in_the_air()
+
+
+func g_throw() -> void:
+	_throw(_me())
 
 
 func g_hit(amount: float) -> bool:

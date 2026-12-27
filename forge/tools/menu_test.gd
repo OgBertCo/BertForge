@@ -209,12 +209,13 @@ func _typing(m: Control) -> void:
 	await _press("joy:0")
 	pad = MenuNav.top().root
 	check("a number field gets digits only", not MenuNav.controls(pad).any(func(c: Control) -> bool: return _label(c) == "q"))
+	var typed := float(str(int(spin.value)).left(-1) + "3")       # X takes the last digit away: which number this is depends on the game
 	await _press("joy:2")
 	nav.pick(MenuNav.controls(pad).filter(func(c: Control) -> bool: return _label(c) == "3")[0])
 	await _press("joy:0")
 	nav.pick(MenuNav.controls(pad).filter(func(c: Control) -> bool: return _label(c) == "Done")[0])
 	await _press("joy:0")
-	check("and takes what was typed", spin.value == 3.0)
+	check("and takes what was typed", spin.value == typed)
 
 
 # ------------------------------------------------------------------ using it

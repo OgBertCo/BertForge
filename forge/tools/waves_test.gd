@@ -271,13 +271,14 @@ func _recover() -> void:
 
 
 func _down() -> void:
-	if Registry.companions.is_empty():
-		Registry.companions = {}
-		Registry.companions["test_friend"] = {"name": "Friend", "character": TestKit.hero()}
-	var friend: String = Registry.companions.keys()[0]
+	var friend := ""
 	for id: String in Registry.companions:
 		if Party.character_of(id) != TestKit.hero():
 			friend = id
+	if friend == "":                       # a game with nobody to bring along: somebody like the hero
+		friend = "test_friend"
+		Registry.characters = Registry.characters.merged({"test_other": Registry.character(TestKit.hero())})
+		Registry.companions = {friend: {"name": "Friend", "character": "test_other"}}
 	await _stage({"first": 500.0}, [], {}, {"companions": [friend]})
 	if scene.party.members.is_empty():
 		check("somebody has come along", false)

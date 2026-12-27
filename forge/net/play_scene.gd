@@ -698,9 +698,10 @@ func _fx_shot(id: int, from: Vector3, dir: Vector3, key: String) -> void:
 	Fx.tracer(self, from, end, Color(w.get("tracer", "#ffd890")))
 
 
-## An ability has thrown something: the others see it fly.
+## An ability has thrown something: the others see it fly, and burst if it does. What it does to anybody is told by itself.
 func send_thrown(p: Projectile, row: Dictionary) -> void:
-	tell_all(&"_thrown", [p.global_position, p.velocity.normalized(), row.merged({"speed": p.velocity.length()}, true)])
+	if online:
+		tell_all(&"_thrown", [p.global_position, p.velocity.normalized(), row.merged({"speed": p.velocity.length(), "shootable": false}, true)])
 
 
 @rpc("any_peer", "reliable")

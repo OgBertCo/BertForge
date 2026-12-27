@@ -38,6 +38,8 @@ var _hit_set := {}
 var _mesh: MeshInstance3D
 var _light: OmniLight3D
 var _armed := 0.0
+var _row := {}
+var _shown := false              # the other machines know of it
 
 
 ## Launch direction for a shot of `speed` under `g` gravity to land on `to`: the low arc, or the
@@ -59,6 +61,7 @@ static func ballistic_dir(from: Vector3, to: Vector3, speed: float, g: float, hi
 static func spawn(world: Node, from: Vector3, dir: Vector3, def: Dictionary, src: Node, base_damage := 10.0) -> Projectile:
 	var p := Projectile.new()
 	p.source = src
+	p._row = def
 	p.team = Combat.team_of(src)
 	p.damage = base_damage
 	p.velocity = dir.normalized() * float(def.get("speed", 40.0))
@@ -121,6 +124,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _spent:
 		return
+	if not _shown:
+		_shown = true
+		_show_others()
 	life -= delta
 	_armed += delta
 	if fuse > 0.0:
@@ -159,6 +165,13 @@ func _physics_process(delta: float) -> void:
 			look_at(to + velocity, Vector3.UP if absf(velocity.normalized().y) < 0.99 else Vector3.RIGHT)
 		return
 	_impact(hit)
+
+
+## What a player throws by hand, an ability's, has to be seen on the other machines too. (The shots of a weapon are:
+## WeaponHandler tells them.) Now and not in spawn(), where whoever throws it hasn't said yet how fast it goes.
+func _show_others() -> void:
+	if weapon == "" and is_instance_valid(source) and source is ForgePlayer and PlayScene.here and PlayScene.mine(source):
+		PlayScene.here.send_thrown(self, _row)
 
 
 func _impact(hit: Dictionary) -> void:
