@@ -214,6 +214,26 @@ func duplicate_data() -> LevelData:
 	return d
 
 
+## The cells that are something else than in `old`, turned another way or with other options. Both have to be the same size.
+func changed_from(old: LevelData) -> Array[Vector3i]:
+	var out: Array[Vector3i] = []
+	for f in floors():
+		for y in height:
+			var was: String = old.storeys[f][y]
+			var now: String = storeys[f][y]
+			if was != now:
+				for x in width:
+					if was[x] != now[x]:
+						out.append(Vector3i(x, y, f))
+	for table: String in ["opts", "rots"]:
+		var was: Dictionary = old.meta.get(table, {})
+		var now: Dictionary = meta.get(table, {})
+		for k: String in was.merged(now):
+			if was.get(k) != now.get(k):
+				out.append(parse_key(k))
+	return out
+
+
 # ------------------------------------------------------------------ cells
 
 func floors() -> int:

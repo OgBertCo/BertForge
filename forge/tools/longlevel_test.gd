@@ -1,7 +1,7 @@
 extends Node
 ## Scripted checks for what long levels need (BERT-FORGE §7.8, §7.9, §10.8): enemies that sleep till you
 ## get there, areas and their sealed doors, checkpoints, campaigns and the level report.
-##   godot --path . res://forge/tools/longlevel_test.tscn [-- --only=areas|checkpoints|campaigns|report|walk]
+##   godot --path . res://forge/tools/longlevel_test.tscn [-- --only=areas|checkpoints|campaigns|report|wide|walk]
 ## "walk" plays whole missions along the report's route: doors, cards, terminals, fights and all. Pick one
 ## with --walk=<n>. Every level listed in WALKS has to be finishable.
 
@@ -42,6 +42,8 @@ func _ready() -> void:
 		_campaigns()
 	if only == "" or only == "report":
 		_report()
+	if only == "" or only == "wide":
+		await _wide()
 	if only == "" or only == "walk":
 		for i in WALKS.size():
 			if (not Game.args.has("walk") or int(Game.args.walk) == i) and not (WALKS[i].has("level") and TestKit.lacks("a walk", {"levels": [WALKS[i].level]})):
@@ -263,6 +265,115 @@ func _report() -> void:
 		var m: Dictionary = Registry.missions.values()[i]
 		if m.has("level"):
 			check("%s can be walked" % m.name, not LevelReport.text(LevelReport.make(LevelData.load_file(m.level))).contains("can't be reached"))
+
+
+# ------------------------------------------------------------------ wide ones (§10.15)
+
+## Open ground 330 m wide with a hut, a pond, a pit and a line of crates.
+func _field(ground: Variant) -> LevelData:
+	const N := 110
+	var d := LevelData.blank(N, N, 2, "~")
+	for y in N:
+		for x in N:
+			d.set_ch(x, y, 0, "#" if x == 0 or y == 0 or x == N - 1 or y == N - 1 else ",")
+	for y in 6:
+		for x in 7:
+			d.set_ch(44 + x, 45 + y, 0, "#" if x in [0, 6] or y in [0, 5] else ".")
+			d.set_ch(70 + x, 71 + y, 0, "'")
+	d.set_ch(47, 50, 0, "D")
+	for x in 30:
+		d.set_ch(8 + x, 33, 0, "=")
+	d.set_ch(5, 5, 0, "S")
+	d.set_ch(100, 100, 0, "O")
+	d.meta = {"mode": "arena", "name": "Field", "roof_default": false, "fence": true, "props": []}
+	if ground != null:
+		d.meta["ground"] = ground
+	return d
+
+
+## Square metres of what one can walk on at street level, all of it and by piece.
+func _ground_of(m: LevelMesher) -> Dictionary:
+	var out := {}
+	for key: String in m.tools:
+		var f: LevelMesher.Faces = m.tools[key]
+		var sum := 0.0
+		for i in range(0, f.at.size(), 3):
+			if f.out[i].y > 0.9 and absf(f.at[i].y) < 0.05 and absf(f.at[i + 1].y) < 0.05:
+				sum += (f.at[i + 1] - f.at[i]).cross(f.at[i + 2] - f.at[i]).length() * 0.5
+		out[key] = sum
+	return out
+
+
+func _wide() -> void:
+	var area := []
+	var points := []
+	for ground: Variant in [null, true]:
+		var m := LevelMesher.new(_field(ground))
+		m.build()
+		var by := _ground_of(m)
+		area.append(by.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0))
+		points.append(m.collision.size())
+		if ground == true:
+			check("a wide level is drawn in pieces", by.keys().filter(func(k: String) -> bool: return k.contains("|0_0")).size() > 0 and by.keys().filter(func(k: String) -> bool: return k.contains("|2_2")).size() > 0)
+	var open := 0
+	var d := _field(true)
+	for y in d.height:
+		for x in d.width:
+			open += int(d.ch(x, y, 0) in [",", ".", "D", "S", "O", "="])
+	check("its ground is laid once everywhere, in big sheets or cell by cell (%d and %d m2)" % [area[1], area[0]], absf(area[1] - area[0]) < 1.0 and absf(area[1] - open * 9.0) < 9.0 * 40.0)
+	check("in sheets it's far fewer faces (%d instead of %d)" % [points[1] / 3, points[0] / 3], points[1] * 5 < points[0])
+	var lv := GridLevel.create(d)
+	add_child(lv)
+	await get_tree().physics_frame
+	check("a camera sees from one end to the other, elsewhere 400 m", lv.wide() and GridLevel.sight(get_tree()) >= 400.0)
+	var far_goal := Vector3(300, 0, 300)
+	var leg := lv.leg(Vector3(30, 0, 30), far_goal)
+	check("the way to somewhere far off is looked for bit by bit", absf(leg.distance_to(Vector3(30, 0, 30)) - GridLevel.LEG) < 6.0 and lv.leg(Vector3(250, 0, 250), far_goal) == far_goal)
+	var space := lv.get_world_3d().direct_space_state
+	var gaps := 0
+	for i in 400:
+		var at := Vector3(6.0 + (i % 20) * 16.7, 4.0, 6.0 + i / 20 * 16.7)
+		gaps += int(space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 12.0, 1)).is_empty())
+	check("and there\'s no hole in it", gaps == 0)
+	# what lies about, near and far
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.make_current()
+	cam.global_position = Vector3(30, 3, 30)
+	var here := Pickup.new()
+	var there := Pickup.new()
+	for p: Array in [[here, Vector3(36, 0, 30)], [there, Vector3(280, 0, 280)]]:
+		lv.add_child(p[0])
+		(p[0] as Pickup).global_position = p[1]
+	await get_tree().create_timer(0.7).timeout
+	var got := lv.pickups.near(Vector3(35, 0, 30), 3.0) if lv.pickups else []
+	check("everybody can ask what lies near them", got.size() == 1 and got[0] == here and lv.pickups.near(Vector3(100, 0, 100), 20.0).is_empty() and lv.pickups.near(Vector3(35, 9, 30), 3.0).is_empty())
+	check("what nobody can make out rests", here.model_root.visible and here.is_processing() and not there.model_root.visible and not there.is_processing())
+	cam.global_position = Vector3(270, 3, 280)
+	await get_tree().create_timer(0.7).timeout
+	check("till somebody comes near", there.model_root.visible and there.is_processing() and not here.model_root.visible)
+	cam.queue_free()
+	lv.queue_free()
+	await get_tree().physics_frame
+	# windows above one another, as a house of flats has them
+	var h := LevelData.blank(12, 12, 2)
+	for f in 2:
+		for x in [4, 5, 7]:
+			h.set_ch(x, 5, f, "[")
+	var house := GridLevel.create(h)
+	add_child(house)
+	await get_tree().physics_frame
+	var pane := func(x: int, f: int, off: Vector3, dir: Vector3) -> bool:
+		return house.window_near(LevelData.cell_center(x, 5, f) + off, dir) == house.windows.get(Vector3i(x, 5, f), self)
+	check("the window in front of somebody is the nearest, on their own storey", house.windows.size() == 6 and pane.call(5, 0, Vector3(0, 0, 1.5), Vector3.FORWARD) and pane.call(5, 1, Vector3(0, 0, 1.5), Vector3.FORWARD) and pane.call(4, 1, Vector3(0.5, 0.9, 1.5), Vector3.FORWARD))
+	check("none behind them or out of reach", house.window_near(LevelData.cell_center(5, 5, 0) + Vector3(0, 0, 1.5), Vector3.BACK) == null and house.window_near(LevelData.cell_center(7, 5, 0) + Vector3(0, 0, 2.5), Vector3.FORWARD) == null)
+	house.queue_free()
+	# while it loads
+	var img := LoadingView.plan(d)
+	var shows := func(x: int, y: int, c: Color) -> bool: return Vector3(img.get_pixel(x, y).r - c.r, img.get_pixel(x, y).g - c.g, img.get_pixel(x, y).b - c.b).length() < 0.02
+	check("the picture for loading shows its plan", img.get_size() == Vector2i(d.width, d.height) and shows.call(44, 45, SeenMap.WALL) and shows.call(60, 60, LoadingView.OPEN) and shows.call(71, 72, SeenMap.SHALLOW))
+	var small := LevelData.blank(30, 30, 1, ",")
+	check("only a big level has one", LoadingView.over({"level_data": small}) == null and (Game.no_screen or LoadingView.over({"level_data": d}) != null))
 
 
 # ------------------------------------------------------------------ whole missions, start to finish

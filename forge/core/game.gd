@@ -206,7 +206,7 @@ func apply_audio() -> void:
 
 # ------------------------------------------------------------------ scenes
 
-## Changes scene, handing `p` to the next scene through Game.params.
+## Changes scene, handing `p` to the next scene through Game.params. A big level gets a picture to load behind (LoadingView).
 func goto(path: String, p := {}) -> void:
 	params = p
 	scene_changing.emit(path)
@@ -217,6 +217,11 @@ func goto(path: String, p := {}) -> void:
 	AudioServer.playback_speed_scale = 1.0
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var view := LoadingView.over(p)
+	if view:
+		add_child(view)
+		await get_tree().process_frame            # it has to be on the screen before everything stops
+		await get_tree().process_frame
 	get_tree().call_deferred("change_scene_to_file", path)
 
 

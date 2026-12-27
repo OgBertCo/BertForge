@@ -9,7 +9,8 @@ signal connected_ok
 signal disconnected
 
 const DEFAULT_PORT := 24680
-const MAX_PEERS := 12
+const MAX_PEERS := 15               # guests: sixteen people with the host
+const PATIENCE := 90.0             # seconds a machine may be silent while it loads a level
 
 var roster := {}               # peer id -> {name, char, team, ready}
 var lobby := {}                # what the host means to play: {about, teams, refusal}
@@ -207,6 +208,17 @@ func start_match(params: Dictionary) -> void:
 	_start.rpc(p)
 
 
+## Whoever loads a big level says nothing for seconds, and the network would take that for a broken line. Each machine is
+## patient with the others from the start of a match until it hears from them again. 0: with all of them.
+func be_patient(on: bool, peer := 0) -> void:
+	if not is_online():
+		return
+	for id: int in ([peer] if peer != 0 else multiplayer.get_peers()):
+		var line := _peer.get_peer(id) if multiplayer.is_server() or id == 1 else null
+		if line:
+			line.set_timeout(32, int(PATIENCE * 1000.0) if on else 5000, int(PATIENCE * 1000.0) if on else 30000)
+
+
 ## Host only: everybody back to the menu, still together.
 func to_lobby() -> void:
 	if is_online() and multiplayer.is_server():
@@ -223,5 +235,6 @@ func _to_lobby() -> void:
 func _start(params: Dictionary) -> void:
 	roster = params.get("roster", roster)
 	ModalPanel.open_count = 0
+	be_patient(true)
 	var to := str(params.get("scene", "arena_scene"))
 	Game.goto(Registry.path(to, "res://game/scenes/%s.tscn" % to.trim_suffix("_scene")), params)

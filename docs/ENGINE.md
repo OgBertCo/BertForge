@@ -44,7 +44,7 @@ res://
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
     enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
-                    pickups, props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music,
+                    pickups (pickup_map.gd knows where they all are), props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music,
                     wires.gd and switch.gd (what works what), moving_platform.gd, falls.gd (who drops out of the level),
                     zipline.gd, grapple_point.gd, ways.gd (every way that isn't walking, for whoever plans a route),
                     stealth.gd (who notices whom, light, alarm, bodies), watch_camera.gd, alarm_panel.gd,
@@ -56,14 +56,14 @@ res://
     story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
     match/          arena_match.gd, flag_game.gd (Capture the Flag), bot_brain.gd, royale_game.gd (battle royale) with closing_ring.gd,
-                    airship.gd, royale_bots.gd and spectator.gd (watching the others)
+                    airship.gd, royale_bots.gd, far_play.gd (bots nobody can see) and spectator.gd (watching the others)
     net/            net.gd (autoload Net: who is connected, the lobby), play_scene.gd (who decides what in a level that several
                     machines have open), foe_sync.gd (enemies and people on the guests' machines)
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, editor_pieces.gd (copying, saved rooms),
                     editor_wires.gd (connecting switches, drawing routes), validator, dialogs
     ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory,
                     match_setup.gd (what to play, where, with how many), lobby, marks_view.gd (signs for flags and teammates),
-                    needs_view.gd (the rings for warmth, food and water)
+                    needs_view.gd (the rings for warmth, food and water), loading_view.gd (while a big level loads)
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
@@ -80,7 +80,7 @@ res://
     assets/sfx/     optional recorded sounds (<key>.ogg) that replace synthesized ones
     levels/         *.txt + *.json
     scenes/         main_menu, mission, hub, arena, level_editor, model_viewer, cutscene
-    tools/          gen_assets.gd (models), gen_levels.gd (sample levels)
+    tools/          gen_assets.gd (models), gen_levels.gd (sample levels), gen_places.gd (places for big maps, and the land between)
 ```
 
 `project.godot` essentials: autoloads `Registry`, `Game`, `Sfx`, `Story`, `Life`, `Net` (in that
@@ -890,13 +890,15 @@ Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, gl
 metal, band_h, stripes`; optional `ground` (a surface for floors under open sky), `pool` (one for the ground under water),
 `ladder` (a colour), `water` (colours, §10.9), `elevator` (`frame, color, inside, lamp`, colours), `door`
 (`color, strip, glow`), `pit` (a surface for its walls, plus `deep`, the colour it fades into, and `glow`), `platform`
-(`color, planks`), `weather` (§10.14) and `look` (§9.7); `env` (sky, ambient, sun, fog); `light` (hanging-light colour). Each
+(`color, planks`), `weather` (§10.14) and `look` (§9.7); `env` (sky, ambient, sun, fog, and `fog_sky`: how much of the sky the fog takes, 1 all of it); `light` (hanging-light colour). Each
 storey can have its own theme.
 
 ### 10.6 Building (`GridLevel`)
-Parse → mesh with one SurfaceTool per material (walls cull hidden faces) → environment → entities
+Parse → mesh with one list of faces per material (`LevelMesher`; walls cull hidden faces) → environment → entities
 (doors, glass, lamps, hazards and pickups by `GridLevel.fitting`, which the editor uses too)
-→ props → lights → elevators → path graph (A*, ramps link storeys) → room graph → music director.
+→ props → lights → elevators → path graph (A*, ramps link storeys) → room graph → music director. What is different when a level is wide: §10.15.
+
+`level.pickups.near(pos, metres)` gives what lies around a place without going through all of it (`PickupMap`); null in the editor.
 
 ### 10.7 Procedural levels (`ProcGen`)
 `ProcGen.generate(template, seed, size, {storeys, difficulty, hazards})`. Templates:
@@ -1174,6 +1176,24 @@ little (all the drops are one or two draw calls), and *Settings → Display → 
 
 The sample's `whiteout` has snow, a blizzard a lever brings on, and fires on the way; its hub has a sky that changes. Two rooms to take from: *Camp in the open*, *Storm shelter*.
 
+### 10.15 Big levels
+A level more than 96 cells (288 m) wide or deep is a wide one (`GridLevel.wide()`), and some things are done differently there. None of it has to be turned on. The sample's largest, `arena_tarrow_reach`, has
+330 x 330 cells, a square kilometre: with fifty fighters on it a picture takes 5 to 13 ms on a good desktop computer (1080p, GeForce RTX 4070), and it loads in seven seconds.
+
+- **Drawn in pieces** of 48 x 48 cells, so that only what's in sight has to be. Open ground (`,` cells) is laid in sheets of 16 x 16 instead of cell by cell if the sidecar says `"ground": true`: always say it for a level
+  out in the open, it's the difference between 50,000 and 6,000 faces.
+- **The camera sees as far as the level is wide**, up to 1000 m, in place of 400 (`GridLevel.sight()`). How much of it is to be seen is up to the theme's `fog_density`; `fog_sky` keeps the sky clear behind it.
+- **Props far away are simpler.** From 55 m on a voxel model with a lot of faces is drawn from voxels three times the size (`VoxLoader.get_far_mesh`), and small things aren't drawn beyond 260 m. A tree has 25,000 triangles and a
+  map a thousand trees: without this nothing else helps.
+- **Pickups rest** when the camera is more than 90 m away (`PickupMap`): not drawn, no glow, no turning.
+- **Ways are looked for bit by bit** (`GridLevel.leg()`): somebody who asks again every second needs the next 110 m and not all the way to the other end. Use it in brains of your own: `level.find_path(from, level.leg(from, goal))`.
+- **While it loads** its name and its plan are on the screen (`LoadingView`), for levels of 100 cells and more. `Game.goto()` puts it up. Nothing can move meanwhile.
+- **The editor** draws only what an edit has changed: on the sample's largest a wall takes a fifth of a second instead of eight. Its *Settings* have *how many it holds* for arenas.
+- **On the map** the whole level always fits, and the names on it keep out of each other's way. The minimap shows more around the player.
+
+What slows a big level down, by experience: many voxel props with fine detail close together (a wood of 60 trees is fine, 300 in one place aren't), lights with shadows, and hundreds of bodies that think. For the last one there are
+areas that sleep (§10.8), and `FarPlay` in the battle royale (§16.5). To build one from places that can be turned and put anywhere, see `game/tools/gen_places.gd`.
+
 ---
 
 ## 11. Level editor (`forge/editor/`)
@@ -1301,6 +1321,7 @@ sit.
 Portrait, health / armour / gauge / meter, ammo per hand and loadout, ability slots, spread-aware
 crosshair with hit markers, damage arcs, interact prompt, objectives and timer, boss bars, toasts,
 subtitles, story lead line, hub clock / money / needs, minimap and bearings (§13.8), end screen. Colours in `UiKit`.
+Big levels show their plan while they load (§10.15).
 
 **Ability icons** are recipes too: `game/defs/ability_icons.gd` holds a short list of shapes and colours
 per ability, and `godot --headless --path . res://forge/tools/gen_icons.tscn` paints each one twice, into
@@ -1313,7 +1334,8 @@ bright frame.
 
 ### 13.2 Audio and music
 `Sfx.play(key)`, `Sfx.play_at(key, pos)`: every key has a synthesized recipe; a file at
-`game/assets/sfx/<key>.ogg|wav` replaces it. Buses World / Voice / Music / UI; World and
+`game/assets/sfx/<key>.ogg|wav` replaces it. The recipes are worked out on another thread as soon as the game runs, so no
+shot has to wait for its sound. Buses World / Voice / Music / UI; World and
 UI play through Effects, which has the player's volume. `Sfx.muffle()` ducks World.
 Music: `Sfx.play_music(path | "synth:ambient" | "synth:chill" | "synth:tension" |
 "synth:combat")` crossfades; `Sfx.beat_phase()` drives beat-synced lights. Per level, the
@@ -1528,7 +1550,7 @@ godot --path . res://forge/tools/gameplay_test.tscn                # movement, R
 godot --path . res://forge/tools/systems_test.tscn                 # data audit, story, dialogue, life-sim, shop, save, objectives
 godot --path . res://forge/tools/cutscene_test.tscn                # every scene is sound; playing, skipping, replaying
 godot --path . res://forge/tools/americano_test.tscn               # every body and sculpt builds; moods, feet, hair, hands, the level look
-godot --path . res://forge/tools/longlevel_test.tscn               # areas, sealed doors, checkpoints, campaigns, the report; whole long missions walked start to finish
+godot --path . res://forge/tools/longlevel_test.tscn               # areas, sealed doors, checkpoints, campaigns, the report, what wide levels do; whole long missions walked start to finish
 godot --path . res://forge/tools/fights_test.tscn                  # special moves, boss phases, companions
 godot --path . res://forge/tools/progress_test.tscn                # experience, upgrades and their screen, tutorial prompts
 godot --path . res://forge/tools/terrain_test.tscn                 # ladders, water, swimming, who drowns, elevators and who rides them; the waterworks and the high rise to the end
@@ -1538,8 +1560,8 @@ godot --path . res://forge/tools/stealth_test.tscn                 # being notic
 godot --path . res://forge/tools/weather_test.tscn                 # kinds of weather and what they do, lightning, fires, warmth, food and water; whiteout to the end
 godot --path . res://forge/tools/waves_test.tscn                   # who comes in a wave, points, buying, perks, going down and helped up; the graveyard shift
 godot --path . res://forge/tools/match_test.tscn                   # match modes, Capture the Flag, bots that play it; twin yards
-godot --path . res://forge/tools/royale_test.tscn                  # battle royale: the rules, the ring, the jump, loot, being out, pairs, a whole one played by bots; harrow vale
-godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags, a battle royale. Starts the second one by itself
+godot --path . res://forge/tools/royale_test.tscn                  # battle royale: the rules, the ring, the jump, loot, being out, pairs, a whole one played by bots, bots nobody can see, fifty at once; the sample's three maps
+godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags, a battle royale, slow loading. Starts the second one by itself
 godot --path . res://forge/tools/saves_test.tscn                   # files that survive a crash, save slots and their menu, the story saving itself
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
@@ -1634,6 +1656,9 @@ the host's lobby, so what you can play alone you can play with others. It offers
 In the lobby everybody picks their character and, in team modes, their side. Guests read what the host has chosen. A level the guests don't have, from the host's editor, is sent to them. When it's over,
 the host can play again, go on to the next or take everybody back to the lobby.
 
+Up to sixteen people can be in one game (`Net.MAX_PEERS` is how many can join); a level for more is filled up with bots. A machine that loads a big level says nothing for seconds, and the others wait for it: up to 90 seconds
+while a level loads (`Net.PATIENCE`), a few once everybody plays.
+
 Whoever joins with another game (`TITLE`) or another version is told so and not let in: levels and tables have to be the same on every machine. The engine's version is compared, and your game's own,
 `application/config/version` in the Project Settings. Raise that one with every build you give to people.
 
@@ -1662,8 +1687,8 @@ starts is read out as lines, and talking to somebody opens the box for whoever t
 
 ### 16.3 Matches, and Capture the Flag (`forge/match/arena_match.gd`, `flag_game.gd`)
 `ArenaMatch`: free-for-all, team deathmatch, duel, Capture the Flag; bots that even out the teams; respawns at the safest spawn; score and time limits; scoreboard (Tab). Modes are rows of `MODES`:
-`name`, `teams`, `max_bots`, `respawn` (seconds), `time` (seconds, 0 without a limit), `score` and `most` (what it takes to win: suggested and at most), `flags` (true for Capture the Flag), `royale` (true for a battle royale, §16.5), `squad` (how many are on one side there), `bots` (how many the menu starts at) and `listed`
-(true: only levels that name this mode in `modes` are offered for it).
+`name`, `teams`, `max_bots`, `respawn` (seconds), `time` (seconds, 0 without a limit), `score` and `most` (what it takes to win: suggested and at most), `flags` (true for Capture the Flag), `royale` (true for a battle royale, §16.5), `squad` (how many are on one side there), `bots` (how many the menu starts at, and the most there are unless a level says otherwise) and `listed`
+(true: only levels that name this mode in `modes` are offered for it). For a mode with `bots`, a level's `"max_players": 30` is how many it holds: the menu then starts at 29 bots, and `max_bots` (49) is the end of it.
 
 Bots notice who they can see, and shoot by their skill. Close up they put away what would blow them up as well.
 
@@ -1687,20 +1712,31 @@ of the story are for one player. In waves, whoever is out comes back when the wa
 
 `net_test` starts a second copy of the game and plays a mission, waves and matches with it over the network of this one computer.
 
-### 16.5 Battle royale (`forge/match/royale_game.gd`, `closing_ring.gd`, `airship.gd`, `royale_bots.gd`, `spectator.gd`)
-Up to sixteen, people or bots, jump from an airship over one big level with nothing but their fists, look for guns, and a ring closes in on them until one is left, or one pair (`royale_pairs`). Whoever
+### 16.5 Battle royale (`forge/match/royale_game.gd`, `closing_ring.gd`, `airship.gd`, `royale_bots.gd`, `far_play.gd`, `spectator.gd`)
+Sixteen, thirty or fifty, people or bots, jump from an airship over one big level with nothing but their fists, look for guns, and a ring closes in on them until one is left, or one pair (`royale_pairs`). Whoever
 falls is out for good, leaves what they carried, and can watch the others: fire for the next one, aim for the one before. A pair helps each other up like in a mission; online, the lobby's order says who
 is with whom. Players keep their character's abilities.
 
 **A level for it** says `"modes": ["royale", "royale_pairs"]` and has places for loot, the cell `O`. What lies there is another thing every time. The option `loot` says a little: `rich` (two guns, and the rare ones
 are likelier), `guns` (always one) or `supplies` (never one). What it takes besides:
 
-- room: 80 x 80 cells or more. The sample's `arena_harrow_vale` has 110 x 110 (330 m), and 16 fighters on it cost no more time than in any arena;
-- six to eight places for loot for every fighter, 24 at the very least; the good ones where it's hard to get to, or where everybody goes;
-- places with names (`areas`, §10.8): they're written on the map, and people say "the mill" and not "left of the third house";
-- cover on the ways between them, `"fence": true`, `"ground": true` and `"no_fall_damage": true`; and nothing higher than the airship flies (92 m).
+- room, and `"max_players"` to say for how many. Without it a level is for 16. The sample has one of each size:
 
-`_harrow_vale()` in `game/tools/gen_levels.gd` builds the sample's, with a `house()` that can be used again: a row for each house, with its doors, furniture and loot. The validator counts the places and reads the rules.
+  | Level | Cells | | Fighters | Places with a name | Loot | A match takes about |
+  |---|---|---|---|---|---|---|
+  | `arena_harrow_vale` | 110 x 110 | 330 m | 16 | 10 | 127 | 4 minutes |
+  | `arena_larkmoor` | 220 x 220 | 660 m | 30 | 12 | 297 | 6 to 7 minutes |
+  | `arena_tarrow_reach` | 330 x 330 | 990 m | 50 | 23 | 535 | 7 to 9 minutes |
+
+- seven to ten places for loot for every fighter, three (and 24 in all) at the very least; the good ones where it's hard to get to, or where everybody goes;
+- places with names (`areas`, §10.8): they're written on the map, and people say "the mill" and not "left of the third house";
+- cover on the ways between them, `"fence": true`, `"ground": true` and `"no_fall_damage": true`; and nothing higher than the airship flies (92 m);
+- for more than sixteen: rules of its own. Longer stages for a longer way, a higher and longer flight (Larkmoor: 120 m and 38 seconds, Tarrow Reach: 160 m and 54), and a smaller `spare`, or half of them are gone before the first
+  circle has closed. The airship grows with `max_players` by itself. Read §10.15 as well.
+
+`_harrow_vale()` in `game/tools/gen_levels.gd` builds the sample's, with a `house()` that can be used again: a row for each house, with its doors, furniture and loot.
+`game/tools/gen_places.gd` builds the two large ones: nineteen kinds of places as pieces that can be turned, and `vale()`, which puts them down where a list says and does everything between them: a river, lakes, roads, knolls, huts, crates, hedges,
+woods and places to start. A map like that is a list of names and numbers (`_larkmoor()`, `_tarrow_reach()` in `gen_levels.gd`). The validator counts the places and reads the rules.
 
 **The rules** are the manifest's `ROYALE`, and a level can change them again with `"royale": {...}`. Everything left out is as it is in `RoyaleGame.RULES`:
 
@@ -1713,12 +1749,24 @@ are likelier), `guns` (always one) or `supplies` (never one). What it takes besi
 | `loot` | `{"pistol": 10, "rocket": 1}`: which guns there are, and how common each is. Empty: all that lie in levels, alike |
 | `spill` | false: whoever falls leaves nothing |
 | `spare` | the share of their damage that bots do to each other, 0.5. With 1 it's over in two minutes |
+| `far` | false: every bot is real all the time, wherever it is (see below) |
 | `stages` | the ring: `[{"wait": 85, "close": 45, "size": 0.62, "hurt": 2}, ...]`. Seconds it waits and closes, how large it is then (1: half the level's longer side), and the health it costs a second to be outside |
 
 Every circle lies inside the one before, and the last spot is always somewhere that can be stood on and walked to. The ring, the airship's way and the loot all follow from one number, so online the host only
 sends that number and the time.
 
 **Bots** choose somewhere to come down that isn't where everybody goes, look for a gun first and then for what they lack, leave for the next circle in good time, and help their mate up. At first they notice only
-who is near, later from further off (`RoyaleBots.SIGHT`), and never who is behind them. A match on Normal lasts three to four minutes with bots alone.
+who is near, later from further off (`RoyaleBots.SIGHT`), and never who is behind them. A match for sixteen on Normal lasts three to four minutes with bots alone.
+
+**Bots nobody can see are played by numbers** (`FarPlay`). Fifty bodies that walk, look, aim and shoot are too much for one computer, and most of them are half a kilometre away. So whoever is far from everybody's eyes is only a row of
+numbers: their body is switched off, and four times a second they get on along their path, pick up what lies there, and shoot at each other by the chance of a hit, with the gun, the rounds and the skill they have. They want the same things
+as the real ones (`RoyaleBots` decides for both), the ring hurts them the same, mates help each other up, and what they leave lies where they fell.
+
+- *Who is real:* everybody within 110 m of a player, 240 m where they look, and up to 430 m through a scope; everybody within 45 m of a real one, so that no fight is half and half; and everybody in the air. On a map of 660 or 990 m
+  that's 10 to 25 of them. They turn real where they are, with what they have, long before anybody could make them out, and turn into numbers again only 15 % further out.
+- *Whose eyes:* those of every player online too, and of whoever watches after being out. Then it's the one they watch that counts.
+- *What it can't do:* no jumps, abilities, explosions or wounded walls out there, and shots nobody could see aren't heard. If a mode needs every bot to be real, say `"far": false`, and keep to 16 or so.
+
+`scene.royale.far.real_ones` says how many are real right now. For numbers of your own (a war at the horizon, a herd), `ForgePlayer.set_away(true)` is the switch.
 
 `ClosingRing`, `Airship` and `Spectator` work by themselves too: a ring that closes in on the last wave, a way in for a mission.

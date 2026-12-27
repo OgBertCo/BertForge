@@ -85,6 +85,7 @@ var max_hp := 100.0
 var hp := 100.0
 var damage_scale := 1.0          # scales all damage this body deals to others (bot difficulty)
 var bot_scale := 1.0             # and once more what it does to a bot
+var away := false                # a bot nobody can see: played by numbers, without a body (FarPlay)
 var armor := 0.0
 var keys := {}
 var gauge := 100.0
@@ -276,7 +277,7 @@ func _setup_cameras() -> void:
 	cam.name = "Camera"
 	cam.fov = float(Game.settings.fov)
 	cam.near = 0.04
-	cam.far = 400.0
+	cam.far = GridLevel.sight(get_tree())
 	cam.cull_mask = 0xFFFFF & ~Layers.R_VIEWMODEL
 	head.add_child(cam)
 	camera_mode = "fp"
@@ -1369,7 +1370,7 @@ func blood_color() -> Color:
 
 ## Everyone sees it but the player looking out of these eyes: they have the red edges of the screen.
 func _bleed(info: Dictionary, amt: float) -> void:
-	if not is_local or camera_mode == "tp":
+	if (not is_local or camera_mode == "tp") and not away:
 		Blood.hit(self, info, amt, amt >= 25.0 or hp <= 0.0, blood_color())
 
 
@@ -1408,6 +1409,20 @@ func need_hurt(amount: float) -> void:
 		Sfx.play("hurt", -10.0)
 	if hp <= 0.0:
 		die(null)
+
+
+## A bot goes out of everybody's sight, or comes back into it. The body is still there, but it does nothing and nobody bumps into it.
+func set_away(off: bool) -> void:
+	if away == off:
+		return
+	away = off
+	if off:
+		stand_still()
+		iframe_t = 0.0                     # nothing counts down from here on: they'd never be hurt again
+	visible = not off
+	process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
+	if not off and weapons and weapons.stale:
+		weapons._refresh_models()
 
 
 ## Out of whatever they were doing: they've been put somewhere.
@@ -1594,7 +1609,7 @@ func die(killer: Node = null) -> void:
 		Sfx.muffle(2.0)
 		Game.set_reflex_scale(1.0)
 		AudioServer.playback_speed_scale = 1.0
-	if body_model and (camera_mode == "tp" or not is_local):
+	if body_model and (camera_mode == "tp" or not is_local) and not away:
 		Blood.fallen(body_model.make_ragdoll(velocity * 0.5 + Vector3.UP * 2.0), blood_color(), 1.6)
 		body_model.visible = false
 	if weapons:
@@ -1762,6 +1777,8 @@ func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
 		else:
 			FireSystem.extinguish(self)
 	dive.show(flags >> 9 & 3)
+	if puppet and visible == bool(flags & 2048):         # the host plays them by numbers: nobody is near
+		visible = not visible
 	if downs:
 		_show_state(flags >> 7 & 3)
 
@@ -1789,7 +1806,7 @@ func _puppet_update(delta: float) -> void:
 
 
 func net_flags() -> int:
-	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9)
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9) | (int(away) << 11)
 
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character

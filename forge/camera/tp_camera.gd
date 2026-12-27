@@ -35,7 +35,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.fov = float(Game.settings.fov)
 	camera.near = 0.05
-	camera.far = 400.0
+	camera.far = GridLevel.sight(get_tree())
 	camera.cull_mask = 0xFFFFF & ~Layers.R_VIEWMODEL
 	add_child(camera)
 	camera.top_level = true

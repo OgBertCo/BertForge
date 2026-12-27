@@ -12,6 +12,8 @@ var respawn := 0.0             # seconds; 0 = once
 var model_root: Node3D
 var _t := 0.0
 var _away := 0.0
+var _rests := false             # nobody is near enough to see it (PickupMap)
+var _glow: OmniLight3D
 
 const COLORS := {"health": Color(1, 0.3, 0.3), "armor": Color(0.3, 0.6, 1), "ammo": Color(0.9, 0.8, 0.35),
 	"key": Color(1, 1, 1), "collectible": Color(1, 0.85, 0.2), "weapon": Color(0.8, 0.9, 1), "item": Color(0.6, 1, 0.7)}
@@ -33,6 +35,21 @@ func _ready() -> void:
 	add_child(model_root)
 	_build_model()
 	body_entered.connect(_on_body)
+	_tell_level.call_deferred()              # it may be put in its place only after this
+
+
+func _tell_level() -> void:
+	var lv := get_tree().get_first_node_in_group("level") as GridLevel if is_inside_tree() else null
+	if lv and lv.pickups and not is_queued_for_deletion():
+		lv.pickups.add(self)
+
+
+func rest(on: bool) -> void:
+	_rests = on
+	model_root.visible = not on
+	if _glow:
+		_glow.visible = not on
+	set_process(not on or _away > 0.0)
 
 
 func _build_model() -> void:
@@ -118,6 +135,7 @@ func _glow_base(col: Color) -> void:
 	l.omni_range = 2.0
 	l.position.y = 0.3
 	add_child(l)
+	_glow = l
 
 
 func _process(delta: float) -> void:
@@ -128,6 +146,7 @@ func _process(delta: float) -> void:
 		_away -= delta
 		if _away <= 0.0:
 			_set_active(true)
+			set_process(not _rests)
 			Sfx.play_at("spawn", global_position)
 
 
@@ -152,6 +171,7 @@ func taken_away(b: Node) -> void:
 	taken.emit(b, self)
 	Sfx.play_at("pickup_health" if kind == "health" else "pickup", global_position)
 	if respawn > 0.0:
+		set_process(true)
 		_away = respawn if not PlayScene.guest() or not shared() else respawn + 5.0        # the host says when it's back
 		_set_active(false)
 	else:
@@ -165,6 +185,7 @@ func net_state() -> Dictionary:
 func net_load(d: Dictionary) -> void:
 	if d.has("away") != (_away > 0.0):
 		_away = respawn + 5.0 if d.has("away") else 0.0
+		set_process(not _rests or _away > 0.0)
 		_set_active(not d.has("away"))
 
 

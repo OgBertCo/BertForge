@@ -835,7 +835,12 @@ func on_death() -> void:
 		tw.tween_callback(p.queue_free)
 
 
+var stale := false             # what they hold changed while nobody could see it
+
 func _refresh_models() -> void:
+	stale = player.away
+	if stale:
+		return
 	if viewmodel:
 		viewmodel.rebuild()
 	var bm := player.body_model

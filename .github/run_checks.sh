@@ -120,7 +120,7 @@ group() {
 		together)
 			tool waves 240 waves_test
 			tool matches 300 match_test
-			tool royale 300 royale_test
+			tool royale 420 royale_test
 			tool online 300 net_test ;;
 		starter)
 			starter ;;

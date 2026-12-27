@@ -2,18 +2,40 @@ class_name LevelMesher
 extends RefCounted
 ## Builds a level's static geometry from LevelData (BERT-FORGE §10.6 step 2): floors, ceilings,
 ## roofs, walls, door frames, window sills / lintels, low walls and ramps, merged with one
-## SurfaceTool per material, plus a list of collision triangles. Used by the runtime and the editor.
+## mesh per material, plus a list of collision triangles. Used by the runtime and the editor.
 
 const SURFACE_SHADER := preload("res://forge/shaders/pixel_surface.gdshader")
 const SLAB := 0.3
+const STRIP := 16              # open ground is laid in strips of up to this many cells, and in the middle of a field in squares of them
+const PIECE := 48              # a level more than twice as wide as this is drawn in pieces, so that only what's in sight has to be
 const BLOCK := 12              # editor: the level is drawn in blocks of this many cells a side
 const C := LevelData.CELL
 const H := LevelData.STOREY
 
 static var _mat_cache := {}
 
+
+## The triangles of one material: corners, and which way each of them faces.
+class Faces:
+	var at := PackedVector3Array()
+	var out := PackedVector3Array()
+
+	func commit_to_arrays() -> Array:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = at
+		a[Mesh.ARRAY_NORMAL] = out
+		return a
+
+	func commit() -> ArrayMesh:
+		var m := ArrayMesh.new()
+		if not at.is_empty():
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, commit_to_arrays())
+		return m
+
+
 var data: LevelData
-var tools := {}                # material key -> SurfaceTool
+var tools := {}                # material key -> Faces
 var mats := {}                 # material key -> Material
 var collision := PackedVector3Array()
 var hide_roof_storey := -1     # editor: leave ceilings off this storey
@@ -22,6 +44,7 @@ var water: WaterMap
 var skip := {}                 # "f:x:y" -> true for cells something else builds (broken walls)
 var only := {}                 # editor: Vector3i(x, y, storey) -> true, build these cells and no others
 var _hung: Array = []          # every ladder, once somebody asked
+var _piece := ""               # the one it's working on, as the end of a key of `tools`
 
 
 func _init(d: LevelData) -> void:
@@ -57,30 +80,28 @@ static func clear_cache() -> void:
 	_mat_cache.clear()
 
 
-func _st(theme_id: String, surface: String) -> SurfaceTool:
-	var k := theme_id + "|" + surface
+func _st(theme_id: String, surface: String) -> Faces:
+	var k := theme_id + "|" + surface + _piece
 	if not tools.has(k):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st := Faces.new()
 		tools[k] = st
 		mats[k] = material(theme_id, surface)
 	return tools[k]
 
 
 ## Adds a quad (corners counter-clockwise seen from the front, i.e. along -normal).
-func quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, collide := true) -> void:
-	st.set_normal(n)
-	# Godot's front faces are clockwise: emit a, c, b and a, d, c
-	for p in [a, c, b, a, d, c]:
-		st.set_normal(n)
-		st.add_vertex(p)
+func quad(st: Faces, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, collide := true) -> void:
+	# Godot's front faces are clockwise: a, c, b and a, d, c
+	var corners := PackedVector3Array([a, c, b, a, d, c])
+	st.at.append_array(corners)
+	st.out.append_array(PackedVector3Array([n, n, n, n, n, n]))
 	if collide:
-		collision.append_array(PackedVector3Array([a, c, b, a, d, c]))
+		collision.append_array(corners)
 
 
 ## Axis-aligned box. `faces` bits: 1 +x, 2 -x, 4 +y, 8 -y, 16 +z, 32 -z.
 ## `side_st` / `top_st` / `bottom_st` let the faces use different materials.
-func box(mn: Vector3, mx: Vector3, side_st: SurfaceTool, top_st: SurfaceTool = null, bottom_st: SurfaceTool = null, faces := 63, collide := true) -> void:
+func box(mn: Vector3, mx: Vector3, side_st: Faces, top_st: Faces = null, bottom_st: Faces = null, faces := 63, collide := true) -> void:
 	var t := top_st if top_st else side_st
 	var b := bottom_st if bottom_st else side_st
 	if faces & 4:
@@ -104,8 +125,12 @@ func _full_wall(x: int, y: int, f: int) -> bool:
 
 ## Passage axis of a door / window cell: true when the opening runs along z (walls at x +- 1).
 func passage_along_z(x: int, y: int, f: int) -> bool:
-	var wx := int(LevelData.is_solid(data.ch(x - 1, y, f))) + int(LevelData.is_solid(data.ch(x + 1, y, f)))
-	var wz := int(LevelData.is_solid(data.ch(x, y - 1, f))) + int(LevelData.is_solid(data.ch(x, y + 1, f)))
+	return opening_along_z(data, x, y, f)
+
+
+static func opening_along_z(d: LevelData, x: int, y: int, f: int) -> bool:
+	var wx := int(LevelData.is_solid(d.ch(x - 1, y, f))) + int(LevelData.is_solid(d.ch(x + 1, y, f)))
+	var wz := int(LevelData.is_solid(d.ch(x, y - 1, f))) + int(LevelData.is_solid(d.ch(x, y + 1, f)))
 	return wx >= wz
 
 
@@ -119,6 +144,8 @@ func block(b: Vector3i, without := {}) -> Node3D:
 	tools = {}
 	mats = {}
 	collision = PackedVector3Array()
+	if _nothing(b):
+		return Node3D.new()
 	for y in range(b.y * BLOCK, mini((b.y + 1) * BLOCK, data.height)):
 		for x in range(b.x * BLOCK, mini((b.x + 1) * BLOCK, data.width)):
 			if not without.has(Vector3i(x, y, b.z)):
@@ -128,6 +155,15 @@ func block(b: Vector3i, without := {}) -> Node3D:
 		build()
 		commit(n)
 	return n
+
+
+## Only air in this block? Most of the upper storeys of a big level are.
+func _nothing(b: Vector3i) -> bool:
+	for y in range(b.y * BLOCK, mini((b.y + 1) * BLOCK, data.height)):
+		var row := (data.storeys[b.z][y] as String).substr(b.x * BLOCK, BLOCK)
+		if row.count("~") != row.length():
+			return false
+	return true
 
 
 func build() -> void:
@@ -142,62 +178,114 @@ func build() -> void:
 			b = b.max(c)
 		lo = a
 		hi = hi.min(b)
+	var big := only.is_empty() and maxi(data.width, data.height) > PIECE * 2
+	water.remember(true)
 	for f in range(lo.z, hi.z + 1):
-		var th := data.theme_for(f)
-		var wall := _st(th, "wall")
-		var floor_st := _st(th, "floor")
-		var ceil := _st(th, "ceiling")
-		var roof := _st(th, "roof")
-		var low := _st(th, "low_wall")
-		# themes with a "ground" surface use it under the open sky, and "floor" indoors
-		var ground := _st(th, "ground") if Registry.theme(th).has("ground") else floor_st
-		var y0 := f * H
-		for y in range(lo.y, hi.y + 1):
-			for x in range(lo.x, hi.x + 1):
-				if not only.is_empty() and not only.has(Vector3i(x, y, f)):
-					continue
-				var c := data.ch(x, y, f)
-				var k := LevelData.key(f, x, y)
-				var mn := Vector3(x * C, y0, y * C)
-				var mx := Vector3((x + 1) * C, y0 + H, (y + 1) * C)
-				# --- floor slab under every cell that has a floor
-				if LevelData.is_water(c) and not water.cells[Vector3i(x, y, f)].full and not data.is_shaft_void(x, y, f):
-					_pool(x, y, f, _st(th, "pool") if Registry.theme(th).has("pool") else (floor_st if data.roofed(x, y, f) else ground), wall, ceil)
-				elif data.is_pit(x, y, f):
-					_pit(x, y, th)
-				elif c == "\"" and not data.no_floor(x, y, f) and data.under_platform(x, y, f) == "hollow":
-					_hollow(mn, mx, y0, wall, floor_st if data.roofed(x, y, f) else ground, ceil if f > 0 else wall)
-				elif not data.no_floor(x, y, f) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c) and not data.is_shaft_void(x, y, f):
-					box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0, mx.z), wall, floor_st if data.roofed(x, y, f) else ground, ceil if f > 0 else wall, _slab_faces(x, y, f))
-				# --- walls
-				if c == "#" and not skip.has(k):
-					var faces := 0
-					if not _full_wall(x + 1, y, f): faces |= 1
-					if not _full_wall(x - 1, y, f): faces |= 2
-					if not _full_wall(x, y + 1, f): faces |= 16
-					if not _full_wall(x, y - 1, f): faces |= 32
-					if f + 1 >= data.floors() or f == max_storey or data.ch(x, y, f + 1) != "#": faces |= 4
-					if f == 0 or data.ch(x, y, f - 1) != "#": faces |= 8
-					box(Vector3(mn.x, y0 - SLAB, mn.z), mx, wall, roof, wall, faces)
-				elif LevelData.is_door(c):
-					_door_frame(x, y, f, wall)
-				elif LevelData.is_window(c):
-					_window_frame(x, y, f, c, wall)
-					_window_ceiling(x, y, f, roof, ceil)
-				elif c == "=":
-					_low_wall(x, y, f, low)
-				elif LevelData.is_ramp(c):
-					_ramp(x, y, f, c, wall, floor_st)
-				# --- ceilings / roofs
-				if data.roofed(x, y, f) and not (f == hide_roof_storey):
-					var above := data.ch(x, y, f + 1) if f + 1 < data.floors() else "~"
-					var above_has_floor := f + 1 < data.floors() and not data.no_floor(x, y, f + 1) and not LevelData.is_ramp(above) and above != "#"
-					if not above_has_floor and above != "#":
-						box(Vector3(mn.x, y0 + H - SLAB, mn.z), Vector3(mx.x, y0 + H, mx.z), wall, roof, ceil, 4 | 8)
+		if not big:
+			_cells(f, lo, hi)
+			continue
+		for y in range(0, data.height, PIECE):
+			for x in range(0, data.width, PIECE):
+				_piece = "|%d_%d" % [x / PIECE, y / PIECE]
+				_cells(f, Vector3i(x, y, f), Vector3i(mini(x + PIECE - 1, hi.x), mini(y + PIECE - 1, hi.y), f))
+		_piece = ""
+	water.remember(false)
+
+
+func _cells(f: int, lo: Vector3i, hi: Vector3i) -> void:
+	var th := data.theme_for(f)
+	var wall := _st(th, "wall")
+	var floor_st := _st(th, "floor")
+	var ceil := _st(th, "ceiling")
+	var roof := _st(th, "roof")
+	var low := _st(th, "low_wall")
+	# themes with a "ground" surface use it under the open sky, and "floor" indoors
+	var ground := _st(th, "ground") if Registry.theme(th).has("ground") else floor_st
+	var y0 := f * H
+	# only where there's the same ground just below: strips side by side don't end at the same corners, and that can leave pinholes
+	var strips: bool = only.is_empty() and f == data.street() and (data.meta.get("ground", false) is String or data.meta.get("ground", false) == true)
+	var fields := {}                    # row -> where the squares are that were laid already
+	if strips:
+		for y in range(lo.y, hi.y - STRIP + 2, STRIP):
+			for x in range(lo.x, hi.x - STRIP + 2, STRIP):
+				if _field(x, y, f):
+					box(Vector3(x * C, y0 - SLAB, y * C), Vector3((x + STRIP) * C, y0, (y + STRIP) * C), wall, ground, ceil if f > 0 else wall, 4 | 8)
+					for i in STRIP:
+						fields[Vector2i(x, y + i)] = true
+	for y in range(lo.y, hi.y + 1):
+		var done := lo.x
+		for x in range(lo.x, hi.x + 1):
+			if x < done:
+				continue
+			if strips and fields.has(Vector2i(x, y)):
+				done = x + STRIP
+				continue
+			if not only.is_empty() and not only.has(Vector3i(x, y, f)):
+				continue
+			var c := data.ch(x, y, f)
+			if c == "~":                     # nothing but air: most of the upper storeys of a big level
+				continue
+			if strips and c == ",":
+				var faces := _slab_faces(x, y, f)
+				done = x + 1
+				while faces & 3 == 0 and done <= hi.x and done - x < STRIP and data.ch(done, y, f) == "," and not fields.has(Vector2i(done, y)) and _slab_faces(done, y, f) == faces:
+					done += 1
+				box(Vector3(x * C, y0 - SLAB, y * C), Vector3(done * C, y0, (y + 1) * C), wall, ground, ceil if f > 0 else wall, faces)
+				continue
+			var k := LevelData.key(f, x, y)
+			var mn := Vector3(x * C, y0, y * C)
+			var mx := Vector3((x + 1) * C, y0 + H, (y + 1) * C)
+			# --- floor slab under every cell that has a floor
+			if LevelData.is_water(c) and not water.cells[Vector3i(x, y, f)].full and not data.is_shaft_void(x, y, f):
+				_pool(x, y, f, _st(th, "pool") if Registry.theme(th).has("pool") else (floor_st if data.roofed(x, y, f) else ground), wall, ceil)
+			elif data.is_pit(x, y, f):
+				_pit(x, y, th)
+			elif c == "\"" and not data.no_floor(x, y, f) and data.under_platform(x, y, f) == "hollow":
+				_hollow(mn, mx, y0, wall, floor_st if data.roofed(x, y, f) else ground, ceil if f > 0 else wall)
+			elif not data.no_floor(x, y, f) and not LevelData.is_ramp(c) and c != "#" and not LevelData.is_window(c) and not data.is_shaft_void(x, y, f):
+				box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0, mx.z), wall, floor_st if data.roofed(x, y, f) else ground, ceil if f > 0 else wall, _slab_faces(x, y, f))
+			# --- walls
+			if c == "#" and not skip.has(k):
+				var faces := 0
+				if not _full_wall(x + 1, y, f): faces |= 1
+				if not _full_wall(x - 1, y, f): faces |= 2
+				if not _full_wall(x, y + 1, f): faces |= 16
+				if not _full_wall(x, y - 1, f): faces |= 32
+				if f + 1 >= data.floors() or f == max_storey or data.ch(x, y, f + 1) != "#": faces |= 4
+				if f == 0 or data.ch(x, y, f - 1) != "#": faces |= 8
+				box(Vector3(mn.x, y0 - SLAB, mn.z), mx, wall, roof, wall, faces)
+			elif LevelData.is_door(c):
+				_door_frame(x, y, f, wall)
+			elif LevelData.is_window(c):
+				_window_frame(x, y, f, c, wall)
+				_window_ceiling(x, y, f, roof, ceil)
+			elif c == "=":
+				_low_wall(x, y, f, low)
+			elif LevelData.is_ramp(c):
+				_ramp(x, y, f, c, wall, floor_st)
+			# --- ceilings / roofs
+			if data.roofed(x, y, f) and not (f == hide_roof_storey):
+				var above := data.ch(x, y, f + 1) if f + 1 < data.floors() else "~"
+				var above_has_floor := f + 1 < data.floors() and not data.no_floor(x, y, f + 1) and not LevelData.is_ramp(above) and above != "#"
+				if not above_has_floor and above != "#":
+					box(Vector3(mn.x, y0 + H - SLAB, mn.z), Vector3(mx.x, y0 + H, mx.z), wall, roof, ceil, 4 | 8)
+
+
+## Is this square and what's around it nothing but open ground?
+func _field(x: int, y: int, f: int) -> bool:
+	if x < 1 or y < 1 or x + STRIP >= data.width or y + STRIP >= data.height:
+		return false
+	var row := ",".repeat(STRIP + 2)
+	for i in range(y - 1, y + STRIP + 1):
+		if (data.storeys[f][i] as String).substr(x - 1, STRIP + 2) != row:
+			return false
+	return true
 
 
 func _slab_faces(x: int, y: int, f: int) -> int:
 	var faces := 4 | 8
+	if data.ch(x + 1, y, f) == "," and data.ch(x - 1, y, f) == "," and data.ch(x, y + 1, f) == "," and data.ch(x, y - 1, f) == "," and data.inside(x + 1, y + 1, f) and data.inside(x - 1, y - 1, f):
+		return faces                              # the middle of a field
 	var dirs := {1: Vector2i(1, 0), 2: Vector2i(-1, 0), 16: Vector2i(0, 1), 32: Vector2i(0, -1)}
 	for bit: int in dirs:
 		var d: Vector2i = dirs[bit]
@@ -231,20 +319,20 @@ func _pit(x: int, y: int, th: String) -> void:
 
 
 ## The dip in the floor that a platform lies in while it's at home.
-func _hollow(mn: Vector3, mx: Vector3, y0: float, wall: SurfaceTool, top: SurfaceTool, bottom: SurfaceTool) -> void:
+func _hollow(mn: Vector3, mx: Vector3, y0: float, wall: Faces, top: Faces, bottom: Faces) -> void:
 	box(Vector3(mn.x, y0 - SLAB, mn.z), Vector3(mx.x, y0 - MovingPlatform.THICK - 0.02, mx.z), wall, top, bottom, 4 | 8)
 
 
 ## Pits have walls of their own: the theme's "pit" row, or its walls, and they fade into the deep. The sidecar's "pit"
 ## {"deep": colour, "glow": strength} says into what: black without it.
-func _pit_st(th: String) -> SurfaceTool:
+func _pit_st(th: String) -> Faces:
 	var row: Dictionary = (Registry.theme(th).get("pit", {}) as Dictionary).merged(data.meta.get("pit", {}), true)
-	var k := "%s|pit|%s|%s" % [th, row.get("deep", ""), row.get("glow", 0.0)]
+	var look := "%s|pit|%s|%s" % [th, row.get("deep", ""), row.get("glow", 0.0)]
+	var k := look + _piece
 	if not tools.has(k):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st := Faces.new()
 		tools[k] = st
-		var key := k + ("|drawn" if AmericanoLook.active else "")
+		var key := look + ("|drawn" if AmericanoLook.active else "")
 		if not _mat_cache.has(key):
 			var m: ShaderMaterial = material(th, "pit").duplicate()
 			m.set_shader_parameter("band_h", 0.0)
@@ -258,9 +346,14 @@ func _pit_st(th: String) -> SurfaceTool:
 
 ## The bottom and sides of one cell of water (WaterMap.dig says how deep), and on the upper storeys the tank
 ## it hangs in, seen from the room below.
-func _pool(x: int, y: int, f: int, st: SurfaceTool, wall: SurfaceTool, ceil: SurfaceTool) -> void:
+func _pool(x: int, y: int, f: int, st: Faces, wall: Faces, ceil: Faces) -> void:
 	var c := Vector3i(x, y, f)
 	var y0 := f * H
+	if f == 0 and water.calm(c):                # out in the middle: flat
+		var at := y0 - water.dig(c, (x + 0.5) * C, (y + 0.5) * C)
+		quad(st, Vector3(x * C, at, y * C), Vector3(x * C, at, (y + 1) * C), Vector3((x + 1) * C, at, (y + 1) * C), Vector3((x + 1) * C, at, y * C), Vector3.UP)
+		return
+	var kinds := water.around(c)
 	var step := C / WaterMap.N
 	var p := {}
 	var low := 0.0
@@ -268,7 +361,7 @@ func _pool(x: int, y: int, f: int, st: SurfaceTool, wall: SurfaceTool, ceil: Sur
 		for j in WaterMap.N + 1:
 			var px := x * C + i * step
 			var pz := y * C + j * step
-			var dig := water.dig(c, px, pz)
+			var dig := water.dig_in(c, px, pz, kinds)
 			low = maxf(low, dig)
 			p[Vector2i(i, j)] = Vector3(px, y0 - dig, pz)
 	for i in WaterMap.N:
@@ -312,15 +405,15 @@ func _pool(x: int, y: int, f: int, st: SurfaceTool, wall: SurfaceTool, ceil: Sur
 		box(Vector3(x * C, y0 - low - 0.2, y * C), Vector3((x + 1) * C, y0 - SLAB if _slab_faces(x, y, f) == 12 else y0, (y + 1) * C), wall, null, ceil, faces)
 
 
-func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+func _tri(st: Faces, a: Vector3, b: Vector3, c: Vector3) -> void:
 	var n := (b - a).cross(c - a).normalized()
-	for v: Vector3 in [a, c, b]:
-		st.set_normal(n)
-		st.add_vertex(v)
-		collision.append(v)
+	var corners := PackedVector3Array([a, c, b])
+	st.at.append_array(corners)
+	st.out.append_array(PackedVector3Array([n, n, n]))
+	collision.append_array(corners)
 
 
-func _door_frame(x: int, y: int, f: int, wall: SurfaceTool) -> void:
+func _door_frame(x: int, y: int, f: int, wall: Faces) -> void:
 	var y0 := f * H
 	var mn := Vector3(x * C, y0, y * C)
 	var mx := Vector3((x + 1) * C, y0 + H, (y + 1) * C)
@@ -340,7 +433,7 @@ func _door_frame(x: int, y: int, f: int, wall: SurfaceTool) -> void:
 		box(Vector3(cx - th, y0, mn.z + C * 0.5 + half), Vector3(cx + th, y0 + LevelData.DOOR_H, mx.z), wall)
 
 
-func _window_frame(x: int, y: int, f: int, c: String, wall: SurfaceTool) -> void:
+func _window_frame(x: int, y: int, f: int, c: String, wall: Faces) -> void:
 	var y0 := f * H
 	var mn := Vector3(x * C, y0, y * C)
 	var mx := Vector3((x + 1) * C, y0 + H, (y + 1) * C)
@@ -365,7 +458,7 @@ func _window_frame(x: int, y: int, f: int, c: String, wall: SurfaceTool) -> void
 
 
 ## Windows stand in the middle of their cell, so the roofed side needs the ceiling carried on up to them.
-func _window_ceiling(x: int, y: int, f: int, roof: SurfaceTool, ceil: SurfaceTool) -> void:
+func _window_ceiling(x: int, y: int, f: int, roof: Faces, ceil: Faces) -> void:
 	if f == hide_roof_storey:
 		return
 	var step := Vector2i(0, 1) if passage_along_z(x, y, f) else Vector2i(1, 0)
@@ -384,7 +477,7 @@ func _window_ceiling(x: int, y: int, f: int, roof: SurfaceTool, ceil: SurfaceToo
 		box(mn, mx, roof, roof, ceil, 4 | 8)
 
 
-func _low_wall(x: int, y: int, f: int, st: SurfaceTool) -> void:
+func _low_wall(x: int, y: int, f: int, st: Faces) -> void:
 	var y0 := f * H
 	var r := data.rot(x, y, f)
 	var cx := (x + 0.5) * C
@@ -398,7 +491,7 @@ func _low_wall(x: int, y: int, f: int, st: SurfaceTool) -> void:
 
 
 ## A ramp is two cells of the same char rising one storey over 6 m in its direction.
-func _ramp(x: int, y: int, f: int, c: String, wall: SurfaceTool, top: SurfaceTool) -> void:
+func _ramp(x: int, y: int, f: int, c: String, wall: Faces, top: Faces) -> void:
 	var d: Vector2i = LevelData.RAMP_DIR[c]
 	var prev := data.ch(x - d.x, y - d.y, f)
 	var part := 1 if prev == c else 0          # 0 = low half, 1 = high half
@@ -443,7 +536,7 @@ func _ramp(x: int, y: int, f: int, c: String, wall: SurfaceTool, top: SurfaceToo
 
 
 ## A vertical quad facing away from the ramp's centre.
-func _side(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+func _side(st: Faces, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	var n := (b - a).cross(d - a).normalized()
 	if n.length() < 0.5:
 		return
@@ -451,10 +544,10 @@ func _side(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> v
 	quad(st, a, d, c, b, -n)
 
 
-## Commits every SurfaceTool into one MeshInstance3D per material under `parent`.
+## Makes everything into one MeshInstance3D per material under `parent`.
 func commit(parent: Node3D) -> void:
 	for k in tools:
-		var st: SurfaceTool = tools[k]
+		var st: Faces = tools[k]
 		var mesh := st.commit()
 		if mesh.get_surface_count() == 0:
 			continue
@@ -464,8 +557,7 @@ func commit(parent: Node3D) -> void:
 		mi.name = "Geo_" + k.replace("|", "_")
 		parent.add_child(mi)
 	for f in mini(data.floors(), max_storey + 1):
-		var w := water.surface(f, only)
-		if w:
+		for w in water.surfaces(f, only):
 			parent.add_child(w)
 	_ladders(parent)
 

@@ -17,6 +17,7 @@ const RULES := {
 	"loot": {},                  # weapon -> how common it is; {}: every gun that levels can have, all alike
 	"spill": true,               # whoever falls leaves what they had
 	"spare": 0.5,                # of their damage is what bots do to each other: or it would be over before the ring has closed
+	"far": true,                 # bots nobody can see are played by numbers (FarPlay); false: all of them are real, all the time
 	# the ring: seconds it waits and closes, how large it then is (1: half the level's longer side), health a second outside
 	"stages": [
 		{"wait": 85, "close": 45, "size": 0.62, "hurt": 2},
@@ -41,6 +42,7 @@ var t := 0.0                       # seconds since the start
 var ring: ClosingRing
 var ship: Airship
 var bots: RoyaleBots
+var far: FarPlay
 var watch: Spectator
 var laid: Array = []               # what has been put down since the start: a late guest has to hear of it
 var _seed := 0
@@ -65,8 +67,9 @@ static func rules_for(d: LevelData) -> Dictionary:
 static func problems(d: LevelData) -> Array:
 	var out := []
 	var spots := d.find_all(SPOT)
-	if spots.size() < NEEDS:
-		out.append("A battle royale needs places for loot (O): there are %d, and %d is the least." % [spots.size(), NEEDS])
+	var least := maxi(NEEDS, int(d.meta.get("max_players", 0)) * 3)
+	if spots.size() < least:
+		out.append("A battle royale needs places for loot (O): there are %d, and %d is the least." % [spots.size(), least])
 	for c in spots:
 		var kind := str(d.opts(c.x, c.y, c.z).get("loot", ""))
 		if kind != "" and not KINDS.has(kind):
@@ -103,6 +106,8 @@ func setup(s: ArenaMatch) -> void:
 	rules = rules_for(s.level.data)
 	s.level.data.meta["drop_weapons"] = false        # spill() does that here
 	bots = RoyaleBots.new(self)
+	if rules.far == true and not PlayScene.guest():
+		far = FarPlay.new(self)
 	if not PlayScene.guest():
 		begin(randi() % 1000000 if not s.params.has("seed") else int(s.params.seed))
 
@@ -116,10 +121,11 @@ func begin(seed_: int, time := 0.0) -> void:
 	ring.plan(scene.level, rules.stages, seed_)
 	ring.set_time(t)
 	if rules.from == "air":
-		ship = Airship.cross(scene.level, float(rules.height), float(rules.flight), seed_)
+		ship = Airship.cross(scene.level, float(rules.height), float(rules.flight), seed_, int(scene.level.data.meta.get("max_players", 16)))
 		scene.add_child(ship)
 		ship.set_time(t)
 	_spread(seed_)
+	BodyUtil.warm_guns(guns().keys())
 
 
 # ------------------------------------------------------------------ coming in
@@ -346,6 +352,8 @@ func _physics_process(delta: float) -> void:
 			ship = null
 	if scene.over:
 		return
+	if far:
+		far.tick(real)
 	_hurt_t += real
 	var bite := _hurt_t >= 1.0
 	if bite:

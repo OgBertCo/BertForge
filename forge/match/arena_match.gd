@@ -16,12 +16,14 @@ const MODES := {
 	"tdm": {"name": "Team deathmatch", "teams": true},
 	"duel": {"name": "Duel (1v1)", "teams": false, "max_bots": 1},
 	"ctf": {"name": "Capture the Flag", "teams": true, "flags": true, "score": 3, "most": 15, "respawn": 5.0, "time": 600.0},
-	"royale": {"name": "Battle royale", "teams": false, "royale": true, "bots": 15, "max_bots": 15, "listed": true},
-	"royale_pairs": {"name": "Battle royale in pairs", "teams": false, "royale": true, "squad": 2, "bots": 15, "max_bots": 15, "listed": true},
+	"royale": {"name": "Battle royale", "teams": false, "royale": true, "bots": 15, "max_bots": 49, "listed": true},
+	"royale_pairs": {"name": "Battle royale in pairs", "teams": false, "royale": true, "squad": 2, "bots": 15, "max_bots": 49, "listed": true},
 }
 const RESPAWN := 3.0
 const BOT_ID := 1000
-const BOT_NAMES := ["Rook", "Vesper", "Gauge", "Tally", "Moth", "Ferro", "Quill", "Sable", "Brindle", "Juno", "Kestrel", "Patch", "Cinder", "Ozzy", "Latch", "Wren", "Bishop", "Sprocket"]
+const BOT_NAMES := ["Rook", "Vesper", "Gauge", "Tally", "Moth", "Ferro", "Quill", "Sable", "Brindle", "Juno", "Kestrel", "Patch", "Cinder", "Ozzy", "Latch", "Wren", "Bishop", "Sprocket",
+	"Pepper", "Flint", "Marlow", "Tinsel", "Badger", "Comet", "Hazel", "Nettle", "Pike", "Echo", "Bramble", "Socket", "Domino", "Fennel", "Gadget", "Harrier",
+	"Indigo", "Jasper", "Kettle", "Lantern", "Magpie", "Nimbus", "Onyx", "Quartz", "Riddle", "Saffron", "Thistle", "Umber", "Velvet", "Yarrow", "Zephyr", "Clover"]
 const TEAM_COLORS := FlagStand.COLORS
 
 static var current: ArenaMatch
@@ -53,6 +55,8 @@ func _ready() -> void:
 	data.meta["drop_weapons"] = data.meta.get("drop_weapons", true)
 	level = GridLevel.create(data)
 	add_child(level)
+	if not PlayScene.guest() and mode != "" and int(params.get("bots", 5)) > 0:
+		level.graph_for(BotBrain.WAYS)          # now, and not when the first of them asks: on a big level that takes a while
 	hud = HUD.new()
 	add_child(hud)
 	hud.set_mode("arena")
@@ -71,8 +75,7 @@ func _ready() -> void:
 		_add_entry(local_id, Game.runner, str(Game.settings.player_name), _team_for(0), false, 1)
 		_spawn_body(local_id)
 		var bots := int(params.get("bots", 5))
-		if MODES.get(mode, {}).has("max_bots"):
-			bots = mini(bots, int(MODES[mode].max_bots))
+		bots = mini(bots, most_bots(mode, data) if MODES.get(mode, {}).has("max_bots") else bots)
 		for i in bots:
 			var chars: Array = Registry.character_order
 			_add_entry(BOT_ID + i, chars[(i + 1) % chars.size()], BOT_NAMES[i % BOT_NAMES.size()], _team_for(i + 1), true, 1)
@@ -89,6 +92,17 @@ func _exit_tree() -> void:
 	super()
 	if current == self:
 		current = null
+
+
+## How many bots one player can have against them. A level made for so many ("max_players") sets it for the modes that
+## have a number of bots of their own; more would only be in each other's way.
+static func most_bots(what: String, d: LevelData = null) -> int:
+	var row: Dictionary = MODES.get(what, {})
+	var most := int(row.get("max_bots", 11))
+	var fits := int(d.meta.get("max_players", 0)) if d else 0
+	if not row.has("bots"):
+		return most
+	return mini(most, fits - 1 if fits > 1 else int(row.bots))      # a level that doesn't say is one of the usual size
 
 
 func is_team_mode() -> bool:
@@ -281,7 +295,7 @@ func _process(delta: float) -> void:
 	hud.timer_value = maxf(time_left, 0.0) if not royale else -1.0
 	if is_instance_valid(hud.player) and hud.map:
 		hud.map.tick(hud.player, real, entries.values().map(func(e: Dictionary) -> Variant: return e.node).filter(func(n: Variant) -> bool:
-			return is_instance_valid(n) and n != hud.player and n.is_alive() and Combat.hostile(hud.player, n)))
+			return is_instance_valid(n) and n != hud.player and n.is_alive() and not n.away and Combat.hostile(hud.player, n)))
 	for id in _respawns.keys():
 		_respawns[id] = float(_respawns[id]) - real
 		if _respawns[id] <= 0.0:
@@ -425,7 +439,7 @@ func _host_setup() -> void:
 		i += 1
 	var bots := int(params.get("bots", 0))
 	if MODES.get(mode, {}).has("max_bots"):
-		bots = maxi(mini(bots, int(MODES[mode].max_bots) + 1 - i), 0)
+		bots = maxi(mini(bots, most_bots(mode, level.data) + 1 - i), 0)
 	for b in bots:
 		var chars: Array = Registry.character_order
 		var red := entries.values().filter(func(e: Dictionary) -> bool: return int(e.team) % 2 == 0).size()        # they even out the sides

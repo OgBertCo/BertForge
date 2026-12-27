@@ -8,6 +8,31 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.19.0
+
+- **Battle royales for thirty and for fifty** (`docs/ENGINE.md` §16.5). A level says for how many it is with `"max_players"`; the menu then starts at that many bots, and the airship grows with it. The sample has two new
+  maps: **Larkmoor**, 660 metres across for 30, and **Tarrow Reach**, a square kilometre for 50.
+- **Bots nobody can see are played by numbers** (`FarPlay`): they walk, loot, shoot, help each other up and die without a body, and are real again long before anybody could see them, online and through a scope as well. With fifty of them 10 to 25
+  are real at a time. The rule `"far": false` turns it off.
+- **Big levels** (§10.15), up to a square kilometre and seen from end to end: drawn in pieces, open ground in large sheets, simpler models far away, pickups that rest until somebody is near. A map with fifty fighters went from 33 ms a
+  picture to 5 to 13, and loads in 7 seconds instead of 13, with its plan on the screen meanwhile (`LoadingView`).
+- **Building one:** `game/tools/gen_places.gd` puts places (villages, an airfield, a castle, a harbour and fifteen more) where a list says and lays out rivers, lakes, roads, woods and cover between them.
+- **Up to sixteen people online**, and a machine that takes long to load is waited for. Until now a guest who was busy loading for more than a few seconds could be thrown out.
+- **Fewer hitches, everywhere:** every sound is worked out on another thread when the game starts, not at the moment it's first heard (that cost up to 25 ms), and a match builds the models of all its guns while it loads.
+- **In the editor:** an edit draws only what it has changed, so big levels can be worked on (0.2 seconds instead of 8 on the largest, and quicker on all of them), levels can be up to 400 cells wide (200 until now), and an
+  arena's Settings say for how many it is. F5 starts it with that many.
+- **Fixed:** where windows are above one another, whoever jumped or climbed through one upstairs could be stopped by the glass, because the one below was found instead. Looking for it is also
+  much quicker: on a big map with fifty fighters that was a third of all the work.
+- The map (M) shows all of a big level, with names that keep out of each other's way.
+- New: `GridLevel.wide()`, `sight()`, `leg()` and `pickups` (`PickupMap.near()`), `ForgePlayer.set_away()`, `BodyUtil.warm_guns()`, `VoxLoader.get_far_mesh()`, `Prop.seen_from_afar()`, `Net.be_patient()`; the theme and `env` key
+  `fog_sky`; the themes `moorland` and `drylands` and the prop `fir`.
+
+**For your game:** nothing changes in your missions and arenas, apart from the hitches that are gone. An outdoor level more than 96 cells wide should have `"ground": true`, and may want less fog now that the camera sees all of it
+(`"env": {"fog_density": ...}`). `WaterMap.surface()` is `surfaces()` now and gives a list, and `LevelMesher.tools` holds `Faces` instead of `SurfaceTool`s: that only matters if a script of yours called them.
+If you added modes of your own with `"bots"`: that number is now also the most, unless the level has `"max_players"`. To take the sample's maps:
+`git checkout engine-1.19.0 -- game/levels/arena_larkmoor.txt game/levels/arena_larkmoor.json game/levels/arena_tarrow_reach.txt game/levels/arena_tarrow_reach.json game/assets/vox/props/fir.vox`, with their themes from
+`game/defs/themes.gd` and the row `fir` from `game/defs/props.gd`.
+
 ## 1.18.0
 
 - **Battle royale** (`docs/ENGINE.md` §16.5): up to sixteen, one by one or in pairs, jump from an airship over one big level with nothing in their hands, look for guns, and a ring closes in

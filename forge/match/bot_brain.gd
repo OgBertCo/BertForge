@@ -15,6 +15,8 @@ const SKILL := [
 	{"reaction": 0.3, "aim_error": 0.055, "lag": 0.11, "turn": 6.0, "taps": 4.5, "burst": 0.75, "pause": 0.35, "ability": 0.1, "damage": 0.65},
 ]
 
+const WAYS := GridLevel.CLIMB | GridLevel.SWIM | GridLevel.RIDE | GridLevel.ZIP      # what they can get along by
+
 var difficulty := 1
 var enabled := true
 var repath_every := 0.8
@@ -79,7 +81,7 @@ func think(input: ActorInput, real: float) -> void:
 	if (_repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF and _repath < repath_every - 0.25)) and not p.hangs():      # no way there: not every tick, it looks everywhere for one
 		_repath = repath_every * randf_range(0.85, 1.15)        # not all of them in the same tick
 		_goal = _choose_goal(p, fighting)
-		_path = p.level.find_path(p.global_position, _goal, GridLevel.CLIMB | GridLevel.SWIM | GridLevel.RIDE | GridLevel.ZIP | (GridLevel.HOOK if p.grapple.how != "none" else 0)) if _goal != Vector3.INF else PackedVector3Array()
+		_path = p.level.find_path(p.global_position, p.level.leg(p.global_position, _goal), WAYS | (GridLevel.HOOK if p.grapple.how != "none" else 0)) if _goal != Vector3.INF else PackedVector3Array()
 		_path_i = 0
 		_down = p.level.open_near(p.global_position) if _royale() and p.is_on_floor() and p.level.on_roof(p.global_position) else Vector3.INF
 	var lift := Elevator.on_path(p.level, _path, _path_i)
@@ -132,10 +134,10 @@ func think(input: ActorInput, real: float) -> void:
 		var dist := to.length()
 		var melee := p.weapons.is_melee()
 		_swap_t -= real
-		var fits := melee or _suits(p, p.weapons.right, dist)
+		var fits := melee or suits(p, p.weapons.right, dist)
 		if melee and dist > 10.0 and _has_gun(p):
 			input.tap("weapon_next")
-		elif not fits and _swap_t <= 0.0 and p.weapons.owned.keys().any(func(k: String) -> bool: return not p.weapons.is_melee_key(k) and _suits(p, k, dist)):
+		elif not fits and _swap_t <= 0.0 and p.weapons.owned.keys().any(func(k: String) -> bool: return not p.weapons.is_melee_key(k) and suits(p, k, dist)):
 			_swap_t = 0.25
 			input.tap("weapon_next")
 		elif not melee and dist < 3.0 and p.weapons.owned.has(p.weapons.signature) and p.weapons.is_melee_key(p.weapons.signature):
@@ -316,8 +318,24 @@ func _has_gun(p: ForgePlayer) -> bool:
 	return false
 
 
+## Forgets where it was going and whom it was after: it's been somewhere else in the meantime (FarPlay).
+func start_over() -> void:
+	target = null
+	_seen_t = 0.0
+	_aim = Vector3.INF
+	_path = PackedVector3Array()
+	_path_i = 0
+	_goal = Vector3.INF
+	_repath = 0.0
+	_scan = 0.0
+	_stuck_t = 0.0
+	_down = Vector3.INF
+	if body is Node3D:
+		_last_pos = (body as Node3D).global_position
+
+
 ## A gun with something in it, and that wouldn't blow them up themselves at this distance.
-func _suits(p: ForgePlayer, key: String, dist: float) -> bool:
+func suits(p: ForgePlayer, key: String, dist: float) -> bool:
 	var d := p.weapons.def_of(key)
 	var shot: Dictionary = d.get("projectile", {})
 	if float(shot.get("blast", 0.0)) > 0.0 and dist < float(shot.get("radius", 0.0)) + 1.0:
@@ -331,7 +349,7 @@ func _pick_target(p: ForgePlayer) -> void:
 	var space := p.get_world_3d().direct_space_state
 	var sky := Weather.here(p.get_tree())
 	for c in p.get_tree().get_nodes_in_group("combatant"):
-		if c == p or not c.has_method("is_alive") or not c.is_alive() or not Combat.hostile(p, c):
+		if c == p or c is ForgePlayer and (c as ForgePlayer).away or not c.has_method("is_alive") or not c.is_alive() or not Combat.hostile(p, c):
 			continue
 		var n := c as Node3D
 		var tp: Vector3 = c.aim_point() if c.has_method("aim_point") else n.global_position + Vector3.UP

@@ -178,9 +178,21 @@ func _inside(from: Vector3) -> Vector3:
 	for i in 10:
 		var at: Vector2 = now.next_at + Vector2.from_angle(randf() * TAU) * float(now.next_r) * 0.7 * sqrt(randf())
 		var spot := level.nearest_floor(Vector3(at.x, 0.0, at.y))
-		if ClosingRing.beyond(spot, now.next_at, maxf(float(now.next_r) * 0.85, 2.0)) <= 0.0 and level.reachable(from, spot):
+		if ClosingRing.beyond(spot, now.next_at, maxf(float(now.next_r) * 0.85, 2.0)) <= 0.0 and level.reachable(from if not level.wide() else _near_loot(spot), spot):
 			return spot
 	return level.nearest_floor(Vector3((now.next_at as Vector2).x, 0.0, (now.next_at as Vector2).y))
+
+
+## The nearest place for loot. On a big level that will do to find out whether a spot is shut in: everybody can get to those.
+func _near_loot(at: Vector3) -> Vector3:
+	var best := at
+	var bd := INF
+	for s: Dictionary in game.scene.level.spawn_points(RoyaleGame.SPOT):
+		var d := (s.pos as Vector3).distance_squared_to(at)
+		if d < bd and absf((s.pos as Vector3).y - at.y) < 1.0:
+			bd = d
+			best = s.pos
+	return best
 
 
 ## Where there's loot there may be somebody, or something they've left.
@@ -202,9 +214,11 @@ func _loot_for(p: ForgePlayer, m: Dictionary, gun: bool) -> Pickup:
 	var count: int = p.weapons.owned.keys().filter(func(k: String) -> bool: return not p.weapons.is_melee_key(k)).size()
 	var best: Pickup = null
 	var bd := INF
-	for n in p.get_tree().get_nodes_in_group("pickup"):
-		var k := n as Pickup
-		if not k.visible or m.skip.has(k.get_instance_id()):
+	var there := game.scene.level.pickups.near(p.global_position, 45.0, INF)
+	if not gun and not there.any(func(k: Pickup) -> bool: return k.kind == "weapon" and not m.skip.has(k.get_instance_id())):
+		there = game.scene.level.pickups.near(p.global_position, 160.0, INF)
+	for k in there:
+		if m.skip.has(k.get_instance_id()):
 			continue
 		var want := _use(p, k, gun, count)
 		if want <= 0.0:

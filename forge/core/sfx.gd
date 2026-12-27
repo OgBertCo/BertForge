@@ -112,9 +112,11 @@ var _music_b: AudioStreamPlayer
 var _muffle_tween: Tween
 var _lowpass: AudioEffectLowPassFilter
 var _under := false               # the camera is under water
+var _quitting := false
 
 
 func _exit_tree() -> void:
+	_quitting = true
 	for id in _synth_pending.values():  # a track still rendering when the game quits
 		WorkerThreadPool.wait_for_task_completion(int(id))
 	_synth_pending.clear()
@@ -143,6 +145,7 @@ func _ready() -> void:
 	_music_b = AudioStreamPlayer.new()
 	_music_b.bus = "Music"
 	add_child(_music_b)
+	_make_early()
 
 
 ## World and UI play through Effects, which has the player's volume: World's own is what muffle() ducks.
@@ -456,6 +459,29 @@ func stream(key: String) -> AudioStream:
 		s = synth(RECIPES[key])
 	_cache[key] = s
 	return s
+
+
+## Working out a sound takes up to 25 ms, too long for the moment somebody fires. So another thread makes them all, one
+## after the other, as soon as the game runs. Whatever is wanted before its turn is made on the spot (stream).
+func _make_early() -> void:
+	var those := RECIPES.keys().filter(func(key: String) -> bool:
+		return not ["ogg", "wav", "mp3"].any(func(ext: String) -> bool: return ResourceLoader.exists("%s/%s.%s" % [SFX_DIR, key, ext])))
+	_synth_pending["sounds"] = WorkerThreadPool.add_task(func() -> void:
+		for key: String in those:
+			if _quitting:
+				break
+			var made := synth(RECIPES[key])
+			_sound_done.call_deferred(key, made)
+		_sound_done.call_deferred("", null))
+
+
+func _sound_done(key: String, s: AudioStreamWAV) -> void:
+	if key == "":
+		if _synth_pending.has("sounds"):
+			WorkerThreadPool.wait_for_task_completion(int(_synth_pending.sounds))
+			_synth_pending.erase("sounds")
+	elif not _cache.has(key):
+		_cache[key] = s
 
 
 # ------------------------------------------------------------------ pools

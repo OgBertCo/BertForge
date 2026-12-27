@@ -20,6 +20,16 @@ static func _row(g: GridContainer, label: String, ctrl: Control) -> Control:
 	return ctrl
 
 
+const WIDEST := 400                # cells, 1200 m
+
+static func _number(lo: int, hi: int, v: int) -> SpinBox:
+	var s := SpinBox.new()
+	s.min_value = lo
+	s.max_value = maxi(hi, v)          # never less than what the level has already
+	s.value = v
+	return s
+
+
 static func _line(v: Variant) -> LineEdit:
 	var l := LineEdit.new()
 	l.text = str(v)
@@ -100,6 +110,7 @@ static func settings(ed: LevelEditor) -> void:
 	f.checkpoints = _row(g, "Dying goes back to the last checkpoint", _check(d.meta.get("checkpoints", true) == true))
 	f.modes = _row(g, "Arena: made for these modes (ids, with commas; empty: any)", _line(", ".join(d.meta.modes) if d.meta.get("modes") is Array else ""))
 	(f.modes as LineEdit).placeholder_text = ", ".join(ArenaMatch.MODES.keys())
+	f.max_players = _row(g, "Arena: how many it holds (0: as usual)", _number(0, 50, int(d.meta.get("max_players", 0))))
 	f.drop_weapons = _row(g, "Arena: dead players drop their gun", _check(bool(d.meta.get("drop_weapons", false))))
 	f.roof_default = _row(g, "Cells between roofed and open default to roofed", _check(bool(d.meta.get("roof_default", d.mode() == "mission"))))
 	scroll.custom_minimum_size = Vector2(g.get_combined_minimum_size().x + 14, minf(g.get_combined_minimum_size().y, m.panel.get_viewport_rect().size.y - 150))
@@ -161,6 +172,10 @@ static func settings(ed: LevelEditor) -> void:
 			d.meta.erase("modes")
 		else:
 			d.meta["modes"] = modes
+		if (f.max_players as SpinBox).value > 1:
+			d.meta["max_players"] = int((f.max_players as SpinBox).value)
+		else:
+			d.meta.erase("max_players")
 		for k in ["auto_lights", "reflex", "sequential", "fail_on_death", "drop_weapons", "roof_default"]:
 			d.meta[k] = (f[k] as CheckBox).button_pressed
 		ed.mark_dirty(true)
@@ -454,14 +469,8 @@ static func resize(ed: LevelEditor) -> void:
 	var g := GridContainer.new()
 	g.columns = 2
 	m.body.add_child(g)
-	var w := SpinBox.new()
-	w.min_value = 4
-	w.max_value = 200
-	w.value = ed.data.width
-	var h := SpinBox.new()
-	h.min_value = 4
-	h.max_value = 200
-	h.value = ed.data.height
+	var w := _number(4, WIDEST, ed.data.width)
+	var h := _number(4, WIDEST, ed.data.height)
 	_row(g, "Width (cells)", w)
 	_row(g, "Height (cells)", h)
 	m.body.add_child(UiKit.button("Resize", func() -> void:
@@ -478,14 +487,8 @@ static func new_level(ed: LevelEditor) -> void:
 	var g := GridContainer.new()
 	g.columns = 2
 	m.body.add_child(g)
-	var w := SpinBox.new()
-	w.min_value = 4
-	w.max_value = 200
-	w.value = 24
-	var h := SpinBox.new()
-	h.min_value = 4
-	h.max_value = 200
-	h.value = 18
+	var w := _number(4, WIDEST, 24)
+	var h := _number(4, WIDEST, 18)
 	var floors := SpinBox.new()
 	floors.min_value = 1
 	floors.max_value = 8

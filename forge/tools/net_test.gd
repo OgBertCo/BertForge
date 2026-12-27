@@ -1,7 +1,7 @@
 extends Node
 ## Two machines, for real (BERT-FORGE §16): this scene hosts, starts the game a second time without a window to be its guest,
 ## and has that one do things. Then both sides have to agree.
-##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,flags,royale]
+##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,flags,loading,far,royale]
 ## It brings its own levels, so it says the same in every game.
 
 const HALL := """
@@ -115,7 +115,7 @@ func _host() -> void:
 			if id != 1:
 				other = id
 		var only := str(Game.args.get("only", "")).split(",", false)
-		for part: Array in [["mission", _mission], ["waves", _waves], ["flags", _flags], ["royale", _royale]]:
+		for part: Array in [["mission", _mission], ["waves", _waves], ["flags", _flags], ["loading", _loading], ["far", _far], ["royale", _royale]]:
 			if only.is_empty() or only.has(part[0]):
 				await (part[1] as Callable).call()
 		var said := log_file.get_basename() + ".txt"
@@ -409,10 +409,10 @@ func _flags() -> void:
 
 # ------------------------------------------------------------------ the last one standing
 
-func _meadow(rules: Dictionary) -> LevelData:
-	var d := LevelData.blank(40, 40, 1, ",")
-	for i in 40:
-		for c: Vector2i in [Vector2i(i, 0), Vector2i(i, 39), Vector2i(0, i), Vector2i(39, i)]:
+func _meadow(rules: Dictionary, n := 40) -> LevelData:
+	var d := LevelData.blank(n, n, 1, ",")
+	for i in n:
+		for c: Vector2i in [Vector2i(i, 0), Vector2i(i, n - 1), Vector2i(0, i), Vector2i(n - 1, i)]:
 			d.set_ch(c.x, c.y, 0, "#")
 	for y in range(4, 38, 6):
 		for x in range(4, 38, 6):
@@ -427,6 +427,42 @@ func _still(a: ArenaMatch) -> void:
 	for id: int in a.entries:
 		if a.entries[id].bot:
 			a.body_of(id).brain.set("enabled", false)
+
+
+## A machine that is loading a big level answers nobody for as long as that takes.
+func _loading() -> void:
+	Net.be_patient(true)
+	_do.rpc_id(other, "sleep", [9.0])
+	await secs(9.6)
+	check("a guest who loads for nine seconds is waited for", Net.roster.has(other) and await there("sleep", [0.0]) == true)
+	Net.be_patient(false)
+
+
+## Bots nobody can see are numbers on the host (FarPlay), and whose eyes those are makes no difference.
+func _far() -> void:
+	if not await _start({"scene": "arena_scene", "level_data": _meadow({"from": "ground"}, 130), "mode": "royale", "bots": 2, "difficulty": 1}):
+		check("both are on the big meadow", false)
+		return
+	var a := PlayScene.here as ArenaMatch
+	_still(a)
+	await secs(0.5)
+	var b := a.body_of(ArenaMatch.BOT_ID)
+	b.stand_still()
+	b.global_position = Vector3(370, 0, 370)
+	_put(a.body_of(ArenaMatch.BOT_ID + 1), Vector3(20, 0, 370))
+	_put(_me(), Vector3(20, 0, 20))
+	await there("go", [Vector3(40, 0, 20)])
+	check("far from both a bot is numbers", await until(3.0, func() -> bool: return b.away))
+	b.global_position = Vector3(350, 0, 360)
+	await secs(1.2)
+	var how: Array = await there("bot", [ArenaMatch.BOT_ID])
+	check("the guest knows where it is all the same, and doesn't draw it", (how[0] as Vector3).distance_to(b.global_position) < 1.0 and not how[1])
+	await there("go", [Vector3(330, 0, 350)])
+	check("the guest comes near, and it's real on the host", await until(3.0, func() -> bool: return not b.away and b.visible))
+	await secs(0.5)
+	how = await there("bot", [ArenaMatch.BOT_ID])
+	check("and there for the guest", how[1] and (how[0] as Vector3).distance_to(b.global_position) < 0.5)
+	check("the other one still isn't", a.body_of(ArenaMatch.BOT_ID + 1).away)
 
 
 func _royale() -> void:
@@ -571,6 +607,16 @@ func g_royale() -> Dictionary:
 	return {"stages": str(g.ring.stages), "ship": g.ship.position if g.ship else Vector3.ZERO, "lies": _lying(a), "dive": _me().dive.how, "place": int(a.entries[a.local_id].get("place", 0)), "left": g.still_in().size(),
 		"spilled": get_tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return str(p.get_meta("key", "")).begins_with("spill")).map(func(p: Pickup) -> String: return p.id),
 		"over": a.over, "screen": _screen(), "watching": g.watch != null and is_instance_valid(g.watch.who)}
+
+
+func g_bot(id: int) -> Array:
+	var p := PlayScene.here.body_of(id)
+	return [p.global_position, p.visible]
+
+
+func g_sleep(t: float) -> bool:
+	OS.delay_msec(int(t * 1000.0))
+	return true
 
 
 func g_fall() -> void:

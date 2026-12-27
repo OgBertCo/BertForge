@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift, whiteout, arena_harrow_vale) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift, whiteout, arena_harrow_vale, arena_larkmoor, arena_tarrow_reach) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -27,6 +27,8 @@ func _ready() -> void:
 	_graveyard_shift().save(DIR + "/graveyard_shift.txt")
 	_whiteout().save(DIR + "/whiteout.txt")
 	_harrow_vale().save(DIR + "/arena_harrow_vale.txt")
+	_larkmoor().save(DIR + "/arena_larkmoor.txt")
+	_tarrow_reach().save(DIR + "/arena_tarrow_reach.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -2244,3 +2246,33 @@ static func _harrow_vale() -> LevelData:
 			had[at] = true
 			prop(d, "tree" if rng.randf() < 0.8 else "rock", at.x * 3.0, at.y * 3.0, float(rng.randi_range(0, 359)))
 	return d
+
+
+# ------------------------------------------------------------------ the bigger battle royales (gen_places.gd)
+
+## 660 metres a side, for thirty.
+static func _larkmoor() -> LevelData:
+	return load("res://game/tools/gen_places.gd").vale({"n": 220, "name": "Larkmoor", "id": "arena_larkmoor", "theme": "moorland", "fighters": 30, "seed": 21,
+		"lakes": [[52, 160, 38, 30], [168, 74, 15, 11]],
+		"places": [["town", "town", "Larkmoor", 112, 108, 0], ["airfield", "airfield", "Windle Airfield", 160, 26, 0], ["castle", "castle", "Garrow Keep", 40, 40, 1],
+			["harbour", "harbour", "Heron Quay", 57, 141, 0], ["manor", "manor", "Ashby Hall", 182, 122, 1], ["scrapyard", "scrap", "The Breakers", 184, 186, 0],
+			["village", "upper", "Upper Sallow", 98, 38, 0], ["village", "nether", "Nether Sallow", 118, 194, 0], ["orchard", "orchard", "The Orchard", 146, 158, 2],
+			["camp", "camp", "Tinker's Camp", 66, 82, 0], ["pit", "pit", "Slate Pit", 24, 92, 0], ["lookout", "lookout", "Beacon Hill", 90, 172, 1]],
+		"knolls": 9, "huts": 34, "crates": 44, "hedges": 70, "woods": 34, "trees": 1150, "green": ["fir", "fir", "fir", "tree", "rock"],
+		"royale": {"flight": 38.0, "height": 120.0, "spare": 0.3, "stages": [{"wait": 105, "close": 60, "size": 0.58, "hurt": 2}, {"wait": 50, "close": 45, "size": 0.34, "hurt": 3},
+			{"wait": 35, "close": 35, "size": 0.18, "hurt": 5}, {"wait": 25, "close": 30, "size": 0.08, "hurt": 8}, {"wait": 18, "close": 30, "size": 0.0, "hurt": 12}]}})
+
+
+## A square kilometre, for fifty.
+static func _tarrow_reach() -> LevelData:
+	return load("res://game/tools/gen_places.gd").vale({"n": 330, "name": "Tarrow Reach", "id": "arena_tarrow_reach", "theme": "drylands", "fighters": 50, "seed": 34,
+		"river": 0.4, "lakes": [[262, 226, 44, 32], [48, 92, 20, 15]],
+		"places": [["town", "town", "Tarrow", 176, 168, 0], ["town", "eastgate", "Eastgate", 286, 116, 2], ["airfield", "airfield", "Longstrip", 226, 34, 0], ["castle", "castle", "The Citadel", 46, 42, 0],
+			["harbour", "harbour", "Reedwater", 258, 203, 0], ["power", "power", "Tarrow Power", 70, 222, 0], ["manor", "manor", "Summerfield", 190, 284, 2], ["scrapyard", "scrap", "The Boneyard", 292, 292, 1],
+			["village", "millet", "Millet", 94, 116, 1], ["village", "copper", "Copperhill", 232, 128, 0], ["village", "south", "Southwell", 92, 298, 0], ["orchard", "orchard", "The Olive Rows", 184, 92, 0],
+			["camp", "camp", "Drover's Camp", 102, 52, 0], ["camp", "wells", "The Wells", 236, 268, 1], ["pit", "pit", "Red Pit", 24, 164, 1], ["works", "works", "The Kilns", 34, 280, 1],
+			["depot", "depot", "Freight Yard", 300, 34, 2], ["station", "station", "Halfway Halt", 176, 34, 1], ["fort", "fort", "Fort Amber", 304, 172, 0], ["farm", "farm", "Barley Farm", 74, 172, 2],
+			["row", "row", "Weaver's Row", 214, 222, 1], ["lookout", "lookout", "Signal Hill", 148, 226, 0], ["chapel", "chapel", "The Shrine", 172, 126, 0]],
+		"knolls": 20, "huts": 62, "crates": 70, "hedges": 150, "woods": 56, "trees": 1700, "green": ["tree", "tree", "rock", "rock"],
+		"royale": {"flight": 54.0, "height": 160.0, "spare": 0.25, "stages": [{"wait": 130, "close": 80, "size": 0.56, "hurt": 2}, {"wait": 70, "close": 60, "size": 0.33, "hurt": 3},
+			{"wait": 45, "close": 45, "size": 0.17, "hurt": 5}, {"wait": 30, "close": 35, "size": 0.07, "hurt": 8}, {"wait": 20, "close": 30, "size": 0.0, "hurt": 12}]}})

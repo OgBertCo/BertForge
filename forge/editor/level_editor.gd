@@ -62,6 +62,9 @@ var top_down := false
 # scene nodes
 var _geo: Node3D
 var blocks := {}                  # the level as it's drawn: LevelMesher.block_of(cell) -> its node
+var _shown: LevelData             # as it was when it was last drawn: only what has changed since is drawn again
+var _shown_how := []
+var _by_cell := {}                # cell -> what stands in it, of _markers
 var drawn := 0                    # goes up when it's drawn again
 var _markers: Node3D
 var _props: Node3D
@@ -233,6 +236,7 @@ func _self_test() -> void:
 	ok = pieces.self_test() and ok
 	ok = wires.self_test() and ok
 	ok = _ghost_test() and ok
+	ok = _redraw_test() and ok
 	var issues := LevelValidator.check(back)
 	var tpl := "rescue" if ProcGen.templates().has("rescue") else str(ProcGen.templates().keys()[0])
 	var gen := ProcGen.generate(tpl, 42, "small")
@@ -369,6 +373,46 @@ func _ghost_test() -> bool:
 	return wrong.is_empty()
 
 
+## What's drawn again after an edit looks like all of it drawn anew, and the rest is left alone.
+func _redraw_test() -> bool:
+	var wrong := []
+	var d := LevelData.blank(60, 40, 3)
+	for y in 8:
+		for x in 20:
+			d.set_ch(20 + x, 10 + y, 0, "'")
+	d.set_ch(2, 2, 0, "S")
+	load_data(d, "")
+	var looks := func() -> Array:
+		var out := []
+		for b: Vector3i in blocks:
+			for m: MeshInstance3D in (blocks[b] as Node3D).find_children("*", "MeshInstance3D", true, false):
+				for i in m.mesh.get_surface_count():
+					out.append(str(b, m.mesh.surface_get_arrays(i)).hash())
+		out.sort()
+		out.append(_markers.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size())
+		return out
+	for edit: Array in [["core:#", Vector3i(30, 30, 0)], ["core:>", Vector3i(11, 11, 0)], ["core:E", Vector3i(47, 23, 0)], ["core:.", Vector3i(19, 12, 0)], ["core:/", Vector3i(25, 13, 0)], ["core:D", Vector3i(31, 30, 0)], ["", Vector3i.ZERO]]:
+		var far: Node3D = blocks[Vector3i(4, 0, 0)]
+		if edit[0] == "":
+			undo()
+		else:
+			select_brush(EditorCatalog.by_id(edit[0]))
+			snapshot()
+			_paint_at(edit[1])
+		var some: bool = _different() != null
+		_rebuild_now()
+		if not some or blocks[Vector3i(4, 0, 0)] != far:
+			wrong.append("%s draws all of it" % edit[0])
+		var bit_by_bit: Array = looks.call()
+		_shown = null
+		_geo_dirty = true
+		_rebuild_now()
+		if bit_by_bit != looks.call():
+			wrong.append("%s looks different" % edit[0])
+	print("   drawing what has changed: %s" % ("ok" if wrong.is_empty() else "FAILED: " + "; ".join(wrong)))
+	return wrong.is_empty()
+
+
 ## Marks: place, name, turn, move, look through (keep and cancel), undo, save, scenes and validation.
 func _marks_test() -> bool:
 	var ok := true
@@ -429,6 +473,7 @@ func load_data(d: LevelData, path: String) -> void:
 	dirty = false
 	cam_target = Vector3(data.width * C * 0.5, storey * H, data.height * C * 0.5)
 	cam_dist = maxf(data.width, data.height) * C * 0.9
+	cam.far = maxf(800.0, cam_dist * 2.5)
 	_geo_dirty = true
 	_rebuild_now()
 	_refresh_header()
@@ -545,28 +590,80 @@ func _build_scene() -> void:
 	add_child(_sun)
 
 
+## What else it depends on how the level is drawn.
+func _how() -> Array:
+	return [storey, show_upper, hide_roofs, labels, AmericanoLook.active, data.width, data.height, data.floors()]
+
+
+const NEAR := 4                    # cells: what somebody changes shows no further off than this, but for water and pits
+## Keys of a sidecar that make no difference to walls, floors and what stands in cells.
+const ASIDE := ["props", "areas", "objectives", "waves", "radio", "marks", "cutscenes", "hints", "name", "id", "checkpoints", "companions", "music", "combat_music", "music_zones", "opts", "rots"]
+
+## The cells that look different from the last time it was drawn, null if all of it has to be drawn again.
+func _different() -> Variant:
+	if _shown == null or _how() != _shown_how:
+		return null
+	for k: String in data.meta.merged(_shown.meta):
+		if not ASIDE.has(k) and data.meta.get(k) != _shown.meta.get(k):
+			return null
+	var those := data.changed_from(_shown)
+	if those.size() > 300:
+		return null
+	var out := {}
+	for c in those:
+		out[c] = true
+		for d: LevelData in [_shown, data]:
+			var ch := d.ch(c.x, c.y, c.z)
+			if ch == MovingPlatform.CHAR or ch == "/" and (d.ch(c.x, c.y, c.z + 1) == "/" or d.ch(c.x, c.y, c.z - 1) == "/"):
+				return null                    # they go together with others, however far that is
+			for s: Vector2i in WaterMap.SIDES:     # a pool or a pit is as open as its banks, right across it
+				var at := c + Vector3i(s.x, s.y, 0)
+				while LevelData.is_water(d.ch(at.x, at.y, at.z)) or d.ch(at.x, at.y, at.z) in ["`", MovingPlatform.CHAR]:
+					if d.ch(at.x, at.y, at.z) == MovingPlatform.CHAR:
+						return null
+					out[at] = true
+					at += Vector3i(s.x, s.y, 0)
+	return out.keys()
+
+
 func _rebuild_now() -> void:
 	_rebuild_t = -1.0
 	drawn += 1
+	var cells: Variant = _different()
 	if _geo_dirty:
 		_geo_dirty = false
-		for c in _geo.get_children():
-			c.queue_free()
-		blocks.clear()
 		AmericanoLook.begin(data)
 		var m := LevelMesher.new(data)
 		m.max_storey = data.floors() - 1 if show_upper else storey
 		m.hide_roof_storey = storey if hide_roofs else -1
 		var last := LevelMesher.block_of(Vector3i(data.width - 1, data.height - 1, mini(data.floors() - 1, m.max_storey)))
-		for f in last.z + 1:
-			for y in last.y + 1:
-				for x in last.x + 1:
-					var b := Vector3i(x, y, f)
-					blocks[b] = m.block(b)
-					_geo.add_child(blocks[b])
-		_apply_env()
-	_rebuild_markers()
-	_rebuild_props()
+		var again := {}
+		if cells == null:
+			for c in _geo.get_children():
+				c.queue_free()
+			blocks.clear()
+			for f in last.z + 1:
+				for y in last.y + 1:
+					for x in last.x + 1:
+						again[Vector3i(x, y, f)] = true
+			_apply_env()
+		else:
+			for c: Vector3i in cells:                 # a ramp is four cells long, an elevator goes through every storey
+				var a := LevelMesher.block_of(Vector3i(maxi(c.x - NEAR, 0), maxi(c.y - NEAR, 0), 0))
+				var b := LevelMesher.block_of(Vector3i(mini(c.x + NEAR, data.width - 1), mini(c.y + NEAR, data.height - 1), 0))
+				for f in last.z + 1:
+					for y in range(a.y, b.y + 1):
+						for x in range(a.x, b.x + 1):
+							again[Vector3i(x, y, f)] = true
+		for b: Vector3i in again:
+			if blocks.has(b):
+				(blocks[b] as Node3D).queue_free()
+			blocks[b] = m.block(b)
+			_geo.add_child(blocks[b])
+	_rebuild_markers(cells)
+	_rebuild_props(cells != null and data.meta.get("props", []) == _shown.meta.get("props", []))
+	_shown = data.duplicate_data()
+	_shown_how = _how()
 	marks.rebuild()
 	zones.rebuild()
 	wires.rebuild()
@@ -595,51 +692,79 @@ func _apply_env() -> void:
 	_sun.light_energy = float(e.get("sun_energy", 1.0))
 
 
-func _rebuild_markers() -> void:
-	for c in _markers.get_children():
-		c.queue_free()
+## What stands in the cells: in all of them (null), or in these and round them.
+func _rebuild_markers(cells: Variant = null) -> void:
 	var top := data.floors() - 1 if show_upper else storey
-	for f in range(0, top + 1):
-		for y in data.height:
-			for x in data.width:
-				var ch := data.ch(x, y, f)
-				var core: Dictionary = LevelData.CORE.get(ch, {})
-				if LevelData.is_water(ch) and f == storey and (data.opts(x, y, f).has("flow") or data.meta.get("water", {}).has("flow")):
-					var way := PreviewRenderer.facing_arrow(Color("#bfe8ff"))
-					way.position = LevelData.cell_center(x, y, f)
-					way.rotation.y = -data.rot(x, y, f) * PI / 2.0
-					_markers.add_child(way)
-				var n := PreviewRenderer.thing(data, Vector3i(x, y, f), top, storey)
-				if n:
-					_markers.add_child(n)
-				if core.get("group", "") == "Terrain":
-					if ch == "E" and f == data.elevator_foot(x, y, f) and storey <= top:
-						for arrow in PreviewRenderer.door_arrows(data, Vector3i(x, y, storey)):
-							_markers.add_child(arrow)
+	if cells == null:
+		for c in _markers.get_children():
+			c.queue_free()
+		_by_cell.clear()
+		for f in range(0, top + 1):
+			for y in data.height:
+				var row: String = data.storeys[f][y]
+				if row.count("~") == row.length():
 					continue
-				var opts := data.opts(x, y, f)
-				var e := EditorCatalog.for_cell(ch, opts)
-				var pos := LevelData.cell_center(x, y, f)
-				if e.get("facing", false) == true and f == storey:
-					var arrow := PreviewRenderer.facing_arrow(Color(e.get("color", "#ffffff")))
-					arrow.position = pos
-					arrow.rotation.y = -data.rot(x, y, f) * PI / 2.0
-					arrow.set_meta("cell", Vector3i(x, y, f))
-					_markers.add_child(arrow)
-				if f != storey:
-					_dim(n)
-				if labels and f == storey and e.get("cat", "") in ["Enemies", "NPCs", "Gameplay"]:
-					var l := Label3D.new()
-					l.text = str(e.get("label", ch)) + _opts_hint(opts)
-					l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-					l.pixel_size = 0.006
-					l.font_size = 32
-					l.outline_size = 8
-					l.no_depth_test = true
-					l.modulate = Color(e.get("color", "#ffffff")).lightened(0.3)
-					l.position = pos + Vector3.UP * 2.6
-					l.set_meta("cell", Vector3i(x, y, f))
-					_markers.add_child(l)
+				for x in data.width:
+					if not "#.,~_=".contains(row[x]):
+						_rebuild_marker(Vector3i(x, y, f), top)
+		return
+	var again := {}
+	for c: Vector3i in cells:
+		for f in range(0, top + 1):
+			for y in range(maxi(c.y - 2, 0), mini(c.y + 3, data.height)):
+				for x in range(maxi(c.x - 2, 0), mini(c.x + 3, data.width)):
+					again[Vector3i(x, y, f)] = true
+	for c: Vector3i in again:
+		for n: Node3D in _by_cell.get(c, []):
+			n.queue_free()
+		_by_cell.erase(c)
+		_rebuild_marker(c, top)
+
+
+func _rebuild_marker(c: Vector3i, top: int) -> void:
+	var ch := data.ch(c.x, c.y, c.z)
+	var core: Dictionary = LevelData.CORE.get(ch, {})
+	var opts := data.opts(c.x, c.y, c.z)
+	var pos := LevelData.cell_center(c.x, c.y, c.z)
+	var out: Array[Node3D] = []
+	if LevelData.is_water(ch) and c.z == storey and (opts.has("flow") or data.meta.get("water", {}).has("flow")):
+		var way := PreviewRenderer.facing_arrow(Color("#bfe8ff"))
+		way.position = pos
+		way.rotation.y = -data.rot(c.x, c.y, c.z) * PI / 2.0
+		out.append(way)
+	var n := PreviewRenderer.thing(data, c, top, storey)
+	if n:
+		out.append(n)
+	if core.get("group", "") == "Terrain":
+		if ch == "E" and c.z == data.elevator_foot(c.x, c.y, c.z) and storey <= top:
+			for arrow in PreviewRenderer.door_arrows(data, Vector3i(c.x, c.y, storey)):
+				out.append(arrow)
+	else:
+		var e := EditorCatalog.for_cell(ch, opts)
+		if e.get("facing", false) == true and c.z == storey:
+			var arrow := PreviewRenderer.facing_arrow(Color(e.get("color", "#ffffff")))
+			arrow.position = pos
+			arrow.rotation.y = -data.rot(c.x, c.y, c.z) * PI / 2.0
+			arrow.set_meta("cell", c)
+			out.append(arrow)
+		if c.z != storey:
+			_dim(n)
+		if labels and c.z == storey and e.get("cat", "") in ["Enemies", "NPCs", "Gameplay"]:
+			var l := Label3D.new()
+			l.text = str(e.get("label", ch)) + _opts_hint(opts)
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.pixel_size = 0.006
+			l.font_size = 32
+			l.outline_size = 8
+			l.no_depth_test = true
+			l.modulate = Color(e.get("color", "#ffffff")).lightened(0.3)
+			l.position = pos + Vector3.UP * 2.6
+			l.set_meta("cell", c)
+			out.append(l)
+	for one in out:
+		_markers.add_child(one)
+	if not out.is_empty():
+		_by_cell[c] = out
 
 
 ## Vox art faces +z; in game every facing placeable (characters, props, terminals, dummies)
@@ -662,15 +787,26 @@ func _dim(n: Node3D) -> void:
 		(g as GeometryInstance3D).set_instance_shader_parameter("fade", 0.5)
 
 
-func _rebuild_props() -> void:
-	for c in _props.get_children():   # detach now: the selection looks props up by index
+## All of them; or if they're `the_same` as before only those that go by the walls beside them (cameras and the like).
+func _rebuild_props(the_same := false) -> void:
+	for c in _props.get_children() if not the_same else []:   # detach now: the selection looks props up by index
 		_props.remove_child(c)
 		c.queue_free()
 	var arr: Array = data.meta.get("props", [])
 	for i in arr.size():
+		if the_same and (arr[i].has("prop") or arr[i].has("light")):
+			continue
 		var n := PreviewRenderer.free_thing(arr[i], data)
 		n.set_meta("prop_index", i)
+		if maxi(data.width, data.height) > LevelMesher.PIECE * 2:
+			for m: VoxModel in n.find_children("*", "VoxModel", true, false):
+				Prop.far_look(m)
+		if the_same:
+			var was := _props.get_child(i)
+			_props.remove_child(was)
+			was.queue_free()
 		_props.add_child(n)
+		_props.move_child(n, i)
 		var over := 5.0 if arr[i].has("grapple") else 0.5        # something to hook into is seen from the floor it's used from
 		if n.position.y > (storey + 1) * H + over and not show_upper:
 			n.visible = false
@@ -954,7 +1090,7 @@ func _mouse_button(mb: InputEventMouseButton) -> void:
 				cam_dist = maxf(cam_dist * 0.88, 4.0)
 		MOUSE_BUTTON_WHEEL_DOWN:
 			if mb.pressed:
-				cam_dist = minf(cam_dist * 1.13, 400.0)
+				cam_dist = minf(cam_dist * 1.13, maxf(400.0, maxf(data.width, data.height) * C * 0.9))
 		MOUSE_BUTTON_MIDDLE:
 			_orbit = mb.pressed and not mb.shift_pressed
 			_pan = mb.pressed and mb.shift_pressed
@@ -1575,7 +1711,7 @@ func playtest(walk: bool) -> void:
 		var modes: Array = data.meta.modes.filter(func(m: Variant) -> bool: return ArenaMatch.MODES.has(m)) if data.meta.get("modes") is Array else []
 		var what: String = modes[0] if not modes.is_empty() else "ffa"          # what it's made for
 		Game.goto(scene, {"level": data.path, "level_data": data.duplicate_data(), "from_editor": true,
-			"freeze_enemies": walk, "runner": Game.runner, "bots": int(ArenaMatch.MODES[what].get("bots", 5)), "mode": what, "score_limit": int(ArenaMatch.MODES[what].get("score", 15))})
+			"freeze_enemies": walk, "runner": Game.runner, "bots": ArenaMatch.most_bots(what, data) if ArenaMatch.MODES[what].has("bots") else 5, "mode": what, "score_limit": int(ArenaMatch.MODES[what].get("score", 15))})
 	if not issues.filter(func(i: Dictionary) -> bool: return i.level == "error").is_empty():
 		EditorDialogs.validation(self, issues, go)
 	else:

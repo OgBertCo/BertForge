@@ -19,7 +19,7 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.fov = float(Game.settings.fov)
 	cam.near = 0.05
-	cam.far = 500.0
+	cam.far = maxf(GridLevel.sight(get_tree()), 500.0)
 	add_child(cam)
 	cam.make_current()
 
@@ -55,6 +55,7 @@ func next(by: int) -> void:
 
 func _take(p: ForgePlayer) -> void:
 	who = p
+	scene.watch_over(PlayScene.id_of(p))
 	_lost = 0.0
 	if p:
 		yaw = p.yaw

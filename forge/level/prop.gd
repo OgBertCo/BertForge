@@ -98,6 +98,34 @@ func _ready() -> void:
 		add_child(spot)
 
 
+## On a big level: from this far off (metres) it's drawn in coarse blocks, and small things not at all from GONE on.
+const COARSE := 55.0
+const GONE := 260.0
+
+func seen_from_afar() -> void:
+	far_look(model as VoxModel)
+
+
+static func far_look(m: VoxModel) -> void:
+	if m == null or m.mesh == null or m.mesh.get_surface_count() == 0:
+		return
+	var tall := m.mesh.get_aabb().size.y
+	if (m.mesh as ArrayMesh).surface_get_array_index_len(0) < 6000:
+		if tall < 1.8:
+			m.visibility_range_end = GONE
+		return
+	m.visibility_range_end = COARSE
+	m.visibility_range_end_margin = 2.0
+	var far := MeshInstance3D.new()
+	far.name = "Far"
+	far.mesh = VoxLoader.get_far_mesh(m.vox_path, m.voxel_size, m.custom_origin if m.use_custom_origin else null)
+	far.visibility_range_begin = COARSE
+	far.visibility_range_begin_margin = 2.0
+	if tall < 1.8:
+		far.visibility_range_end = GONE
+	m.add_child(far)
+
+
 func _model_aabb() -> AABB:
 	if model is MeshInstance3D and (model as MeshInstance3D).mesh:
 		return model.transform * (model as MeshInstance3D).mesh.get_aabb()

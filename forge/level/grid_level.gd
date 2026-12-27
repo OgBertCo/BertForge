@@ -22,6 +22,7 @@ var markers := {}              # char -> Array of {cell, pos, rot, opts}
 var astar := AStar3D.new()      # for somebody who walks and climbs ladders; others: graph_for()
 var water: WaterMap
 var ladders: Array[Ladder] = []
+var pickups: PickupMap          # where everything lies that can be picked up; null in the editor
 var ziplines: Array[Zipline] = []
 var grapples: Array[GrapplePoint] = []
 var flag_stands: Array[FlagStand] = []
@@ -29,6 +30,7 @@ var room_of := {}              # point id -> room index
 var room_links := {}           # room -> {room: true}
 var placed := {}               # "f:x:y", or "prop:<n>" for the sidecar's -> the node made for it
 var doors := {}                # "f:x:y" -> Door
+var windows := {}              # Vector3i -> WindowPane
 var areas: LevelAreas          # the level's areas (§10.8); null in the editor's walk mode
 var preview := false           # editor walk mode: no AI, no pickups respawn logic
 var geometry: Node3D
@@ -85,8 +87,15 @@ func build() -> void:
 	stealth = Stealth.new()
 	stealth.setup(self)
 	add_child(stealth)
+	if not preview:
+		pickups = PickupMap.new()
+		add_child(pickups)
 	_scan_and_spawn()
 	_spawn_props()
+	if wide():
+		for n in entities.get_children():
+			if n is Prop:
+				(n as Prop).seen_from_afar()
 	_spawn_elevators()
 	_auto_lights()
 	stealth.count_lamps()
@@ -113,6 +122,17 @@ func build() -> void:
 		areas.name = "Areas"
 		add_child(areas)
 		areas.setup(self)
+
+
+## More than two pieces across (LevelMesher): what's far away is drawn more simply then.
+func wide() -> bool:
+	return maxi(data.width, data.height) > LevelMesher.PIECE * 2
+
+
+## How far a camera has to see here, in metres: over a big level nearly all of it.
+static func sight(tree: SceneTree) -> float:
+	var lv := tree.get_first_node_in_group("level") as GridLevel if tree else null
+	return clampf(maxf(lv.data.width, lv.data.height) * C, 400.0, 1000.0) if lv and lv.data else 400.0
 
 
 func _build_geometry() -> void:
@@ -161,6 +181,7 @@ func _build_environment() -> void:
 		en.fog_enabled = true
 		en.fog_light_color = Color(e.get("fog", "#6a7a98"))
 		en.fog_density = float(e.get("fog_density", 0.0))
+		en.fog_sky_affect = float(e.get("fog_sky", 1.0))
 	en.adjustment_enabled = true
 	en.adjustment_saturation = 1.0
 	en.adjustment_contrast = 1.06
@@ -274,13 +295,13 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 			door.paint = Registry.theme(d.theme_for(cell.z)).get("door", {})
 			if not Wires.heard(o).is_empty():              # the colour of the switch that works it
 				door.paint = door.paint.merged({"strip": Wires.color_of(d, Wires.heard(o)[0])}, true)
-			door.along_z = LevelMesher.new(d).passage_along_z(cell.x, cell.y, cell.z)
+			door.along_z = LevelMesher.opening_along_z(d, cell.x, cell.y, cell.z)
 			door.cell = cell
 			return door
 		"(", "[", "{":
 			var w := WindowPane.new()
 			w.sill = LevelData.WINDOW_SILL[c]
-			w.along_z = LevelMesher.new(d).passage_along_z(cell.x, cell.y, cell.z)
+			w.along_z = LevelMesher.opening_along_z(d, cell.x, cell.y, cell.z)
 			return w
 		"&":
 			var bw := BreakableWall.new()
@@ -335,6 +356,8 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 	var node := fitting(data, cell, c, o)
 	if node is Door:
 		doors[LevelData.key(cell.z, cell.x, cell.y)] = node
+	elif node is WindowPane:
+		windows[cell] = node
 	elif node is Switch or node is MovingPlatform or node is Zipline:
 		node.set("level", self)
 		if node is Zipline:
@@ -547,9 +570,9 @@ func pid(x: int, y: int, f: int) -> int:
 func walkable(x: int, y: int, f: int, how := 0) -> bool:
 	if not data.inside(x, y, f):
 		return false
-	if _broken.has(LevelData.key(f, x, y)):
-		return true
 	var c := data.ch(x, y, f)
+	if c == "," or c == "." or not _broken.is_empty() and _broken.has(LevelData.key(f, x, y)):
+		return true
 	if c == "E" and not data.elevator_is_platform(x, y, f):
 		return false                   # through its doors only: _link_elevators()
 	if data.blocks(x, y, f) or c == "=" or LevelData.is_void(c) or c == "K" or data.is_shaft_void(x, y, f) and c != "/" or c == "/" and not how & SWIM:
@@ -619,21 +642,31 @@ func graph_for(how: int) -> AStar3D:
 	return _graphs[how]
 
 
+const STEPS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]
+
 func _make_graph(how: int) -> AStar3D:
 	var astar := AStar3D.new()
+	var w := data.width
+	var go := PackedByteArray()                    # by point id: can they stand there (1, on a ramp 2, in a door 3)? Big levels ask a million times
+	go.resize(w * data.height * data.floors())
 	for f in data.floors():
 		for y in data.height:
-			for x in data.width:
+			var row: String = data.storeys[f][y]
+			for x in w:
+				var c := row[x]
+				if c == "~" and _broken.is_empty():
+					continue
 				if walkable(x, y, f, how):
+					go[pid(x, y, f)] = 2 if LevelData.is_ramp(c) else 3 if LevelData.is_door(c) else 1
 					astar.add_point(pid(x, y, f), _point_pos(x, y, f))
 	for f in data.floors():
 		for y in data.height:
-			for x in data.width:
-				if not walkable(x, y, f, how):
-					continue
+			for x in w:
 				var a := pid(x, y, f)
-				var c := data.ch(x, y, f)
-				if LevelData.is_ramp(c):
+				if go[a] == 0:
+					continue
+				if go[a] == 2:
+					var c := data.ch(x, y, f)
 					var d: Vector2i = LevelData.RAMP_DIR[c]
 					var part := 1 if data.ch(x - d.x, y - d.y, f) == c else 0
 					if part == 0:
@@ -647,19 +680,18 @@ func _make_graph(how: int) -> AStar3D:
 						if walkable(lx, ly, f + 1, how):
 							astar.connect_points(a, pid(lx, ly, f + 1))
 					continue
-				for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:
+				for d: Vector2i in STEPS:
 					var nx := x + d.x
-					var ny := y + d.y
-					if not walkable(nx, ny, f, how) or LevelData.is_ramp(data.ch(nx, ny, f)):
+					if nx < 0 or nx >= w or y + d.y >= data.height:
 						continue
-					if d.x != 0 and d.y != 0:
-						if not walkable(x + d.x, y, f, how) or not walkable(x, y + d.y, f, how):
-							continue
-						if LevelData.is_door(c) or LevelData.is_door(data.ch(nx, ny, f)):
-							continue
-					astar.connect_points(a, pid(nx, ny, f))
+					var b := a + d.y * w + d.x
+					if go[b] == 0 or go[b] == 2:
+						continue
+					if d.x != 0 and d.y != 0 and (go[a + d.x] == 0 or go[a + w] == 0 or go[a] == 3 or go[b] == 3):
+						continue
+					astar.connect_points(a, b)
 				# up and down through deep water
-				if c == "/" and data.ch(x, y, f + 1) == "/" and f + 1 < data.floors():
+				if how & SWIM and f + 1 < data.floors() and data.ch(x, y, f) == "/" and data.ch(x, y, f + 1) == "/":
 					astar.connect_points(a, pid(x, y, f + 1))
 	if how & CLIMB:
 		for l in ladders:
@@ -738,12 +770,22 @@ func ladder_between(a: Vector3, b: Vector3) -> Ladder:
 
 
 ## Waypoints from one world position to another along the grid graph, for somebody who can do `how`.
+## The point of a graph nearest to somewhere. Mostly it's the one of the cell itself, and nobody has to look through all of them.
+func _nearest_id(g: AStar3D, pos: Vector3) -> int:
+	var c := LevelData.world_to_cell(pos + Vector3.UP * 0.1)
+	if data.inside(c.x, c.y, c.z):
+		var id := pid(c.x, c.y, c.z)
+		if g.has_point(id) and not g.is_point_disabled(id) and absf(g.get_point_position(id).y - pos.y) < 0.5 and not LevelData.is_ramp(data.ch(c.x, c.y, c.z)):
+			return id
+	return g.get_closest_point(pos)
+
+
 func find_path(from: Vector3, to: Vector3, how := CLIMB) -> PackedVector3Array:
 	var astar := graph_for(how)
 	if astar.get_point_count() == 0:
 		return PackedVector3Array()
-	var a := astar.get_closest_point(from)
-	var b := astar.get_closest_point(to)
+	var a := _nearest_id(astar, from)
+	var b := _nearest_id(astar, to)
 	if a < 0 or b < 0:
 		return PackedVector3Array()
 	var path := astar.get_point_path(a, b)
@@ -758,9 +800,20 @@ func find_path(from: Vector3, to: Vector3, how := CLIMB) -> PackedVector3Array:
 	return path
 
 
+## On the way to somewhere far off on a big level: a place on the ground so many metres ahead, or the goal itself once it's
+## near. Whoever looks for the way again every second needn't search a square kilometre each time.
+const LEG := 110.0
+
+func leg(from: Vector3, goal: Vector3) -> Vector3:
+	var to := Vector3(goal.x - from.x, 0, goal.z - from.z)
+	if not wide() or goal == Vector3.INF or to.length() < LEG * 1.3:
+		return goal
+	return nearest_floor(Vector3(from.x, data.street() * H, from.z) + to.normalized() * LEG)
+
+
 func reachable(from: Vector3, to: Vector3) -> bool:
-	var a := astar.get_closest_point(from)
-	var b := astar.get_closest_point(to)
+	var a := _nearest_id(astar, from)
+	var b := _nearest_id(astar, to)
 	if a < 0 or b < 0:
 		return false
 	return a == b or astar.get_id_path(a, b).size() > 0
@@ -768,7 +821,7 @@ func reachable(from: Vector3, to: Vector3) -> bool:
 
 ## The middle of the nearest cell somebody could stand in.
 func nearest_floor(pos: Vector3) -> Vector3:
-	var id := astar.get_closest_point(pos)
+	var id := _nearest_id(astar, pos)
 	if id < 0:
 		return pos
 	var at := astar.get_point_position(id)
@@ -881,8 +934,7 @@ func _is_portal(id: int) -> bool:
 
 
 func room_at(pos: Vector3) -> int:
-	var id := astar.get_closest_point(pos)
-	return room_of.get(id, -1)
+	return room_of.get(_nearest_id(astar, pos), -1)
 
 
 ## Rooms apart (0 = same room, 1 = next door ...), or 99 when unconnected.
@@ -951,14 +1003,25 @@ func door_ahead(pos: Vector3, dir: Vector3, reach := 2.0) -> Door:
 	return best
 
 
+## The nearest window in front of somebody whose feet are at `pos`, on the storey their chest is on.
 func window_near(pos: Vector3, dir: Vector3, reach := 2.2) -> WindowPane:
-	for w in get_tree().get_nodes_in_group("window"):
-		var wp := w as WindowPane
-		var to := wp.global_position - pos
-		to.y = 0
-		if to.length() < reach and to.normalized().dot(dir) > 0.5:
-			return wp
-	return null
+	if windows.is_empty():
+		return null
+	var best: WindowPane = null
+	var chest := pos + Vector3.UP
+	var from := LevelData.world_to_cell(chest - Vector3(reach, 0, reach))
+	var upto := LevelData.world_to_cell(chest + Vector3(reach, 0, reach))
+	for y in range(from.y, upto.y + 1):
+		for x in range(from.x, upto.x + 1):
+			var w: WindowPane = windows.get(Vector3i(x, y, from.z))
+			if w == null:
+				continue
+			var to := w.global_position - pos
+			to.y = 0
+			if to.length() < reach and to.normalized().dot(dir) > 0.5:
+				best = w
+				reach = to.length()
+	return best
 
 
 ## A breakable wall gave way: the cell becomes floor and the graphs update live.

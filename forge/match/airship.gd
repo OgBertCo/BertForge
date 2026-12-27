@@ -10,15 +10,18 @@ var way := Vector3.FORWARD
 var velocity := Vector3.ZERO
 var closed := true                 # nobody can jump: there's no ground under it yet
 var over := 0.0                    # seconds: by then everybody has to be out
+var seats := 16
 var _bounds := Rect2()
 var _props: Array[Node3D] = []
 
 
-static func cross(level: GridLevel, height: float, secs: float, seed_: int) -> Airship:
+## `many`: how many it has to carry. More than sixteen need a bigger one.
+static func cross(level: GridLevel, height: float, secs: float, seed_: int, many := 16) -> Airship:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_ + 77
 	var a := Airship.new()
 	a.name = "Airship"
+	a.seats = maxi(many, 16)
 	var size := Vector2(level.data.width, level.data.height) * LevelData.CELL
 	a._bounds = Rect2(Vector2.ZERO, size)
 	var dir := Vector2.from_angle(rng.randf() * TAU)
@@ -67,12 +70,24 @@ func nearest(p: Vector3) -> Vector2:
 	return Vector2(clampf(along / velocity.length(), 0.0, over), (d - way * along).length())
 
 
-## Where somebody hangs: in two rows under the keel, the first ones in front.
+## Where somebody hangs: in two rows under the keel, the first ones in front. From the seventeenth seat on there are four.
 func place(i: int) -> Vector3:
-	return Vector3(-0.8 if i % 2 == 0 else 0.8, -1.4, -5.4 + float(i / 2) * 1.35)
+	if seats <= 16:
+		return Vector3(-0.8 if i % 2 == 0 else 0.8, -1.4, -5.4 + float(i / 2) * 1.35)
+	var rows := ceili(seats / 4.0)
+	return Vector3([-0.8, 0.8, -2.4, 2.4][i % 4], -1.4 * _size(), (float(i / 4 % rows) - (rows - 1) * 0.5) * 1.35)
+
+
+## How much bigger than the one for sixteen.
+func _size() -> float:
+	return maxf(ceili(seats / 4.0) * 1.35 / 10.8, 1.0) if seats > 16 else 1.0
 
 
 func _build() -> void:
+	var k := _size()
+	var ship := Node3D.new()
+	ship.scale = Vector3.ONE * k
+	add_child(ship)
 	var hull := Elevator._metal(Color("#c8493c"))
 	var pale := Elevator._metal(Color("#efe3c8"))
 	var dark := Elevator._metal(Color("#3a3f4c"))
@@ -87,26 +102,29 @@ func _build() -> void:
 		mi.scale = r[0]
 		mi.position = r[1]
 		mi.material_override = r[2]
-		add_child(mi)
-	Elevator._box(self, Vector3(2.4, 1.5, 9.0), Vector3(0, 0.2, 0.2), dark)
+		ship.add_child(mi)
+	Elevator._box(ship, Vector3(2.4, 1.5, 9.0), Vector3(0, 0.2, 0.2), dark)
 	for i in 5:
 		for x: float in [-1.22, 1.22]:
-			Elevator._box(self, Vector3(0.06, 0.6, 1.0), Vector3(x, 0.35, -3.2 + i * 1.6), Elevator._lamp(Color("#ffe2a0"), 1.6))
-	for x: float in [-0.8, 0.8]:
-		Elevator._box(self, Vector3(0.1, 0.1, 11.4), Vector3(x, -1.3, 0), dark)
+			Elevator._box(ship, Vector3(0.06, 0.6, 1.0), Vector3(x, 0.35, -3.2 + i * 1.6), Elevator._lamp(Color("#ffe2a0"), 1.6))
+	for x: float in ([-0.8, 0.8] if seats <= 16 else [-0.8, 0.8, -2.4, 2.4]):
+		Elevator._box(self, Vector3(0.1, 0.1, 11.4 * k), Vector3(x, -1.4 * k + 0.1, 0), dark)
+		var up := 0.8 if absf(x) < 1.0 else 1.8                # the outer rails hang from the arms of the engines
 		for z: float in [-4.4, 0.0, 4.4]:
-			Elevator._box(self, Vector3(0.08, 0.8, 0.08), Vector3(x, -0.9, z), dark)
-	for i in 16:                        # something to hold on to
+			Elevator._box(self, Vector3(0.08, up * k, 0.08), Vector3(x, (-1.3 + up * 0.5) * k, z * k), dark)
+			if absf(x) > 1.0:
+				Elevator._box(self, Vector3(2.4, 0.1, 0.12) * Vector3(1.0, k, k), Vector3(signf(x) * 1.25, 0.5 * k, z * k), dark)
+	for i in seats:                        # something to hold on to
 		var hold := place(i) + Vector3.DOWN * (SkyDive.HANG - 2.02)
 		Elevator._box(self, Vector3(0.05, place(i).y - hold.y + 0.06, 0.05), Vector3(hold.x, (place(i).y + hold.y + 0.06) * 0.5, hold.z), pale)
 		Elevator._box(self, Vector3(0.62, 0.07, 0.07), hold, pale)
 	for side: Array in [[Vector3(0.25, 4.2, 3.0), Vector3(0, 7.9, 9.6)], [Vector3(0.25, 3.4, 3.0), Vector3(0, 2.6, 9.6)], [Vector3(4.6, 0.25, 3.0), Vector3(3.4, 5.2, 9.6)], [Vector3(4.6, 0.25, 3.0), Vector3(-3.4, 5.2, 9.6)]]:
-		Elevator._box(self, side[0], side[1], pale)
+		Elevator._box(ship, side[0], side[1], pale)
 	for x: float in [-2.6, 2.6]:
-		Elevator._box(self, Vector3(0.9, 0.9, 2.0), Vector3(x, 0.6, 2.4), dark)
-		Elevator._box(self, Vector3(1.4, 0.15, 0.3), Vector3(x * 0.72, 0.6, 2.4), dark)
+		Elevator._box(ship, Vector3(0.9, 0.9, 2.0), Vector3(x, 0.6, 2.4), dark)
+		Elevator._box(ship, Vector3(1.4, 0.15, 0.3), Vector3(x * 0.72, 0.6, 2.4), dark)
 		var prop := Node3D.new()
 		prop.position = Vector3(x, 0.6, 3.5)
-		add_child(prop)
+		ship.add_child(prop)
 		Elevator._box(prop, Vector3(2.4, 0.2, 0.08), Vector3.ZERO, pale)
 		_props.append(prop)

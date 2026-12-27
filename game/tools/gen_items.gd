@@ -206,7 +206,7 @@ static func props(dir: String) -> void:
 			"desk", "chair", "couch", "table", "shelf", "locker", "server_rack", "monitor_bank",
 			"specimen_tank", "pipes", "cone", "barrier", "forklift", "bed", "fridge", "vending_machine",
 			"counter", "job_board", "save_terminal", "floor_lamp", "neon_sign", "light_post", "planter",
-			"tree", "rock", "turret", "campfire", "burn_barrel", "heater", "pine", "water_tap", "thermos", "ration", "bottle"]:
+			"tree", "rock", "turret", "campfire", "burn_barrel", "heater", "pine", "fir", "water_tap", "thermos", "ration", "bottle"]:
 		var w: VoxWriter = (load("res://game/tools/gen_items.gd") as GDScript).call("p_" + n)
 		w.save("%s/%s.vox" % [dir, n])
 
@@ -675,9 +675,17 @@ static func p_heater() -> VoxWriter:
 
 
 static func p_pine() -> VoxWriter:
+	return _conifer(true)
+
+
+static func p_fir() -> VoxWriter:
+	return _conifer(false)
+
+
+static func _conifer(snowy: bool) -> VoxWriter:
 	var w := VoxWriter.new(44, 100, 44)
 	var bark := w.col("#4e3828", 0, 0.9)
-	var leaf := w.col("#2e5a42", 0, 0.95)
+	var leaf := w.col("#2e5a42" if snowy else "#3d6e40", 0, 0.95)
 	var dark := w.shade(leaf, 0.8)
 	var snow := w.col("#e8eef8", 0, 0.9)
 	w.cyl_y(22, 22, 2.8, 0, 90, bark)
@@ -692,6 +700,8 @@ static func p_pine() -> VoxWriter:
 					var edge := r * (0.82 + 0.18 * sin(d.angle() * 7.0 + tier * 1.7))
 					if d.length() < edge and d.length() > edge - 3.5:
 						w.put(x, y0 + k, z, dark if VoxWriter.hash3(x, y0 + k, z) < 0.35 else leaf)
+		if not snowy:
+			continue
 		# what has settled on the branches
 		for z in 44:
 			for x in 44:

@@ -402,7 +402,10 @@ where to go, and give the bots a `goal_for`. Missions and waves need nothing ext
   without cover or something to find. `O` cells for loot, about seven for every fighter, most of them indoors; `rich` ones where it's hard to get to. Trees and rocks go at the corners of cells,
   where the paths don't run. Let bots play it a few times and see where nobody goes:
   `godot --path . res://game/scenes/arena.tscn -- --level=<path> --mode=royale --bots=15 --autoplay`.
-  `_harrow_vale()` in `game/tools/gen_levels.gd` is commented place by place, with a `house()` to reuse. Rules in `ROYALE`: fewer stages for a small map, `"start": "own"` if the characters' weapons are the game.
+  `_harrow_vale()` in `game/tools/gen_levels.gd` is commented place by place, with a `house()` to reuse.
+  **For 30 or 50 fighters** (`"max_players"`): about 220 and 330 cells a side, 12 and 20 places. Don't draw one of those cell by cell: `vale()` in `game/tools/gen_places.gd` takes a list of places (kind, name, where, how turned) and does the
+  land between them. Write a place of your own as another kind in `pieces()`, put it on a small map first and walk through it. Then look at the whole from above, count what can't be reached (`royale_test`'s `_map()` does), let bots
+  play it, and read `docs/ENGINE.md` §10.15 on what makes big levels slow. Rules in `ROYALE`: fewer stages for a small map, `"start": "own"` if the characters' weapons are the game.
 - **A level for waves** (`{"type": "waves"}`): a first room with a gun on the wall and two doors to buy, rooms in a ring, so that running in circles
   always works, no dead end without a reason to go there, `W` cells in every room at its edges. Prices so that the first door or the first gun is
   affordable after the first wave. `_graveyard_shift()` is commented part by part.

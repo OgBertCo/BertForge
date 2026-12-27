@@ -67,6 +67,7 @@ const PROPS := {
 	# Nature
 	"planter": {"name": "Planter", "group": "Nature", "hp": 30.0, "color": "#4a8a3a"},
 	"tree": {"name": "Tree", "group": "Nature", "hp": 0.0, "color": "#3a7a30", "solid": true, "body": [0.5, 3.2, 0.5]},
+	"fir": {"name": "Fir", "group": "Nature", "hp": 0.0, "color": "#3d6e40", "solid": true},
 	"pine": {"name": "Pine in the snow", "group": "Nature", "hp": 0.0, "color": "#2e5a42", "solid": true},
 	# somewhere to warm up ("warm", "fire": docs/ENGINE.md §7.15)
 	"campfire": {"name": "Campfire", "group": "Nature", "hp": 0.0, "color": "#5c4230", "collide": false,

@@ -88,7 +88,8 @@ class Paper:
 		var r := panel.map.extent(panel.floor_)
 		if not r.has_area():
 			r = Rect2i(0, 0, panel.map.data.width, panel.map.data.height)
-		_px = clampf(minf(ROOM.x / (r.size.x + 2), ROOM.y / (r.size.y + 2)), 2.0, 22.0)
+		_px = clampf(minf(ROOM.x / (r.size.x + 2), ROOM.y / (r.size.y + 2)), 1.0, 22.0)
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if _px >= 3.0 else CanvasItem.TEXTURE_FILTER_LINEAR
 		_at = Transform2D(0.0, Vector2.ONE * _px, 0.0, ROOM * 0.5 - (Vector2(r.position) + Vector2(r.size) * 0.5) * _px)
 		queue_redraw()
 
@@ -100,13 +101,23 @@ class Paper:
 		if HUD.current:
 			MapDraw.shapes(self, HUD.current.rings, _at, 1.6, Rect2(Vector2.ZERO, size))
 		var font := get_theme_default_font()
+		var big := 15 if _px >= 2.0 else 12            # a lot of places on a small plan
+		var taken: Array[Rect2] = []
 		for a: Dictionary in m.data.meta.get("areas", []):
 			var known: bool = m.whole or (m.level.areas != null and m.level.areas.visited.has(str(a.id)))
 			if not known or str(a.get("name", "")) == "" or not int(a.get("storey", -1)) in [-1, f]:
 				continue
 			var p := _at * (Vector2(SeenMap.area_rect(a).position) + Vector2(SeenMap.area_rect(a).size) * 0.5)
-			var w := font.get_string_size(str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			draw_string_outline(font, p + Vector2(-w * 0.5, 5), str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0, 0, 0, 0.85))
-			draw_string(font, p + Vector2(-w * 0.5, 5), str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.85))
+			var w := font.get_string_size(str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+			p.x = clampf(p.x - w * 0.5, 4.0, maxf(size.x - w - 4.0, 4.0))
+			var spot := Rect2(p + Vector2(0, 5 - big), Vector2(w, big + 3))
+			for step: float in [0.0, big + 3.0, -big - 3.0, big * 2.0 + 6.0]:          # one name isn't written over another
+				if not taken.any(func(o: Rect2) -> bool: return o.intersects(Rect2(spot.position + Vector2(0, step), spot.size))):
+					p.y += step
+					spot.position.y += step
+					break
+			taken.append(spot)
+			draw_string_outline(font, p + Vector2(0, 5), str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, big, 5, Color(0, 0, 0, 0.85))
+			draw_string(font, p + Vector2(0, 5), str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, big, Color(1, 1, 1, 0.85))
 		if is_instance_valid(panel.me):
 			MapDraw.marks(self, m, f, _at, panel.way, panel.me, clampf(_px / 6.0, 1.0, 1.8))

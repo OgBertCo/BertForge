@@ -4,6 +4,7 @@ extends Control
 ## "map_enemies", "map_turns"); a level can do without ("map": "off").
 
 const PX := 5.0                    # pixels to a cell
+const PX_WIDE := 3.2               # and on a big level (GridLevel.wide)
 
 var hud: HUD
 
@@ -35,7 +36,7 @@ func _draw() -> void:
 	if Game.settings.get("map_turns", false) == true:
 		var fwd := -p.global_basis.z
 		turn = -atan2(fwd.x, -fwd.z)
-	var at := Transform2D(turn, Vector2.ONE * PX, 0.0, Vector2.ZERO)
+	var at := Transform2D(turn, Vector2.ONE * (PX_WIDE if m.level.wide() else PX), 0.0, Vector2.ZERO)
 	at.origin = size * 0.5 - at.basis_xform(MapDraw.cell_of(p.global_position))
 	MapDraw.level(self, m, f, at)
 	MapDraw.shapes(self, hud.rings, at, 1.0, box)

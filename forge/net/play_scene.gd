@@ -36,6 +36,7 @@ var _platforms_t := 0.0
 var _world_t := 0.0
 var _world_turn := 0
 var _keys := 0
+var _heard := false                # guest: the host has loaded it too
 var _told := {}                    # host: key -> what the guests have last heard of it (null: it's gone)
 
 
@@ -146,6 +147,21 @@ func _enter(id: int, p: ForgePlayer) -> void:
 	e.node = p
 
 
+var looks_at := {}               # a player who is out -> whom they're watching instead
+var _states := 0
+
+## Our own player is out and looks on at somebody else. The host has to know, so that there is somebody to see (FarPlay).
+func watch_over(id: int) -> void:
+	looks_at[local_id] = id
+	if guest():
+		ask(&"_watches", [id])
+
+
+@rpc("any_peer", "reliable")
+func _watches(id: int) -> void:
+	looks_at[_from()] = id
+
+
 ## The name over somebody's head.
 func _name_tag(p: ForgePlayer, color: Color) -> void:
 	var l := Label3D.new()
@@ -234,6 +250,9 @@ func _net_tick(real: float) -> void:
 			_knock_t = 0.5
 			ask(&"_client_ready", [])
 		return
+	if not _heard and guest():
+		_heard = true
+		Net.be_patient(false)
 	_state_t -= real
 	if _state_t <= 0.0:
 		_state_t = STATE_EVERY
@@ -254,6 +273,7 @@ func _net_tick(real: float) -> void:
 func _welcome(to: int) -> void:
 	if not guests.has(to):
 		guests.append(to)
+		Net.be_patient(false, to)
 	for el: Elevator in level.elevators.values():
 		var stop := el.target if el.moving else el.at
 		_elevator.rpc_id(to, el.cell, stop, stop)
@@ -278,9 +298,10 @@ func on_peer_left(id: int) -> void:
 # ------------------------------------------------------------------ where everybody is
 
 func _send_states() -> void:
+	_states += 1
 	for id: int in entries:
 		var n := body_of(id)
-		if n == null or n.puppet:
+		if n == null or n.puppet or n.away and (id + _states) % 8 != 0:        # nobody sees them: now and then will do
 			continue
 		var args := [id, n.global_transform, n.pitch, n.velocity, n.net_flags(), n.weapons.right if n.weapons else "", n.weapons.left if n.weapons else "", n.hp / maxf(n.max_hp, 1.0)]
 		if Net.is_host():

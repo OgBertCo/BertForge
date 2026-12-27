@@ -55,7 +55,7 @@ static func levels() -> Array:
 			if mission != "" or p.begins_with("user://"):
 				what = [MISSION if WaveGame.row_in(d).is_empty() else WAVES]
 		if not what.is_empty():
-			out.append({"path": p, "for": what, "mission": mission,
+			out.append({"path": p, "for": what, "mission": mission, "holds": int(d.meta.get("max_players", 0)),
 				"name": str(Registry.mission(mission).get("name", d.meta.get("name", p.get_file().get_basename().capitalize())))})
 	return out
 
@@ -90,7 +90,8 @@ func _init() -> void:
 	_map = OptionButton.new()
 	_map.item_selected.connect(func(i: int) -> void:
 		choice.map[choice.what] = _map.get_item_metadata(i)
-		changed.emit())
+		choice.many.erase(choice.what)             # another map is made for another number
+		_fit())
 	_row(g, "map", "Where", _map)
 	_bots = _number(0, 11, choice.bots, func(x: int) -> void:
 		if ArenaMatch.MODES[choice.what].has("bots"):
@@ -151,7 +152,7 @@ func _fit() -> void:
 	var m: Dictionary = ArenaMatch.MODES.get(w, {})
 	_map.clear()
 	for l: Dictionary in _for(w):
-		_map.add_item(l.name)
+		_map.add_item(l.name + ("  ·  for %d" % int(l.holds) if m.has("bots") and int(l.holds) > 1 else ""))
 		_map.set_item_metadata(_map.item_count - 1, l.path)
 		if l.path == choice.map.get(w, ""):
 			_map.selected = _map.item_count - 1
@@ -161,8 +162,8 @@ func _fit() -> void:
 		for c: Control in _rows[id]:
 			c.visible = is_match(w) != (id == "friends") and (id != "friends" or _friends.max_value > 0.0) and (id != "score" or m.get("royale", false) != true)
 	_bots.set_block_signals(true)                # what fits this one isn't what they chose for another
-	_bots.max_value = int(m.get("max_bots", 11))
-	_bots.value = bots_for(w)
+	_bots.max_value = most(w, int(_level().get("holds", 0)))
+	_bots.value = bots_for(w, int(_level().get("holds", 0)))
 	_bots.set_block_signals(false)
 	(_rows.score[0] as Label).text = "Flags to win" if m.get("flags", false) else "First to"
 	_score.max_value = int(m.get("most", 100))
@@ -179,10 +180,19 @@ func _level() -> Dictionary:
 	return {}
 
 
-## How many bots this is played with: as many as they last chose, or else what the mode starts at.
-static func bots_for(w: String) -> int:
+## The most bots there can be, on a level that holds so many players (0: it doesn't say).
+static func most(w: String, holds := 0) -> int:
+	var d := LevelData.new()
+	d.meta["max_players"] = holds
+	return ArenaMatch.most_bots(w, d)
+
+
+## How many bots this is played with: as many as they last chose, or else what the level is made for, or the mode starts at.
+static func bots_for(w: String, holds := 0) -> int:
 	var m: Dictionary = ArenaMatch.MODES.get(w, {})
-	return mini(int(choice.many.get(w, m.bots)) if m.has("bots") else int(choice.bots), int(m.get("max_bots", 11)))
+	if not m.has("bots"):
+		return mini(int(choice.bots), most(w))
+	return mini(int(choice.many.get(w, holds - 1 if holds > 1 else int(m.bots))), most(w, holds))
 
 
 ## For Game.goto, or Net.start_match. `scene` is where to: a key of the manifest's PATHS.
@@ -190,7 +200,7 @@ func params(online := false) -> Dictionary:
 	var l := _level()
 	var w: String = choice.what
 	if is_match(w):
-		return {"scene": "arena_scene", "level": l.get("path", ""), "mode": w, "bots": bots_for(w), "difficulty": choice.difficulty,
+		return {"scene": "arena_scene", "level": l.get("path", ""), "mode": w, "bots": bots_for(w, int(l.get("holds", 0))), "difficulty": choice.difficulty,
 			"score_limit": int(_score.value), "time_limit": float(ArenaMatch.MODES[w].get("time", 300.0)), "runner": Game.runner, "online": online}
 	var p := {"scene": "mission_scene", "level": l.get("path", ""), "runner": Game.runner, "online": online}
 	if str(l.get("mission", "")) != "":
@@ -213,7 +223,7 @@ static func _who(n: int, online: bool) -> Array:
 func about() -> String:
 	var out := "%s  ·  %s" % [name_of(choice.what), _level().get("name", "")]
 	if is_match(choice.what):
-		var n := bots_for(choice.what)
+		var n := bots_for(choice.what, int(_level().get("holds", 0)))
 		var last: bool = ArenaMatch.MODES[choice.what].get("royale", false) == true
 		return out + "  ·  %s, %s" % ["the last one wins" if last else "first to %d" % int(_score.value), "%d bots" % n if n > 0 else "no bots"]
 	return out + ("  ·  %d companions" % int(_friends.value) if _friends.value > 0.0 else "")

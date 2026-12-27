@@ -167,6 +167,52 @@ static func get_mesh(path: String, voxel_size: float, origin: Variant = null) ->
 	return m
 
 
+## The same thing in blocks of `by` voxels, for when it's far away: about a tenth of the triangles.
+static func get_far_mesh(path: String, voxel_size: float, origin: Variant = null, by := 3) -> ArrayMesh:
+	var d := load_data(path)
+	if d == null:
+		return null
+	var o: Vector3 = center_bottom(d) if origin == null else origin
+	var key := "%s|%f|%s|far%d" % [path, voxel_size, o, by]
+	if not _mesh_cache.has(key):
+		_mesh_cache[key] = build_mesh(coarser(d, by), voxel_size * by, o / by)
+	return _mesh_cache[key]
+
+
+## A block is there if a quarter of it was, in the colour most of it had.
+static func coarser(d: VoxData, by: int) -> VoxData:
+	var out := VoxData.new()
+	out.size = Vector3i(ceili(d.size.x / float(by)), ceili(d.size.y / float(by)), ceili(d.size.z / float(by)))
+	out.colors = d.colors
+	out.emit = d.emit
+	out.rough = d.rough
+	out.metal = d.metal
+	out.grid.resize(out.size.x * out.size.y * out.size.z)
+	var many := {}                         # block -> {colour: how many}
+	for i in d.grid.size():
+		var ci := d.grid[i]
+		if ci == 0:
+			continue
+		var x := i % d.size.x
+		var y := (i / d.size.x) % d.size.y
+		var z := i / (d.size.x * d.size.y)
+		var b := ((z / by) * out.size.y + y / by) * out.size.x + x / by
+		if not many.has(b):
+			many[b] = {}
+		many[b][ci] = int(many[b].get(ci, 0)) + 1
+	for b: int in many:
+		var sum := 0
+		var most := 0
+		for ci: int in many[b]:
+			sum += int(many[b][ci])
+			if most == 0 or int(many[b][ci]) > int(many[b][most]):
+				most = ci
+		if sum * 4 >= by * by * by:
+			out.grid[b] = most
+			out.count += 1
+	return out
+
+
 ## Builds a mesh. With `mask`, only voxels whose mask value == `mask_value` are used
 ## and everything else counts as empty (so split rig parts stay closed).
 static func build_mesh(d: VoxData, voxel_size: float, origin: Vector3, mask := PackedByteArray(), mask_value := 0) -> ArrayMesh:

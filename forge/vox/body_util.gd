@@ -100,6 +100,12 @@ static func weapon_model(w: Dictionary, voxel := 0.012, drawn := AmericanoLook.a
 	return mi
 
 
+## Builds these guns' models once while a level loads. The first of a kind takes up to 25 ms, too long in the middle of a fight.
+static func warm_guns(ids: Array) -> void:
+	for id: String in ids:
+		weapon_model(Registry.weapon(id), 0.012, AmericanoLook.active).free()
+
+
 ## The gun a body should hold: a drawn character carries drawn guns wherever they go.
 static func gun_for(body: Node, w: Dictionary) -> Node3D:
 	return weapon_model(w, 0.012, AmericanoLook.active or body is AmericanoCharacter)
