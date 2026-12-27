@@ -692,6 +692,6 @@ func make_ragdoll(velocity: Vector3, spin := 3.0, hit_part := "torso", hit_veloc
 	var root_ref: WeakRef = weakref(root)
 	scene.get_tree().create_timer(6.0, false).timeout.connect(func() -> void:
 		var r: Node = root_ref.get_ref()
-		if r:
+		if r and not r.has_meta("stays"):                 # somebody still has to find it (Stealth)
 			r.queue_free())
 	return root

@@ -3,7 +3,7 @@ extends RefCounted
 ## Missions in a row (BERT-FORGE §7.9): which are done, which is next, what the player carries from one to
 ## the next, and the checkpoint to come back to after closing the game. Rows are the game's CAMPAIGNS
 ## table (beside MISSIONS): {id: {name, desc, missions [ids], carry (keep weapons and ammo between
-## missions), free (play them in any order)}}. Progress is kept in user://campaign.dat.
+## missions), free (play them in any order)}}. Progress is kept in the slot's campaign.dat (SaveSlots).
 
 const SAVE_PATH := "user://campaign.dat"
 static var save_path := SAVE_PATH      # tests point this elsewhere so they never touch the real one
@@ -13,20 +13,13 @@ static var _data := {}
 static func _load() -> Dictionary:
 	if _data.is_empty():
 		_data = {"best": {}, "kits": {}, "done": {}, "saved": {}}
-		if FileAccess.file_exists(save_path):
-			var f := FileAccess.open(save_path, FileAccess.READ)
-			var d: Variant = f.get_var()
-			f.close()
-			if d is Dictionary:
-				_data.merge(d, true)
+		_data.merge(SafeFile.read(save_path), true)
 	return _data
 
 
 static func _save() -> void:
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
-	if f:
-		f.store_var(_data)
-		f.close()
+	SafeFile.write(save_path, _data)
+	SaveSlots.touch()
 
 
 ## Reads the file again (after pointing save_path somewhere else). Not called reload(): scripts have one of their own,
@@ -152,7 +145,10 @@ static func has_saved() -> bool:
 
 ## "Deep Storage: the loading dock", for the Continue button.
 static func saved_name() -> String:
-	var s: Dictionary = _load().saved
+	return name_of(_load().saved)
+
+
+static func name_of(s: Dictionary) -> String:
 	if s.is_empty():
 		return ""
 	var p: Dictionary = s.params

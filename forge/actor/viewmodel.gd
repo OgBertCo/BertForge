@@ -348,7 +348,7 @@ func _process(delta: float) -> void:
 		return
 	var d := handler.wr()
 	var ads := handler.ads_t
-	var melee: bool = d.get("type", "") == "melee" or handler._quick
+	var melee: bool = d.get("type", "") == "melee" or handler._quick or handler.holding > 0.0
 	var bob_k := clampf(player.hspeed() / 8.0, 0.0, 1.0) * (0.25 if player.aiming else 1.0) * (0.0 if not player.is_on_floor() or player.sliding else 1.0)
 	var bob := Vector3(cos(player.bob_t) * 0.012, absf(sin(player.bob_t)) * 0.014, 0) * bob_k * float(Game.settings.bob)
 	var sprint_k := 1.0 if player.sprint_on() and player.hspeed() > 6.0 and not player.aiming and not handler.recently_fired() and not melee else 0.0
@@ -365,7 +365,7 @@ func _process(delta: float) -> void:
 		if melee:
 			pos = Vector3(0.17 * side, -0.2, -0.36)
 			rot = Vector3(0.35, 0.15 * side, 0.0)
-			if h == "r" and guns.has("r") and not handler._quick:
+			if h == "r" and guns.has("r") and not handler._quick and handler.holding <= 0.0:
 				pos = Vector3(0.24, -0.36, -0.5)              # a held blade / hammer sits lower and further out
 				rot = Vector3(0.15, 0.1, -0.1)
 			if handler.blocking:
@@ -461,6 +461,10 @@ func _melee_offsets(h: String, pos: Vector3, rot: Vector3) -> void:
 			if h == lead:
 				_mpos += Vector3(-0.22 * side, 0.08, -0.22) * k
 				_mrot += Vector3(0.0, 1.0 * side, -0.6 * side) * k
+		"grab":                             # an arm round the neck, the other comes down on it
+			k = sin(minf(u * 1.5, 1.0) * PI * 0.5) * (1.0 - smoothstep(0.75, 1.0, u))
+			_mpos += (Vector3(-0.1, 0.12 - 0.16 * smoothstep(0.35, 0.6, u), -0.2) if h == "r" else Vector3(0.12, 0.09, -0.24)) * k
+			_mrot += (Vector3(-0.3, 0.7, 0.2) if h == "r" else Vector3(0.1, -1.0, 0.4)) * k
 		"uppercut":
 			if h == "r":
 				_mpos += Vector3(-0.08, 0.2, -0.22) * k

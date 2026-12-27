@@ -43,8 +43,7 @@ func _ready() -> void:
 		settings_path = "user://settings_tools.cfg"      # the player's own file isn't read or written by tests
 	else:
 		load_settings()
-	if is_tool or args.has("autoshot"):
-		_own_saves()
+	_open_saves()
 	apply_settings()
 	menu_nav = MenuNav.new()
 	add_child(menu_nav)
@@ -68,13 +67,12 @@ func _ready() -> void:
 
 
 ## Tests and screenshots play missions too, and leave the player's own checkpoint, experience and prompts alone: they start
-## from nothing, in files of their own.
-func _own_saves() -> void:
-	for s: String in ["campaign", "progress", "hints"]:       # not by name: this file loads before nearly everything
-		var path := "user://tools_%s.dat" % s
-		(load("res://forge/missions/%s.gd" % s) as GDScript).set("save_path", path)
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+## from nothing, in files of their own. A picture or test scene from another folder asks for that with --own-saves.
+func _open_saves() -> void:
+	var slots: GDScript = load("res://forge/core/save_slots.gd")       # not by name: this file loads before nearly everything
+	if is_tool or args.has("autoshot") or args.has("own-saves"):
+		slots.call("start_clean", "user://tools_saves/%d/" % OS.get_process_id())         # tests may run side by side
+	slots.call("begin")
 
 
 ## Test harness (§14): --autoshot=<png> [--wait=s] [--view=tp] saves a screenshot and quits.
@@ -287,6 +285,7 @@ func _exit_tree() -> void:
 		save_settings()
 	AmericanoCharacter.clear_cache()
 	AmericanoProp.clear_cache()
+	(load("res://forge/core/save_slots.gd") as GDScript).call("throw_away")
 
 
 func _process(delta: float) -> void:

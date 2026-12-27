@@ -4,7 +4,7 @@ extends Node
 ## count}], reward {money, xp, points, items {id: n}, flags {k: v}, affection {npc: n}, start [quest ids]},
 ## requires {flags...}. Anything can call Story.emit_event(name, data); a quest step completes
 ## when its "on" matches (every key in "on" except "event" must equal the same key in data).
-## Saves story and life-sim state together in user://save.json.
+## Saves story and life-sim state together in the slot's save.json (SaveSlots).
 
 signal flag_changed(flag: String, value: Variant)
 signal quest_changed(id: String)
@@ -185,25 +185,42 @@ func new_game() -> void:
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(save_path)
+	return SafeFile.exists(save_path)
 
 
-func save_game() -> void:
+## Nothing of the story stays in memory: the next one starts or is read from its file.
+func forget() -> void:
+	flags.clear()
+	quests.clear()
+	Life.reset()
+	Progress.story_book = {}
+	Game.char_state = {}
+	started = false
+
+
+## `quiet`: only a short word about it (autosaves).
+func save_game(quiet := false) -> bool:
 	var d := {"flags": flags, "quests": quests, "life": Life.to_dict(), "chars": Game.char_state, "runner": Game.runner, "progress": Progress.story_book}
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(d, "  "))
-		f.close()
-		notice.emit("Game saved", UiKit.OK)
+	var ok := SafeFile.write(save_path, d)
+	SaveSlots.touch()
+	if ok:
+		notice.emit("Saved" if quiet else "Game saved", UiKit.DIM if quiet else UiKit.OK)
+	else:
+		notice.emit("The game couldn't be saved. Is the disk full?", UiKit.DANGER)
+	return ok
+
+
+## When the player comes back to the hub and when they leave it, unless they'd rather do it themselves (Settings).
+func autosave() -> void:
+	if started and Game.settings.get("autosave", true) == true:
+		save_game(true)
 
 
 func load_game() -> bool:
 	if not has_save():
 		return false
-	var f := FileAccess.open(save_path, FileAccess.READ)
-	var d: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
-	if not d is Dictionary:
+	var d := SafeFile.read(save_path)
+	if d.is_empty():
 		return false
 	flags = d.get("flags", {})
 	quests = d.get("quests", {})

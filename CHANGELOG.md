@@ -8,6 +8,33 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.15.0
+
+- **Sneaking** (`docs/ENGINE.md` §7.13). `"stealth": true` in a level, or a tick in the editor's Settings, and guards need a moment to notice you,
+  see worse in the dark, hear you walk, tell each other and run for the alarm. Take them down from behind, carry bodies out of sight, shoot out
+  lamps, throw pebbles (H). Arcs round the crosshair show who is noticing you, an eye how well lit you are.
+- **Cameras and alarms** on the walls, worked by switches or working them, and **guards who walk rounds**. All of it is in the editor: *Guards* in the
+  palette, T draws a round, what a camera sees is on the floor. The validator checks them.
+- **In every level** an enemy who doesn't know you're there can be taken down from behind with the key for using things, and needs a moment to
+  notice you if you crouch.
+- **Save slots** (§13.11): three, each with its own story, campaigns, experience and checkpoint. Copy, rename and empty them from the main menu. New
+  game asks before it takes a story's place.
+- **Saves that survive a crash.** They're written beside the old file and swapped in when they're complete, and the one before is kept and read if the
+  newest is damaged. The story saves itself on the way back to the hub and on leaving (a setting).
+- The sample has a mission of it, **After Hours**, two more rooms (camera hall, office at night) and the upgrades *Soft soles* and *Silencer*.
+- Fixed: a `collect` objective with an `item` counted every collectible in the level, so with two kinds it could never be finished.
+- New: the objective `unseen`; radio events `alarm` and `quiet`; enemy options `stops`, `wait`, `travel`, `pace`, `still`; the enemy row key `takedown`; the
+  character keys `steps` and `noise`; manifest keys `STEALTH`, `SAVE_SLOTS` and `SAVE_FILES`; the action and button `throw`; settings `stealth_marks`, `autosave`
+  and `foe_notice` (also a part of `DIFFICULTIES`); prompts `noticed`, `behind`, `body`, `alarm`, `takedown` and `carry`; sounds `wonder` and `pebble`;
+  the flag `--own-saves`; `SafeFile`; `stealth_test` and `saves_test`.
+
+**For your game:** players keep what they have: the first slot is the files they always had. If your game shouldn't have slots, put `const SAVE_SLOTS := 1`
+into the manifest; if it writes a file of its own that belongs to a playthrough, name it in `SAVE_FILES` (§13.11). A game without takedowns says
+`const STEALTH := {"takedown": false, "crouched": 0.0}`; that also turns off the moment they need to notice you when you creep. Look through `game/defs/settings.gd` for an action called
+`throw`, a setting called `autosave`, `stealth_marks` or `foe_notice`: those are the engine's now. Own code that writes `Campaign`, `Progress` or story files
+itself should use `SafeFile`. Tests and pictures keep to `user://tools_saves/` now; a scene of your own that takes pictures needs `--own-saves`, or it plays
+with your real saves. To take the sample's rooms: `git checkout engine-1.15.0 -- game/rooms`.
+
 ## 1.14.0
 
 - **Ziplines** (`docs/ENGINE.md` §4.12, §10.13): a cable from here to there, on any storey, one way or both. Shoot while you ride, kick

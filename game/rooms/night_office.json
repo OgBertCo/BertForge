@@ -1,0 +1,44 @@
+{
+  "about": "One lamp, a guard on their round and an alarm on the wall. Shoot the lamp out, or time it.",
+  "group": "Sneaking",
+  "mode": "room",
+  "name": "Office at night",
+  "opts": {
+    "0:2:1": {
+      "stops": [
+        [
+          7,
+          0
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          0,
+          4
+        ]
+      ],
+      "travel": "round",
+      "wait": 2.0
+    },
+    "0:6:1": {
+      "energy": 1.8,
+      "range": 9.0
+    }
+  },
+  "props": [
+    {
+      "alarm": "panel",
+      "pos": [
+        13.5,
+        1.4,
+        17.88
+      ],
+      "yaw": 0.0
+    }
+  ],
+  "rots": {
+    "0:2:1": 1
+  }
+}

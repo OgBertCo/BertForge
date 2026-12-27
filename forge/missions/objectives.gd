@@ -8,7 +8,7 @@ const TYPES := {
 	"exterminate": Exterminate, "kill": Exterminate, "boss": KillBoss, "escort": Escort,
 	"defend": Defend, "hack": Defend, "hold": HoldZone, "unlock": Unlock, "destroy": Destroy,
 	"collect": Collect, "reach": Reach, "survive": Survive, "talk": Talk, "interact": Interact,
-	"event": EventObjective, "switch": ThrowSwitch,
+	"event": EventObjective, "switch": ThrowSwitch, "unseen": Unseen,
 }
 
 
@@ -272,7 +272,7 @@ class Collect:
 	func _start() -> void:
 		total = int(def.get("count", 0))
 		if total <= 0:
-			total = tree().get_nodes_in_group("pickup").filter(func(p: Node) -> bool: return p.kind == "collectible").size()
+			total = tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return p.kind == "collectible" and (not def.has("item") or p.id == def.item)).size()
 		Story.event_fired.connect(_on_event)
 		if total == 0:
 			complete()
@@ -299,7 +299,29 @@ class Collect:
 		return "%s (%d/%d)" % [text, got, total]
 
 
-## Get to the exit (X) or a trigger.
+## Nobody finds you out, from the beginning to the end of the mission, or, with "what": "alarm", the alarm never rings; "most"
+## is how often they may (0). It counts when the mission is over, whatever its stage. Usually "optional" (§7.13).
+class Unseen:
+	extends ObjectiveBase
+
+	func _init() -> void:
+		at_end = true
+
+	func default_text() -> String:
+		return "Don't set off the alarm" if def.get("what", "seen") == "alarm" else "Don't be seen"
+
+	func _count() -> int:
+		return level().stealth.alarms if def.get("what", "seen") == "alarm" else level().stealth.seen
+
+	func tick(_real: float) -> void:
+		if _count() > int(def.get("most", 0)):
+			fail("The alarm was raised" if def.get("what", "seen") == "alarm" else "You were seen")
+
+	func progress_text() -> String:
+		var most := int(def.get("most", 0))
+		return text if most == 0 else "%s (%d of %d)" % [text, _count(), most]
+
+
 ## Turn on a wire ("wire") or several ("wires", all on at once), however that is done (§10.11).
 class ThrowSwitch:
 	extends ObjectiveBase

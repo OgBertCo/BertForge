@@ -13,6 +13,7 @@ var optional := false
 var active := false
 var done := false
 var failed := false
+var at_end := false              # runs from start to finish, and counts as done when the mission is over
 
 
 func setup(d: MissionDirector, row: Dictionary, index: int) -> void:

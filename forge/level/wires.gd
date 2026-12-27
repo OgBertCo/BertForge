@@ -215,6 +215,8 @@ static func of(d: LevelData) -> Dictionary:
 		for w in heard(o):
 			at.call(w).to.append(c)
 	for p: Dictionary in d.meta.get("props", []):
+		if str(p.get("wire", "")) != "":                  # a camera, an alarm
+			at.call(str(p.wire)).from.append(LevelPiece.cell_of(d, p))
 		for w in heard(p):
 			at.call(w).to.append(LevelPiece.cell_of(d, p))
 	for w: String in _spoken_of(d):

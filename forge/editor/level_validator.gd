@@ -116,6 +116,7 @@ static func check(d: LevelData) -> Array:
 	_check_wires(d, out)
 	_check_platforms(d, out)
 	_check_ropes(d, out)
+	_check_guards(d, out)
 	return out
 
 
@@ -211,6 +212,27 @@ static func _check_ropes(d: LevelData, out: Array) -> void:
 			out.append(_w(bad, LevelPiece.cell_of(d, p)))
 	if not hooks.is_empty() and not Ways.hooks(d):
 		out.append(_w("There are grapple points here, but not everybody has a hook (\"grapple\" in MOVEMENT or the character's row): don't let the way through depend on them.", LevelPiece.cell_of(d, hooks[0])))
+
+
+## Cameras that see nothing, alarms nobody gets to, and patrols that lead nowhere (§7.13).
+static func _check_guards(d: LevelData, out: Array) -> void:
+	for p: Dictionary in d.meta.get("props", []):
+		var bad := WatchCamera.problem(d, p) if p.has("camera") else (AlarmPanel.problem(d, p) if p.has("alarm") else "")
+		if bad != "":
+			out.append(_w(bad, LevelPiece.cell_of(d, p)))
+	for k: String in d.meta.get("opts", {}):
+		var c := LevelData.parse_key(k)
+		if Registry.level_char(d.ch(c.x, c.y, c.z)).get("kind", "") != "enemy":
+			continue
+		for s in MovingPlatform.stops_of(d.opts(c.x, c.y, c.z)).slice(1):
+			if not Ladder.stands(d, LevelData.world_to_cell(LevelData.cell_center(c.x, c.y, c.z) + s + Vector3.UP * 0.1)):
+				out.append(_w("This patrol goes to a cell nobody can stand in.", c))
+				break
+	var said: Variant = d.meta.get("stealth")
+	if said is Dictionary:
+		for k: String in said:
+			if not Stealth.RULES.has(k):
+				out.append(_w("There's no rule '%s' for sneaking. There are: %s." % [k, ", ".join(Stealth.RULES.keys())], Vector3i(-1, -1, -1)))
 
 
 ## Areas that share an id, lie outside the level, lock doors they don't have or ask for a wave nobody wrote.

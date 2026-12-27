@@ -35,6 +35,7 @@ var hands := {"r": {}, "l": {}}
 var melee := {"step": 0, "phase": "idle", "t": 0.0, "window": 0.0, "charge": 0.0, "charged": false, "hit": false}
 var _fired_t := 0.0
 var _switch_t := 0.0
+var holding := 0.0                # s both hands are round somebody's neck (grab)
 var _spiral_n := 0
 var _spiral_rest := 0.0
 var _spiral_off := Vector2.ZERO
@@ -341,6 +342,11 @@ func update(wdelta: float, real: float) -> void:
 	if inp.just_pressed("melee") and not is_melee() and melee.phase == "idle":
 		_quick = true
 		_start_swing(def_of("fists"), 0)
+	if holding > 0.0:
+		holding -= real
+		if viewmodel:
+			viewmodel.update(real)
+		return
 	if _switch_t > 0.0:
 		_switch_t -= wdelta
 		if viewmodel:
@@ -541,7 +547,7 @@ func _shoot(h: String, key: String, d: Dictionary) -> void:
 	if not bool(d.get("silent", false)) and not player.kit.hides_player():
 		player.fired.emit(muzzle)
 		if player.level:
-			player.level.alert_near(muzzle, float(d.get("noise", 40.0)), player)
+			player.level.alert_near(muzzle, float(d.get("noise", 40.0)) * float(player.profile.get("noise", 1.0)), player)
 	ammo_changed.emit()
 
 
@@ -652,6 +658,16 @@ func _start_swing(d: Dictionary, step: int) -> void:
 	if player.body_model:
 		var a: String = mv.get("anim", "jab")
 		player.body_model.slash("slash_r" if a.begins_with("slash") or a == "hook" else ("slash_l" if a == "backhand" else "stab"))
+
+
+## The hand that goes for somebody's neck; nothing else for `sec` seconds.
+func grab(sec: float) -> void:
+	_cancel_reloads()
+	holding = maxf(holding, sec)
+	if viewmodel:
+		viewmodel.melee_anim("grab", 1, sec)
+	if player.body_model:
+		player.body_model.slash("stab")
 
 
 func _update_melee(wdelta: float, real: float, d: Dictionary) -> void:

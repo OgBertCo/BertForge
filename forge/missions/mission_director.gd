@@ -93,7 +93,7 @@ func setup(lv: GridLevel, p: ForgePlayer) -> void:
 func begin() -> void:
 	# "watch": true objectives run from the start (an escort can die early) but only count at their stage
 	for o: ObjectiveBase in objectives:
-		if bool(o.def.get("watch", false)):
+		if bool(o.def.get("watch", false)) or o.at_end:
 			o.start()
 	_start_stage(_first_stage())
 	radio_event("start")
@@ -148,14 +148,15 @@ func _on_area(a: Dictionary) -> void:
 func _first_stage() -> int:
 	var s := 9999
 	for o: ObjectiveBase in objectives:
-		s = mini(s, o.stage)
+		if not o.at_end:
+			s = mini(s, o.stage)
 	return s if s != 9999 else 0
 
 
 func _start_stage(s: int) -> void:
 	stage = s
 	for o: ObjectiveBase in objectives:
-		if o.stage == s and not o.active and not o.done:
+		if o.stage == s and not o.active and not o.done and not o.failed:
 			o.start()
 	radio_event("stage:%d" % s)
 	if s != _first_stage():
@@ -260,11 +261,11 @@ func on_objective_failed(o: ObjectiveBase, reason: String) -> void:
 
 func _check_stage() -> void:
 	for o: ObjectiveBase in objectives:
-		if o.stage == stage and not o.optional and not o.done:
+		if o.stage == stage and not o.optional and not o.done and not o.at_end:
 			return
 	var next := 9999
 	for o: ObjectiveBase in objectives:
-		if o.stage > stage and not o.done:
+		if o.stage > stage and not o.done and not o.at_end:
 			next = mini(next, o.stage)
 	if next == 9999:
 		_complete()
@@ -276,6 +277,9 @@ func _complete() -> void:
 	if finished:
 		return
 	finished = true
+	for o: ObjectiveBase in objectives:
+		if o.at_end and o.active:
+			o.complete()
 	radio_event("complete")
 	if Cutscene.active():           # an ending scene comes before the results screen
 		await Cutscene.current.finished
@@ -296,7 +300,7 @@ func _fail(reason: String) -> void:
 func _push_hud() -> void:
 	var lines := []
 	for o: ObjectiveBase in objectives:
-		if o.stage > stage and not o.done:
+		if o.stage > stage and not o.done and not o.at_end:
 			continue
 		if o.active or o.done or (o.failed and not o.optional):
 			lines.append({"text": o.progress_text() if o.active else o.text, "done": o.done, "failed": o.failed, "optional": o.optional})
@@ -310,9 +314,19 @@ func hud_timer(t: float) -> void:
 
 # ------------------------------------------------------------------ waves & response (§7.3)
 
+## The alarm rings (Stealth): the radio lines on "alarm", and the response squad if there is one and it isn't coming already.
+func raise_alarm() -> void:
+	radio_event("alarm")
+	if not _alarm:
+		_send_for_help()
+
+
 func _on_player_fired(_pos: Vector3) -> void:
-	if _alarm:
-		return
+	if not _alarm and not level.stealth.on:          # where the point is to sneak, a shot is only as bad as who hears it
+		_send_for_help()
+
+
+func _send_for_help() -> void:
 	_alarm = true
 	var eta := float(level.data.meta.get("response_eta", 0.0))
 	if eta > 0.0:

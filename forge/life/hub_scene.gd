@@ -41,13 +41,35 @@ func _ready() -> void:
 		HUD.toast("Back at %s. %s" % [data.meta.get("name", "the hub"), Life.time_string()], UiKit.ACCENT)
 	Story.emit_event("entered", {"scene": data.meta.get("id", "hub")})
 	hints._events["start"] = 1.0
+	if Game.params.get("returning", false) == true and not _from_editor():
+		_keep.call_deferred()
+
+
+func _from_editor() -> bool:
+	return Game.params.get("from_editor", false) == true
+
+
+## Once whatever coming back sets off has happened.
+func _keep() -> void:
+	await get_tree().process_frame
+	if is_inside_tree():
+		Story.autosave()
+
+
+## Closing the window counts as leaving.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and data and not _from_editor() and not ModalPanel.any_open():
+		Story.autosave()
 
 
 func _exit_tree() -> void:
 	Life.clock_running = false
+	SaveSlots.touch()
 
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
+	if not _from_editor():
+		SaveSlots.tick(Game.real_delta(d))
 	if hud and player:
 		hud._prompt.text = Keys.prompt("interact", player.focus_prompt) if not ModalPanel.any_open() else ""
 
@@ -64,7 +86,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			extra.push_front([UpgradesUI.button_text(Game.runner), UpgradesUI.open])
 		if bool(Game.params.get("from_editor", false)):
 			extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(Game.params)])
-		PauseMenu.open_menu(extra)
+		PauseMenu.open_menu(extra).on_leave = Callable() if _from_editor() else Story.autosave
 	elif e.is_action_pressed("inventory"):
 		InventoryUI.open("inventory")
 	elif e.is_action_pressed("quest_log"):

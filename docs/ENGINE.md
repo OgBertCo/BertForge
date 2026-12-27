@@ -35,16 +35,19 @@ or both:
 res://
   forge/            the engine: never put game content here
     core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), music_synth.gd,
-                    fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd
+                    fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd,
+                    save_slots.gd and safe_file.gd (saves)
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
                     ability_base.gd, character_kit.gd, brains, forge_npc.gd, companion.gd, party.gd,
-                    ladder_climb.gd, swimmer.gd, zip_glide.gd and grapple.gd (ziplines and the hook), turret, shield wall
+                    ladder_climb.gd, swimmer.gd, zip_glide.gd and grapple.gd (ziplines and the hook),
+                    body_carry.gd, turret, shield wall
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
     enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
                     pickups, props, terminals, triggers, hazards, fire, elevators, ladders, water, procgen, music,
                     wires.gd and switch.gd (what works what), moving_platform.gd, falls.gd (who drops out of the level),
                     zipline.gd, grapple_point.gd, ways.gd (every way that isn't walking, for whoever plans a route),
+                    stealth.gd (who notices whom, light, alarm, bodies), watch_camera.gd, alarm_panel.gd,
                     seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
                     progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions)
@@ -59,7 +62,7 @@ res://
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
                     cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test, rope_test,
-                    settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
+                    stealth_test, saves_test, settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
@@ -368,17 +371,20 @@ take it in before the first shot, laser or swing: about 0.8 s for a minion, 0.5 
 fires. Losing sight for more than a quarter of a second, behind a door or round a corner, starts it
 again, sooner over if it was only a glimpse. One caught off guard stops where it is while it reacts.
 
+How they notice somebody who creeps, look into noises, walk their rounds and run for the alarm is in §7.13.
+
 ### 7.4 Objectives and the mission director
 Sidecar `objectives` run in **stages** (same stage = together; next stage when the required ones
 are done). Types: `exterminate` (all, a `tag`, or a `count`), `boss`, `escort`, `defend` / `hack`
 (terminal + `time`, `waves`, `wave_every`, `presence`), `hold` (zone + `time`), `unlock`
 (`color`), `destroy` (`tag`), `collect`, `reach` (exit or `trigger`), `survive` (`time`), `talk`
-(`npc`), `interact` (`spot`), `switch` (`wire`, or several `wires`, §10.11), `event` (any Story event, `match`, `count`). `optional`, `watch`
+(`npc`), `interact` (`spot`), `switch` (`wire`, or several `wires`, §10.11), `event` (any Story event, `match`, `count`),
+`unseen` (nobody finds you out, or with `"what": "alarm"` the alarm never rings; `most` times; settled when the mission ends, §7.13). `optional`, `watch`
 (run from the start, count at its stage), `script` (your own ObjectiveBase), and where it is, if the
 game can't tell by itself: `at`, `area`, `guide` (§13.8). Also `waves`,
 `response_eta`, and `radio`: lines, dialogues, waves, flags or a piece of the `map` (§13.8) fired on `start`,
 `objective:<id>`, `stage:<n>`, `trigger:<id>`, `area:<id>` (walked in), `cleared:<id>` (everyone there
-is down), `switch:<wire>` (turned on), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `hack_start`, `complete`, `fail`. Waves arrive at the `W`
+is down), `switch:<wire>` (turned on), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `alarm` and `quiet` (§7.13), `hack_start`, `complete`, `fail`. Waves arrive at the `W`
 markers of the area the player is in, if it has any, and wait while a cutscene plays. `"wire": "gate"` on a radio row turns
 that wire on, `"!gate"` off; on an objective it does so once that is done.
 
@@ -403,14 +409,14 @@ entering an area (unless it says `"checkpoint": false`) and on a `;` cell with `
 Sidecar `"checkpoints": false` turns them off for a level. It remembers where you stood, your weapons,
 ammo, armour, keys and at least half your health; which enemies are down, doors unlocked, terminals,
 targets and windows broken, triggers and radio lines used, escorts freed, and how far each objective
-is. Something of your own joins in by having `save_state() -> Dictionary` and `load_state(d)`; return
+is, and in a level for sneaking which lamps are out and how quiet you've been. Something of your own joins in by having `save_state() -> Dictionary` and `load_state(d)`; return
 `{}` when there's nothing to remember. The last one is also kept on disk: "Continue" on the Missions page.
 
 ### 7.9 Campaigns (`forge/missions/campaign.gd`)
 `CAMPAIGNS` in `game/defs/quests.gd` puts missions in a row: `{name, missions [ids], carry, free, desc}`.
 Each opens the next, the end screen offers "Next: ...", and the Missions page shows how far you are, best
 times and "Start over". `carry` brings weapons, ammo and armour along; `free` opens them all at once.
-Progress is in `user://campaign.dat`, apart from the story's save. `Campaign.is_done(campaign, mission)`,
+Progress is in the slot's `campaign.dat` (§13.11), apart from the story's save. `Campaign.is_done(campaign, mission)`,
 `upcoming(campaign)` and `best(mission)` are there for your own screens.
 
 ### 7.10 Experience and upgrades (`forge/missions/progress.gd`)
@@ -440,7 +446,7 @@ const UPGRADES := {
 
 `first` is the experience for the second level and `more` what each one after takes on top; `shared` gives
 everybody one level together; `again` is the share for a mission won before. The story keeps its own book in
-its save; everything played from the Missions page shares `user://progress.dat`. Quests can reward `xp` and
+its save; everything played from the Missions page shares the slot's `progress.dat`. Quests can reward `xp` and
 `points`, and so can dialogue (`["xp", 50]`, `["points", 1]`).
 
 ### 7.11 Companions (`forge/actor/companion.gd`)
@@ -491,13 +497,72 @@ or `{count, kinds}`), `guard` (it can't be hurt while that wave lives) and `even
 The boss bar has a mark at each. Others hear of it by the story event `boss_phase {kind, tag, phase}`, the radio's
 `phase:<kind>:<n>` and `Enemy.phase_changed`; the phase it starts in is 1.
 
+### 7.13 Sneaking (`forge/level/stealth.gd`)
+**In every level** an enemy who doesn't know you're there needs a moment to notice you if you crouch, longer from far away and out
+of the corner of an eye, and can be taken down from behind with the key for using things. **A level made for it** has
+`"stealth": true` in its sidecar (a tick in the editor's Settings), and there everything counts:
+
+- *Sight:* it takes time to be noticed standing up as well. An arc round the crosshair points at whoever is noticing you and fills up;
+  half full, they come and look. Losing sight of you empties it.
+- *Light:* in the dark they see less far and take longer. The eye at the bottom of the screen shows how well lit you are. Hanging lamps (`l`)
+  can be shot out, and a wire can switch them off (§10.11).
+- *Noise:* walking is heard a room away, running twice as far, creeping not at all. A pebble (`{key:throw}`) lands where you like, and whoever
+  hears it goes to see. Shots are heard as they always are.
+- *Telling the others* takes them a moment (`shout`). Whoever is stopped before that has told nobody. If there is an alarm in reach,
+  one of them runs for it.
+- *Bodies* stay. A guard who sees one looks for you, and rings the alarm. You can pick one up, slowly, without your weapons, and put it
+  down where nobody looks.
+- The first shot at somebody who doesn't know you're there does twice the damage. Guards without a route look about at their post.
+
+| Number | Everywhere | For sneaking | |
+|---|---|---|---|
+| `notice` | 0 | 1.0 | seconds to notice somebody standing in the light 15 m away |
+| `crouched` | 1.0 | 0.9 | as many more if they crouch |
+| `sight` | 1.0 | 0.62 | share of the enemy's own `sight` |
+| `low_sight` | 1.0 | 0.75 | and of that, for somebody who crouches |
+| `dark` | 1.0 | 0.3 | and of that, in complete darkness |
+| `steps` | 0 | 7.0 | metres from which walking is heard |
+| `surprise` | 1.0 | 2.0 | damage to somebody who doesn't know |
+| `shout` | 0 | 1.4 | seconds until they've told the others |
+| `takedown` | true | true | from behind |
+| `bodies`, `lamps`, `pebbles` | false | true | found and carried; shot out; thrown |
+| `search` | 14 | 20 | seconds they look for you |
+| `alarm` | 45 | 45 | seconds it rings |
+
+*To change them:* for one level, `"stealth": {"dark": 0.2, "shout": 2.0}`; for the whole game, `STEALTH` in the manifest, with
+`"sneaking": {...}` for the second column, `"everywhere": true` to make every mission one of these, and `"lines"` for what guards say
+(`wonder, lost, shout, body, alarm`). *Characters:* `steps` and `noise` multiply how far their steps and guns are heard; the sample sells
+both as upgrades (*Soft soles*, *Silencer*). *Enemies:* `"takedown"` in a row is `true`, `false` or the share of health it takes. By itself it
+works on minions that aren't machines or armoured. *Difficulty* has a part for it, `foe_notice` (§13.10).
+
+**Rounds.** Options of an enemy cell, drawn with T in the editor (§11.5): `"stops": [[4, 0], [4, 3]]` (cells from its own, a third number
+is storeys up), `wait` (seconds at each, 2), `travel` `"back"` (there and back) or `"round"`, `pace` (share of its speed, 0.4). `"still": true`
+stands and never turns. Called away, they take it up again afterwards.
+
+**Cameras** (`watch_camera.gd`) are rows in the sidecar's `props`, on a wall or a ceiling:
+`{"camera": "sweep", "pos": [40, 3.3, 16], "yaw": 90, "sweep": 40, "period": 9, "range": 13, "fov": 40, "tilt": 24, "time": 1.3, "on": "!cut", "wire": "seen"}`.
+`"still"` doesn't turn. It shines on what it sees: green, yellow while it makes sure, red when it has. Being low or dark is no help,
+being out of its light is. Then the alarm rings, and its `wire` is on for as long. It breaks when it's shot, sleeps after a pulse, and works
+while `on` says so.
+
+**Alarms** (`alarm_panel.gd`): `{"alarm": "panel", "pos": [27, 1.4, 56], "wire": "bells"}` on a wall. While it rings everybody looks for you, the
+countdown is on the HUD, its `wire` is on (gates that shut, lamps, a door that opens somewhere), the radio plays `alarm` and at the end `quiet`,
+and a level with `response_eta` sends its squad. In these levels shots alone don't. The player can turn it off at any panel, cut one beforehand, or shoot it.
+
+*In code:* `level.stealth` has `seen, takedowns, bodies_found, alarms, alarm`, the signals `noticed`, `alarm_changed` and `body_found`, and
+`ring(at)`, `stop_alarm()`, `light(point)`, `put_out(lamp)`. Story events: `takedown {kind, tag}` and `body_found`. The results
+screen says how it went.
+
+The sample's `after_hours` has all of it, and `stealth_test` plays it from the back door to the car. Two rooms to take from: *Camera hall* and
+*Office at night*.
+
 ---
 
 ## 8. Characters and abilities
 
 ### 8.1 Profiles (`game/defs/characters.gd`)
 `name, role, style, color, body (model), rig, desc, gauge, hp, armor (× damage taken), speed,
-melee, kick, signature, start_weapons, start_weapon, start_pair, abilities [5 ids]`, movement
+melee, kick, steps and noise (how far their steps and guns are heard, §7.13), signature, start_weapons, start_weapon, start_pair, abilities [5 ids]`, movement
 overrides (§4.1), flags `charge_jump, dodge_roll, kick_push, melee_armor, synth_bonus, camera`.
 Each character keeps its own state (`Game.state_for(id)`).
 
@@ -689,7 +754,8 @@ on an English keyboard (`é`, `ß`, `ж`).
 look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints, guide, map,
 clocks, wires, pit, falls, auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
-collide, destructible} | {light, pos, energy, range} | {grapple, pos, range, on}]`.
+collide, destructible} | {light, pos, energy, range} | {grapple, pos, range, on} | {camera, pos, yaw...} | {alarm, pos, wire}]`,
+stealth (§7.13).
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
@@ -1010,10 +1076,14 @@ colour show what works what, also from storey to storey, and a platform's way wi
 - **T** with a moving platform selected: click where it goes next, one stop after the other. PgUp / PgDn first for a stop on another
   storey; Backspace or a right click takes the last one back.
 - **T** with a zipline selected: one click says where it ends. The line is red while something is in its way.
+- **T** with an enemy selected: click where it goes next on its round, stop after stop. The way they'll really walk is drawn between them.
 - Enter or Esc ends any of them. Ctrl+Z takes back one click.
 
 Ziplines and grapple points are in the palette under Terrain, *Ropes & hooks*. A grapple point goes where the mouse is, `[` and `]` set its height;
 a marker shows the ledge it puts you on. Click one with Q for its reach, its kind and a switch.
+
+Cameras and alarms are under Gameplay, *Guards*. They go on the nearest wall by themselves; what a camera sees is drawn on the floor, through
+its whole turn. N connects them like anything else: a switch that works a camera, a camera or an alarm that works a gate.
 
 The inspector has the rest: the stops with their height, whether something works while the wire is on or off, *Give it a clock*, the
 wire's name (changed everywhere at once: objectives, radio, prompts, scenes) and its colour.
@@ -1100,7 +1170,7 @@ Every setting is a row: `page, name, kind, default, hint` and what its kind need
   environment (`Video.adopt`): glow and contact shadows can be taken away and given back, never added to
   a level without them. The window, VSync and the frame rate limit are left alone while the game runs
   inside the Godot editor or with `--flags`.
-- Scenes in `forge/tools/` run on the standard settings and keys, whatever the player has.
+- Scenes in `forge/tools/` run on the standard settings and keys, whatever the player has, and on saves of their own (§13.11).
 
 ### 13.5 Keys (`forge/core/keys.gd`)
 `Keys.ACTIONS` lists every action with its standard keys. The player has two boxes for keys or mouse
@@ -1145,7 +1215,7 @@ what the buttons do, and a move of the mouse takes over again.
 
 ### 13.7 Tutorial prompts (`forge/missions/hints.gd`)
 A line with the player's own keys in it, shown when it's of use and gone as soon as they've done what it says.
-What somebody has done once, they aren't told again (`user://hints.dat`; the setting, off and on again, starts over).
+What somebody has done once, they aren't told again (the slot's `hints.dat`, §13.11; the setting, off and on again, starts over).
 
 ```json
 "hints": [
@@ -1157,9 +1227,10 @@ What somebody has done once, they aren't told again (`user://hints.dat`; the set
 - *Where:* a level's sidecar; a `;` cell with `hint` and `hint_do`; the dialogue action `["hint", text, do]`;
   `Hints.tell({...})`; and `game/defs/hints.gd` for the ones that go with a situation anywhere in the game.
 - `on`: any radio event (§7.4). `when`: a situation instead: `hurt, empty` (the magazine), `dry` (no ammunition left),
-  `hunted, lost` (§13.8)`, ladder, zipline, hook` (one is near, or in reach)`, water, under_water, companion, companion_down` or `flag:<x>`.
+  `hunted, lost` (§13.8)`, ladder, zipline, hook` (one is near, or in reach)`, water, under_water, companion, companion_down`,
+  `noticed` (somebody is beginning to), `behind` (somebody can be taken down), `body` (in reach), `alarm` or `flag:<x>`.
 - `do`: an action of §13.5, or `move, look, sprint, aim, swim, climb, zipline, hook, slide, mantle, hurdle, roll, wall_kick, reflex, dive,
-  kill, trigger:<id>, objective:<id>, switch:<wire>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
+  takedown, carry, kill, trigger:<id>, objective:<id>, switch:<wire>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
 - `late` seconds pass first, so nobody is told what they were about to do anyway; `time` limits how long it stays,
   `count` how often it has to be done, `again` shows it every time.
 
@@ -1217,7 +1288,7 @@ joins the group `aim_target`, as the training dummies do.
 more. The stick also turns faster once it's been held all the way over for a moment, except while aiming.
 
 ### 13.10 Difficulty (`forge/core/difficulty.gd`)
-For missions; arena bots have their own skill. Easy, Normal, Hard and Brutal are names for a set of six settings, all of
+For missions; arena bots have their own skill. Easy, Normal, Hard and Brutal are names for a set of seven settings, all of
 them on a page of their own. Moving any one makes it "Your own". It can be changed on the menu's Missions and Story pages, in the middle of a mission
 (whoever is there already changes too), and on the screen after a defeat.
 
@@ -1227,6 +1298,7 @@ them on a page of their own. Moving any one makes it "Your own". It can be chang
 | `foe_hp` | their health |
 | `foe_aim` | how often they hit (never above 97 %) |
 | `foe_react` | the time from seeing you to the first shot |
+| `foe_notice` | the time it takes to be noticed, sneaking (§7.13) |
 | `wave_size` | how many a wave brings; never fewer while an objective counts kills |
 | `ammo_found` | ammunition in pickups |
 
@@ -1242,6 +1314,24 @@ const DEFAULTS := {"difficulty": "story"}
 Keep one called `normal`, or name another in `DEFAULTS`. To make something of your own harder or easier, read a part: `Difficulty.of("foe_damage")`.
 `"HIDDEN": ["difficulty", ...]` takes it out of a game that shouldn't have it. A game with a setting called `difficulty`
 of its own keeps that, and the levels stay out of the way.
+
+### 13.11 Saves and save slots (`forge/core/save_slots.gd`, `safe_file.gd`)
+Every slot is a game of its own: the story, campaigns with their checkpoint, best times, experience, and which prompts somebody knows.
+Settings and keys belong to the computer. The main menu shows the slot and opens the page for them: play with another, copy, rename, empty.
+New game asks before it takes a story's place, and offers an empty slot.
+
+- *How many:* `SAVE_SLOTS` in the manifest, 3 unless you say so. With 1 there are none, and nothing about them shows.
+- *Where:* the first slot is the files a game always had, `user://save.json`, `campaign.dat`, `progress.dat` and `hints.dat`, so nobody loses
+  anything to an update. The others are the same in `user://slot_2/` and so on. `user://slots.cfg` has names, time played and which one is in use.
+- *Something of your own per slot:* small things are story flags. A file goes into `SAVE_FILES` (`["codex.json"]`), so that copying and
+  emptying take it along; `SaveSlots.path("codex.json")` says where it is. Read it afresh when `Story.started` is false.
+- *The story saves itself* when the player comes back from a mission, goes to the menu from the hub or closes the window there. That's a setting
+  (`autosave`); saving by hand is where it always was. `Story.save_game()`, `Story.autosave()`.
+- *Writing one:* `SafeFile.write(path, dictionary)` and `SafeFile.read(path)`. What's new goes beside the old file and takes its place only when
+  it's complete, and the one before stays as `.bak`. If the newest is damaged, that one is read and the menu says so; if both are,
+  the story isn't offered, so nothing gets saved over it by accident.
+- *Tests and pictures* use a folder of their own in `user://tools_saves/`, gone when they're done: scenes in `forge/tools/`, `--autoshot`, and any scene started with `--own-saves`. Nothing of
+  the player's is read or written then.
 
 ---
 
@@ -1261,6 +1351,8 @@ godot --path . res://forge/tools/progress_test.tscn                # experience,
 godot --path . res://forge/tools/terrain_test.tscn                 # ladders, water, swimming, who drowns, elevators and who rides them; the waterworks and the high rise to the end
 godot --path . res://forge/tools/platform_test.tscn                # switches and what they work, platforms and who rides them, falls, edges caught; the switchyard to the end
 godot --path . res://forge/tools/rope_test.tscn                    # ziplines and the grapple hook, who else uses them, what counts as a way; the cableway to the end
+godot --path . res://forge/tools/stealth_test.tscn                 # being noticed, light, noise, takedowns, bodies, cameras, the alarm, rounds; after hours to the end
+godot --path . res://forge/tools/saves_test.tscn                   # files that survive a crash, save slots and their menu, the story saving itself
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://forge/tools/assist_test.tscn                  # the map of what you've seen, directions, aim help and rumble, difficulty
@@ -1271,7 +1363,7 @@ godot --headless --path . res://forge/tools/level_report.tscn      # how long is
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
 ```
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
-`--time-scale`, `--autoplay`, `--autoshot` (the player's own saves are left alone), `--wait` (seconds from the first picture), `--press=joy:12,joy:0` (pressed one after the other
+`--time-scale`, `--autoplay`, `--autoshot` (the player's own saves are left alone), `--own-saves` (likewise, for a scene of your own that takes pictures or tests something), `--wait` (seconds from the first picture), `--press=joy:12,joy:0` (pressed one after the other
 before the screenshot, codes as in §13.5; settings aren't saved then), `--view=tp`, `--weapon=<key>` (start holding it),
 `--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
@@ -1292,7 +1384,7 @@ picture or a window calls `seen()` in place of `check()`, and is left out. Never
 
 - **Story** (`Story`): flags; quests with steps that complete on events
   (`{"event": "mission_complete", "job": "x"}`, optional `count`); rewards (money, items, flags,
-  affection, experience, follow-up quests); `Story.emit_event(name, data)` from anywhere; save / load.
+  affection, experience, follow-up quests); `Story.emit_event(name, data)` from anywhere; save / load (§13.11).
 - **Dialogue** (`DialogueRunner`): node trees with `speaker, text, choices, next, if, do`;
   conditions (`flag, quest, step, money, affection, item, time, tier, with, without`); actions (`flag,
   quest_start, money, item, affection, shop, jobs, job, sleep, heal, event, upgrades, xp, points, join, leave,

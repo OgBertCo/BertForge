@@ -2,14 +2,14 @@ class_name EditorCatalog
 extends RefCounted
 ## Builds the editor palette from the engine's core characters and the game registries, so new
 ## enemies, weapons, props and NPCs appear without editor changes (BERT-FORGE §11.2).
-## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "hook" | "mark" | "zone" | "room"), char, opts, model, color,
+## Each entry: {id, label, cat, sub, kind ("cell" | "prop" | "light" | "hook" | "watch" | "mark" | "zone" | "room"), char, opts, model, color,
 ## desc, glyph}. model: {type: "terrain" | "character" | "vox" | "live" (what the game itself builds for that
 ## character) | "marker", path, rig, size, char, opts}.
 
 const CATEGORY_ORDER := ["Rooms", "Terrain", "Gameplay", "Enemies", "Weapons & pickups", "Props on grid", "Decor (free placed)", "Lights", "NPCs", "Areas & zones", "Cutscene marks"]
 const SUB_ORDER := {
 	"Terrain": ["Structure", "Openings", "Vertical", "Platforms & pits", "Ropes & hooks", "Water", "Destructible"],
-	"Gameplay": ["Spawns", "Objectives", "Switches", "Logic"],
+	"Gameplay": ["Spawns", "Objectives", "Switches", "Guards", "Logic"],
 	"Weapons & pickups": ["Weapons", "Health & armour", "Ammo", "Hazards"],
 	"Lights": ["Fixtures", "Free lights"],
 }
@@ -67,6 +67,9 @@ static func entries() -> Array:
 		var gp: Dictionary = GrapplePoint.KINDS[k]
 		out.append({"id": "hook:" + k, "label": gp.name, "cat": "Terrain", "sub": "Ropes & hooks", "kind": "hook", "hook": k, "model": {"type": "hook", "hook": k}, "color": gp.color, "glyph": "",
 			"desc": gp.desc})
+	# --- what helps the guards of a level for sneaking
+	for w: Dictionary in WatchCamera.palette():
+		out.append({"id": w.id, "label": w.label, "cat": "Gameplay", "sub": "Guards", "kind": "watch", "row": w.row, "high": w.high, "model": {"type": "watch", "row": w.row}, "color": w.color, "glyph": "", "desc": w.desc})
 	# --- enemies, sorted by group then hp
 	var en_ids: Array = Registry.enemies.keys()
 	en_ids.sort_custom(func(a: String, b: String) -> bool: return float(Registry.enemies[a].get("hp", 0)) < float(Registry.enemies[b].get("hp", 0)))

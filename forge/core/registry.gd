@@ -50,6 +50,7 @@ var upgrade_xp := {}
 var procgen := {}            # the game's own templates for generated levels (ProcGen), {} = the engine's
 var vox_dirs := {}
 var movement := {}            # manifest MOVEMENT: default movement tuning / toggles
+var stealth := {}             # manifest STEALTH: other numbers for sneaking (Stealth.RULES)
 var camera_mode := ""         # manifest CAMERA: fp | tp | toggle ("" = the player's setting)
 var blood := true              # manifest BLOOD: false = this game never shows any, and has no option for it
 var settings_table := {}     # the game's own settings, keys and what it leaves out (SettingsTable, Keys)
@@ -81,6 +82,7 @@ func load_all() -> void:
 	title = c.get("TITLE", title)
 	vox_dirs = c.get("VOX", {})
 	movement = c.get("MOVEMENT", {})
+	stealth = c.get("STEALTH", {})
 	camera_mode = c.get("CAMERA", "")
 	blood = c.get("BLOOD", true) == true
 	paths = c.get("PATHS", {})

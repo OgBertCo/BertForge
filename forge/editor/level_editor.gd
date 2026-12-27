@@ -700,7 +700,13 @@ static func light_model(col: Color, energy: float, reach: float) -> Node3D:
 
 ## How high the brush hangs a free light, or something to hook into.
 func hang_height() -> float:
-	return storey * H + float({"pull": 2.0, "swing": 7.5}.get(brush.get("hook", ""), 2.6)) + prop_height
+	return storey * H + float(brush.get("high", {"pull": 2.0, "swing": 7.5}.get(brush.get("hook", ""), 2.6))) + prop_height
+
+
+## A camera or an alarm where the cursor is, on the wall beside it if there is one.
+func watch_row() -> Dictionary:
+	var p := _prop_cursor()
+	return WatchCamera.put(data, brush.row, Vector3(p.x, hang_height(), p.z), prop_yaw)
 
 
 func _rebuild_grid() -> void:
@@ -847,7 +853,7 @@ func _mouse_over_ui() -> bool:
 
 
 func _update_cursor() -> void:
-	if _hover.x < 0 or pieces.placing() or tool != "select" and brush.get("kind", "") in ["prop", "light", "mark", "hook"]:
+	if _hover.x < 0 or pieces.placing() or tool != "select" and brush.get("kind", "") in ["prop", "light", "mark", "hook", "watch"]:
 		_cursor.visible = false
 		return
 	_cursor.visible = true
@@ -1164,6 +1170,15 @@ func _begin_paint() -> void:
 		mark_dirty(false)
 		_refresh_inspector()
 		return
+	if kind == "watch":
+		if _hover_point == Vector3.ZERO:
+			return
+		snapshot()
+		if not data.meta.has("props"):
+			data.meta.props = []
+		data.meta.props.append(watch_row())
+		mark_dirty(false)
+		return
 	if kind in ["light", "hook"]:
 		snapshot()
 		var p := _prop_cursor()
@@ -1333,6 +1348,9 @@ func _eyedrop() -> void:
 			_refresh_dial()
 		elif p.has("grapple"):
 			select_brush(EditorCatalog.by_id("hook:" + str(p.grapple)))
+		elif p.has("camera") or p.has("alarm"):
+			select_brush(EditorCatalog.by_id("watch:" + (str(p.camera) if p.has("camera") else "alarm")))
+			prop_yaw = float(p.get("yaw", 0.0))
 		return
 	if _hover.x < 0:
 		return
@@ -1881,6 +1899,8 @@ func select_brush(e: Dictionary) -> void:
 		how = "LMB place a light 2.6 m up · [ ] height · RMB on it deletes"
 	elif e.get("kind", "") == "hook":
 		how = "LMB hang one up here · [ ] height · G snap · RMB on it deletes"
+	elif e.get("kind", "") == "watch":
+		how = "LMB put one up, on the wall beside it · Z/X turn it where there's no wall · [ ] height · RMB on it deletes"
 	elif LevelData.is_ramp(e.get("char", "")):
 		how = "LMB place · Z/X change direction"
 	elif e.get("char", "") == "E":
@@ -2012,7 +2032,7 @@ func _inspect_cell(c: Vector3i) -> void:
 	else:
 		rr.queue_free()
 	wires.inspect(c, _inspector)
-	if wires.turns(c) or wires.is_workable(c):
+	if wires.turns(c) or wires.is_workable(c) or wires._goes(c):
 		_inspector.add_child(HSeparator.new())
 	var fields := _fields_for(ch, o)
 	for f: Array in fields:
@@ -2047,7 +2067,7 @@ func _inspect_cell(c: Vector3i) -> void:
 func _fields_for(ch: String, o := {}) -> Array:
 	var lc: Dictionary = Registry.level_char(ch)
 	if lc.get("kind", "") == "enemy":
-		return [["role", "choice", [""] + Registry.enemies.keys()], ["tag", "text"], ["patrol", "bool"], ["hp_mult", "number"]]
+		return [["role", "choice", [""] + Registry.enemies.keys()], ["tag", "text"], ["patrol", "bool"], ["hp_mult", "number"]] + ([["travel", "choice", ["back", "round"]], ["wait", "number", 2], ["pace", "number", 0.4]] if not (o.get("stops", []) as Array).is_empty() else [["still", "bool"]])
 	if lc.get("kind", "") == "pickup":
 		return [["respawn", "number"]]
 	match ch:
@@ -2151,7 +2171,8 @@ func _inspect_prop(i: int) -> void:
 	var p: Dictionary = arr[i]
 	var is_light := p.has("light")
 	var is_hook := p.has("grapple")
-	var title := "Light" if is_light else str(GrapplePoint.KINDS.get(str(p.grapple), {}).get("name", "Grapple point")) if is_hook else str(Registry.prop(p.get("prop", "")).get("name", p.get("prop", "")))
+	var is_watch := p.has("camera") or p.has("alarm")
+	var title := "Light" if is_light else wires.title(i) if is_watch else str(GrapplePoint.KINDS.get(str(p.grapple), {}).get("name", "Grapple point")) if is_hook else str(Registry.prop(p.get("prop", "")).get("name", p.get("prop", "")))
 	_inspector.add_child(UiKit.label(title, 17, UiKit.TEXT))
 	var pos: Array = p.get("pos", [0, 0, 0])
 	var g := GridContainer.new()
@@ -2188,6 +2209,8 @@ func _inspect_prop(i: int) -> void:
 		g.add_child(ys)
 	if is_hook:
 		_inspect_hook(p, g, set_num)
+	elif is_watch:
+		_inspect_watch(p, g, set_num)
 	elif not is_light:
 		var fr := UiKit.hbox(8)
 		var dial := FacingDial.new()
@@ -2218,7 +2241,7 @@ func _inspect_prop(i: int) -> void:
 			mark_dirty(false))
 		g.add_child(UiKit.label("color", 14))
 		g.add_child(cp)
-	elif not is_hook:
+	elif not is_hook and not is_watch:
 		for k in ["collide", "destructible"]:
 			var kk: String = k
 			var cb := CheckBox.new()
@@ -2276,6 +2299,35 @@ func _inspect_hook(p: Dictionary, g: GridContainer, set_num: Callable) -> void:
 		else:
 			says = "There's no floor beside it, so you fly on past it. For a ledge, hang it at most %.1f m above the floor, and no more than %d m from it." % [GrapplePoint.LEDGE_UP, int(GrapplePoint.LEDGE_OUT)]
 	var l := UiKit.label(says, 14, UiKit.WARN if bad != "" else UiKit.DIM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 260
+	_inspector.add_child(l)
+
+
+## A camera or an alarm: how it watches, and what's wrong with where it is.
+func _inspect_watch(p: Dictionary, g: GridContainer, set_num: Callable) -> void:
+	var bad := AlarmPanel.problem(data, p) if p.has("alarm") else WatchCamera.problem(data, p)
+	var says := bad
+	if p.has("camera"):
+		for k: Array in [["sweep", "turns", "°", 90.0], ["period", "there and back", "s", 60.0], ["range", "sees as far as", "m", 40.0], ["fov", "how wide", "°", 110.0], ["tilt", "looks down", "°", 85.0], ["time", "sure after", "s", 10.0]]:
+			if p.camera == "still" and k[0] in ["sweep", "period"]:
+				continue
+			var key: String = k[0]
+			g.add_child(UiKit.label(k[1], 14))
+			var sp := SpinBox.new()
+			sp.max_value = k[3]
+			sp.step = 0.1 if k[2] == "s" else 1.0
+			sp.suffix = k[2]
+			sp.value = WatchCamera.val(p, key)
+			sp.value_changed.connect(func(v: float) -> void: set_num.call(key, -1, v))
+			g.add_child(sp)
+		if bad == "":
+			says = "It sees %d cells in all." % WatchCamera.seen_cells(data, p).size()
+	elif bad == "":
+		says = "It rings for %d s after they've lost you (\"alarm\" in the level's \"stealth\")." % int(Stealth.rules_of(data).alarm)
+	if not Stealth.sneaking(data):
+		says += " Tip: \"stealth\": true in the level's settings makes it one for sneaking."
+	var l := UiKit.label(says.strip_edges(), 14, UiKit.WARN if bad != "" else UiKit.DIM)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = 260
 	_inspector.add_child(l)

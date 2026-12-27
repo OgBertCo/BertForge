@@ -9,16 +9,16 @@ extends RefCounted
 
 const OWN := "own"
 ## All 1 is the game as its tables say.
-const PARTS := ["foe_damage", "foe_hp", "foe_aim", "foe_react", "wave_size", "ammo_found"]
+const PARTS := ["foe_damage", "foe_hp", "foe_aim", "foe_react", "foe_notice", "wave_size", "ammo_found"]
 const LEVELS := {
 	"easy": {"name": "Easy", "hint": "Enemies hit softer, aim worse and take longer to react.",
-		"values": {"foe_damage": 0.55, "foe_hp": 0.8, "foe_aim": 0.75, "foe_react": 1.5, "wave_size": 0.75, "ammo_found": 1.5}},
+		"values": {"foe_damage": 0.55, "foe_hp": 0.8, "foe_aim": 0.75, "foe_react": 1.5, "foe_notice": 1.5, "wave_size": 0.75, "ammo_found": 1.5}},
 	"normal": {"name": "Normal", "hint": "As the game was made.",
-		"values": {"foe_damage": 1.0, "foe_hp": 1.0, "foe_aim": 1.0, "foe_react": 1.0, "wave_size": 1.0, "ammo_found": 1.0}},
+		"values": {"foe_damage": 1.0, "foe_hp": 1.0, "foe_aim": 1.0, "foe_react": 1.0, "foe_notice": 1.0, "wave_size": 1.0, "ammo_found": 1.0}},
 	"hard": {"name": "Hard", "hint": "Enemies hit harder and quicker, and more of them come.",
-		"values": {"foe_damage": 1.4, "foe_hp": 1.15, "foe_aim": 1.2, "foe_react": 0.75, "wave_size": 1.25, "ammo_found": 0.8}},
+		"values": {"foe_damage": 1.4, "foe_hp": 1.15, "foe_aim": 1.2, "foe_react": 0.75, "foe_notice": 0.8, "wave_size": 1.25, "ammo_found": 0.8}},
 	"brutal": {"name": "Brutal", "hint": "Two or three mistakes and it's over.",
-		"values": {"foe_damage": 2.0, "foe_hp": 1.3, "foe_aim": 1.4, "foe_react": 0.5, "wave_size": 1.5, "ammo_found": 0.6}},
+		"values": {"foe_damage": 2.0, "foe_hp": 1.3, "foe_aim": 1.4, "foe_react": 0.5, "foe_notice": 0.6, "wave_size": 1.5, "ammo_found": 0.6}},
 }
 
 

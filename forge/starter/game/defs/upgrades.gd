@@ -11,6 +11,7 @@ const XP := {"minion": 10, "miniboss": 40, "boss": 150, "objective": 40, "option
 const UPGRADES := {
 	#"vest": {"name": "Plated vest", "group": "Body", "ranks": 3, "cost": [1, 1, 2], "add": {"hp": 15}, "desc": "15 more health a rank."},
 	#"boots": {"name": "Good boots", "group": "Body", "ranks": 3, "mult": {"speed": 0.04}, "desc": "4% quicker a rank."},
+	#"silencer": {"name": "Silencer", "group": "Guns", "ranks": 2, "mult": {"noise": -0.4}, "desc": "Your guns are heard 40% less far a rank."},
 	#"reload": {"name": "Quick hands", "group": "Guns", "ranks": 3, "weapons": {"*": {"reload": -0.1}}, "desc": "Reload 10% faster a rank."},
 	#"dash": {"name": "Second dash", "group": "Abilities", "level": 3, "abilities": {"dash": {"cooldown": -0.3}}, "desc": "The dash is back sooner."},
 }

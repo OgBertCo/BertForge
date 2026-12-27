@@ -25,7 +25,7 @@ func _ready() -> void:
 	if only in ["", "cameras"]:
 		await _cameras()
 	if FileAccess.file_exists(TEST_SAVE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
+		SafeFile.remove(TEST_SAVE)
 	for r in results:
 		print(("PASS  " if r[1] else "FAIL  ") + str(r[0]))
 	var fails := results.filter(func(r: Array) -> bool: return not r[1]).size()

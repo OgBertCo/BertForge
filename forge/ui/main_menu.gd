@@ -14,6 +14,7 @@ var _upgrades: Button             # on the Missions page, for the operator picke
 var _arena := {"mode": "ffa", "bots": 5, "difficulty": 1, "map": "", "score": 15, "time": 300}
 var _difficulties: Array = []     # its pickers, on the Story and the Missions page
 var _status: Label
+var _slot: Button                 # whose saves these are
 var _scenes_found: Array = []
 
 
@@ -59,7 +60,13 @@ func _ready() -> void:
 		stack.add_child(_pages[k])
 	_status = UiKit.label("", 14, UiKit.DIM)
 	left.add_child(_status)
-	left.add_child(UiKit.button("Quit", func() -> void: get_tree().quit(), 120))
+	var foot := UiKit.hbox(10)
+	left.add_child(foot)
+	foot.add_child(UiKit.button("Quit", func() -> void: get_tree().quit(), 120))
+	if SaveSlots.on():
+		_slot = UiKit.button("", _open_slots)
+		foot.add_child(_slot)
+		_show_slot()
 	var tab := str(Game.params.get("tab", Game.args.get("tab", "")))      # --tab=missions etc. for screenshots
 	_show(tab if _nav.ids().has(tab) else _nav.ids()[0])
 	_select_char(Game.runner)
@@ -100,6 +107,32 @@ func _show(id: String) -> void:
 	_nav.mark(id)
 	for k in _pages:
 		(_pages[k] as Control).visible = k == id
+
+
+# ------------------------------------------------------------------ save slots (§13.11)
+
+func _show_slot() -> void:
+	_slot.text = "Save slot: %s" % SaveSlots.name_of(SaveSlots.current)
+
+
+func _open_slots() -> void:
+	SlotsUI.open().closed.connect(func() -> void:
+		_show_slot()
+		_again("story", _story_page)
+		_again("missions", _missions_page)
+		_select_char(Game.runner)
+		if MenuNav.on:
+			_slot.grab_focus())
+
+
+## A page made afresh, for what has changed since.
+func _again(id: String, make: Callable) -> void:
+	var old: Control = _pages[id]
+	var fresh: Control = make.call()
+	fresh.visible = old.visible
+	old.add_sibling(fresh)
+	old.queue_free()
+	_pages[id] = fresh
 
 
 # ------------------------------------------------------------------ 3D operator preview
@@ -234,10 +267,15 @@ func _story_page() -> Control:
 	t.custom_minimum_size.x = 480
 	v.add_child(t)
 	if Story.has_save():
-		v.add_child(UiKit.button("Continue", func() -> void:
+		var lost := SafeFile.trouble(Story.save_path) == "lost"
+		for line: String in SaveSlots.words(SaveSlots.current).slice(0, 1) if not lost else ["The save is damaged and can't be read."]:
+			v.add_child(UiKit.label(line, 15, UiKit.DANGER if lost else UiKit.TEXT))
+		var go := UiKit.button("Continue", func() -> void:
 			Story.load_game()
-			Game.goto(Registry.path("hub_scene", "res://game/scenes/hub.tscn"))))
-	v.add_child(UiKit.button("New game", _new_game))
+			Game.goto(Registry.path("hub_scene", "res://game/scenes/hub.tscn")))
+		go.disabled = lost
+		v.add_child(go)
+	v.add_child(UiKit.button("New game", _ask_new_game))
 	v.add_child(_difficulty())
 	return v
 
@@ -268,6 +306,27 @@ func _show_difficulty() -> void:
 			for i in Difficulty.options().size():
 				if Difficulty.options()[i][0] == Game.settings.difficulty and (p as OptionButton).selected != i:
 					(p as OptionButton).select(i)
+
+
+## A story that's already in this slot isn't gone before they've said so.
+func _ask_new_game() -> void:
+	if not Story.has_save():
+		_new_game()
+		return
+	var m := ModalPanel.new()
+	add_child(m)
+	m.title("There is a story in this slot")
+	m.body.add_child(UiKit.label("%s\nA new one takes its place the next time the game is saved." % "\n".join(SaveSlots.words(SaveSlots.current).slice(0, 1)), 15, UiKit.DIM))
+	var free := SaveSlots.first_empty() if SaveSlots.on() else 0
+	if free > 0:
+		m.body.add_child(UiKit.button("Start in %s, which is empty" % SaveSlots.name_of(free), func() -> void:
+			SaveSlots.use(free)
+			m.close()
+			_new_game()))
+	m.body.add_child(UiKit.button("Start over in this one", func() -> void:
+		m.close()
+		_new_game()))
+	m.body.add_child(UiKit.button("Back", m.close))
 
 
 ## The manifest's START_CUTSCENE plays first, if there is one.
@@ -376,10 +435,7 @@ func _campaign_card(id: String) -> Control:
 	if done > 0:
 		row.add_child(UiKit.button("Start over", func() -> void:
 			Campaign.reset(id)
-			_pages.missions.queue_free()
-			var fresh := _missions_page()
-			_pages.missions.get_parent().add_child(fresh)
-			_pages.missions = fresh
+			_again("missions", _missions_page)
 			_show_level()))
 	var picks := HFlowContainer.new()
 	v.add_child(picks)

@@ -71,7 +71,7 @@ func _forget() -> void:
 	Hints.forget_all()
 	for p: String in [Progress.save_path, Campaign.save_path]:
 		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+			SafeFile.remove(p)
 
 
 # ================================================================== upgrades
@@ -160,7 +160,7 @@ func _books() -> void:
 	check("it's saved with the story, and goes back with it", Progress.level(who) == 2 and Progress.rank(who, "guns") == 1)
 	Story.new_game()
 	check("a new game starts a new one", Progress.level(who) == 1)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Story.save_path))
+	SafeFile.remove(Story.save_path)
 	Progress.in_story = false
 	check("the other one never noticed", Progress.level(who) == 2 and Progress.price("guns", 0) == 0)
 	Life.reset()

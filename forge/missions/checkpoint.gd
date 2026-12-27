@@ -37,7 +37,7 @@ static func take(m: MissionScene, label := "", area := "") -> Dictionary:
 	return {"level": stamp(m.data), "label": label, "gone": gone, "states": states, "broken": lv._broken.keys(), "alive": alive,
 		"others": others, "areas": lv.areas.save_state(area) if lv.areas else {}, "player": player_state(m.player),
 		"mission": m.director.save_state(), "earned": m.earned, "party": m.party.save_state(), "hints": m.hints.save_state(), "way": m.way.save_state(),
-		"wires": lv.wires.save_state()}
+		"wires": lv.wires.save_state(), "stealth": lv.stealth.save_state()}
 
 
 ## Tells one version of a level from another: a snapshot of a level that has been edited since is no use.
@@ -76,6 +76,7 @@ static func restore_player(p: ForgePlayer, s: Dictionary, kit_only := false) -> 
 ## Takes away what was gone and puts the rest in the state it was in. Call once the level is built.
 static func restore_level(lv: GridLevel, snap: Dictionary) -> void:
 	lv.wires.load_state(snap.get("wires", {}))
+	lv.stealth.load_state(snap.get("stealth", {}))
 	for k: String in snap.broken:
 		lv._broken[k] = true
 	for k: String in snap.gone:

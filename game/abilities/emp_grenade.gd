@@ -25,7 +25,7 @@ static func _burst(me: Node3D, pos: Vector3) -> void:
 		return
 	Fx.ring(me, pos, 7.0, Color(0.4, 0.9, 1.0))
 	Sfx.play_at("emp", pos, 4.0)
-	for e in me.get_tree().get_nodes_in_group("combatant"):
+	for e in me.get_tree().get_nodes_in_group("combatant") + me.get_tree().get_nodes_in_group("electric"):
 		if e == me or not Combat.hostile(me, e):
 			continue
 		if (e as Node3D).global_position.distance_to(pos) > 7.0:

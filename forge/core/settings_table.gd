@@ -49,9 +49,14 @@ const ROWS := {
 	"map_enemies": {"page": "game", "name": "Enemies on the map", "kind": "choice", "default": "seen",
 		"options": [["off", "Never"], ["seen", "While I know of them"], ["all", "Always"]],
 		"hint": "While you know of them: for a few seconds after you last saw them."},
+	"stealth_marks": {"page": "game", "name": "Who is noticing you", "kind": "choice", "default": "all",
+		"options": [["all", "Arcs and signs"], ["arcs", "Arcs only"], ["off", "Off"]],
+		"hint": "An arc round the crosshair towards whoever is about to find you out, and a ? or ! over their heads."},
 	"map_turns": {"page": "game", "name": "Minimap turns with you", "kind": "toggle", "default": false, "hint": "Off: north is always up."},
 	"hints": {"page": "game", "name": "Tutorial prompts", "kind": "toggle", "default": true,
 		"hint": "What to press, the first time it matters. Off and on again shows them all once more."},
+	"autosave": {"page": "game", "name": "Save the story for me", "kind": "toggle", "default": true, "needs": "story",
+		"hint": "When you come back from a mission and when you leave. Off: only when you save it yourself."},
 	"show_fps": {"page": "game", "name": "Show frame rate", "kind": "toggle", "default": false, "hint": "In the top left corner (F3)."},
 	# ---------------------------------------------------------------- difficulty (Difficulty)
 	"difficulty": {"page": "difficulty", "name": "Level", "kind": "choice", "default": "normal", "options": [],
@@ -63,6 +68,8 @@ const ROWS := {
 		"hint": "How often they hit what they shoot at."},
 	"foe_react": {"page": "difficulty", "name": "Time they take to react", "kind": "slider", "default": 1.0, "min": 0.3, "max": 3.0, "step": 0.05, "show": "%",
 		"hint": "From seeing you to the first shot. More is easier."},
+	"foe_notice": {"page": "difficulty", "name": "Time they take to notice you", "kind": "slider", "default": 1.0, "min": 0.3, "max": 3.0, "step": 0.05, "show": "%",
+		"hint": "When you creep, and in missions where sneaking counts. More is easier."},
 	"wave_size": {"page": "difficulty", "name": "Size of waves", "kind": "slider", "default": 1.0, "min": 0.5, "max": 3.0, "step": 0.05, "show": "%",
 		"hint": "How many come when a mission sends for more. Whoever stands in the level already stays the same."},
 	"ammo_found": {"page": "difficulty", "name": "Ammunition you find", "kind": "slider", "default": 1.0, "min": 0.3, "max": 3.0, "step": 0.05, "show": "%"},
@@ -219,6 +226,7 @@ static func offered(id: String) -> bool:
 	match str(r.get("needs", "")):
 		"camera": return Registry.camera_mode == ""
 		"blood": return Registry.blood
+		"story": return FileAccess.file_exists(Registry.path("hub_level"))
 		"reflex": return Registry.movement.get("reflex", true) != false
 	return true
 

@@ -146,7 +146,9 @@ question notes what it changes, so you can explain why you're asking.
    rows, §7.12: what sets each boss off, what changes, who comes to help?)
 4. **AI difficulty and density:** how long should each kind take to react to seeing you (→ `rank`,
    `reaction`, §7.3)? And should enemies use elevators? (off by default, `ai_elevators`)
-5. **Difficulty:** are Easy, Normal, Hard and Brutal right for this game, or does it want its own names and
+5. **Sneaking:** none, a way to start a fight well (every level has that much), or whole missions of it, with guards on rounds, light and
+   dark, cameras and alarms (§7.13)? Can people be knocked out or only killed, and does being seen lose the mission? → `STEALTH`, level `stealth`.
+6. **Difficulty:** are Easy, Normal, Hard and Brutal right for this game, or does it want its own names and
    numbers, or only one? (§13.10; balance on Normal)
 
 ### Round 6: World and levels
@@ -184,7 +186,8 @@ question notes what it changes, so you can explain why you're asking.
    or both? Weapon sound character?
 3. **Music:** synthesized styles, the user's own tracks, or none? Combat music? Music zones?
 4. **Language and naming conventions** for items, abilities, places.
-5. **Keys and settings:** keep the standard keys, or move some? Does the game need actions of its own (a
+5. **Saves:** how many slots (three by default, 1 for none), and does the story save itself? → `SAVE_SLOTS` (§13.11).
+6. **Keys and settings:** keep the standard keys, or move some? Does the game need actions of its own (a
    lamp, a radio)? Settings of its own, or some it shouldn't offer? → `game/defs/settings.gd` (§4.12).
 
 ### Round 9: Scope
@@ -343,7 +346,7 @@ visit, not a measurement: play it too.
 | Aim | Route | Enemies, waves included | Areas | Sample to look at |
 |---|---|---|---|---|
 | A skirmish, under 2 min | 150 m | 5 to 10 | 1 or 2 | `calibration` (26 x 16) |
-| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys), `high_rise` (24 x 24, 4 storeys), `switchyard` (54 x 30, 2 storeys), `cableway` (60 x 30, 3 storeys) |
+| Short, 2 to 5 min | 300 to 500 m | 15 to 25 | 3 or 4 | `breach` (36 x 26, 2 storeys), `waterworks` (46 x 32, 2 storeys), `high_rise` (24 x 24, 4 storeys), `switchyard` (54 x 30, 2 storeys), `cableway` (60 x 30, 3 storeys), `after_hours` (38 x 29, 2 storeys, for sneaking) |
 | A full mission, 5 to 10 min | 600 to 1000 m | 40 to 80 | 5 to 9 | `night_freight` (64 x 44, 2 storeys) |
 | Longer | 1200 m and up | 60 and up | 6 and up | ProcGen size `huge`, or a campaign |
 
@@ -491,6 +494,24 @@ so close off what must stay closed with a ceiling, and test for it. As a reward 
 
 The rooms under *Ropes & hooks* are tried and tested. `cableway` in `game/tools/gen_levels.gd` is commented part by part, and
 `_mission()` in `rope_test` plays it.
+
+### 4.22 A mission for sneaking
+`"stealth": true` in the sidecar (§7.13) turns it on, and then the level has to be built for it:
+
+- **At least two ways** to everywhere that matters: a front with light and guards, a side door by the store room, a ladder, a cable. One corridor with a
+  guard in it is a puzzle with one answer.
+- **Light is the map.** Leave `auto_lights` off and hang every lamp (`l`) yourself, about one for two rooms, with dark between them. A lamp nobody can walk
+  round is there to be shot.
+- **Rounds** (`stops`, T in the editor) of 20 to 40 s, with a stop where they look away from the way through. Two rounds that cross are hard, three are unfair.
+  Somebody standing still with their back to a door teaches the takedown better than a prompt.
+- **Cover** every four or five metres: crates, desks, shelves. Somewhere to put a body in every other room.
+- **Cameras** where the light is, each on a switch the player can find (`"on": "!cut"`), and never the only way through under one that doesn't turn.
+- **Being seen is a setback and not the end:** the alarm brings a wave (`{"on": "alarm", "wave": "..."}` in `radio`), and it can be sat out. Make the
+  `unseen` objective `optional`, for those who want to be ghosts.
+- First-time players are found out all the time. Play it once badly on purpose and see whether it's still fun.
+
+`after_hours` in `game/tools/gen_levels.gd` is commented part by part, and `_mission()` in `stealth_test` plays it. The level report counts neither waiting
+nor going round, so a mission for sneaking takes much longer than it says.
 
 ---
 

@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -22,6 +22,7 @@ func _ready() -> void:
 	_high_rise().save(DIR + "/high_rise.txt")
 	_switchyard().save(DIR + "/switchyard.txt")
 	_cableway().save(DIR + "/cableway.txt")
+	_after_hours().save(DIR + "/after_hours.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -1504,5 +1505,184 @@ static func _cableway() -> LevelData:
 	for c: Array in [[1, 21, "r"], [1, 22, "r"], [5, 27, "b"], [8, 21, "0"], [13, 28, "a"], [1, 27, "h"]]:
 		put(d, c[0], c[1], 0, c[2])
 	for c: Array in [[8, 24], [6, 22], [10, 26]]:
+		put(d, c[0], c[1], 0, "W")
+	return d
+
+
+# ------------------------------------------------------------------ after hours
+
+## A camera or an alarm on the wall beside (x, z), in metres.
+static func watch(d: LevelData, row: Dictionary, x: float, y: float, z: float, yaw := 0.0) -> void:
+	if not d.meta.has("props"):
+		d.meta["props"] = []
+	d.meta.props.append(WatchCamera.put(d, row, Vector3(x, y, z), yaw))
+
+
+## Sneaking (§7.13): an office at night, two floors of it. Dark rooms, lamps to shoot out, guards on their rounds, cameras
+## with a switch in the guard room, three alarms, and a cable from the terrace to the car.
+static func _after_hours() -> LevelData:
+	var d := LevelData.blank(38, 29, 2, "~")
+	room(d, 0, 0, 37, 28, 0, ",")
+	room(d, 0, 0, 37, 28, 1, "~")
+	d.meta = {"name": "After Hours", "id": "after_hours", "mode": "mission", "themes": ["facility", "atrium"], "stealth": true,
+		"reward": 1000, "music": "synth:ambient", "combat_music": "synth:combat",
+		"env": {"sky_top": "#070b18", "sky_horizon": "#1c2740", "ground": "#0c0f16", "ambient": "#6478a8", "ambient_energy": 0.52,
+			"sun": "#9db4e8", "sun_energy": 0.07, "sun_angle": [-48, 140], "fog": "#0d1424", "fog_density": 0.004},
+		"areas": [
+			{"id": "yard", "name": "The Yard", "rect": [1, 21, 36, 27], "storey": 0},
+			{"id": "offices", "name": "Offices", "rect": [9, 6, 31, 19], "storey": 0},
+			{"id": "records", "name": "Records", "rect": [9, 6, 31, 19], "storey": 1},
+			{"id": "car_park", "name": "Car Park", "rect": [33, 1, 36, 20], "storey": 0},
+		],
+		"objectives": [
+			{"type": "collect", "id": "ledger", "item": "ledger", "text": "Take the ledger from the records vault", "stage": 0},
+			{"type": "reach", "id": "out", "text": "Get to the car", "stage": 1},
+			{"type": "unseen", "id": "ghost", "text": "Nobody sees you", "optional": true},
+			{"type": "collect", "id": "tape", "item": "tape", "text": "Find the tape in the server room", "optional": true, "stage": 0},
+		],
+		"waves": {"night_shift": {"count": 3, "kinds": ["trooper", "gunner", "trooper"], "interval": 0.8}},
+		"hints": [
+			{"on": "start", "text": "{key:crouch} creeps: nobody hears you, and they take longer to see you. The eye below shows how well lit you are", "do": "crouch", "late": 2.0, "time": 14.0},
+			{"on": "area:yard", "text": "{key:throw} throws a pebble. They go to see what it was", "do": "throw", "late": 22.0, "time": 10.0},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Control", "The auditors come on Monday, and the ledger will be gone by then. So it goes tonight, with you."],
+				["Control", "There are ten of them in there and one of you. I'd rather they never knew."]]},
+			{"on": "area:offices", "lines": [["Control", "You're in. The cameras run from the guard room, down the hall on the right. There's a lever."]]},
+			{"on": "switch:cams_off", "lines": [["Control", "Every screen just went dark. Somebody will blame the wiring."]]},
+			{"on": "area:records", "lines": [["Control", "The vault is at the end. The director keeps the card in the corner office, and keeps the office dark."]]},
+			{"on": "alarm", "wave": "night_shift", "lines": [["Control", "That's the alarm. The night shift is on its way. Get out of sight, or get to the panel."]]},
+			{"on": "quiet", "once": false, "lines": [["Control", "They've switched it off. They won't have forgotten."]]},
+			{"on": "objective:ledger", "lines": [["Control", "That's it. There's a cable from the terrace down to the car park. Mind the last step."]]},
+		]}
+	# --- the building: two floors, 24 cells by 16
+	for f in 2:
+		room(d, 8, 5, 32, 20, f)
+	fill(d, 9, 12, 31, 12, 0, ".")
+	# ground floor: walls between the rooms, north and south of the hall
+	for f in 2:
+		fill(d, 9, 11, 31, 11, f, "#")
+		fill(d, 9, 13, 31, 13, f, "#")
+	for x: int in [15, 24]:
+		fill(d, x, 6, x, 10, 0, "#")
+	for x: int in [16, 24]:
+		fill(d, x, 14, x, 19, 0, "#")
+	# lobby (south-west), in the light
+	put(d, 12, 20, 0, "D")
+	put(d, 12, 13, 0, ".")
+	put(d, 13, 13, 0, ".")
+	put(d, 12, 16, 0, "l", {"energy": 3.0})
+	for c: Array in [[10, 20], [14, 20]]:
+		put(d, c[0], c[1], 0, "(")
+	for c: Array in [[10, 14, "y", 2], [11, 14, "y", 2], [15, 14, "o", 0], [9, 19, "o", 0], [15, 17, "p", 3], [15, 18, "p", 3], [9, 16, "v", 1]]:
+		put(d, c[0], c[1], 0, c[2], {}, c[3])
+	watch(d, {"camera": "sweep", "on": "!cams_off", "sweep": 38.0, "range": 14.0}, 34.0, 3.3, 42.4)
+	watch(d, {"alarm": "panel"}, 27.4, 1.4, 56.0)
+	put(d, 13, 15, 0, "e", {"still": true}, 2)
+	# store (north-west), the quiet way in
+	put(d, 8, 8, 0, "D")
+	put(d, 12, 11, 0, "D")
+	for c: Array in [[9, 6, "r"], [10, 6, "r"], [14, 6, "b"], [14, 7, "b"], [14, 9, "0"], [9, 10, "b"], [11, 8, "0"], [11, 6, "a"], [10, 10, "h"]]:
+		put(d, c[0], c[1], 0, c[2])
+	# server room (north)
+	put(d, 19, 11, 0, "D")
+	for y: int in [7, 9]:
+		for x: int in [17, 18, 20, 21, 22]:
+			put(d, x, y, 0, "q")
+	put(d, 23, 6, 0, "L", {"item": "tape"})
+	put(d, 19, 8, 0, "l", {"color": "#5aa8ff", "energy": 1.6, "range": 8.0})
+	put(d, 16, 8, 0, "g", {"stops": [[7, 0], [7, 2], [0, 2], [0, -2], [7, -2]], "travel": "back", "wait": 2.5}, 1)
+	# offices (south), dark but for one lamp somebody forgot
+	put(d, 20, 13, 0, "D")
+	for c: Array in [[18, 15], [18, 18], [21, 15], [21, 18]]:
+		put(d, c[0], c[1], 0, "d")
+	put(d, 22, 17, 0, "l", {"energy": 1.8, "range": 8.0})
+	for c: Array in [[18, 20], [21, 20]]:
+		put(d, c[0], c[1], 0, "(")
+	put(d, 17, 14, 0, "o")
+	put(d, 23, 14, 0, "s")
+	put(d, 17, 16, 0, "e", {"stops": [[3, 0], [6, 0], [6, 3], [2, 3]], "wait": 2.0}, 1)
+	# the guard room (south-east): the switch for the cameras
+	put(d, 28, 13, 0, "D")
+	put(d, 28, 16, 0, "l")
+	put(d, 31, 17, 0, ")", {"switch": "lever", "wire": "cams_off", "once": true, "prompt": "Cut the cameras"}, 3)
+	put(d, 26, 19, 0, "e", {"still": true}, 2)
+	for c: Array in [[25, 14, "r"], [26, 14, "r"], [25, 17, "p"], [30, 19, "v"], [31, 14, "7"], [30, 15, "d"]]:
+		put(d, c[0], c[1], 0, c[2], {}, 2 if c[2] == "v" else 0)
+	watch(d, {"alarm": "panel"}, 94.0, 1.4, 42.4)
+	# the hall, a lamp at either end and a guard who walks it
+	put(d, 14, 12, 0, "l", {"energy": 1.9, "range": 8.0})
+	put(d, 26, 12, 0, "l", {"energy": 1.9, "range": 8.0})
+	watch(d, {"camera": "sweep", "on": "!cams_off", "sweep": 0.0, "tilt": 16.0, "range": 13.0}, 94.6, 3.3, 37.5)
+	put(d, 10, 12, 0, "e", {"stops": [[14, 0]], "wait": 3.0}, 1)
+	# the stairs (north-east)
+	put(d, 26, 11, 0, ".")
+	ramp_x(d, 27, 7, 0, ".")
+	put(d, 25, 6, 0, "0")
+	put(d, 25, 10, 0, "o")
+	# --- upstairs: the hall, records (north), the vault, the corner office and the terrace
+	fill(d, 9, 12, 31, 12, 1, ".")
+	put(d, 30, 11, 1, ".")
+	fill(d, 24, 6, 24, 10, 1, "#")
+	put(d, 30, 9, 1, "l", {"energy": 1.6, "range": 8.0})
+	put(d, 14, 11, 1, "D")
+	put(d, 22, 11, 1, "D")
+	for y: int in [7, 9]:
+		for x: int in [11, 12, 13, 15, 16, 17, 19, 20, 21]:
+			put(d, x, y, 1, "r")
+	put(d, 18, 8, 1, "l", {"energy": 1.7, "range": 9.0})
+	put(d, 10, 8, 1, "e", {"stops": [[13, 0], [13, 2], [0, 2]], "travel": "round", "wait": 1.5}, 1)
+	put(d, 9, 6, 1, "h")
+	put(d, 23, 6, 1, "a")
+	put(d, 18, 12, 1, "l", {"energy": 1.7, "range": 8.0})
+	put(d, 24, 12, 1, "g", {"stops": [[-14, 0]], "wait": 3.5}, 3)
+	watch(d, {"alarm": "panel"}, 61.0, 5.9, 38.6)
+	for x: int in [15, 24]:
+		fill(d, x, 14, x, 19, 1, "#")
+	# the vault
+	put(d, 12, 13, 1, "1")
+	put(d, 11, 18, 1, "L", {"item": "ledger"})
+	put(d, 12, 16, 1, "l", {"energy": 1.4, "range": 7.0, "color": "#ffd9a0"})
+	for c: Array in [[9, 14, "r"], [9, 15, "r"], [14, 14, "r"], [14, 15, "r"], [9, 19, "0"], [14, 19, "0"], [13, 18, "q"]]:
+		put(d, c[0], c[1], 1, c[2])
+	watch(d, {"camera": "still", "on": "!cams_off", "range": 11.0, "tilt": 34.0}, 43.0, 7.8, 57.0)
+	# the corner office
+	put(d, 19, 13, 1, "D")
+	put(d, 21, 18, 1, "!")
+	put(d, 20, 17, 1, "d", {}, 0)
+	put(d, 17, 19, 1, "p", {}, 2)
+	put(d, 23, 14, 1, "o")
+	put(d, 16, 14, 1, "f")
+	put(d, 18, 20, 1, "(")
+	put(d, 21, 20, 1, "(")
+	put(d, 22, 16, 1, "g", {"still": true}, 2)
+	# the terrace, open to the sky
+	fill(d, 25, 14, 31, 19, 1, ",")
+	put(d, 27, 13, 1, "D")
+	fill(d, 25, 20, 32, 20, 1, "=")
+	fill(d, 32, 14, 32, 19, 1, "=")
+	fill(d, 32, 15, 32, 17, 1, ",")            # where the cable goes out
+	for c: Array in [[25, 14, "o"], [31, 14, "o"], [25, 19, "o"], [28, 19, "p"]]:
+		put(d, c[0], c[1], 1, c[2], {}, 2 if c[2] == "p" else 0)
+	put(d, 32, 16, 1, "\\", {"to": [3, -8, -4.5], "height": 3.4})
+	# --- the yard round it
+	put(d, 2, 26, 0, "S", {}, 0)
+	for c: Array in [[5, 24, "0"], [5, 25, "b"], [9, 23, "0"], [16, 24, "0"], [17, 24, "b"], [22, 22, "0"], [25, 25, "0"], [29, 23, "b"], [30, 23, "0"],
+			[3, 18, "0"], [3, 13, "b"], [6, 10, "0"], [4, 6, "0"], [12, 2, "0"], [20, 3, "b"], [28, 2, "0"]]:
+		put(d, c[0], c[1], 0, c[2])
+	for c: Array in [[6, 27, "o"], [14, 27, "o"], [20, 27, "o"], [35, 27, "o"]]:
+		put(d, c[0], c[1], 0, c[2])
+	prop(d, "light_post", 46.0, 65.0)
+	prop(d, "light_post", 84.0, 72.0)
+	prop(d, "light_post", 106.0, 20.0)
+	put(d, 7, 22, 0, "e", {"stops": [[14, 0], [14, 4], [0, 4]], "travel": "round", "wait": 2.0, "pace": 0.35}, 1)
+	put(d, 34, 23, 0, "e", {"stops": [[0, -14], [-6, -14]], "wait": 3.0}, 0)
+	watch(d, {"camera": "sweep", "on": "!cams_off", "sweep": 45.0, "period": 11.0, "range": 15.0}, 50.0, 3.6, 63.4)
+	# --- the car park, where the cable ends
+	put(d, 35, 3, 0, "X")
+	prop(d, "forklift", 103.0, 34.0, 90.0)
+	for c: Array in [[34, 11], [33, 15]]:
+		put(d, c[0], c[1], 0, "b")
+	for c: Array in [[34, 25], [3, 3], [24, 2]]:
 		put(d, c[0], c[1], 0, "W")
 	return d

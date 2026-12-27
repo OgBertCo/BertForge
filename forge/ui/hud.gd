@@ -120,6 +120,9 @@ func _ready() -> void:
 	_bearings = BearingsView.new()
 	_bearings.hud = self
 	root.add_child(_bearings)
+	var sneak := StealthView.new()
+	sneak.hud = self
+	root.add_child(sneak)
 	extra = Control.new()
 	extra.set_anchors_preset(Control.PRESET_FULL_RECT)
 	extra.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -330,6 +333,12 @@ func _toast(text: String, color: Color, time: float) -> void:
 		var old := _toasts.get_child(0)
 		_toasts.remove_child(old)
 		old.queue_free()
+
+
+## Moves the subtitles up by so many pixels, for something that goes under them.
+func lift_subtitles(px: float) -> void:
+	_subtitle.offset_top = -170.0 - px
+	_subtitle.offset_bottom = -110.0 - px
 
 
 func subtitle(text: String, time := 3.0) -> void:

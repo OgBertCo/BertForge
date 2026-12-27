@@ -36,6 +36,7 @@ var env: WorldEnvironment
 var sun: DirectionalLight3D
 var wires: Wires               # what the switches turn, and what it works (§10.11)
 var falls: Falls               # puts back whoever drops out of the level (§10.12)
+var stealth: Stealth           # who has noticed what, the alarm, light and dark (§7.13)
 var drops := false             # is there anywhere to fall out of it? Then those who think for themselves look where they step
 var _broken := {}
 ## Optional hook: enemies path through and ride elevators. Off unless the level sidecar sets
@@ -78,10 +79,14 @@ func build() -> void:
 	wires = Wires.new()
 	wires.setup(self)
 	add_child(wires)
+	stealth = Stealth.new()
+	stealth.setup(self)
+	add_child(stealth)
 	_scan_and_spawn()
 	_spawn_props()
 	_spawn_elevators()
 	_auto_lights()
+	stealth.count_lamps()
 	Blood.warm(self)
 	if AmericanoLook.active:
 		AmericanoLook.dress(entities)
@@ -418,6 +423,7 @@ static func hanging_light(d: LevelData, cell: Vector3i, o: Dictionary) -> Node3D
 	var th: Dictionary = Registry.theme(d.theme_for(cell.z))
 	var lt: Dictionary = th.get("light", {})
 	var root := Node3D.new()
+	root.set_meta("hanging", true)
 	var col := Color(o.get("color", lt.get("color", "#fff2dc")))
 	var l := OmniLight3D.new()
 	l.light_color = col
@@ -470,6 +476,15 @@ func _spawn_props() -> void:
 			g.level = self
 			grapples.append(g)
 			node = g
+		elif p.has("camera"):
+			var w := WatchCamera.make(p)
+			w.level = self
+			stealth.cameras.append(w)
+			node = w
+		elif p.has("alarm"):
+			var a := AlarmPanel.make(p)
+			a.level = self
+			node = a
 		else:
 			node = Prop.create(p.get("prop", ""), p)
 		if node == null:

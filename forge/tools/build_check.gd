@@ -37,7 +37,7 @@ func _ready() -> void:
 	check("no errors in the log %s" % [log_.found.slice(0, 5)], log_.found.is_empty())
 	OS.remove_logger(log_)
 	if FileAccess.file_exists(SAVE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
+		SafeFile.remove(SAVE)
 	for r in results:
 		print(("PASS  " if r[1] else "FAIL  ") + str(r[0]))
 	var fails := results.filter(func(r: Array) -> bool: return not r[1]).size()

@@ -1,0 +1,25 @@
+{
+  "about": "A camera sweeps the way through. The lever at the far end switches it off, for the way back or for whoever comes after you.",
+  "group": "Sneaking",
+  "mode": "room",
+  "name": "Camera hall",
+  "opts": {
+    "0:12:1": {
+      "switch": "lever",
+      "wire": "camera_off"
+    }
+  },
+  "props": [
+    {
+      "camera": "sweep",
+      "on": "!camera_off",
+      "pos": [38.7, 3.3, 13.5],
+      "range": 14.0,
+      "sweep": 40.0,
+      "yaw": 90.0
+    }
+  ],
+  "rots": {
+    "0:12:1": 2
+  }
+}

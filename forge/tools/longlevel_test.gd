@@ -33,7 +33,7 @@ func _ready() -> void:
 	Campaign.save_path = "user://campaign_test.dat"
 	Campaign.read_again()
 	Progress.save_path = "user://progress_longlevel.dat"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campaign.save_path))
+	SafeFile.remove(Campaign.save_path)
 	var only := str(Game.args.get("only", ""))
 	if only == "" or only == "areas" or only == "checkpoints":
 		await _areas()
@@ -46,8 +46,8 @@ func _ready() -> void:
 		for i in WALKS.size():
 			if (not Game.args.has("walk") or int(Game.args.walk) == i) and not (WALKS[i].has("level") and TestKit.lacks("a walk", {"levels": [WALKS[i].level]})):
 				await _walk(WALKS[i])
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Campaign.save_path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.save_path))
+	SafeFile.remove(Campaign.save_path)
+	SafeFile.remove(Progress.save_path)
 	for r in results:
 		print(("PASS  " if r[1] else "FAIL  ") + str(r[0]))
 	var fails := results.filter(func(r: Array) -> bool: return not r[1]).size()

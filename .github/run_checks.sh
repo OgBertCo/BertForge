@@ -101,11 +101,13 @@ group() {
 		more)
 			tool fights 300 fights_test
 			tool progress 240 progress_test
+			tool stealth 300 stealth_test
 			tool terrain 300 terrain_test -- --only=ladders,water,flooded,mission
 			tool elevators 300 terrain_test -- --only=elevators,riders,tower
 			tool switches 240 platform_test -- --only=wires,switches,platforms,lifts,reach ;;
 		menus)
 			tool settings 180 settings_test
+			tool saves 120 saves_test
 			tool menu 180 menu_test
 			tool assist 240 assist_test
 			tool americano 120 americano_test

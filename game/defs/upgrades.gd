@@ -18,6 +18,8 @@ const UPGRADES := {
 		"desc": "4% quicker on your feet a rank."},
 	"fists": {"name": "Heavy hands", "group": "Body", "ranks": 3, "mult": {"melee": 0.12, "kick": 0.2},
 		"desc": "Melee hits 12% harder a rank, kicks 20%."},
+	"soles": {"name": "Soft soles", "group": "Body", "ranks": 2, "mult": {"steps": -0.3},
+		"desc": "Your steps carry 30% less far a rank, where anybody is listening."},
 
 	"reload": {"name": "Quick hands", "group": "Guns", "ranks": 3, "weapons": {"*": {"reload": -0.1}},
 		"desc": "Every gun reloads 10% faster a rank."},
@@ -25,6 +27,8 @@ const UPGRADES := {
 		"desc": "A fifth more in every magazine, twice."},
 	"rounds": {"name": "Hot loads", "group": "Guns", "ranks": 3, "cost": [1, 2, 2], "level": 3, "weapons": {"bullets": {"damage": 0.08}, "shells": {"damage": 0.08}},
 		"desc": "Bullets and shells do 8% more a rank."},
+	"silencer": {"name": "Silencer", "group": "Guns", "ranks": 2, "cost": [1, 2], "level": 2, "mult": {"noise": -0.4},
+		"desc": "Your guns are heard 40% less far a rank."},
 	"satchel": {"name": "Deep pockets", "group": "Guns", "ranks": 2, "add": {"start_ammo": 0.2},
 		"desc": "Start with half as much ammunition again, twice."},
 

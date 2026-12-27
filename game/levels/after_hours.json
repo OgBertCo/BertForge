@@ -1,0 +1,519 @@
+{
+  "areas": [
+    {
+      "id": "yard",
+      "name": "The Yard",
+      "rect": [
+        1,
+        21,
+        36,
+        27
+      ],
+      "storey": 0
+    },
+    {
+      "id": "offices",
+      "name": "Offices",
+      "rect": [
+        9,
+        6,
+        31,
+        19
+      ],
+      "storey": 0
+    },
+    {
+      "id": "records",
+      "name": "Records",
+      "rect": [
+        9,
+        6,
+        31,
+        19
+      ],
+      "storey": 1
+    },
+    {
+      "id": "car_park",
+      "name": "Car Park",
+      "rect": [
+        33,
+        1,
+        36,
+        20
+      ],
+      "storey": 0
+    }
+  ],
+  "combat_music": "synth:combat",
+  "env": {
+    "ambient": "#6478a8",
+    "ambient_energy": 0.52,
+    "fog": "#0d1424",
+    "fog_density": 0.004,
+    "ground": "#0c0f16",
+    "sky_horizon": "#1c2740",
+    "sky_top": "#070b18",
+    "sun": "#9db4e8",
+    "sun_angle": [
+      -48,
+      140
+    ],
+    "sun_energy": 0.07
+  },
+  "hints": [
+    {
+      "do": "crouch",
+      "late": 2.0,
+      "on": "start",
+      "text": "{key:crouch} creeps: nobody hears you, and they take longer to see you. The eye below shows how well lit you are",
+      "time": 14.0
+    },
+    {
+      "do": "throw",
+      "late": 22.0,
+      "on": "area:yard",
+      "text": "{key:throw} throws a pebble. They go to see what it was",
+      "time": 10.0
+    }
+  ],
+  "id": "after_hours",
+  "mode": "mission",
+  "music": "synth:ambient",
+  "name": "After Hours",
+  "objectives": [
+    {
+      "id": "ledger",
+      "item": "ledger",
+      "stage": 0,
+      "text": "Take the ledger from the records vault",
+      "type": "collect"
+    },
+    {
+      "id": "out",
+      "stage": 1,
+      "text": "Get to the car",
+      "type": "reach"
+    },
+    {
+      "id": "ghost",
+      "optional": true,
+      "text": "Nobody sees you",
+      "type": "unseen"
+    },
+    {
+      "id": "tape",
+      "item": "tape",
+      "optional": true,
+      "stage": 0,
+      "text": "Find the tape in the server room",
+      "type": "collect"
+    }
+  ],
+  "opts": {
+    "0:10:12": {
+      "stops": [
+        [
+          14,
+          0
+        ]
+      ],
+      "wait": 3.0
+    },
+    "0:12:16": {
+      "energy": 3.0
+    },
+    "0:13:15": {
+      "still": true
+    },
+    "0:14:12": {
+      "energy": 1.9,
+      "range": 8.0
+    },
+    "0:16:8": {
+      "stops": [
+        [
+          7,
+          0
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          -2
+        ],
+        [
+          7,
+          -2
+        ]
+      ],
+      "travel": "back",
+      "wait": 2.5
+    },
+    "0:17:16": {
+      "stops": [
+        [
+          3,
+          0
+        ],
+        [
+          6,
+          0
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "wait": 2.0
+    },
+    "0:19:8": {
+      "color": "#5aa8ff",
+      "energy": 1.6,
+      "range": 8.0
+    },
+    "0:22:17": {
+      "energy": 1.8,
+      "range": 8.0
+    },
+    "0:23:6": {
+      "item": "tape"
+    },
+    "0:26:12": {
+      "energy": 1.9,
+      "range": 8.0
+    },
+    "0:26:19": {
+      "still": true
+    },
+    "0:31:17": {
+      "once": true,
+      "prompt": "Cut the cameras",
+      "switch": "lever",
+      "wire": "cams_off"
+    },
+    "0:34:23": {
+      "stops": [
+        [
+          0,
+          -14
+        ],
+        [
+          -6,
+          -14
+        ]
+      ],
+      "wait": 3.0
+    },
+    "0:7:22": {
+      "pace": 0.35,
+      "stops": [
+        [
+          14,
+          0
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          0,
+          4
+        ]
+      ],
+      "travel": "round",
+      "wait": 2.0
+    },
+    "1:10:8": {
+      "stops": [
+        [
+          13,
+          0
+        ],
+        [
+          13,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "travel": "round",
+      "wait": 1.5
+    },
+    "1:11:18": {
+      "item": "ledger"
+    },
+    "1:12:16": {
+      "color": "#ffd9a0",
+      "energy": 1.4,
+      "range": 7.0
+    },
+    "1:18:12": {
+      "energy": 1.7,
+      "range": 8.0
+    },
+    "1:18:8": {
+      "energy": 1.7,
+      "range": 9.0
+    },
+    "1:22:16": {
+      "still": true
+    },
+    "1:24:12": {
+      "stops": [
+        [
+          -14,
+          0
+        ]
+      ],
+      "wait": 3.5
+    },
+    "1:30:9": {
+      "energy": 1.6,
+      "range": 8.0
+    },
+    "1:32:16": {
+      "height": 3.4,
+      "to": [
+        3,
+        -8,
+        -4.5
+      ]
+    }
+  },
+  "props": [
+    {
+      "camera": "sweep",
+      "on": "!cams_off",
+      "pos": [
+        34.0,
+        3.3,
+        42.3
+      ],
+      "range": 14.0,
+      "sweep": 38.0,
+      "yaw": 180.0
+    },
+    {
+      "alarm": "panel",
+      "pos": [
+        27.12,
+        1.4,
+        56.0
+      ],
+      "yaw": 270.0
+    },
+    {
+      "alarm": "panel",
+      "pos": [
+        94.0,
+        1.4,
+        42.12
+      ],
+      "yaw": 180.0
+    },
+    {
+      "camera": "sweep",
+      "on": "!cams_off",
+      "pos": [
+        95.7,
+        3.3,
+        37.5
+      ],
+      "range": 13.0,
+      "sweep": 0.0,
+      "tilt": 16.0,
+      "yaw": 90.0
+    },
+    {
+      "alarm": "panel",
+      "pos": [
+        61.0,
+        5.9,
+        38.88
+      ],
+      "yaw": 0.0
+    },
+    {
+      "camera": "still",
+      "on": "!cams_off",
+      "pos": [
+        43.0,
+        7.8,
+        57.0
+      ],
+      "range": 11.0,
+      "tilt": 34.0,
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        46.0,
+        0.0,
+        65.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        84.0,
+        0.0,
+        72.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        106.0,
+        0.0,
+        20.0
+      ],
+      "prop": "light_post",
+      "yaw": 0.0
+    },
+    {
+      "camera": "sweep",
+      "on": "!cams_off",
+      "period": 11.0,
+      "pos": [
+        50.0,
+        3.6,
+        63.3
+      ],
+      "range": 15.0,
+      "sweep": 45.0,
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        103.0,
+        0.0,
+        34.0
+      ],
+      "prop": "forklift",
+      "yaw": 90.0
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Control",
+          "The auditors come on Monday, and the ledger will be gone by then. So it goes tonight, with you."
+        ],
+        [
+          "Control",
+          "There are ten of them in there and one of you. I'd rather they never knew."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "You're in. The cameras run from the guard room, down the hall on the right. There's a lever."
+        ]
+      ],
+      "on": "area:offices"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Every screen just went dark. Somebody will blame the wiring."
+        ]
+      ],
+      "on": "switch:cams_off"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "The vault is at the end. The director keeps the card in the corner office, and keeps the office dark."
+        ]
+      ],
+      "on": "area:records"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "That's the alarm. The night shift is on its way. Get out of sight, or get to the panel."
+        ]
+      ],
+      "on": "alarm",
+      "wave": "night_shift"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "They've switched it off. They won't have forgotten."
+        ]
+      ],
+      "on": "quiet",
+      "once": false
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "That's it. There's a cable from the terrace down to the car park. Mind the last step."
+        ]
+      ],
+      "on": "objective:ledger"
+    }
+  ],
+  "reward": 1000,
+  "rots": {
+    "0:10:12": 1,
+    "0:10:14": 2,
+    "0:11:14": 2,
+    "0:13:15": 2,
+    "0:15:17": 3,
+    "0:15:18": 3,
+    "0:16:8": 1,
+    "0:17:16": 1,
+    "0:26:19": 2,
+    "0:30:19": 2,
+    "0:31:17": 3,
+    "0:7:22": 1,
+    "0:9:16": 1,
+    "1:10:8": 1,
+    "1:17:19": 2,
+    "1:22:16": 2,
+    "1:24:12": 3,
+    "1:28:19": 2
+  },
+  "stealth": true,
+  "themes": [
+    "facility",
+    "atrium"
+  ],
+  "waves": {
+    "night_shift": {
+      "count": 3,
+      "interval": 0.8,
+      "kinds": [
+        "trooper",
+        "gunner",
+        "trooper"
+      ]
+    }
+  }
+}

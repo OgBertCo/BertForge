@@ -18,8 +18,8 @@ extends Node
 const SETTING := "hints"
 ## Doing these for so long, or so far, counts as having done them: metres, radians, seconds. The rest is once.
 const DOING := {"move": 4.0, "look": 1.2, "sprint": 0.6, "aim": 0.4, "swim": 0.6, "climb": 0.5,
-	"slide": 1.0, "mantle": 1.0, "hurdle": 1.0, "roll": 1.0, "wall_kick": 1.0, "reflex": 1.0, "dive": 1.0, "zipline": 1.0, "hook": 1.0}
-const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "zipline", "hook", "water", "under_water", "companion", "companion_down", "lost"]
+	"slide": 1.0, "mantle": 1.0, "hurdle": 1.0, "roll": 1.0, "wall_kick": 1.0, "reflex": 1.0, "dive": 1.0, "zipline": 1.0, "hook": 1.0, "takedown": 1.0, "carry": 1.0}
+const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "zipline", "hook", "water", "under_water", "companion", "companion_down", "lost", "noticed", "behind", "body", "alarm"]
 const GAP := 0.5                 # between one prompt and the next
 const STAYS := {true: 14.0, false: 6.0}       # with something to do, and without
 
@@ -50,28 +50,26 @@ static func known(id: String) -> bool:
 static func learn(id: String) -> void:
 	_load()
 	_known[id] = true
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
-	if f:
-		f.store_var(_known)
+	SafeFile.write(save_path, _known)
 
 
 ## Everything from the beginning.
 static func forget_all() -> void:
 	_known = {}
 	_read_from = save_path
-	if FileAccess.file_exists(save_path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	SafeFile.remove(save_path)
+
+
+## Reads the file again (another slot).
+static func read_again() -> void:
+	_read_from = ""
 
 
 static func _load() -> void:
 	if _read_from == save_path:
 		return
 	_read_from = save_path
-	_known = {}
-	if FileAccess.file_exists(save_path):
-		var v: Variant = FileAccess.open(save_path, FileAccess.READ).get_var()
-		if v is Dictionary:
-			_known = v
+	_known = SafeFile.read(save_path)
 
 
 # ------------------------------------------------------------------ setting up
@@ -308,7 +306,7 @@ func _watch(real: float) -> Dictionary:
 	_was["kicks"] = f.kicks
 	if kicked:
 		out["wall_kick"] = 1.0
-	for s: Array in [["slide", f.sliding], ["mantle", f.mantling], ["hurdle", f.hurdling], ["roll", f.rolling], ["reflex", f.reflex_on], ["zipline", f.zip.on != null], ["hook", f.grapple.holds]]:
+	for s: Array in [["slide", f.sliding], ["mantle", f.mantling], ["hurdle", f.hurdling], ["roll", f.rolling], ["reflex", f.reflex_on], ["zipline", f.zip.on != null], ["hook", f.grapple.holds], ["takedown", f._grip > 0.0], ["carry", f.carry.rag != null]]:
 		if s[1] == true and _was.get(s[0]) != true:
 			out[s[0]] = 1.0
 		_was[s[0]] = s[1]
@@ -335,6 +333,14 @@ func _is(when: String) -> bool:
 			return p.focus is Zipline and (p.focus as Zipline).runs()
 		"hook":
 			return p.focus is GrapplePoint
+		"noticed":                       # somebody has begun to, in a level for sneaking
+			return p.level.stealth.on and p.level.stealth.watch.any(func(x: Dictionary) -> bool: return float(x.amount) > 0.15)
+		"behind":
+			return p.focus is Enemy
+		"body":
+			return p.focus is Stealth.Body
+		"alarm":
+			return p.level.stealth.alarm
 		"water":
 			return p.swim.active
 		"under_water":

@@ -82,6 +82,7 @@ static func settings(ed: LevelEditor) -> void:
 	f.music = _row(g, "Music (res:// path or synth:ambient / chill / tension / combat)", _line(d.meta.get("music", "")))
 	f.combat_music = _row(g, "Music while enemies hunt you", _line(d.meta.get("combat_music", "")))
 	f.auto_lights = _row(g, "Auto-lights in roofed areas", _check(bool(d.meta.get("auto_lights", false))))
+	f.stealth = _row(g, "Made for sneaking: enemies need to see you properly, hear steps, find bodies", _check(Stealth.sneaking(d)))
 	f.reflex = _row(g, "Reflex Time allowed", _check(bool(d.meta.get("reflex", true))))
 	f.sequential = _row(g, "Objectives without a stage run in order", _check(bool(d.meta.get("sequential", true))))
 	f.fail_on_death = _row(g, "Mission fails when the player dies", _check(bool(d.meta.get("fail_on_death", true))))
@@ -131,6 +132,10 @@ static func settings(ed: LevelEditor) -> void:
 		d.meta.pickup_respawn = float((f.pickup_respawn as LineEdit).text)
 		d.meta.music = (f.music as LineEdit).text
 		d.meta.combat_music = (f.combat_music as LineEdit).text
+		if (f.stealth as CheckBox).button_pressed != Stealth.sneaking(d):
+			d.meta["stealth"] = (f.stealth as CheckBox).button_pressed
+			if d.meta.stealth == Stealth.sneaking(LevelData.blank(1, 1)):          # what every level is anyway
+				d.meta.erase("stealth")
 		for k in ["auto_lights", "reflex", "sequential", "fail_on_death", "drop_weapons", "roof_default"]:
 			d.meta[k] = (f[k] as CheckBox).button_pressed
 		ed.mark_dirty(true)

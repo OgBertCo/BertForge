@@ -79,6 +79,15 @@ func _ready() -> void:
 	Story.emit_event.call_deferred("entered", {"scene": data.meta.get("id", level_path.get_file().get_basename())})
 
 
+func _process(delta: float) -> void:
+	if not from_editor:
+		SaveSlots.tick(Game.real_delta(delta))
+
+
+func _exit_tree() -> void:
+	SaveSlots.touch()
+
+
 func _on_settings() -> void:
 	_set_reflex()
 	for e: Enemy in get_tree().get_nodes_in_group("enemy"):
@@ -218,7 +227,7 @@ func _on_complete() -> void:
 	var got := _bank()
 	Campaign.finished(Game.params, {"time": director.elapsed, "kills": player.kills}, Checkpoint.player_state(player))
 	var last := Campaign.of(Game.params) != "" and Campaign.next(Game.params) == ""
-	_results("CAMPAIGN COMPLETE" if last else "MISSION COMPLETE", "%s\nTime %s   Kills %d%s%s" % [data.meta.get("name", ""), t, player.kills, ("   Reward %d" % reward) if reward > 0 else "", got])
+	_results("CAMPAIGN COMPLETE" if last else "MISSION COMPLETE", "%s\nTime %s   Kills %d%s%s%s" % [data.meta.get("name", ""), t, player.kills, ("   Reward %d" % reward) if reward > 0 else "", "\n" + level.stealth.summary() if level.stealth.on else "", got])
 	get_tree().paused = false
 	player.brain.set("enabled", false)
 	_report(true)

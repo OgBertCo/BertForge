@@ -62,3 +62,12 @@ const MOVEMENT := {
 	"slide": true, "wall_kick": true, "mantle": true, "kick": true, "hurdle": true, "reflex": true, "ledge": "jumps",
 	"grapple": "points", "grapple_reach": 20.0,
 }
+
+## Sneaking (docs/ENGINE.md §7.13). Levels made for it say "stealth": true; "everywhere": true makes every level one. Any
+## number of Stealth.RULES can be another here ("takedown": false for none at all), and "lines" are the words guards say.
+const STEALTH := {}
+
+## How many save slots the player has (1: none, there is just the one game). Another file you keep for each of them goes into
+## SAVE_FILES, and SaveSlots.path("mine.json") says where it is.
+const SAVE_SLOTS := 3
+const SAVE_FILES := []

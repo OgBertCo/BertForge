@@ -11,13 +11,13 @@ extends RefCounted
 ##   give {"weapons": ["rifle"], "ability": ["barrier", 5]}              in the start kit, or in a slot
 ##   perk "second_wind"                                                  an ability that runs without a slot
 ## Every character has levels of their own ("shared": true: one for all). There are two books: the story's,
-## which is saved with the story, and one for everything else, in user://progress.dat.
+## which is saved with the story, and one for everything else, in the slot's progress.dat.
 
 const SAVE_PATH := "user://progress.dat"
 const LEVELS := {"first": 100, "more": 50, "max": 20, "points": 1, "shared": false, "respec": true}
 const XP := {"minion": 10, "miniboss": 40, "boss": 150, "objective": 40, "optional": 60, "mission": 100, "again": 0.5}
 ## What a character's row means when it says nothing.
-const PLAIN := {"hp": 100.0, "gauge": 100.0, "armor": 1.0, "speed": 1.0, "melee": 1.0, "melee_armor": 1.0, "kick": 16.0, "kick_push": 1.0,
+const PLAIN := {"hp": 100.0, "gauge": 100.0, "armor": 1.0, "speed": 1.0, "melee": 1.0, "melee_armor": 1.0, "kick": 16.0, "kick_push": 1.0, "noise": 1.0, "steps": 1.0,
 	"synth_bonus": 1.0, "start_ammo": 0.4, "walk": ForgePlayer.WALK, "sprint": ForgePlayer.SPRINT, "ads_speed": ForgePlayer.ADS_SPEED,
 	"jump": ForgePlayer.JUMP, "gravity": ForgePlayer.GRAVITY}
 
@@ -48,13 +48,7 @@ static func _book() -> Dictionary:
 		return story_book
 	if not _read:
 		_read = true
-		_free_book = {}
-		if FileAccess.file_exists(save_path):
-			var f := FileAccess.open(save_path, FileAccess.READ)
-			var d: Variant = f.get_var()
-			f.close()
-			if d is Dictionary:
-				_free_book = d
+		_free_book = SafeFile.read(save_path)
 	return _free_book
 
 
@@ -71,10 +65,7 @@ static func page(who: String) -> Dictionary:
 static func _keep() -> void:
 	if in_story:
 		return
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
-	if f:
-		f.store_var(_free_book)
-		f.close()
+	SafeFile.write(save_path, _free_book)
 
 
 ## Reads the file again (after pointing save_path somewhere else).
@@ -92,6 +83,11 @@ static func step(level: int) -> int:
 
 static func level(who: String) -> int:
 	return _measure(int(page(who).xp))[0]
+
+
+## The level somebody with so much experience has.
+static func level_at(xp: int) -> int:
+	return _measure(xp)[0]
 
 
 ## {level, have, need}: how far into its level somebody is. need = 0 at the top.

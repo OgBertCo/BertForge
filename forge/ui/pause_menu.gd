@@ -5,6 +5,7 @@ extends ModalPanel
 
 var extra_buttons: Array = []
 var on_restart: Callable
+var on_leave: Callable                   # before going back to the menu
 
 
 static func open_menu(extra := [], restart := Callable()) -> PauseMenu:
@@ -34,4 +35,6 @@ func _build(root: Control) -> void:
 	body.add_child(UiKit.button("Settings", SettingsMenu.open))
 	body.add_child(UiKit.button("Quit to menu", func() -> void:
 		close()
+		if on_leave.is_valid():
+			on_leave.call()
 		Game.goto_menu()))

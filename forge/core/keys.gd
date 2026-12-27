@@ -42,6 +42,7 @@ const ACTIONS := {
 	"ability_4": {"name": "Ability 4", "group": "ability", "keys": [KEY_4, "joy:13"]},
 	"ability_5": {"name": "Ability 5", "group": "ability", "keys": [KEY_5]},
 	"interact": {"name": "Use, talk, open", "group": "other", "keys": [KEY_E, "joy:3"]},
+	"throw": {"name": "Throw a pebble, to be heard", "group": "other", "keys": [KEY_H], "in": ["mission"]},
 	"command": {"name": "Companions: go there (hold: come back)", "group": "other", "keys": [KEY_G], "in": ["mission"], "needs": "companions"},
 	"toggle_view": {"name": "First / third person", "group": "other", "keys": [KEY_V]},
 	"swap_shoulder": {"name": "Swap shoulder", "group": "other", "keys": [KEY_B]},

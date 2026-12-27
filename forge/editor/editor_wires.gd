@@ -2,10 +2,11 @@ class_name EditorWires
 extends Node3D
 ## Switches and routes in the level editor (BERT-FORGE §10.11, §11.2). Draws a line from every switch to what it works, in
 ## the colour both will have in the game, and the route of every moving platform. N on something selected connects it: click
-## what it works, or what works it. T on a moving platform draws its route, stop by stop.
+## what it works, or what works it. T on a moving platform draws its route, stop by stop; on an enemy, its patrol.
 ## What can be connected is either a cell (Vector3i) or something placed freely (its index in the sidecar's props).
 
 const FADED := 0.4
+const ROUNDS := Color("#ff8a6a")
 const HIGH := {"plate": 0.25, "target": 2.1}
 
 var ed: LevelEditor
@@ -48,19 +49,23 @@ func put(t: Variant, key: String, v: Variant) -> void:
 
 
 func turns(t: Variant) -> bool:
+	if t is int:
+		return opts_of(t).has("camera") or opts_of(t).has("alarm")
 	return t is Vector3i and Wires.can_turn(ed.data.ch(t.x, t.y, t.z))
 
 
 func is_workable(t: Variant) -> bool:
 	if t is int:
 		var p := opts_of(t)
-		return p.has("light") or p.has("grapple") or Registry.prop(str(p.get("prop", ""))).has("light")
+		return p.has("light") or p.has("grapple") or p.has("camera") or p.has("alarm") or Registry.prop(str(p.get("prop", ""))).has("light")
 	return t is Vector3i and Wires.can_be_worked(ed.data.ch(t.x, t.y, t.z))
 
 
 func title(t: Variant) -> String:
 	if t is int and opts_of(t).has("grapple"):
 		return str(GrapplePoint.KINDS.get(str(opts_of(t).grapple), {}).get("name", "Grapple point"))
+	if t is int and turns(t):
+		return "Alarm" if opts_of(t).has("alarm") else str(WatchCamera.KINDS.get(str(opts_of(t).camera), {}).get("name", "Camera"))
 	if t is int:
 		return "Light" if opts_of(t).has("light") else str(Registry.prop(str(opts_of(t).get("prop", ""))).get("name", "Prop"))
 	var c: Vector3i = t
@@ -90,6 +95,8 @@ func ends(wire: String) -> Dictionary:
 	for i in props.size():
 		if Wires.heard(props[i]).has(wire):
 			out.to.append(i)
+		if str(props[i].get("wire", "")) == wire:
+			out.from.append(i)
 	return out
 
 
@@ -98,10 +105,10 @@ func ends(wire: String) -> Dictionary:
 func begin(how: String) -> bool:
 	var t: Variant = chosen()
 	if t == null or how == "route" and not _goes(t):
-		ed.message("Select a moving platform or a zipline first (Q)" if how == "route" else "Select a switch, or something it could work, first (Q)")
+		ed.message("Select a moving platform, a zipline or an enemy first (Q)" if how == "route" else "Select a switch, or something it could work, first (Q)")
 		return false
 	if how == "":
-		how = "works" if turns(t) and (t is Vector3i and ed.data.ch(t.x, t.y, t.z) == Switch.CHAR or not is_workable(t)) else ("by" if is_workable(t) else "")
+		how = "works" if turns(t) and (t is int or ed.data.ch(t.x, t.y, t.z) == Switch.CHAR or not is_workable(t)) else ("by" if is_workable(t) else "")
 		if how == "":
 			ed.message("That can't be worked by a switch, and it's none itself")
 			return false
@@ -137,7 +144,16 @@ func leave() -> void:
 
 
 func _goes(t: Variant) -> bool:
-	return _is_line(t) or t is Vector3i and ed.data.ch(t.x, t.y, t.z) == MovingPlatform.CHAR and str(opts_of(t).get("platform", "moving")) == "moving"
+	return _is_line(t) or _walks(t) or t is Vector3i and ed.data.ch(t.x, t.y, t.z) == MovingPlatform.CHAR and str(opts_of(t).get("platform", "moving")) == "moving"
+
+
+## An enemy that can go its rounds.
+func _walks(t: Variant) -> bool:
+	return t is Vector3i and Registry.level_char(ed.data.ch(t.x, t.y, t.z)).get("kind", "") == "enemy"
+
+
+func _tint(c: Vector3i) -> Color:
+	return ROUNDS if _walks(c) else MovingPlatform.tint(ed.data, c, opts_of(c))
 
 
 ## A zipline has only one place to go to.
@@ -146,11 +162,11 @@ func _is_line(t: Variant) -> bool:
 
 
 ## Connects a switch with something it works, or lets go of it if it did.
-func connect_to(source: Vector3i, target: Variant) -> void:
+func connect_to(source: Variant, target: Variant) -> void:
 	ed.snapshot()
 	var w := str(opts_of(source).get("wire", ""))
 	if w == "":
-		var stem := ("hook" if opts_of(target).has("grapple") else "light") if target is int else str({Zipline.CHAR: "zipline", "D": "gate" if opts_of(target).get("door", "") == "gate" else "door", MovingPlatform.CHAR: "platform", Hazards.CHAR: "trap", "E": "elevator",
+		var stem := ("hook" if opts_of(target).has("grapple") else ("alarm" if turns(target) else "light")) if target is int else str({Zipline.CHAR: "zipline", "D": "gate" if opts_of(target).get("door", "") == "gate" else "door", MovingPlatform.CHAR: "platform", Hazards.CHAR: "trap", "E": "elevator",
 			"X": "exit", "l": "light", "J": "pad", "%": "terminal"}.get(ed.data.ch(target.x, target.y, target.z), "wire"))
 		w = Wires.free_name(ed.data, stem)
 		put(source, "wire", w)
@@ -181,19 +197,19 @@ func click(cell: Vector3i, prop: int) -> void:
 		if cell.x >= 0:
 			add_stop(cell)
 		return
-	var t: Variant = prop if prop >= 0 and mode == "works" and is_workable(prop) else (cell if cell.x >= 0 else null)
+	var t: Variant = prop if prop >= 0 and (is_workable(prop) if mode == "works" else turns(prop)) else (cell if cell.x >= 0 else null)
 	if t == null:
 		return
 	if mode == "works":
 		if not is_workable(t):
 			ed.message("A switch can't work that. Doors, platforms, ziplines, lights, traps, jump pads, terminals, elevators and the exit it can")
-		elif t is Vector3i and t == from:
+		elif _same(t, from):
 			ed.message("That's the switch itself")
 		else:
 			connect_to(from, t)
 	elif not turns(t):
 		ed.message("That's no switch. Levers, buttons, plates and targets are; terminals, triggers, pickups and enemies can be")
-	elif from is Vector3i and t == from:
+	elif _same(t, from):
 		ed.message("It can't work itself")
 	else:
 		connect_to(t, from)
@@ -221,6 +237,10 @@ func add_stop(c: Vector3i) -> void:
 		ed.drop_snapshot()
 		return
 	else:
+		if _walks(home) and not Ladder.stands(ed.data, c):
+			ed.message("Nobody can stand there")
+			ed.drop_snapshot()
+			return
 		all.append([c.x - home.x, c.y - home.y] + ([up] if up != 0.0 else []))
 	set_stops(home, all)
 
@@ -305,6 +325,8 @@ func status() -> String:
 			return "Click the switch that works %s; click it again to let go.   Enter, Esc or right-click: done" % title(from)
 		"route" when _is_line(from):
 			return "Click where the zipline ends. PgUp / PgDn: on another storey.   Enter, Esc or right-click: leave it as it is"
+		"route" when _walks(from):
+			return "Click where they go next (%d so far); between stops they find their own way. Right-click: take back the last.   Enter or Esc: done" % stops().size()
 		"route":
 			return "Click where the platform goes next (%d so far). PgUp / PgDn: a stop on another storey. Right-click: take back the last.   Enter or Esc: done" % stops().size()
 	return ""
@@ -346,10 +368,10 @@ func rebuild() -> void:
 	for w: String in Wires.of(ed.data):
 		var e := ends(w)
 		var col := Wires.color_of(ed.data, w)
-		for a: Vector3i in e.from:
+		for a: Variant in e.from:
 			for b: Variant in e.to:
 				var bright: bool = mine != null and (_same(a, mine) or _same(b, mine))
-				if (ed.labels or bright) and (a.z <= top or storey_of.call(b) <= top):
+				if (ed.labels or bright) and (storey_of.call(a) <= top or storey_of.call(b) <= top):
 					_line(at(a), at(b), Color(col, 0.95 if bright else FADED), 0.07 if bright else 0.045)
 	for c in ed.data.find_all(MovingPlatform.CHAR):
 		var o := opts_of(c)
@@ -368,6 +390,20 @@ func rebuild() -> void:
 			_deck(route, points[i], size, Color(tint, 0.4 if here else 0.22))
 			if here:
 				_number(route, points[i], str(i), tint)
+	for k: String in ed.data.meta.get("opts", {}):            # who goes their rounds
+		var c := LevelData.parse_key(k)
+		var here: bool = mine != null and _same(c, mine)
+		if c.z > top or not (ed.labels or here) or not _walks(c):
+			continue
+		var points := MovingPlatform.stops_of(opts_of(c))
+		var home := LevelData.cell_center(c.x, c.y, c.z)
+		for i in range(1, points.size()):
+			_line(home + points[i - 1] + Vector3.UP * 0.25, home + points[i] + Vector3.UP * 0.25, Color(ROUNDS, 0.9 if here else FADED), 0.06, false)
+			_deck(_wires, home + points[i] + Vector3.UP * 0.12, Vector2(0.8, 0.8), Color(ROUNDS, 0.6 if here else 0.3))
+			if here:
+				_number(_wires, home + points[i], str(i), ROUNDS)
+		if points.size() > 2 and str(opts_of(c).get("travel", "back")) == "round":
+			_line(home + points[-1] + Vector3.UP * 0.25, home + Vector3.UP * 0.25, Color(ROUNDS, 0.9 if here else FADED), 0.04, false)
 	for c in ed.data.find_all(Zipline.CHAR):                # its cable shows by itself; this says where it goes, and that it can't
 		var way := Zipline.to_of(opts_of(c))
 		var here: bool = mine != null and _same(c, mine)
@@ -395,7 +431,7 @@ static func _same(a: Variant, b: Variant) -> bool:
 func refresh() -> void:
 	var to: Variant = null
 	if busy():
-		to = ed._hover_prop if ed._hover_prop >= 0 and mode == "works" else (ed._hover if ed._hover.x >= 0 else null)
+		to = ed._hover_prop if ed._hover_prop >= 0 and (mode == "works" or mode == "by" and turns(ed._hover_prop)) else (ed._hover if ed._hover.x >= 0 else null)
 	if typeof(to) == typeof(_next_for) and to == _next_for:
 		return
 	_next_for = to
@@ -418,7 +454,11 @@ func refresh() -> void:
 		var last: Vector3 = LevelData.cell_center(home.x, home.y, home.z) + MovingPlatform.stops_of(o)[-1]
 		var c: Vector3i = to
 		var here := LevelData.cell_center(c.x, c.y, c.z) + Vector3.UP * float(o.get("height", 0.0))
-		var tint := MovingPlatform.tint(ed.data, home, o)
+		var tint := _tint(home)
+		if _walks(home):
+			_line(last + Vector3.UP * 0.25, here + Vector3.UP * 0.25, tint if Ladder.stands(ed.data, c) else Color("#ff3a3a"), 0.06, false, _next)
+			_deck(_next, here + Vector3.UP * 0.12, Vector2(0.8, 0.8), Color(tint, 0.5))
+			return
 		_line(last + Vector3.DOWN * 0.3, here + Vector3.DOWN * 0.3, tint, 0.08, false, _next)
 		_deck(_next, here, MovingPlatform.size_of(o), Color(tint, 0.5))
 	else:
@@ -635,7 +675,7 @@ func _heard_row(t: Variant, on: Array, i: int, box: VBoxContainer) -> void:
 		_changed()))
 	box.add_child(row)
 	var by: Array = ends(w).from
-	for s: Vector3i in by:
+	for s: Variant in by:
 		box.add_child(UiKit.label("   " + title(s), 14))
 	if (ed.data.meta.get("clocks", {}) as Dictionary).has(w):
 		_clock_row(w, box)
@@ -679,14 +719,14 @@ func _route_box(c: Vector3i, box: VBoxContainer) -> void:
 		box.add_child(UiKit.button("Click where it ends (T)" if way == Vector3.ZERO else "Another end (T)", begin.bind("route")))
 		return
 	var all: Array = opts_of(c).get("stops", [])
-	_heading(box, "Route" + (": it doesn't go anywhere yet" if all.is_empty() else ""))
+	_heading(box, ("Patrol" if _walks(c) else "Route") + ((": none, they stay about here" if _walks(c) else ": it doesn't go anywhere yet") if all.is_empty() else ""))
 	for i in all.size():
 		var s: Array = all[i]
 		var row := UiKit.hbox(6)
 		var l := UiKit.label("%d.  %s" % [i + 1, _where(s)], 14)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		row.add_child(UiKit.label("up", 13, UiKit.DIM))
+		row.add_child(UiKit.label("up" if not _walks(c) else "", 13, UiKit.DIM))
 		var sp := SpinBox.new()
 		sp.min_value = -30.0
 		sp.max_value = 60.0
@@ -699,6 +739,7 @@ func _route_box(c: Vector3i, box: VBoxContainer) -> void:
 			now[i] = [s[0], s[1]] + ([snappedf(v, 0.1)] if absf(v) > 0.01 else [])
 			put(c, "stops", now)
 			ed.mark_dirty(false))
+		sp.visible = not _walks(c)
 		row.add_child(sp)
 		row.add_child(UiKit.button("x", func() -> void:
 			ed.snapshot()
@@ -719,6 +760,41 @@ static func _where(s: Array) -> String:
 
 
 # ------------------------------------------------------------------ self-test
+
+## Cameras, alarms and patrols.
+func _test_guards(check: Callable, press: Callable) -> void:
+	var was := ed.data
+	var foe := str(Registry.enemy_for.keys()[0]) if not Registry.enemy_for.is_empty() else ""
+	var d := LevelData.parse("##########\n#........#\n#.S......#\n#........#\n##########")
+	ed.load_data(d, "")
+	ed.set_storey(0)
+	ed.select_brush(EditorCatalog.by_id("watch:sweep"))
+	ed._hover_point = Vector3(16.0, 0, 3.5)
+	ed._begin_paint()
+	ed.select_brush(EditorCatalog.by_id("watch:alarm"))
+	ed._hover_point = Vector3(26.5, 0, 7.5)
+	ed._begin_paint()
+	var rows: Array = ed.data.meta.get("props", [])
+	check.call("cameras and alarms go on the wall beside them", rows.size() == 2 and rows[0].get("camera", "") == "sweep" and is_equal_approx(float(rows[0].yaw), 180.0) and WatchCamera.problem(ed.data, rows[0]) == ""
+		and rows[1].get("alarm", "") == "panel" and is_equal_approx(float(rows[1].yaw), 90.0) and AlarmPanel.problem(ed.data, rows[1]) == "")
+	connect_to(0, 1)
+	check.call("and can be connected", str(rows[0].get("wire", "")) != "" and rows[1].get("on", "") == rows[0].wire and ends(rows[0].wire).from == [0] and not (Wires.of(ed.data)[rows[0].wire].from as Array).is_empty())
+	ed.selection = {"type": "prop", "index": 0}
+	ed._refresh_inspector()
+	if foe != "":
+		ed.data.set_ch(4, 2, 0, foe)
+		ed.selection = {"type": "cell", "cell": Vector3i(4, 2, 0)}
+		press.call(KEY_T)
+		click(Vector3i(7, 2, 0), -1)
+		click(Vector3i(7, 0, 0), -1)
+		press.call(KEY_ENTER)
+		check.call("T draws somebody's patrol, not through walls: " + str(ed.data.opts(4, 2, 0).get("stops", [])), ed.data.opts(4, 2, 0).get("stops", []) == [[3, 0]])
+		ed._refresh_inspector()
+	ed.data.meta.props[1].pos = [15.0, 1.4, 7.5]
+	check.call("the validator says when an alarm isn't on a wall", LevelValidator.check(ed.data).any(func(i: Dictionary) -> bool: return str(i.text).contains("alarm")))
+	ed.load_data(was, "")
+
+
 
 func self_test() -> bool:
 	var wrong := []
@@ -838,6 +914,7 @@ func self_test() -> bool:
 	check.call("so is a wire nobody listens to", says.call(d, "'nobody'"))
 	d.set_opts(6, 5, 0, {"platform": "moving"})
 	check.call("and a platform without a route", says.call(d, "no route"))
+	_test_guards(check, press)
 	d.set_opts(6, 5, 0, {"platform": "moving", "stops": [[40, 0]], "on": "ghost"})
 	check.call("a route off the map, and a switch that isn't there", says.call(d, "outside") and says.call(d, "'ghost'"))
 	d.set_opts(6, 5, 0, {"platform": "moving", "stops": [[4, 0]]})

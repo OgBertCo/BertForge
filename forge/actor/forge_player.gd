@@ -138,6 +138,8 @@ var _hold_at := Vector3.ZERO
 var _foe: Node                   # who hit them last, and when
 var _foe_at := -99999
 var _reached := -99999           # when they last reached for something
+var _grip := 0.0                 # s they still stand there with an arm round somebody's neck
+var _tossed := 0.0
 
 # --- view
 var cam_roll := 0.0
@@ -167,6 +169,7 @@ var climb := LadderClimb.new(self)
 var swim := Swimmer.new(self)
 var zip := ZipGlide.new(self)
 var grapple := Grapple.new(self)
+var carry := BodyCarry.new(self)
 var tp_cam: TPCamera
 var level: GridLevel
 
@@ -343,6 +346,7 @@ func enter_cutscene() -> void:
 	climb.on = null
 	zip.let_go()
 	grapple.let_go()
+	carry.drop()
 	focus = null
 	focus_prompt = ""
 	input.clear()
@@ -410,7 +414,8 @@ func _physics_process(delta: float) -> void:
 	if grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
 		_held_up(delta, real)
 		return
-	aiming = input.is_held("aim") and weapons.can_aim() and not rolling
+	carry.tick(real)
+	aiming = input.is_held("aim") and weapons.can_aim() and not rolling and carry.rag == null
 	_update_sprint(real)
 	_update_reflex(real)
 	var boost := reflex_move_boost()
@@ -431,7 +436,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		_accelerate(dir * speed + (Vector3.ZERO if on_floor else _carried), (ACCEL if on_floor else AIR_ACCEL) * boost, delta)
 	kit.tick(real)
-	_ability_input()
+	if not hands_busy():
+		_ability_input()
+		_toss(real)
 	_contextual_jump(real)
 	if not on_floor:
 		velocity.y -= gravity * delta
@@ -460,6 +467,7 @@ func _physics_process(delta: float) -> void:
 
 ## The rest of a frame on a ladder, a zipline or a rope, or swimming, where they move by themselves.
 func _held_up(delta: float, real: float) -> void:
+	carry.drop()
 	aiming = input.is_held("aim") and weapons.can_aim() and not hands_busy()
 	_update_sprint(real)
 	_update_reflex(real)
@@ -481,9 +489,9 @@ func hangs() -> bool:
 	return zip.on != null or grapple.holds
 
 
-## Holding on to a ladder, or under water: no weapons, no abilities.
+## Holding on to a ladder, under water, or carrying somebody: no weapons, no abilities.
 func hands_busy() -> bool:
-	return climb.on != null or swim.under
+	return climb.on != null or swim.under or carry.rag != null
 
 
 func _apply_look() -> void:
@@ -519,13 +527,15 @@ func _status_mult() -> float:
 		m *= 0.35
 	if slow_t > 0.0:
 		m *= slow_k
-	return m
+	if carry.rag:
+		m *= BodyCarry.PACE
+	return m if _grip <= 0.0 else 0.0
 
 
 # ------------------------------------------------------------------ sprint (§4.2)
 
 func sprint_on() -> bool:
-	return sprinting or input.is_held("sprint")
+	return (sprinting or input.is_held("sprint")) and carry.rag == null
 
 
 func _update_sprint(real: float) -> void:
@@ -558,6 +568,8 @@ func _maybe_start_slide() -> void:
 		if iframe_t > 0.0:
 			iframe_t += 0.35
 		Sfx.play_at("slide", global_position, -4.0)
+		if level:
+			level.stealth.step(self, 2.0)
 
 
 func _update_crouch(real: float, may := true) -> void:
@@ -984,6 +996,8 @@ func _landing(pre_vel: Vector3) -> void:
 	if on and not _was_floor:
 		if pre_vel.y < -4.0 and wading.depth < 0.2:
 			Sfx.play_at("land", global_position, clampf((-pre_vel.y - 4.0) * 0.8 - 6.0, -8.0, 4.0))
+			if level:
+				level.stealth.step(self, 1.5)
 		if pre_vel.y < -14.0 and level:
 			Game.shake(0.25)
 		var fall := -pre_vel.y
@@ -1003,7 +1017,9 @@ func _footsteps(real: float) -> void:
 		bob_t += real * s * 1.2
 		if step_t <= 0.0:
 			step_t = 3.0 / maxf(s, 1.0)
-			Sfx.play_at("footstep", global_position, -4.0 if not sprint_on() else -1.0)
+			Sfx.play_at("footstep", global_position, (-4.0 if not sprint_on() else -1.0) - 7.0 * crouch_amt)
+			if level:
+				level.stealth.step(self, 2.0 if sprint_on() else 1.0)
 
 
 # ------------------------------------------------------------------ Reflex Time (§5)
@@ -1131,6 +1147,7 @@ func _update_status(real: float) -> void:
 	iframe_t = maxf(iframe_t - real, 0.0)
 	stun_t = maxf(stun_t - real, 0.0)
 	slow_t = maxf(slow_t - real, 0.0)
+	_grip = maxf(_grip - real, 0.0)
 
 
 func stun(sec: float) -> void:
@@ -1156,6 +1173,13 @@ func _update_interact() -> void:
 	var at := aim_transform()
 	var from := head.global_position
 	var fwd := -at.basis.z
+	if carry.rag:                             # both hands full: all they can do is put it down
+		focus = null
+		focus_prompt = "Put the body down"
+		if input.just_pressed("interact"):
+			interact_pressed.emit()
+			carry.drop()
+		return
 	for n in get_tree().get_nodes_in_group("interactable"):
 		var n3 := n as Node3D
 		if n3 == null or not n3.is_visible_in_tree():
@@ -1171,6 +1195,9 @@ func _update_interact() -> void:
 		if s > best_score and n.has_method("interact_prompt") and n.interact_prompt(self) != "":
 			best_score = s
 			best = n
+	for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+		if e.global_position.distance_squared_to(global_position) < 6.0 and not hands_busy() and _grip <= 0.0 and e.can_be_taken(self) and fwd.dot((e.eye() - Vector3.UP * 0.3 - from).normalized()) > 0.5:
+			best = e
 	var line := grapple.offer()              # lights them up, whatever else is near
 	if best == null and not hands_busy():
 		best = zip.offer()
@@ -1185,6 +1212,22 @@ func _update_interact() -> void:
 			focus.interact(self)
 	elif focus is Zipline and not is_on_floor() and Time.get_ticks_msec() - _reached < REACH_BUFFER:
 		focus.interact(self)                  # a moment too early is early enough
+
+
+## From behind, before they know (Enemy.seize).
+func take_down(e: Enemy) -> void:
+	_grip = 0.45
+	velocity.x = 0.0
+	velocity.z = 0.0
+	weapons.grab(0.45)
+	e.seize(self)
+
+
+func _toss(real: float) -> void:
+	_tossed = maxf(_tossed - real, 0.0)
+	if _tossed <= 0.0 and level and level.stealth.rules.get("pebbles") == true and input.just_pressed("throw"):
+		_tossed = Stealth.PEBBLE_EVERY
+		level.stealth.toss(self)
 
 
 # ------------------------------------------------------------------ damage (§6.8)
@@ -1331,6 +1374,7 @@ func die(killer: Node = null) -> void:
 	climb.on = null
 	zip.let_go(velocity)
 	grapple.let_go()
+	carry.drop()
 	Sfx.play_at("death", global_position)
 	if is_local:
 		Sfx.muffle(2.0)

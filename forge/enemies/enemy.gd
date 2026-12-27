@@ -1,6 +1,6 @@
 class_name Enemy
 extends CharacterBody3D
-## Boomer-shooter AI (BERT-FORGE §7): idle / patrol -> alert (sees or hears) -> chase along the
+## Boomer-shooter AI (BERT-FORGE §7): idle / patrol -> curious (noticed something, §7.13) -> alert (sees or hears) -> chase along the
 ## level graph -> stop and shoot in bursts -> search -> calm down. Nobody shoots on sight:
 ## whoever comes into view gets a moment first, a long one from minions, a short one from bosses.
 ## Hearing travels by room, chases go to where the target was last seen (no cheating), marksmen
@@ -17,7 +17,6 @@ const GRAVITY := 20.0
 const THROWN := 0.6              # of a launch is what they get
 const LEASH := 16.0
 const CALM_TIME := 10.0
-const SEARCH_TIME := 14.0
 const HEAD_H := 1.5
 ## Seconds between seeing somebody and doing something about it, by rank; "reaction" in a row overrides
 ## it. A boss is as quick as a good player, everyone else gives you the first move (§7.3).
@@ -97,6 +96,20 @@ var _react_t := 0.0                 # still taking in what it sees
 var _unseen := 99.0                 # seconds since the target was last in view
 var _startled := false              # was minding its own business a moment ago
 var _nap_t := 0.0
+var aware := 0.0                    # how much of somebody it has noticed: 1 = found them out (Stealth, §7.13)
+var _looked := 0.0                  # seconds since it last looked
+var _stage := 0                     # curious: 0 stops and listens, 1 goes there, 2 looks round
+var _huh := 0.0
+var _shout := 0.0                   # until it tells the others
+var _errand: AlarmPanel             # the alarm it's running to
+var _errand_t := 0.0
+var _ask := 0.0                     # until it thinks of the alarm again
+var _seized := false                # somebody has it from behind
+var _round: PackedVector3Array      # the stops of its patrol, from its options
+var _leg := 0
+var _back := false
+var _rest := 0.0                    # at a stop
+var _glance := randf() * TAU
 var _moves: Array = []              # of EnemyMove
 var _move: EnemyMove                # the one it's busy with
 var _shift_t := 0.0                 # changing phase: standing there, and nothing gets through
@@ -149,6 +162,8 @@ func _ready() -> void:
 	post = global_position
 	post_yaw = rotation.y
 	_yaw = rotation.y
+	for s in MovingPlatform.stops_of(opts):
+		_round.append(post + s)
 	for g in get_tree().get_nodes_in_group("level"):
 		level = g
 	if level:
@@ -266,6 +281,8 @@ func _physics_process(delta: float) -> void:
 			_idle(delta)
 		"chase":
 			_chase(delta)
+		"curious":
+			_look_into(delta)
 		"search":
 			_do_search(delta)
 		"return":
@@ -333,6 +350,10 @@ func _timers(delta: float) -> void:
 			m.cool = maxf(m.cool - delta, 0.0)
 	_unseen += delta
 	_repath -= delta
+	if _shout > 0.0 and _stun <= 0.0:
+		_shout -= delta
+		if _shout <= 0.0:
+			_tell_others()
 	if _mark_t > 0.0:
 		_mark_t -= delta
 		if _mark_t <= 0.0:
@@ -397,11 +418,13 @@ func _can_see(t: Node3D) -> bool:
 		hidden = true
 	if hidden and d > 1.3:
 		return false
-	if d > float(def.get("sight", 42.0)):
+	var rules := level.stealth if level else null
+	var far := float(def.get("sight", 42.0))
+	if d > (rules.sight(t, far) if rules and state != "chase" else far):
 		return false
 	var fwd := -global_basis.z
-	var alert := state == "chase" or state == "search"
-	if not alert and d > 3.0 and fwd.dot(to.normalized()) < 0.35:
+	var alert := state == "chase" or state == "search" and not (rules and rules.on)
+	if not alert and (d > 3.0 or Stealth.low(t)) and fwd.dot(to.normalized()) < 0.35:      # who creeps can be right behind them
 		return false
 	if HazardCloud.blocks(get_tree(), eye(), tp):
 		return false
@@ -410,17 +433,34 @@ func _can_see(t: Node3D) -> bool:
 
 func _perceive(delta: float) -> void:
 	_sight_t -= delta
+	_looked += delta
 	if _sight_t > 0.0:
 		return
 	_sight_t = 0.12 if target != null else randf_range(0.10, 0.14)      # not all on the same tick
+	var since := _looked
+	_looked = 0.0
+	var sneaking := level != null and level.stealth.on and state != "chase"
 	var best: Node3D = null
 	var bd := INF
 	for t in _targets():
 		var tn := t as Node3D
+		if sneaking and not tn.is_in_group("player"):          # friends of yours don't give you away
+			continue
 		var d := tn.global_position.distance_to(global_position)
 		if d < bd and _can_see(tn):
 			bd = d
 			best = tn
+	if best and state != "chase" and not _notices(best, bd, since):
+		return
+	if best == null and state != "chase" and level:
+		aware = maxf(aware - since * 0.4, 0.0)
+		level.stealth.lost_sight(self, aware)
+		if sneaking and level.stealth.rules.get("bodies") == true:
+			var b := level.stealth.body_in_sight(self)
+			if not b.is_empty():
+				level.stealth.find_body(self, b)
+				level.stealth.say(self, "body")
+				look_for(Stealth.middle(b.rag))
 	if best:
 		target = best
 		last_seen = best.global_position
@@ -431,19 +471,44 @@ func _perceive(delta: float) -> void:
 		target = null
 
 
+## Takes in a little more of somebody it sees. True once it has found them out.
+func _notices(who: Node3D, d: float, sec: float) -> bool:
+	if level == null:
+		return true
+	var to := who.global_position - global_position
+	to.y = 0.0
+	var ahead := 1.0 if to.length() < 0.3 else ((-global_basis.z).dot(to.normalized()) - 0.35) / 0.5
+	aware += level.stealth.look(who, d, ahead, sec, {"search": 2.5, "curious": 1.5}.get(state, 1.0))
+	if aware >= 1.0:
+		return true
+	level.stealth.watching(self, who, aware)
+	if aware >= Stealth.WONDER:
+		wonder(who.global_position)
+	return false
+
+
 func _become_alert() -> void:
 	var was := state
 	state = "chase"
+	aware = 0.0
+	if was != "chase" and level:
+		level.stealth.found_out(self, target)
 	if area != "" and level and level.areas:
 		level.areas.wake(area)
 	_calm = CALM_TIME
 	_repath = 0.0
-	if was == "idle" or was == "patrol" or was == "return":
+	var sneaking := level != null and level.stealth.on
+	if was in Stealth.CALM:
 		_startled = true
 		Sfx.play_at("enemy_alert", eye(), -2.0)
 		alerted.emit(self)
-		if level:
+		if level and not sneaking:
 			level.alert_near(global_position, 18.0, self)
+	if sneaking and was != "chase":
+		_ask = 6.0
+		if is_instance_valid(target) and _can_see(target):         # who has only been told doesn't tell it on
+			_shout = maxf(level.stealth.num("shout"), 0.01)
+	if was in Stealth.CALM:
 		if boss and not _boss_bar_shown:
 			_boss_bar_shown = true
 			_bar()
@@ -463,12 +528,54 @@ func _on_noise(pos: Vector3, radius: float, source: Node) -> void:
 			last_seen = pos
 			_become_alert()
 		else:
-			last_seen = pos
-			state = "search"
-			_search = SEARCH_TIME
-			_repath = 0.0
-			_path = PackedVector3Array()
-			Sfx.play_at("enemy_alert", eye(), -8.0)
+			look_for(pos)
+
+
+## Knows somebody is about, and looks for them around `pos`.
+func look_for(pos: Vector3) -> void:
+	if state == "dead" or state == "chase" or frozen:
+		return
+	last_seen = pos
+	state = "search"
+	_search = _search_time()
+	_repath = 0.0
+	_path = PackedVector3Array()
+	Sfx.play_at("enemy_alert", eye(), -8.0)
+
+
+## Noticed something, but not what: it stops, looks that way, and then goes to see.
+func wonder(pos: Vector3) -> void:
+	if state == "dead" or state == "chase" or frozen or not _area_awake():
+		return
+	last_seen = pos
+	if state == "search":
+		_wander = 0.0
+		return
+	if state == "curious":
+		if _stage == 2:
+			_stage = 0
+			_huh = 0.4
+		_repath = 0.0
+		return
+	state = "curious"
+	_stage = 0
+	_huh = 1.1
+	if level:
+		level.stealth.say(self, "wonder")
+	Sfx.play_at("wonder", eye(), -8.0)
+
+
+func _search_time() -> float:
+	return level.stealth.num("search") if level else float(Stealth.RULES.search)
+
+
+## It has found somebody out and had time to say so.
+func _tell_others() -> void:
+	if state != "chase" or level == null:
+		return
+	_errand = level.stealth.panel_for(self)
+	level.stealth.say(self, "alarm" if _errand else "shout")
+	level.alert_near(global_position, 18.0, self)
 
 
 # ------------------------------------------------------------------ behaviour
@@ -515,16 +622,129 @@ func _stand(delta: float) -> void:
 func _idle(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, 0, 20.0 * delta)
-	if bool(def.get("patrol", false)) or opts.get("patrol", false):
+	if _round.size() > 1:
+		_walk_round(delta)
+	elif opts.get("patrol", bool(def.get("patrol", false)) and not (level and level.stealth.on)):
 		_wander -= delta
 		if _wander <= 0.0 and level:
 			_wander = randf_range(3.0, 6.0)
 			_set_path(level.random_point_near(post, 8.0))
 		_follow_path(_spd() * 0.4, delta)
+	elif level and level.stealth.on and opts.get("still", false) != true:
+		_glance += delta * 0.55
+		var a := post_yaw + clampf(sin(_glance) * 1.5, -1.0, 1.0) * 0.85         # looks one way for a while, then the other
+		_face(global_position + Vector3(-sin(a), 0, -cos(a)), delta, 2.5)
+
+
+## Its patrol: from stop to stop, there and back or round and round, with a rest at each (§7.13).
+func _walk_round(delta: float) -> void:
+	var goal := _round[_leg]
+	if Vector2(goal.x - global_position.x, goal.z - global_position.z).length() < 0.8 and absf(goal.y - global_position.y) < 2.0:
+		if _rest <= 0.0:
+			_rest = maxf(float(opts.get("wait", 2.0)), 0.05)
+			_path = PackedVector3Array()
+			_glance = 0.0
+		_rest -= delta
+		_glance += delta
+		if _rest > 0.6:                                       # a look to either side
+			var a := _yaw + cos(_glance * 1.6) * 1.2 * delta
+			_face(global_position + Vector3(-sin(a), 0, -cos(a)), delta, 60.0)
+		if _rest <= 0.0:
+			_next_leg()
+			_repath = 0.0
+			_set_path(_round[_leg])
+		return
+	if _path.is_empty() or _path_i >= _path.size():
+		if _repath > 0.0:
+			return
+		_repath = 1.0
+		_set_path(goal)
+	_follow_path(_spd() * float(opts.get("pace", 0.4)), delta)
+
+
+func _next_leg() -> void:
+	if str(opts.get("travel", "back")) == "round":
+		_leg = (_leg + 1) % _round.size()
+		return
+	if _leg >= _round.size() - 1:
+		_back = true
+	elif _leg <= 0:
+		_back = false
+	_leg += -1 if _back else 1
+
+
+## Curious: a moment to listen, there at a walk, and a good look round.
+func _look_into(delta: float) -> void:
+	_huh -= delta
+	match _stage:
+		0:
+			_stand(delta)
+			_face(last_seen, delta, 4.0)
+			if _huh <= 0.0:
+				_stage = 1 if _spd() > 0.5 and not bool(def.get("turret", false)) else 2
+				_huh = 14.0 if _stage == 1 else 3.0
+				_repath = 0.0
+				_path = PackedVector3Array()
+		1:
+			var off := last_seen - global_position
+			_set_path_throttled(last_seen)
+			if Vector2(off.x, off.z).length() < 1.4 and absf(off.y) < 2.0 or _huh <= 0.0 or _path.is_empty() or _path_i >= _path.size():
+				_stage = 2
+				_huh = 3.5
+				_glance = 0.0
+				return
+			_follow_path(_spd() * 0.5, delta)
+		2:
+			_stand(delta)
+			_glance += delta
+			var a := _yaw + cos(_glance * 2.0) * 1.6 * delta
+			_face(global_position + Vector3(-sin(a), 0, -cos(a)), delta, 60.0)
+			if _huh <= 0.0:
+				if level:
+					level.stealth.say(self, "lost")
+				state = "return"
+				_set_path(_home())
+
+
+## Where it goes back to: its post, or the stop of its patrol it was on the way to.
+func _home() -> Vector3:
+	return _round[_leg] if _round.size() > 1 else post
+
+
+## On the way to the alarm, or pressing it. False once that's over.
+func _raise(delta: float) -> bool:
+	if not is_instance_valid(_errand) or not _errand.works() or level.stealth.alarm:
+		_errand = null
+		return false
+	var to := _errand.stand()
+	if Vector2(to.x - global_position.x, to.z - global_position.z).length() > 1.0:
+		_errand_t = 0.0
+		_set_path_throttled(to)
+		if _path.is_empty():
+			_errand = null
+			return false
+		_follow_path(_spd() * 1.15, delta)
+		return true
+	_stand(delta)
+	_face(_errand.global_position, delta, 10.0)
+	_errand_t += delta
+	if _errand_t > 0.8:
+		_errand.ring(last_seen)
+		_errand = null
+		_repath = 0.0
+	return _errand != null
 
 
 func _chase(delta: float) -> void:
 	_calm -= delta
+	if level and _errand == null and not level.stealth.panels.is_empty():
+		_ask -= delta
+		if _ask <= 0.0:
+			_ask = 6.0
+			_errand = level.stealth.panel_for(self)
+	if _errand and _raise(delta):
+		_laser.visible = false
+		return
 	var seeing := target != null and is_instance_valid(target) and _sight_t <= 0.12 and _can_see_cached()
 	var ready := _ready_for(seeing, delta)
 	var speed := _spd()
@@ -565,11 +785,11 @@ func _chase(delta: float) -> void:
 		_follow_path(speed, delta)
 		if global_position.distance_to(last_seen) < 2.0 or _path.is_empty():
 			state = "search"
-			_search = SEARCH_TIME
+			_search = _search_time()
 			_wander = 0.0
 		if _calm <= 0.0:
 			state = "search"
-			_search = SEARCH_TIME
+			_search = _search_time()
 
 
 var _seen_cache := false
@@ -586,15 +806,20 @@ func _do_search(delta: float) -> void:
 		_set_path(level.random_point_near(last_seen, 7.0))
 	_follow_path(_spd() * 0.6, delta)
 	if _search <= 0.0:
+		if level and level.stealth.on:
+			level.stealth.say(self, "lost")
 		state = "return"
-		_set_path(post)
+		_set_path(_home())
 
 
 func _go_home(delta: float) -> void:
-	_follow_path(_spd() * 0.5, delta)
-	if global_position.distance_to(post) < 1.5 or _path.is_empty():
-		state = "idle"
-		velocity = Vector3.ZERO
+	if global_position.distance_to(_home()) >= 1.0 and not _path.is_empty() and _path_i < _path.size():
+		_follow_path(_spd() * 0.5, delta)
+	else:
+		_stand(delta)
+		_face(global_position + Vector3(-sin(post_yaw), 0, -cos(post_yaw)), delta, 6.0)      # the way it stood before
+		if _round.size() > 1 or absf(wrapf(_yaw - post_yaw, -PI, PI)) < 0.12:
+			state = "idle"
 
 
 func _melee_behaviour(delta: float, speed: float, seeing: bool, ready: bool) -> void:
@@ -936,6 +1161,10 @@ func take_damage(info: Dictionary) -> Dictionary:
 	if bool(info.get("headshot_ok", true)) and material != "machine" and p.y - global_position.y > HEAD_H * float(def.get("scale", 1.0)) and (info.get("launch", Vector3.ZERO) as Vector3).length() < 6.0:
 		head = true
 		amt *= 2.0
+	# 3. taken by surprise
+	var sneaky := level != null and state in Stealth.CALM and src != null and src.is_in_group("player")
+	if sneaky:
+		amt *= level.stealth.num("surprise")
 	# 4. marks / debuffs
 	amt *= _mark_mult
 	if info.has("mark"):
@@ -969,7 +1198,66 @@ func take_damage(info: Dictionary) -> Dictionary:
 		if state != "chase":
 			_become_alert()
 	var killed := _apply_raw(amt, src, info.get("launch", Vector3.ZERO))
-	return {"headshot": head, "killed": killed, "dealt": amt}
+	return {"headshot": head, "killed": killed, "dealt": amt, "surprised": sneaky}
+
+
+# ------------------------------------------------------------------ from behind (§7.13)
+
+## Can `p` take it down from where they stand? From behind or beside, while it knows nothing of them.
+func can_be_taken(p: Node3D) -> bool:
+	if not state in Stealth.CALM or _seized or level == null or level.stealth.rules.get("takedown") != true or untouchable():
+		return false
+	if takedown_share() <= 0.0:
+		return false
+	var to := p.global_position - global_position
+	if absf(to.y) > 1.3 or Vector2(to.x, to.z).length() > 2.1:
+		return false
+	to.y = 0.0
+	return to.length() < 0.2 or (-global_basis.z).dot(to.normalized()) < 0.2
+
+
+## How much of its health a blow from behind takes: 1 = all of it. "takedown" in its row: true, false or a share. By itself
+## only minions with a neck go down.
+func takedown_share() -> float:
+	var said: Variant = def.get("takedown", rank() == "minion" and material != "machine" and not armored and not bool(def.get("turret", false)))
+	return float(said) if said is float or said is int else (1.0 if said == true else 0.0)
+
+
+func interact_prompt(_who: Node) -> String:
+	return "Take down" if takedown_share() >= 1.0 else "Strike from behind"
+
+
+func interact(who: Node) -> void:
+	if who is ForgePlayer and can_be_taken(who):
+		(who as ForgePlayer).take_down(self)
+
+
+## Held from behind: it can't move or call out, and a moment later it's over.
+func seize(by: Node) -> void:
+	_seized = true
+	velocity = Vector3.ZERO
+	_stun = maxf(_stun, 1.0)
+	_shout = 0.0
+	if body_model:
+		body_model.flinch()
+	Sfx.play_at("swing", eye(), -10.0, 12.0)
+	await get_tree().create_timer(0.28, false).timeout
+	if state == "dead":
+		return
+	_seized = false
+	var share := takedown_share()
+	Sfx.play_at("punch", eye(), -8.0, 14.0)
+	level.stealth.takedowns += 1
+	Story.emit_event("takedown", {"kind": kind, "tag": tag})
+	if share < 1.0:
+		_stun = maxf(_stun, 1.2)
+		if by is Node3D:
+			target = by
+			last_seen = (by as Node3D).global_position
+			_become_alert()
+	var killed := _apply_raw(max_hp * share + (1.0 if share >= 1.0 else 0.0), by, Vector3.ZERO)
+	if is_instance_valid(by) and by.has_method("report_hit"):
+		by.report_hit(self, {"killed": killed, "dealt": max_hp * share})
 
 
 func _apply_raw(amt: float, src: Node, launch: Vector3) -> bool:
@@ -1024,6 +1312,8 @@ func blood_color() -> Color:
 func _die(killer: Node, launch: Vector3) -> void:
 	state = "dead"
 	Wires.fire(self, str(opts.get("wire", "")))
+	if level:
+		level.stealth.lost_sight(self, 0.0)
 	_laser.visible = false
 	if _move:
 		_move.cancel()
@@ -1036,6 +1326,8 @@ func _die(killer: Node, launch: Vector3) -> void:
 		pass                          # nobody sees it land
 	elif body_model:
 		var rag := body_model.make_ragdoll(vel, 3.0)
+		if level:
+			level.stealth.fell(self, rag)
 		if material == "machine":
 			Blood.fallen(rag, blood_color(), 0.0, 0)      # shoved about, but dry
 		else:
@@ -1058,13 +1350,13 @@ func _die(killer: Node, launch: Vector3) -> void:
 			li.global_position = (level.falls.spot(self)[0] if _lost and level else global_position) + Vector3(randf_range(-0.5, 0.5), 0.1, randf_range(-0.5, 0.5))
 	if boss:
 		HUD.boss(self, "", -1.0)
-	for e in get_tree().get_nodes_in_group("enemy"):
+	for e in (get_tree().get_nodes_in_group("enemy") if level == null or level.stealth.rules.get("bodies") != true else []):       # or else they have to find it
 		var en := e as Enemy
 		if en != self and en.state != "dead" and en.state != "chase" and en.global_position.distance_to(global_position) < 20.0:
 			if en._can_see_point(global_position + Vector3.UP):
 				en.last_seen = global_position
 				en.state = "search"
-				en._search = SEARCH_TIME
+				en._search = en._search_time()
 	Story.emit_event("enemy_killed", {"kind": kind, "tag": tag})
 	died.emit(self, killer)
 	remove_from_group("combatant")

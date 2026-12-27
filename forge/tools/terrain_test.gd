@@ -795,7 +795,7 @@ func _played() -> void:
 	level = null
 	await frames(3)
 	for path: String in [Campaign.save_path, Progress.save_path, Hints.save_path]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		SafeFile.remove(path)
 	Campaign.save_path = _saves[0]
 	Progress.save_path = _saves[1]
 	Hints.save_path = _saves[2]
