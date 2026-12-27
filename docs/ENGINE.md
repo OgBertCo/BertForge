@@ -1521,7 +1521,8 @@ Whoever joins with another game (`TITLE`) or another version is told so and not 
 `PlayScene` is what a mission and a match have in common. Each player's own machine decides about that player: where they are, what they shoot, their health. The host decides everything else: enemies, bots,
 companions, what's broken, open, burning or switched on, the score. A guest's level is a copy that is told, and what a guest's player does to it goes to the host: a hit, a hand on something, a noise.
 
-So content needs nothing for it: enemies, weapons, abilities and level files are the same. For something of your own in `forge/level/` or the like:
+So content needs nothing for it: enemies, weapons, abilities and level files are the same, and what an ability throws with
+`Projectile.spawn()` is seen by everybody. For something of your own in `forge/level/` or the like:
 
 | | |
 |---|---|
