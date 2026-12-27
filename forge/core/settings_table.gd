@@ -48,7 +48,7 @@ const ROWS := {
 		"hint": "The small map in the corner. {key:map} opens the big one."},
 	"map_enemies": {"page": "game", "name": "Enemies on the map", "kind": "choice", "default": "seen",
 		"options": [["off", "Never"], ["seen", "While I know of them"], ["all", "Always"]],
-		"hint": "While you know of them: for a few seconds after you last saw them."},
+		"hint": "While you know of them: for a few seconds after you last saw them. In a battle royale \"Always\" is no more than that."},
 	"stealth_marks": {"page": "game", "name": "Who is noticing you", "kind": "choice", "default": "all",
 		"options": [["all", "Arcs and signs"], ["arcs", "Arcs only"], ["off", "Off"]],
 		"hint": "An arc round the crosshair towards whoever is about to find you out, and a ? or ! over their heads."},

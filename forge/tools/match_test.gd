@@ -93,6 +93,8 @@ func _put(p: ForgePlayer, at: Vector3) -> void:
 
 func _modes() -> void:
 	for m: String in ArenaMatch.MODES:
+		if RoyaleGame.in_mode(m):              # royale_test has those
+			continue
 		await _play({"mode": m, "bots": 3})
 		var teams := {}
 		for id: int in arena.entries:

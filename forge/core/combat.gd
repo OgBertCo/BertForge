@@ -67,6 +67,8 @@ static func apply(target: Node, info: Dictionary) -> Dictionary:
 		return {}
 	# an attacker's damage_scale (bot difficulty, handicaps) scales everything it deals to others
 	var ds: Variant = src.get("damage_scale") if src != null and is_instance_valid(src) and target != src else null
+	if ds != null and src is ForgePlayer and target is ForgePlayer and (target as ForgePlayer).brain is BotBrain:
+		ds = float(ds) * (src as ForgePlayer).bot_scale
 	if ds != null and float(ds) != 1.0 and info.has("amount"):
 		info = info.duplicate()
 		info["amount"] = float(info["amount"]) * float(ds)

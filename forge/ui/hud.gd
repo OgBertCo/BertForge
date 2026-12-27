@@ -50,6 +50,11 @@ var _boss_rows := {}
 var extra: Control              # game modes add their own widgets here (scoreboards...)
 var timer_value := -1.0
 var marks: Array = []          # what everybody may know of, over the picture and on the map (MarksView)
+var rings: Array = []          # circles and ways to draw on the map (MapDraw.shapes): a closing ring
+var watching: Node3D:           # whoever we look on at, out of the game ourselves (Spectator)
+	set(n):
+		watching = n
+		_apply_mode()
 var ended := ""                  # what the end screen says, "" while there is none
 var wait_text := ""            # while the player can't do anything: "Back in 3"
 var _points: Label
@@ -300,7 +305,7 @@ func _apply_mode() -> void:
 		return
 	var combat := mode != "hub"
 	for n in [_hp, _armor, _gauge, _ammo, _reserve, _loadout, _slots, _cross, _portrait]:
-		(n as CanvasItem).visible = combat and player != null
+		(n as CanvasItem).visible = combat and player != null and watching == null
 	if player and not player.profile.has("meter"):
 		_meter.visible = false
 	elif not combat:
@@ -527,7 +532,7 @@ func _process(delta: float) -> void:
 		ice.set_shader_parameter("size", _frost.size)
 	_hp.value = 100.0 * p.hp / p.max_hp
 	_armor.value = p.armor
-	_armor.visible = p.armor > 0.0 and mode != "hub"
+	_armor.visible = p.armor > 0.0 and mode != "hub" and watching == null
 	_gauge.max_value = p.gauge_max
 	_gauge.value = p.gauge
 	_meter.value = p.meter

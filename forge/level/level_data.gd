@@ -47,7 +47,7 @@ const CORE := {
 	"?": {"name": "Interact spot", "group": "Gameplay", "sub": "Logic", "color": "#60ffe0"},
 	")": {"name": "Switch", "group": "Gameplay", "sub": "Switches", "color": "#ffb03a"},
 	"N": {"name": "NPC", "group": "Gameplay", "sub": "Logic", "color": "#ffa0e0"},
-	"O": {"name": "Power-up spawn", "group": "Gameplay", "sub": "Logic", "color": "#ffffa0"},
+	"O": {"name": "Place for loot", "group": "Gameplay", "sub": "Logic", "color": "#ffffa0"},
 	"%": {"name": "Terminal (hack / defend)", "group": "Gameplay", "sub": "Objectives", "color": "#40ffff"},
 	"H": {"name": "Escort NPC / hostage", "group": "Gameplay", "sub": "Objectives", "color": "#ffd0a0"},
 	"L": {"name": "Collectible", "group": "Gameplay", "sub": "Objectives", "color": "#ffe040"},
@@ -285,6 +285,15 @@ static func cell_center(x: int, y: int, f: int) -> Vector3:
 
 static func world_to_cell(p: Vector3) -> Vector3i:
 	return Vector3i(floori(p.x / CELL), floori(p.z / CELL), maxi(floori((p.y + 0.6) / STOREY), 0))
+
+
+## Whose floor plan somebody there wants to see: the storey they're on, or, on a roof or in the air, the next one below.
+func plan_at(p: Vector3) -> int:
+	var c := world_to_cell(p)
+	var f := clampi(c.z, 0, floors() - 1)
+	while f > 0 and is_void(ch(c.x, c.y, f)):
+		f -= 1
+	return f
 
 
 func find_all(c: String) -> Array[Vector3i]:

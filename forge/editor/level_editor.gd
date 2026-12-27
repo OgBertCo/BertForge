@@ -1572,8 +1572,10 @@ func playtest(walk: bool) -> void:
 			scene = Registry.path("arena_scene", "res://game/scenes/arena.tscn")
 		elif data.mode() == "hub":
 			scene = Registry.path("hub_scene", "res://game/scenes/hub.tscn")
+		var modes: Array = data.meta.modes.filter(func(m: Variant) -> bool: return ArenaMatch.MODES.has(m)) if data.meta.get("modes") is Array else []
+		var what: String = modes[0] if not modes.is_empty() else "ffa"          # what it's made for
 		Game.goto(scene, {"level": data.path, "level_data": data.duplicate_data(), "from_editor": true,
-			"freeze_enemies": walk, "runner": Game.runner, "bots": 5, "mode": "ffa"})
+			"freeze_enemies": walk, "runner": Game.runner, "bots": int(ArenaMatch.MODES[what].get("bots", 5)), "mode": what, "score_limit": int(ArenaMatch.MODES[what].get("score", 15))})
 	if not issues.filter(func(i: Dictionary) -> bool: return i.level == "error").is_empty():
 		EditorDialogs.validation(self, issues, go)
 	else:

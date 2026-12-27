@@ -84,6 +84,7 @@ var ledges := "jumps"            # what they pull themselves up on in a fall: ju
 var max_hp := 100.0
 var hp := 100.0
 var damage_scale := 1.0          # scales all damage this body deals to others (bot difficulty)
+var bot_scale := 1.0             # and once more what it does to a bot
 var armor := 0.0
 var keys := {}
 var gauge := 100.0
@@ -184,6 +185,7 @@ var climb := LadderClimb.new(self)
 var swim := Swimmer.new(self)
 var zip := ZipGlide.new(self)
 var grapple := Grapple.new(self)
+var dive := SkyDive.new(self)
 var carry := BodyCarry.new(self)
 var survival := Survival.new(self)
 var tp_cam: TPCamera
@@ -431,7 +433,7 @@ func _physics_process(delta: float) -> void:
 	wading.tick(real)
 	survival.tick(real)
 	var sky := level.weather if wading.level and level.weather and level.weather.on else null
-	if grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
+	if dive.tick(delta, real) or grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
 		_held_up(delta, real)
 		return
 	carry.tick(real)
@@ -512,9 +514,9 @@ func hangs() -> bool:
 	return zip.on != null or grapple.holds
 
 
-## Holding on to a ladder, under water, or carrying somebody: no weapons, no abilities.
+## Holding on to a ladder, under water, in the air under a canopy, or carrying somebody: no weapons, no abilities.
 func hands_busy() -> bool:
-	return climb.on != null or swim.under or carry.rag != null
+	return climb.on != null or swim.under or carry.rag != null or dive.how != SkyDive.NONE
 
 
 func _apply_look() -> void:
@@ -1134,7 +1136,7 @@ func _update_camera(real: float) -> void:
 
 ## A little wider the faster they fly along a line.
 func _rush() -> float:
-	_rushing = lerpf(_rushing, clampf((velocity.length() - 8.0) * 0.9, 0.0, 7.0) if hangs() else 0.0, 0.08)
+	_rushing = lerpf(_rushing, clampf((velocity.length() - 8.0) * 0.9, 0.0, 7.0) if hangs() or dive.how != SkyDive.NONE else 0.0, 0.08)
 	return _rushing
 
 
@@ -1143,7 +1145,7 @@ func _update_body_model(real: float) -> void:
 		return
 	body_model.move_speed = hspeed()
 	if not puppet:                             # a network copy is told what it does (set_net_state)
-		body_model.stance = "swim" if swim.active else ("hang" if hangs() else "")
+		body_model.stance = "swim" if swim.active else ("hang" if hangs() or dive.how in [SkyDive.ABOARD, SkyDive.GLIDING] else "")
 	body_model.airborne = not is_on_floor() and _air_t > 0.1
 	body_model.crouching = (crouch_amt > 0.5 and not sliding) or sliding
 	var gun := weapons != null and not weapons.is_melee()
@@ -1421,6 +1423,7 @@ func stand_still() -> void:
 	climb.on = null
 	zip.let_go()
 	grapple.let_go()
+	dive.stop()
 	velocity = Vector3.ZERO
 	_carried = Vector3.ZERO
 	_was_floor = true
@@ -1584,6 +1587,7 @@ func die(killer: Node = null) -> void:
 	climb.on = null
 	zip.let_go(velocity)
 	grapple.let_go()
+	dive.stop()
 	carry.drop()
 	Sfx.play_at("death", global_position)
 	if is_local:
@@ -1624,6 +1628,7 @@ func respawn(pos: Vector3, face := 0.0) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	climb.on = null
+	dive.stop()
 	_foe = null
 	swim.active = false
 	swim.breath = swim.breath_max
@@ -1748,7 +1753,7 @@ func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
 	sliding = bool(flags & 2)
 	aiming = bool(flags & 4)
 	if body_model:
-		body_model.stance = "climb" if flags & 8 else ("swim" if flags & 16 else ("hang" if flags & 32 else ""))
+		body_model.stance = "climb" if flags & 8 else ("swim" if flags & 16 else ("hang" if flags & 32 or (flags >> 9 & 3) in [SkyDive.ABOARD, SkyDive.GLIDING] else ""))
 		body_model.climb_step = global_position.y
 	swim.active = bool(flags & 16)
 	if bool(flags & 64) != FireSystem.is_burning(self):
@@ -1756,6 +1761,7 @@ func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
 			FireSystem.light_copy(self)
 		else:
 			FireSystem.extinguish(self)
+	dive.show(flags >> 9 & 3)
 	if downs:
 		_show_state(flags >> 7 & 3)
 
@@ -1783,7 +1789,7 @@ func _puppet_update(delta: float) -> void:
 
 
 func net_flags() -> int:
-	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7)
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9)
 
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character

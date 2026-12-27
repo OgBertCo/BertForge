@@ -1,7 +1,7 @@
 extends Node
 ## Two machines, for real (BERT-FORGE §16): this scene hosts, starts the game a second time without a window to be its guest,
 ## and has that one do things. Then both sides have to agree.
-##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,flags]
+##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,flags,royale]
 ## It brings its own levels, so it says the same in every game.
 
 const HALL := """
@@ -115,7 +115,7 @@ func _host() -> void:
 			if id != 1:
 				other = id
 		var only := str(Game.args.get("only", "")).split(",", false)
-		for part: Array in [["mission", _mission], ["waves", _waves], ["flags", _flags]]:
+		for part: Array in [["mission", _mission], ["waves", _waves], ["flags", _flags], ["royale", _royale]]:
 			if only.is_empty() or only.has(part[0]):
 				await (part[1] as Callable).call()
 		var said := log_file.get_basename() + ".txt"
@@ -407,6 +407,104 @@ func _flags() -> void:
 	check("for both", (await there("match")).over)
 
 
+# ------------------------------------------------------------------ the last one standing
+
+func _meadow(rules: Dictionary) -> LevelData:
+	var d := LevelData.blank(40, 40, 1, ",")
+	for i in 40:
+		for c: Vector2i in [Vector2i(i, 0), Vector2i(i, 39), Vector2i(0, i), Vector2i(39, i)]:
+			d.set_ch(c.x, c.y, 0, "#")
+	for y in range(4, 38, 6):
+		for x in range(4, 38, 6):
+			d.set_ch(x, y, 0, "O")
+	for x: int in [2, 14, 26, 37]:
+		d.set_ch(x, 2, 0, "S")
+	d.meta = {"mode": "arena", "name": "Meadow", "modes": ["royale", "royale_pairs"], "roof_default": false, "fence": true, "no_fall_damage": true, "royale": rules}
+	return d
+
+
+func _still(a: ArenaMatch) -> void:
+	for id: int in a.entries:
+		if a.entries[id].bot:
+			a.body_of(id).brain.set("enabled", false)
+
+
+func _royale() -> void:
+	if not await _start({"scene": "arena_scene", "level_data": _meadow({"height": 45, "flight": 14}), "mode": "royale", "bots": 2, "difficulty": 1}):
+		check("both are in the battle royale", false)
+		return
+	var a := PlayScene.here as ArenaMatch
+	var g := a.royale
+	_still(a)
+	await secs(0.5)
+	var how: Dictionary = await there("royale")
+	check("both see the same ring, the same airship and the same things lying about (%d)" % how.lies.size(), how.stages == str(g.ring.stages) and how.ship.distance_to(g.ship.position) < 6.0 and how.lies.size() > 20 and how.lies == _lying(a))
+	check("the guest hangs under it for both", _them().dive.how == SkyDive.ABOARD and how.dive == SkyDive.ABOARD and _them().global_position.distance_to(g.ship.position) < 14.0)
+	await until(8.0, func() -> bool: return not g.ship.closed)
+	await secs(0.4)
+	await there("fall")
+	check("the host sees the guest fall", await until(2.0, func() -> bool: return _them().dive.how == SkyDive.FALLING))
+	_me().dive.fall()
+	check("and hang from a canopy", await until(6.0, func() -> bool: return _them().dive.how == SkyDive.GLIDING and is_instance_valid(_them().dive._canopy)))
+	check("and come down", await until(12.0, func() -> bool: return _them().dive.how == SkyDive.NONE))
+	await until(12.0, func() -> bool: return _me().dive.how == SkyDive.NONE)
+	var guns := get_tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return p.kind == "weapon" and p.visible)
+	var gun := ""
+	if not guns.is_empty():
+		var key := str(guns[0].get_meta("key"))
+		gun = guns[0].id
+		await there("go", [guns[0].global_position])
+		check("what the guest takes is gone for the host", await until(3.0, func() -> bool: return not _lying(a).has(key)))
+	await secs(1.0)
+	await there("hurt", [99999.0, true])
+	check("the guest is out, last of four, and the host has a kill", await until(3.0, func() -> bool: return a.entries[other].has("out")) and int(a.entries[other].place) == 4 and int(a.entries[1].kills) == 1)
+	await secs(0.5)
+	how = await there("royale")
+	check("both see what the guest has left", how.lies == _lying(a) and how.lies.any(func(k: String) -> bool: return k.begins_with("spill")) and (gun == "" or how.spilled.has(gun)))
+	check("the guest knows the place", how.place == 4 and how.left == 3)
+	await secs(2.5)
+	how = await there("royale")
+	check("and watches the others: %s" % how.screen, how.screen == "4th of 4" and how.watching)
+	for i in 2:
+		var b := a.body_of(ArenaMatch.BOT_ID + i)
+		b.iframe_t = 0.0
+		b.take_damage({"amount": 99999.0, "source": _me()})
+		await secs(0.3)
+	how = await there("royale")
+	check("the host has won, and both know: %s" % how.screen, a.over and g.won() and how.over and how.screen == "%s wins" % a.entries[1].name)
+	# two and two
+	if not await _start({"scene": "arena_scene", "level_data": _meadow({"from": "ground"}), "mode": "royale_pairs", "bots": 2, "difficulty": 1}):
+		check("both are in the pairs", false)
+		return
+	a = PlayScene.here as ArenaMatch
+	_still(a)
+	check("the two of them are a pair", a.entries[1].team == a.entries[other].team and a.royale.sides_left() == 2)
+	await secs(0.5)
+	await there("hurt", [99999.0])
+	check("the guest is down, not out", await until(3.0, func() -> bool: return _them().down) and not a.entries[other].has("out") and (await there("royale")).left == 4)
+	_put(_me(), _them().global_position + Vector3(1.2, 0, 0))
+	await secs(0.2)
+	_take_over(_me()).held = ["interact"]
+	_me().help(_them())
+	check("the host helps the guest up", await until(6.0, func() -> bool: return not _them().down and _them().is_alive()))
+	_take_over(_me()).held = []
+	await there("hurt", [99999.0])
+	await until(3.0, func() -> bool: return _them().down)
+	_me().iframe_t = 0.0
+	_me().take_damage({"amount": 99999.0})
+	check("both on the floor: the bots have won", await until(4.0, func() -> bool: return a.over) and not a.royale.won())
+	await secs(0.4)
+	how = await there("royale")
+	check("for the guest too: %s" % how.screen, how.over and how.place == 2 and how.screen.ends_with("win"))
+
+
+## The names of what lies about.
+func _lying(a: ArenaMatch) -> Array:
+	var out := get_tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return a.is_ancestor_of(p) and p.visible and not p.is_queued_for_deletion()).map(func(p: Pickup) -> String: return str(p.get_meta("key", "?")))
+	out.sort()
+	return out
+
+
 # ------------------------------------------------------------------ the guest
 
 func _be_the_guest() -> void:
@@ -465,6 +563,18 @@ func g_match() -> Dictionary:
 	for id: int in a.entries:
 		kills[id] = int(a.entries[id].kills)
 	return {"caps": a.flags.caps, "flags": a.flags.flags.map(func(f: Dictionary) -> String: return f.how), "over": a.over, "kills": kills}
+
+
+func g_royale() -> Dictionary:
+	var a := PlayScene.here as ArenaMatch
+	var g := a.royale
+	return {"stages": str(g.ring.stages), "ship": g.ship.position if g.ship else Vector3.ZERO, "lies": _lying(a), "dive": _me().dive.how, "place": int(a.entries[a.local_id].get("place", 0)), "left": g.still_in().size(),
+		"spilled": get_tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return str(p.get_meta("key", "")).begins_with("spill")).map(func(p: Pickup) -> String: return p.id),
+		"over": a.over, "screen": _screen(), "watching": g.watch != null and is_instance_valid(g.watch.who)}
+
+
+func g_fall() -> void:
+	_me().dive.fall()
 
 
 func _foe() -> Enemy:

@@ -270,6 +270,9 @@ static func _check_games(d: LevelData, out: Array) -> void:
 				out.append(_w("\"modes\" has \"%s\", which is none of %s." % [m, ", ".join(ArenaMatch.MODES.keys())], Vector3i(-1, -1, -1)))
 		if (modes as Array).any(func(m: Variant) -> bool: return ArenaMatch.MODES.get(m, {}).get("teams", false)) and (d.find_all("R").is_empty() or d.find_all("B").is_empty()):
 			out.append(_w("Teams play here, but there aren't places to start for both (R and B).", Vector3i(-1, -1, -1)))
+		if (modes as Array).any(RoyaleGame.in_mode):
+			for bad: String in RoyaleGame.problems(d):
+				out.append(_w(bad, Vector3i(-1, -1, -1)))
 	if not WaveGame.row_in(d).is_empty() and d.find_all("W").is_empty():
 		out.append(_w("This is a game in waves, but there is no place for them to come from (W).", Vector3i(-1, -1, -1)))
 

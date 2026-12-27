@@ -1,5 +1,5 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift, whiteout) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift, whiteout, arena_harrow_vale) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
 ##   godot --headless --path . res://game/tools/gen_levels.tscn
 ## They're ordinary level files afterwards: open and edit them in the level editor.
@@ -26,6 +26,7 @@ func _ready() -> void:
 	_twin_yards().save(DIR + "/arena_twin_yards.txt")
 	_graveyard_shift().save(DIR + "/graveyard_shift.txt")
 	_whiteout().save(DIR + "/whiteout.txt")
+	_harrow_vale().save(DIR + "/arena_harrow_vale.txt")
 	print("levels written")
 	get_tree().quit()
 
@@ -2036,4 +2037,210 @@ static func _whiteout() -> LevelData:
 	put(d, 39, 35, 0, "+")
 	for p: Array in [[121.5, 107.0], [144.0, 107.0], [121.5, 94.5]]:
 		prop(d, "light_post", p[0], p[1])
+	return d
+
+
+# ------------------------------------------------------------------ battle royale
+
+## A place for loot (docs/ENGINE.md §16.5). kind: "" anything, rich, guns, supplies.
+static func loot(d: LevelData, x: int, y: int, f := 0, kind := "") -> void:
+	put(d, x, y, f, "O", {} if kind == "" else {"loot": kind})
+
+
+## A ramp in any of the four directions, from (x, y) up to the storey above; the landing is two cells on.
+static func ramp(d: LevelData, x: int, y: int, f: int, c: String) -> void:
+	var way: Vector2i = LevelData.RAMP_DIR[c]
+	for i in 2:
+		d.set_ch(x + way.x * i, y + way.y * i, f, c)
+		d.set_ch(x + way.x * i, y + way.y * i, f + 1, "_")
+
+
+## A house with a window in every other cell of its walls. `doors`: [side, cells from the corner]; `things` and `up` (what's
+## upstairs, with stairs along the north wall; it takes eight cells across): [x, y, character], from the corner.
+static func house(d: LevelData, x0: int, y0: int, x1: int, y1: int, doors: Array, things: Array, up: Array = []) -> void:
+	for f in (1 if up.is_empty() else 2):
+		room(d, x0, y0, x1, y1, f)
+		for x in range(x0 + 2, x1 - 1, 2):
+			d.set_ch(x, y0, f, "[")
+			d.set_ch(x, y1, f, "[")
+		for y in range(y0 + 2, y1 - 1, 2):
+			d.set_ch(x0, y, f, "[")
+			d.set_ch(x1, y, f, "[")
+	for r: Array in doors:
+		var c := Vector2i(x0 + int(r[1]), y0 if r[0] == "n" else y1) if r[0] in ["n", "s"] else Vector2i(x0 if r[0] == "w" else x1, y0 + int(r[1]))
+		put(d, c.x, c.y, 0, "D", {}, 0 if r[0] in ["n", "s"] else 1)
+	if not up.is_empty():
+		ramp(d, x0 + 2, y0 + 1, 0, ">")
+	for f in (1 if up.is_empty() else 2):
+		for r: Array in (things if f == 0 else up):
+			if r[2] == "O":
+				loot(d, x0 + int(r[0]), y0 + int(r[1]), f, str(r[3]) if r.size() > 3 else "")
+			else:
+				d.set_ch(x0 + int(r[0]), y0 + int(r[1]), f, r[2])
+
+
+static func _harrow_vale() -> LevelData:
+	const N := 110
+	var d := LevelData.blank(N, N, 3, "~")
+	fill(d, 0, 0, N - 1, N - 1, 0, ",")
+	walls(d, 0, 0, N - 1, N - 1, 0)
+	for i in N:                        # a stone wall round it all; nobody gets over (fence)
+		for c: Vector2i in [Vector2i(i, 0), Vector2i(i, N - 1), Vector2i(0, i), Vector2i(N - 1, i)]:
+			d.set_ch(c.x, c.y, 0, "=")
+	d.meta = {"name": "Harrow Vale", "id": "arena_harrow_vale", "mode": "arena", "modes": ["royale", "royale_pairs"], "themes": ["countryside", "countryside", "countryside"],
+		"ground": true, "fence": true, "roof_default": false, "no_fall_damage": true, "reflex": false, "auto_lights": false, "max_players": 16, "props": [],
+		"areas": []}
+	for a: Array in [["market", "Market Cross", 45, 45, 66, 66], ["depot", "The Depot", 78, 9, 105, 31], ["pit", "The Clay Pit", 86, 44, 104, 64], ["mere", "The Mere", 9, 67, 39, 95],
+			["farm", "Hill Farm", 8, 8, 35, 31], ["station", "Old Station", 43, 5, 69, 18], ["works", "Brickworks", 44, 82, 67, 101], ["row", "Mill Row", 77, 77, 104, 97],
+			["fort", "The Old Fort", 6, 43, 27, 61], ["chapel", "The Chapel", 33, 33, 43, 43]]:
+		d.meta.areas.append({"id": a[0], "name": a[1], "rect": [a[2], a[3], a[4], a[5]], "storey": -1, "sleep": false, "checkpoint": false})
+	# --- the market: four houses round a square with a pool in it
+	house(d, 46, 46, 52, 52, [["s", 3], ["e", 3]], [[1, 1, "O"], [5, 5, "O"], [1, 5, "y"], [5, 1, "r"]])
+	house(d, 58, 46, 64, 52, [["s", 3], ["w", 3]], [[5, 1, "O"], [1, 5, "O"], [5, 5, "z"], [1, 1, "f"]])
+	house(d, 46, 58, 52, 64, [["n", 3], ["e", 3]], [[1, 1, "O"], [5, 4, "O"], [1, 5, "n"]])
+	house(d, 58, 58, 66, 65, [["n", 6], ["w", 4]], [[7, 6, "O"], [1, 6, "O"], [4, 5, "z"]], [[7, 1, "O"], [2, 6, "O", "rich"], [6, 5, "n"]])
+	fill(d, 54, 54, 56, 56, 0, "'")
+	for c: Vector2i in [Vector2i(50, 54), Vector2i(60, 56), Vector2i(54, 50), Vector2i(56, 60)]:
+		d.set_ch(c.x, c.y, 0, "=")
+	for c: Vector2i in [Vector2i(51, 55), Vector2i(59, 55), Vector2i(55, 49)]:
+		loot(d, c.x, c.y)
+	# --- the depot: two halls, an office, crates between them
+	house(d, 80, 10, 93, 18, [["s", 3], ["s", 10], ["e", 4], ["w", 4]], [[2, 2, "O"], [11, 2, "O", "guns"], [6, 6, "O"], [12, 7, "O"], [4, 3, "0"], [4, 4, "0"], [8, 3, "0"], [8, 5, "0"], [10, 5, "b"]])
+	house(d, 80, 23, 93, 30, [["n", 5], ["n", 11], ["w", 3]], [[2, 5, "O"], [7, 2, "O"], [12, 5, "O", "guns"], [5, 4, "0"], [9, 4, "0"], [9, 5, "0"], [3, 2, "b"]])
+	house(d, 97, 14, 105, 21, [["w", 4], ["s", 5]], [[7, 6, "O"], [1, 6, "O"], [5, 4, "d"]], [[7, 1, "O", "rich"], [2, 5, "O"], [6, 5, "r"]])
+	for c: Vector2i in [Vector2i(84, 20), Vector2i(88, 21), Vector2i(91, 20), Vector2i(96, 25), Vector2i(99, 26), Vector2i(77, 19)]:
+		d.set_ch(c.x, c.y, 0, "0")
+	loot(d, 86, 21)
+	loot(d, 98, 28)
+	# --- the clay pit: walled in with brick, a way in from the west and ramps up to its rim
+	fill(d, 88, 46, 103, 62, 0, "#")
+	fill(d, 88, 46, 103, 62, 1, ",")
+	fill(d, 91, 49, 100, 59, 0, ",")
+	fill(d, 91, 49, 100, 59, 1, "~")
+	fill(d, 88, 53, 90, 55, 0, ",")
+	fill(d, 88, 53, 90, 55, 1, "~")
+	ramp(d, 99, 51, 0, ">")
+	ramp(d, 86, 48, 0, ">")
+	ramp(d, 95, 58, 0, "V")
+	d.set_ch(95, 60, 0, "#")
+	for c: Vector2i in [Vector2i(94, 53), Vector2i(97, 56), Vector2i(93, 57)]:
+		d.set_ch(c.x, c.y, 0, "=")
+	for c: Array in [[95, 54, 0, "rich"], [92, 50, 0, ""], [98, 57, 0, ""], [102, 47, 1, ""], [90, 61, 1, "guns"], [102, 60, 1, ""]]:
+		loot(d, c[0], c[1], c[2], c[3])
+	for c: Vector2i in [Vector2i(89, 50), Vector2i(101, 55), Vector2i(94, 47), Vector2i(98, 61)]:
+		d.set_ch(c.x, c.y, 1, "=")
+	# --- the mere: shallow at the edge, deep further in, a hut on its island and a ford from the east
+	for y in range(66, 97):
+		for x in range(9, 40):
+			var k := Vector2((x - 24.0) / 14.0, (y - 81.0) / 13.0).length()
+			var i := Vector2(x - 24.0, y - 81.0).length()
+			if k <= 1.0 and i > 4.6:
+				d.set_ch(x, y, 0, "/" if k < 0.82 and i > 6.0 and not (y in [80, 81, 82] and x > 24) else "'")
+	house(d, 22, 79, 26, 83, [["e", 2], ["w", 2]], [[1, 1, "O", "rich"], [3, 3, "O"]])
+	loot(d, 24, 77)
+	loot(d, 40, 84)
+	loot(d, 12, 69)
+	# --- the farm: a barn, the house, two fields behind walls
+	house(d, 10, 9, 20, 17, [["s", 5], ["e", 4], ["w", 5]], [[1, 1, "O"], [9, 1, "O", "guns"], [5, 3, "0"], [9, 7, "O"], [3, 5, "b"], [7, 5, "0"]])
+	house(d, 25, 9, 33, 16, [["s", 5], ["w", 4]], [[7, 6, "O"], [1, 6, "O"], [6, 3, "z"], [5, 1, "f"]], [[7, 1, "O"], [1, 6, "O"], [6, 6, "n"], [4, 4, "n"]])
+	for r: Array in [[9, 21, 20, 30], [23, 21, 34, 30]]:
+		walls(d, r[0], r[1], r[2], r[3], 0)
+		for y in range(int(r[1]), int(r[3]) + 1):
+			for x in range(int(r[0]), int(r[2]) + 1):
+				if d.ch(x, y, 0) == "#":
+					d.set_ch(x, y, 0, "=" if (x + y) % 9 > 1 else ",")
+		loot(d, int(r[0]) + 6, int(r[1]) + 5)
+	# --- the station: a long hall, and goods wagons that nobody has moved for years
+	house(d, 46, 6, 63, 12, [["s", 3], ["s", 14], ["w", 3], ["e", 3], ["n", 9]], [[2, 1, "O"], [8, 5, "O", "guns"], [15, 1, "O"], [6, 3, "p"], [11, 3, "p"], [16, 5, "v"], [1, 5, "O"]])
+	for x: int in [44, 53, 62]:
+		fill(d, x, 15, x + 5, 16, 0, "#")
+	ramp(d, 51, 16, 0, ">")
+	fill(d, 53, 15, 58, 16, 1, ",")
+	loot(d, 57, 15, 1, "rich")
+	loot(d, 60, 16)
+	loot(d, 48, 18)
+	# --- the brickworks: one great hall, two floors of it
+	house(d, 46, 84, 64, 97, [["n", 13], ["e", 6], ["w", 9], ["s", 5], ["s", 13]],
+		[[2, 5, "O"], [9, 2, "O"], [16, 11, "O", "guns"], [7, 10, "O"], [6, 5, "#"], [6, 6, "#"], [12, 5, "#"], [12, 6, "#"], [3, 9, "0"], [10, 8, "0"], [15, 4, "b"], [14, 9, "0"]],
+		[[16, 2, "O"], [2, 11, "O", "rich"], [9, 6, "O"], [16, 11, "O"], [6, 9, "="], [12, 4, "="], [12, 9, "0"], [5, 5, "b"]])
+	ramp(d, 60, 96, 0, "<")
+	loot(d, 55, 100)
+	loot(d, 67, 90)
+	# --- mill row: six houses either side of a lane
+	for i in 3:
+		var x := 78 + i * 9
+		var up := [[6, 1, "O"], [1, 5, "O", "rich" if i == 1 else ""], [5, 4, "n"]]
+		house(d, x, 78, x + 7, 84, [["s", 3], ["n", 5]], [[6, 5, "O"], [1, 5, "O"], [5, 3, "z"]], up if i != 1 else [])
+		house(d, x, 90, x + 7, 96, [["n", 6], ["s", 3]], [[6, 4, "O"], [1, 5, "O"], [4, 5, "p"]], up if i == 1 else [])
+	for c: Vector2i in [Vector2i(83, 87), Vector2i(91, 88), Vector2i(99, 86)]:
+		d.set_ch(c.x, c.y, 0, "=")
+	loot(d, 87, 87)
+	loot(d, 104, 87)
+	# --- the old fort: two steps of brick, grown over
+	fill(d, 8, 44, 24, 58, 0, "#")
+	fill(d, 8, 44, 24, 58, 1, ",")
+	fill(d, 13, 47, 20, 54, 1, "#")
+	fill(d, 13, 47, 20, 54, 2, ",")
+	ramp(d, 26, 51, 0, "<")
+	ramp(d, 14, 60, 0, "^")
+	ramp(d, 11, 50, 1, ">")
+	ramp(d, 18, 56, 1, "^")
+	for c: Array in [[14, 48, 2, "rich"], [19, 53, 2, "guns"], [9, 45, 1, ""], [23, 57, 1, ""], [22, 45, 1, ""], [9, 57, 1, ""]]:
+		loot(d, c[0], c[1], c[2], c[3])
+	for c: Array in [[16, 47, 2], [20, 50, 2], [16, 54, 2], [22, 49, 1], [10, 47, 1], [12, 56, 1]]:
+		d.set_ch(c[0], c[1], c[2], "=")
+	# --- the chapel: walls without a roof, and not all of the walls
+	walls(d, 34, 35, 42, 41, 0)
+	for c: Vector2i in [Vector2i(38, 41), Vector2i(34, 37), Vector2i(42, 39), Vector2i(36, 35), Vector2i(41, 35)]:
+		d.set_ch(c.x, c.y, 0, ",")
+	for c: Vector2i in [Vector2i(40, 41), Vector2i(34, 39), Vector2i(39, 35)]:
+		d.set_ch(c.x, c.y, 0, "&")
+	for c: Vector2i in [Vector2i(36, 37), Vector2i(36, 39), Vector2i(40, 37), Vector2i(40, 39)]:
+		d.set_ch(c.x, c.y, 0, "=")
+	loot(d, 38, 37, 0, "rich")
+	loot(d, 35, 40)
+	# --- huts here and there, so that no way is without anything
+	for h: Array in [[70, 34, "s"], [72, 69, "n"], [28, 37, "e"], [37, 22, "s"], [68, 22, "w"], [71, 102, "n"], [32, 101, "e"], [104, 36, "w"], [5, 34, "e"], [103, 70, "w"], [38, 58, "s"], [72, 58, "n"], [8, 99, "e"]]:
+		var x := mini(int(h[0]), N - 7)
+		var y := mini(int(h[1]), N - 7)
+		house(d, x, y, x + 4, y + 4, [[h[2], 2]], [[1, 1, "O"], [3, 3, "O"]])
+	for c: Vector2i in [Vector2i(74, 45), Vector2i(57, 73), Vector2i(48, 27), Vector2i(30, 52), Vector2i(79, 60), Vector2i(62, 36), Vector2i(43, 74), Vector2i(92, 38), Vector2i(22, 36), Vector2i(94, 103)]:
+		loot(d, c.x, c.y)
+		d.set_ch(c.x + 1, c.y, 0, "0")
+	# --- the roads, from the market to every side
+	for x: float in [15.0, 90.0, 118.0, 216.0, 243.0]:
+		prop(d, "road", x, 166.5, 0.0, 0.02)
+	for z: float in [72.0, 102.0, 120.0, 216.0, 231.0]:
+		prop(d, "road", 166.5, z, 90.0, 0.02)
+	# --- where they start without an airship: all round it
+	for i in 16:
+		var at := Vector2(55, 55) + Vector2.from_angle(i * TAU / 16.0) * 47.0
+		for tries in 30:
+			var c := Vector2i(at)
+			if d.ch(c.x, c.y, 0) == ",":
+				put(d, c.x, c.y, 0, "S", {}, int(round(fposmod(i / 4.0 - 1.0, 4.0))) % 4)
+				break
+			at = at.move_toward(Vector2(55, 55), 1.0)
+	# --- trees and boulders, at the corners of cells, where nobody has to walk
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var woods := [[74, 40, 9], [30, 60, 8], [66, 72, 9], [40, 30, 8], [72, 26, 7], [18, 38, 7], [36, 98, 9], [74, 98, 8], [100, 74, 7], [96, 40, 7], [55, 34, 9], [55, 74, 8], [30, 45, 7]]
+	var had := {}
+	for i in 330:
+		var at: Vector2i
+		if i % 5 < 4:
+			var w: Array = woods[rng.randi() % woods.size()]
+			var o := Vector2.from_angle(rng.randf() * TAU) * float(w[2]) * sqrt(rng.randf())
+			at = Vector2i(int(w[0] + o.x), int(w[1] + o.y))
+		else:
+			at = Vector2i(rng.randi_range(3, N - 3), rng.randi_range(3, N - 3))
+		var free := at.x > 2 and at.y > 2 and at.x < N - 2 and at.y < N - 2 and not (at.y > 53 and at.y < 58) and not (at.x > 53 and at.x < 58)
+		for y in range(at.y - 1, at.y + 1):
+			for x in range(at.x - 1, at.x + 1):
+				free = free and d.ch(x, y, 0) == ","
+		for by: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			free = free and not had.has(at + by)
+		if free and not had.has(at):
+			had[at] = true
+			prop(d, "tree" if rng.randf() < 0.8 else "rock", at.x * 3.0, at.y * 3.0, float(rng.randi_range(0, 359)))
 	return d

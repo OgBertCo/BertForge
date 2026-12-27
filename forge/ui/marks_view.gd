@@ -43,7 +43,7 @@ func _draw() -> void:
 			p = p.clamp(box.position, box.end)
 		var a := float(m.get("k", 1.0)) * (0.95 if out else lerpf(0.4, 0.95, clampf(p.distance_to(size * 0.5) / 150.0, 0.0, 1.0)))
 		sign_at(self, str(m.get("shape", "spot")), p, Color(m.color, a), 1.5)
-		var t := "%d m" % roundi(hud.player.global_position.distance_to(at))
+		var t := "%d m" % roundi((hud.watching if is_instance_valid(hud.watching) else hud.player).global_position.distance_to(at))
 		if str(m.get("text", "")) != "":
 			t = "%s  %s" % [m.text, t]
 		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x

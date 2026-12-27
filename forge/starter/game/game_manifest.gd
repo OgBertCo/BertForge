@@ -77,6 +77,10 @@ const WEATHER := {}
 ## "offer": true shows the setting for it in the main menu already, false never does.
 const SURVIVAL := {}
 
+## Battle royale (docs/ENGINE.md §16.5). Any of RoyaleGame.RULES can be another here, and in a level's "royale". "loot" says which guns
+## lie about and how common each is ({"pistol": 10, "rocket": 1}); left out, it's every gun that levels can have, all alike.
+const ROYALE := {}
+
 ## Missions with others, online (docs/ENGINE.md §16.4). "on": false keeps them for one player; any number of Coop.RULES can
 ## be another here: "most" players, "down" seconds on the floor before it's over, "foes" how much tougher for each player more.
 const COOP := {}

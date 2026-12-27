@@ -48,6 +48,9 @@ static func entries() -> Array:
 		if c == "D":
 			out.append({"id": "door:gate", "label": "Gate", "cat": cat, "sub": sub, "kind": "cell", "char": c, "opts": {"door": "gate"}, "model": {"type": "terrain", "char": c, "opts": {"door": "gate"}},
 				"color": d.color, "glyph": c, "desc": "Bars that lift. You can see and shoot through it. Connect it to a switch (select it, N) and only that opens it."})
+		elif c == RoyaleGame.SPOT:
+			for k: String in RoyaleGame.KINDS:
+				out.append({"id": "loot:" + k, "label": d.name + ", " + k, "cat": cat, "sub": sub, "kind": "cell", "char": c, "opts": {"loot": k}, "model": model, "color": d.color, "glyph": c, "desc": RoyaleGame.KINDS[k]})
 	# --- switches and platforms: one cell char each, the variant in opts
 	for k: String in Switch.KINDS:
 		var sw: Dictionary = Switch.KINDS[k]
@@ -242,7 +245,7 @@ static func _core_desc(c: String) -> String:
 		"T": return "Training dummy: shows damage numbers."
 		"J": return "Jump pad. Option: power."
 		"E": return "Elevator: a car, and doors on every storey of the column. Z / X picks the side they're on; cell options lock a floor or pass it by."
-		"O": return "Power-up spawn point (arena modes)."
+		"O": return "In a battle royale something to find lies here, another thing every time: a gun with rounds for it, armour, health. Nothing in other modes."
 		"l": return "Hanging light. Options: color, energy, range."
 		"x": return "Explosive barrel: chain reactions."
 	return ""

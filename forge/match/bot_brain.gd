@@ -36,6 +36,8 @@ var _err_t := 0.0
 var _scan := 0.0
 var _fire_hold := 0.0
 var _pause := 0.0
+var _swap_t := 0.0               # not another weapon again before that has passed
+var _down := Vector3.INF         # on a roof: where to go to get off it
 var _aim := Vector3.INF          # where the bot thinks the target is (trails the real one)
 
 
@@ -60,6 +62,11 @@ func think(input: ActorInput, real: float) -> void:
 	if not enabled or p == null or p.dead or p.level == null:
 		input.commit()
 		return
+	if p.dive.how != SkyDive.NONE:
+		if _royale():
+			_royale().bots.steer(p, input, real)
+		input.commit()
+		return
 	var sk := _skill()
 	_scan -= real
 	if _scan <= 0.0:
@@ -69,11 +76,12 @@ func think(input: ActorInput, real: float) -> void:
 	_seen_t -= real
 	# --- where to go
 	_repath -= real
-	if (_repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF)) and not p.hangs():
-		_repath = repath_every
+	if (_repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF and _repath < repath_every - 0.25)) and not p.hangs():      # no way there: not every tick, it looks everywhere for one
+		_repath = repath_every * randf_range(0.85, 1.15)        # not all of them in the same tick
 		_goal = _choose_goal(p, fighting)
 		_path = p.level.find_path(p.global_position, _goal, GridLevel.CLIMB | GridLevel.SWIM | GridLevel.RIDE | GridLevel.ZIP | (GridLevel.HOOK if p.grapple.how != "none" else 0)) if _goal != Vector3.INF else PackedVector3Array()
 		_path_i = 0
+		_down = p.level.open_near(p.global_position) if _royale() and p.is_on_floor() and p.level.on_roof(p.global_position) else Vector3.INF
 	var lift := Elevator.on_path(p.level, _path, _path_i)
 	if not lift.is_empty() and (lift.el as Elevator).done(p, lift.to):
 		_path_i = lift.after
@@ -83,7 +91,10 @@ func think(input: ActorInput, real: float) -> void:
 		_path_i += 1
 	_take_line(p)
 	var move_dir := Vector3.ZERO
-	var straight := _straight(p)
+	if _down != Vector3.INF and not p.level.on_roof(p.global_position):
+		_down = Vector3.INF
+		_repath = 0.0
+	var straight := _down if _down != Vector3.INF else _straight(p)
 	if straight != Vector3.INF:
 		move_dir = straight - p.global_position
 		move_dir.y = 0
@@ -120,17 +131,22 @@ func think(input: ActorInput, real: float) -> void:
 			_strafe = [-1.0, 1.0, 0.0][randi() % 3]
 		var dist := to.length()
 		var melee := p.weapons.is_melee()
+		_swap_t -= real
+		var fits := melee or _suits(p, p.weapons.right, dist)
 		if melee and dist > 10.0 and _has_gun(p):
+			input.tap("weapon_next")
+		elif not fits and _swap_t <= 0.0 and p.weapons.owned.keys().any(func(k: String) -> bool: return not p.weapons.is_melee_key(k) and _suits(p, k, dist)):
+			_swap_t = 0.25
 			input.tap("weapon_next")
 		elif not melee and dist < 3.0 and p.weapons.owned.has(p.weapons.signature) and p.weapons.is_melee_key(p.weapons.signature):
 			input.tap("weapon_prev")
 		var right := p.global_basis.x
 		var fwd := -p.global_basis.z
-		var desired := move_dir * (eager * (_flags().hurry(p) if _flags() else 1.0) if not melee else 1.0) + right * _strafe * 0.8
+		var desired := move_dir * (eager * _hurry(p) if not melee else 1.0) + right * _strafe * 0.8
 		if not melee and dist < 6.0:
 			desired -= fwd * 0.6
 		move_dir = desired.normalized() if desired.length() > 0.1 else Vector3.ZERO
-		if _react <= 0.0 and absf(wrapf(want_yaw - p.yaw, -PI, PI)) < 0.25:
+		if _react <= 0.0 and fits and absf(wrapf(want_yaw - p.yaw, -PI, PI)) < 0.25:
 			var d := p.weapons.wr()
 			if melee:
 				if dist < 2.6:
@@ -204,6 +220,8 @@ func think(input: ActorInput, real: float) -> void:
 
 ## Somewhere to go to as the crow flies, whatever the path graph knows. INF: nowhere like that.
 func _straight(p: ForgePlayer) -> Vector3:
+	if _royale():
+		return _royale().bots.last_steps(p)
 	var f := _flags()                 # the last steps to a flag, or home with one
 	if f == null:
 		return Vector3.INF
@@ -217,9 +235,27 @@ static func _flags() -> FlagGame:
 	return ArenaMatch.current.flags if ArenaMatch.current else null
 
 
+## The last one standing, if that's what is being played (§16.5).
+static func _royale() -> RoyaleGame:
+	return ArenaMatch.current.royale if ArenaMatch.current else null
+
+
+## How much more it wants to get on than to dodge about, in a fight.
+func _hurry(p: ForgePlayer) -> float:
+	return _flags().hurry(p) if _flags() else _royale().bots.hurry(p) if _royale() else 1.0
+
+
 ## Takes the zipline, or the grapple point, that the path goes by from here.
 func _take_line(p: ForgePlayer) -> void:
-	if _path_i < 1 or _path_i >= _path.size() or p.hangs() or p.grapple.on or not p.is_on_floor() or p.hands_busy():
+	if _path_i >= _path.size() or p.hangs() or p.grapple.on or not p.is_on_floor() or p.hands_busy():
+		return
+	if _path_i + 1 < _path.size():                  # not quite there, but in reach: whoever comes from behind has the post in their way
+		var next := p.level.zip_between(_path[_path_i], _path[_path_i + 1])
+		if next and next.in_reach(p.global_position):
+			_path_i += 1
+			p.zip.grab(next)
+			return
+	if _path_i < 1:
 		return
 	var z := p.level.zip_between(_path[_path_i - 1], _path[_path_i])
 	if z and z.in_reach(p.global_position):
@@ -267,7 +303,9 @@ func _aside(_p: ForgePlayer) -> Vector3:
 
 
 ## How much it wants this hostile in sight for a target, `d` away: the lowest wins, INF means not at all.
-func _wants(_p: ForgePlayer, _n: Node3D, d: float) -> float:
+func _wants(p: ForgePlayer, n: Node3D, d: float) -> float:
+	if _royale():
+		return _royale().bots.wants(p, n, d)
 	return d if d < 60.0 else INF
 
 
@@ -276,6 +314,15 @@ func _has_gun(p: ForgePlayer) -> bool:
 		if not p.weapons.is_melee_key(k):
 			return true
 	return false
+
+
+## A gun with something in it, and that wouldn't blow them up themselves at this distance.
+func _suits(p: ForgePlayer, key: String, dist: float) -> bool:
+	var d := p.weapons.def_of(key)
+	var shot: Dictionary = d.get("projectile", {})
+	if float(shot.get("blast", 0.0)) > 0.0 and dist < float(shot.get("radius", 0.0)) + 1.0:
+		return false
+	return str(d.get("ammo", "")) == "" or int(p.weapons.mags.get(key + "|r", 0)) > 0 or int(p.weapons.reserve.get(str(d.ammo), 0)) > 0
 
 
 func _pick_target(p: ForgePlayer) -> void:
@@ -310,6 +357,8 @@ func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
 	var f := _flags()
 	if f and (p.hp > p.max_hp * 0.35 or f.carried_by(PlayScene.id_of(p)) >= 0):
 		return f.goal_for(p)
+	if _royale():
+		return _royale().bots.goal_for(p, self, fighting)
 	if fighting:
 		return target.global_position
 	# hurt or out of ammo: go for a pickup

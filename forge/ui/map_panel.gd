@@ -20,7 +20,7 @@ static func open(m: SeenMap, w: Wayfinder, who: Node3D) -> MapPanel:
 	p.map = m
 	p.way = w
 	p.me = who
-	p.floor_ = clampi(LevelData.world_to_cell(who.global_position).z, 0, m.data.floors() - 1)
+	p.floor_ = m.data.plan_at(who.global_position)
 	var root := ModalPanel.scene_root()
 	if root:
 		root.add_child(p)
@@ -97,6 +97,8 @@ class Paper:
 		var f := panel.floor_
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
 		MapDraw.level(self, m, f, _at)
+		if HUD.current:
+			MapDraw.shapes(self, HUD.current.rings, _at, 1.6, Rect2(Vector2.ZERO, size))
 		var font := get_theme_default_font()
 		for a: Dictionary in m.data.meta.get("areas", []):
 			var known: bool = m.whole or (m.level.areas != null and m.level.areas.visited.has(str(a.id)))

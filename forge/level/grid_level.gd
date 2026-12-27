@@ -780,6 +780,42 @@ func nearest_floor(pos: Vector3) -> Vector3:
 	return at
 
 
+## Up where the path graph knows nothing: on a roof, or on top of a wall.
+func on_roof(pos: Vector3) -> bool:
+	var c := LevelData.world_to_cell(pos)
+	if c.z < 1 or not data.inside(c.x, c.y, 0) or LevelData.RAMP_DIR.has(data.ch(c.x, c.y, c.z - 1)):          # the top of a ramp is no roof
+		return false
+	return c.z >= data.floors() or LevelData.is_void(data.ch(c.x, c.y, c.z))
+
+
+## The middle of the nearest cell under the open sky that somebody up here (on a roof, in the air) could come down on, or
+## go out to. INF: there is none within `reach` cells.
+func open_near(pos: Vector3, reach := 14) -> Vector3:
+	var c := LevelData.world_to_cell(pos)
+	var top := mini(c.z, data.floors() - 1)
+	var best := Vector3.INF
+	var near := INF
+	for r in range(0, reach + 1):
+		if best != Vector3.INF and float(r - 1) * C > near:
+			break
+		for y in range(c.y - r, c.y + r + 1):
+			for x in range(c.x - r, c.x + r + 1):
+				if maxi(absi(x - c.x), absi(y - c.y)) != r or not data.inside(x, y, 0):
+					continue
+				var at := Vector2((x + 0.5) * C - pos.x, (y + 0.5) * C - pos.z).length()
+				if at >= near:
+					continue
+				for f in range(top, -1, -1):
+					if walkable(x, y, f):
+						if not data.roofed(x, y, f):
+							near = at
+							best = LevelData.cell_center(x, y, f)
+						break
+					if not LevelData.is_void(data.ch(x, y, f)):
+						break
+	return best
+
+
 func random_point_near(pos: Vector3, radius: float) -> Vector3:
 	var best := pos
 	for i in 8:

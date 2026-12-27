@@ -13,6 +13,7 @@ var look := Vector2.ZERO          # radians to turn this tick: x yaw (right +), 
 var held := {}
 var latch_sprint := true          # one press of sprint keeps running; false: only while it's held
 var _prev := {}
+var _taps := {}                    # button -> the tick it was tapped in
 var pressed := {}
 var released := {}
 
@@ -25,6 +26,10 @@ func set_held(button: String, down: bool) -> void:
 func commit() -> void:
 	pressed.clear()
 	released.clear()
+	for b in _taps:
+		if _taps[b] == Engine.get_physics_frames():
+			pressed[b] = true
+	_taps.clear()
 	for b in held:
 		var now: bool = held[b]
 		var was: bool = _prev.get(b, false)
@@ -38,6 +43,7 @@ func commit() -> void:
 ## A one-tick press that has no "held" phase (mouse wheel, network events).
 func tap(button: String) -> void:
 	pressed[button] = true
+	_taps[button] = Engine.get_physics_frames()        # it counts whether it comes before or after commit()
 
 
 func is_held(b: String) -> bool:

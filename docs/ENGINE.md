@@ -55,7 +55,8 @@ res://
                     wave_game.gd (endless waves), coop.gd (playing missions together)
     story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
-    match/          arena_match.gd, flag_game.gd (Capture the Flag), bot_brain.gd
+    match/          arena_match.gd, flag_game.gd (Capture the Flag), bot_brain.gd, royale_game.gd (battle royale) with closing_ring.gd,
+                    airship.gd, royale_bots.gd and spectator.gd (watching the others)
     net/            net.gd (autoload Net: who is connected, the lobby), play_scene.gd (who decides what in a level that several
                     machines have open), foe_sync.gd (enemies and people on the guests' machines)
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, editor_pieces.gd (copying, saved rooms),
@@ -67,7 +68,7 @@ res://
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
                     cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test, rope_test,
-                    stealth_test, weather_test, saves_test, settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
+                    stealth_test, weather_test, waves_test, match_test, royale_test, net_test, saves_test, settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
@@ -231,6 +232,19 @@ takes you over the edge. A light enemy comes to you, stunned; to an armoured one
 only listed in Settings once a character or an upgrade has `"all"`; in the sample that's the upgrade *Barbed hook*.
 
 Online, the others see you hang there, and the rope.
+
+### 4.13 Jumping from the air (`forge/actor/sky_dive.gd`)
+`player.dive` is how somebody comes down on a level from high above it:
+
+| | |
+|---|---|
+| `dive.board(ride, place)` | they hang under something that moves, at `place` from its middle, until they jump. While `ride.closed` is true they can't |
+| `dive.fall()` | they fall, at 26 m/s, and steer |
+| `dive.open()` | the canopy: 5.5 m/s, 11 with crouch held. Jump does it, and 30 m over the ground it opens by itself |
+| `dive.stop()` | out of it at once |
+
+Falling and gliding need no height to be safe from: the landing never hurts. Hands are busy until they're down. Online the others see all of it. The battle royale (§16.5) starts
+with this; a mission can too: `PlayScene.here.body_of(id).dive.fall()` after putting them up there.
 
 ---
 
@@ -838,7 +852,7 @@ starting with `---`; all rows and storeys the same size. Cell centre:
 | `H` | escort | `%` | terminal (`tag`, `unlocks`, `dialogue`) |
 | `K` | destroy target (`hp`, `tag`) | `Z` | hold zone (`zone`, `w`, `d`) |
 | `L` | collectible (`item`), or an item to find (`give`: its id in `ITEMS`) | `T` | training dummy |
-| `O` | power-up spawn | `l` | hanging light (`color`, `energy`, `range`, `beat`) |
+| `O` | a place for loot in a battle royale (`loot`: rich, guns, supplies; §16.5) | `l` | hanging light (`color`, `energy`, `range`, `beat`) |
 | `x` | explosive barrel | `:` | hazard (`hazard`, §6.11) |
 | `|` | ladder (§10.9; a hole above it) | `'` `/` | shallow / deep water (`flow`, `hurts`, §10.9) |
 | `)` | switch: lever, button, plate, target (`switch`, `wire`, §10.11) | `"` | platform: moving, crumbling, blinking, still (`platform`, §10.12) |
@@ -856,7 +870,7 @@ look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, wate
 clocks, wires, pit, falls, auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
 collide, destructible, lit} | {light, pos, energy, range} | {grapple, pos, range, on} | {camera, pos, yaw...} | {alarm, pos, wire} |
-{sell, id, price, pos, yaw} | {flag, pos}]`, stealth (§7.13), downs (§7.14), coop (§16.4), modes (§16.3), weather (§10.14), survival (§7.15).
+{sell, id, price, pos, yaw} | {flag, pos}]`, stealth (§7.13), downs (§7.14), coop (§16.4), modes (§16.3), royale (§16.5), weather (§10.14), survival (§7.15).
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
 `fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
@@ -1250,7 +1264,8 @@ its whole turn. N connects them like anything else: a switch that works a camera
 
 Flags and buying points are under Gameplay as well, *Capture the Flag* and *Waves: to buy*. There's one flag for each team, so putting a second one down moves it;
 buying points go against the nearest wall. Q and a click for whose flag it is, or what is sold, for how much and what stands on it. A *Way to open* is a switch: N, then the door.
-The validator says when a team has no flag or nowhere to start, a buying point sells something the game doesn't have, or waves have nowhere to come from.
+Places for loot (§16.5) are under Gameplay, *Logic*, one for each kind. Which modes an arena is made for is in the level's Settings, and F5 plays the first of them.
+The validator says when a team has no flag or nowhere to start, a battle royale has too little loot, a buying point sells something the game doesn't have, or waves have nowhere to come from.
 
 The inspector has the rest: the stops with their height, whether something works while the wire is on or off, *Give it a clock*, the
 wire's name (changed everywhere at once: objectives, radio, prompts, scenes) and its colour.
@@ -1420,7 +1435,8 @@ tutorial prompt (§13.7) reminds them of the key.
 **The map** (in the corner, and M for the big one, a storey at a time) shows the rooms the player has seen. Walls, shut
 doors and elevators hide what's behind them, glass doesn't. Enemies are on it while in sight and 3 seconds after.
 Settings: what I've seen / the whole floor / off, enemies on it or not, north up or turning along. A checkpoint
-remembers all of it. Arenas show the whole floor, and only the enemies you've seen.
+remembers all of it. Arenas show the whole floor, and only the enemies you've seen; M works there too. A mode can have circles and ways drawn on both maps: `HUD.rings`,
+a list of `{at, r, color, shade}` and `{from, to, color}` in metres.
 
 *Where an objective is*, it mostly knows by itself (`ObjectiveBase.spots()`): the targets, the terminal, the card and then its door, the
 nearest three of those left. An `event` of the game's own can't know. In the sidecar, on any objective:
@@ -1522,7 +1538,8 @@ godot --path . res://forge/tools/stealth_test.tscn                 # being notic
 godot --path . res://forge/tools/weather_test.tscn                 # kinds of weather and what they do, lightning, fires, warmth, food and water; whiteout to the end
 godot --path . res://forge/tools/waves_test.tscn                   # who comes in a wave, points, buying, perks, going down and helped up; the graveyard shift
 godot --path . res://forge/tools/match_test.tscn                   # match modes, Capture the Flag, bots that play it; twin yards
-godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags. Starts the second one by itself
+godot --path . res://forge/tools/royale_test.tscn                  # battle royale: the rules, the ring, the jump, loot, being out, pairs, a whole one played by bots; harrow vale
+godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags, a battle royale. Starts the second one by itself
 godot --path . res://forge/tools/saves_test.tscn                   # files that survive a crash, save slots and their menu, the story saving itself
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
@@ -1611,7 +1628,7 @@ the host has to open the port (24680 UDP) in their router. There is no server of
 `MatchSetup` has the rows that say what is played: which mode, waves or a mission; where; bots and their skill, or companions; the score to win. It's on the menu's *Multiplayer* page and in
 the host's lobby, so what you can play alone you can play with others. It offers every level that fits:
 
-- an arena (`"mode": "arena"`), for the modes in its `modes` or, without that, for all of them;
+- an arena (`"mode": "arena"`), for the modes in its `modes` or, without that, for all of them but the battle royale, which has to be named;
 - a mission in the game's missions table, or one of the player's own from the editor. With a `waves` objective it's under *Waves*.
 
 In the lobby everybody picks their character and, in team modes, their side. Guests read what the host has chosen. A level the guests don't have, from the host's editor, is sent to them. When it's over,
@@ -1645,7 +1662,10 @@ starts is read out as lines, and talking to somebody opens the box for whoever t
 
 ### 16.3 Matches, and Capture the Flag (`forge/match/arena_match.gd`, `flag_game.gd`)
 `ArenaMatch`: free-for-all, team deathmatch, duel, Capture the Flag; bots that even out the teams; respawns at the safest spawn; score and time limits; scoreboard (Tab). Modes are rows of `MODES`:
-`name`, `teams`, `max_bots`, `respawn` (seconds), `time` (seconds, 0 without a limit), `score` and `most` (what it takes to win: suggested and at most), `flags` (true for Capture the Flag).
+`name`, `teams`, `max_bots`, `respawn` (seconds), `time` (seconds, 0 without a limit), `score` and `most` (what it takes to win: suggested and at most), `flags` (true for Capture the Flag), `royale` (true for a battle royale, §16.5), `squad` (how many are on one side there), `bots` (how many the menu starts at) and `listed`
+(true: only levels that name this mode in `modes` are offered for it).
+
+Bots notice who they can see, and shoot by their skill. Close up they put away what would blow them up as well.
 
 **Capture the Flag.** Walk into the other team's flag to take it, and bring it to your own, which has to be at home. Whoever falls drops it; its own team sends it back by touching it, anybody of the
 others can pick it up again, and after 20 seconds it goes home by itself. Everybody sees where both flags are, on the picture and on the map. A third of a team's bots stay at home, the others go for the
@@ -1665,4 +1685,40 @@ of the story are for one player. In waves, whoever is out comes back when the wa
 `COOP` in the manifest changes the numbers (`Coop.RULES`): `on` (false: no missions together), `most` (4 players), `wait` (seconds for the others to load, 20), `foes` (tougher by this share for every other player, 0.25),
 `down` (seconds on the floor, 30), `help` (seconds to get somebody up, 1.6), `health` (what they get up with, 0.4), `back` (seconds until somebody nobody helped is back beside the others, 40; 0: never).
 
-`net_test` starts a second copy of the game and plays a mission, waves and a match with it over the network of this one computer.
+`net_test` starts a second copy of the game and plays a mission, waves and matches with it over the network of this one computer.
+
+### 16.5 Battle royale (`forge/match/royale_game.gd`, `closing_ring.gd`, `airship.gd`, `royale_bots.gd`, `spectator.gd`)
+Up to sixteen, people or bots, jump from an airship over one big level with nothing but their fists, look for guns, and a ring closes in on them until one is left, or one pair (`royale_pairs`). Whoever
+falls is out for good, leaves what they carried, and can watch the others: fire for the next one, aim for the one before. A pair helps each other up like in a mission; online, the lobby's order says who
+is with whom. Players keep their character's abilities.
+
+**A level for it** says `"modes": ["royale", "royale_pairs"]` and has places for loot, the cell `O`. What lies there is another thing every time. The option `loot` says a little: `rich` (two guns, and the rare ones
+are likelier), `guns` (always one) or `supplies` (never one). What it takes besides:
+
+- room: 80 x 80 cells or more. The sample's `arena_harrow_vale` has 110 x 110 (330 m), and 16 fighters on it cost no more time than in any arena;
+- six to eight places for loot for every fighter, 24 at the very least; the good ones where it's hard to get to, or where everybody goes;
+- places with names (`areas`, §10.8): they're written on the map, and people say "the mill" and not "left of the third house";
+- cover on the ways between them, `"fence": true`, `"ground": true` and `"no_fall_damage": true`; and nothing higher than the airship flies (92 m).
+
+`_harrow_vale()` in `game/tools/gen_levels.gd` builds the sample's, with a `house()` that can be used again: a row for each house, with its doors, furniture and loot. The validator counts the places and reads the rules.
+
+**The rules** are the manifest's `ROYALE`, and a level can change them again with `"royale": {...}`. Everything left out is as it is in `RoyaleGame.RULES`:
+
+| Key | |
+|---|---|
+| `start` | `"fists"`, or `"own"`: with their character's own weapons |
+| `from` | `"air"`, or `"ground"`: at the level's `S` cells |
+| `height`, `flight` | how high the airship flies (metres), and how long it takes across (seconds) |
+| `share` | of the places that have something, 0.88 |
+| `loot` | `{"pistol": 10, "rocket": 1}`: which guns there are, and how common each is. Empty: all that lie in levels, alike |
+| `spill` | false: whoever falls leaves nothing |
+| `spare` | the share of their damage that bots do to each other, 0.5. With 1 it's over in two minutes |
+| `stages` | the ring: `[{"wait": 85, "close": 45, "size": 0.62, "hurt": 2}, ...]`. Seconds it waits and closes, how large it is then (1: half the level's longer side), and the health it costs a second to be outside |
+
+Every circle lies inside the one before, and the last spot is always somewhere that can be stood on and walked to. The ring, the airship's way and the loot all follow from one number, so online the host only
+sends that number and the time.
+
+**Bots** choose somewhere to come down that isn't where everybody goes, look for a gun first and then for what they lack, leave for the next circle in good time, and help their mate up. At first they notice only
+who is near, later from further off (`RoyaleBots.SIGHT`), and never who is behind them. A match on Normal lasts three to four minutes with bots alone.
+
+`ClosingRing`, `Airship` and `Spectator` work by themselves too: a ring that closes in on the last wave, a way in for a mission.

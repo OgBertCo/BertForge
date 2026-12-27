@@ -181,7 +181,7 @@ question notes what it changes, so you can explain why you're asking.
 4. **Objective types** missions need beyond the built-ins (§7.4).
    **Cold, hunger, thirst:** none (the default), in a few levels, or everywhere? They're gentle by the engine's numbers; should they kill?
    → `SURVIVAL`, level `survival` (§7.15).
-5. **Multiplayer:** matches (free-for-all, teams, duel, Capture the Flag, new ones) with bots, missions together, endless waves? (§16, §7.14) Or none?
+5. **Multiplayer:** matches (free-for-all, teams, duel, Capture the Flag, battle royale, new ones) with bots, missions together, endless waves? (§16, §7.14) Or none?
    For how many? Do players go down and get helped up, or is a hit too many the end? → `COOP`, `game/defs/waves.gd`.
 6. **Cutscenes:** none, a few short ones (arrivals, bosses, endings), or story-heavy? Who talks, and
    should lines wait for a key? (§15.1)
@@ -315,7 +315,8 @@ enemies (`"model": "<name>"`).
    computing `col` from the texel coordinate `t` and colours `a`, `b`, `accent` (that's an engine
    addition; keep it generic and document its number in `docs/ENGINE.md` §9.6).
 3. Props: row in `game/defs/props.gd` with `group`, flags (`hp`, `metal`, `flammable`, `cover`,
-   `collide`, `solid`, `light`, `interact`), a model (`p_<id>()` painter in `gen_items.gd` or a
+   `collide`, `solid`, `light`, `interact`; `body` `[wide, high, deep]` in metres if less of it is in people's way than you see,
+   like a tree's trunk), a model (`p_<id>()` painter in `gen_items.gd` or a
    `.vox`), optionally a grid char in `PROP_FOR`.
 4. Drawn levels: `"look": "americano"` on the theme, and props as recipes in `game/defs/sculpts.gd`
    with a `props.gd` row of the same name (§9.7). Copy the `roadside` theme to start.
@@ -396,6 +397,12 @@ where to go, and give the bots a `goal_for`. Missions and waves need nothing ext
 - **An arena for flags** (`"modes": ["ctf", "tdm"]`): the same for both sides, so draw one half and turn it. 25 to 40 cells between the flags, three
   ways across that see little of each other, a flag room with two doors at least, starts (`R`, `B`) near the flag but not on it, health and
   ammunition on the longer ways. `_twin_yards()` in `game/tools/gen_levels.gd` does that.
+- **A level for a battle royale** (`"modes": ["royale", "royale_pairs"]`, §16.5): 80 to 120 cells a side. Start with eight to ten places that look different
+  from the air and have names (`areas`): a market, a mill, a hill, a lake with something good on its island. Then houses along the ways between them, so that nobody walks 60 metres
+  without cover or something to find. `O` cells for loot, about seven for every fighter, most of them indoors; `rich` ones where it's hard to get to. Trees and rocks go at the corners of cells,
+  where the paths don't run. Let bots play it a few times and see where nobody goes:
+  `godot --path . res://game/scenes/arena.tscn -- --level=<path> --mode=royale --bots=15 --autoplay`.
+  `_harrow_vale()` in `game/tools/gen_levels.gd` is commented place by place, with a `house()` to reuse. Rules in `ROYALE`: fewer stages for a small map, `"start": "own"` if the characters' weapons are the game.
 - **A level for waves** (`{"type": "waves"}`): a first room with a gun on the wall and two doors to buy, rooms in a ring, so that running in circles
   always works, no dead end without a reason to go there, `W` cells in every room at its edges. Prices so that the first door or the first gun is
   affordable after the first wave. `_graveyard_shift()` is commented part by part.

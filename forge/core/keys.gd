@@ -47,7 +47,7 @@ const ACTIONS := {
 	"toggle_view": {"name": "First / third person", "group": "other", "keys": [KEY_V]},
 	"swap_shoulder": {"name": "Swap shoulder", "group": "other", "keys": [KEY_B]},
 	"bearings": {"name": "Get your bearings", "group": "other", "keys": [KEY_T, "joy:4"], "in": ["mission"]},
-	"map": {"name": "Map", "group": "other", "keys": [KEY_M], "in": ["mission"]},
+	"map": {"name": "Map", "group": "other", "keys": [KEY_M], "in": ["mission", "arena"]},
 	"quest_log": {"name": "Quest log", "group": "other", "keys": [KEY_J], "in": ["mission", "hub"]},
 	"inventory": {"name": "Inventory", "group": "other", "keys": [KEY_I, "joy:4"], "in": ["hub"]},
 	"scoreboard": {"name": "Scoreboard", "group": "other", "keys": [KEY_TAB, "joy:4"], "in": ["arena"]},

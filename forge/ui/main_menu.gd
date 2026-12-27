@@ -83,6 +83,7 @@ func _cli_net() -> void:
 	if Game.flag("host"):
 		MatchSetup.choice.what = str(Game.args.get("play", "ffa"))
 		MatchSetup.choice.bots = int(Game.args.get("bots", 2))
+		MatchSetup.choice.many[MatchSetup.choice.what] = MatchSetup.choice.bots
 		if Net.host(int(Game.args.get("port", Net.DEFAULT_PORT))):
 			var l := LobbyUI.open()
 			await get_tree().create_timer(float(Game.args.get("start-after", 8.0))).timeout

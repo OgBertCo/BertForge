@@ -56,6 +56,7 @@ var movement := {}            # manifest MOVEMENT: default movement tuning / tog
 var stealth := {}             # manifest STEALTH: other numbers for sneaking (Stealth.RULES)
 var weather := {}             # manifest WEATHER: kinds of weather of the game's own, or other numbers for the engine's (Weather.KINDS)
 var survival := {}            # manifest SURVIVAL: other numbers for warmth, food and water (Survival.RULES)
+var royale := {}              # manifest ROYALE: other numbers for the last one standing (RoyaleGame.RULES)
 var camera_mode := ""         # manifest CAMERA: fp | tp | toggle ("" = the player's setting)
 var blood := true              # manifest BLOOD: false = this game never shows any, and has no option for it
 var settings_table := {}     # the game's own settings, keys and what it leaves out (SettingsTable, Keys)
@@ -91,6 +92,7 @@ func load_all() -> void:
 	coop = c.get("COOP", {})
 	weather = c.get("WEATHER", {})
 	survival = c.get("SURVIVAL", {})
+	royale = c.get("ROYALE", {})
 	camera_mode = c.get("CAMERA", "")
 	blood = c.get("BLOOD", true) == true
 	paths = c.get("PATHS", {})

@@ -75,6 +75,18 @@ const THEMES := {
 		"env": {"sky_top": "#3a6ab0", "sky_horizon": "#c0d8f0", "ground": "#3a4a2a", "ambient": "#b0c0d0",
 			"ambient_energy": 0.6, "sun": "#fff8e8", "sun_energy": 1.3, "sun_angle": [-48, 25], "glow": true},
 		"light": {"color": "#fff0d0", "energy": 2.0, "range": 10.0}},
+	# farms and lanes under a high sky, a little hazy far off: for the big map of a battle royale
+	"countryside": {"name": "Countryside",
+		"wall": {"pattern": 3, "a": "#b98a6c", "b": "#8a614b", "accent": "#efe3c8", "band_h": 0.5, "grime": 0.3},
+		"floor": {"pattern": 2, "a": "#93704c", "b": "#6e5138", "grime": 0.2},
+		"ground": {"pattern": 13, "a": "#5f8d42", "b": "#4c7536", "accent": "#7fa94e"},
+		"ceiling": {"pattern": 2, "a": "#7d6248", "b": "#5e4833"},
+		"roof": {"pattern": 1, "a": "#8d4a3a", "b": "#6d372c"},
+		"low_wall": {"pattern": 0, "a": "#a49c8c", "b": "#7f7869", "grime": 0.4},
+		"pool": {"pattern": 14, "a": "#8a7a5c", "b": "#6c5e46"},
+		"env": {"sky_top": "#1f56a8", "sky_horizon": "#8db4d8", "ground": "#4d5c38", "ambient": "#b6c4d4",
+			"ambient_energy": 0.62, "sun": "#fff2d6", "sun_energy": 1.3, "sun_angle": [-42, 38], "glow": true, "fog": "#a9c4dc", "fog_density": 0.0006},
+		"light": {"color": "#ffe6b8", "energy": 2.0, "range": 9.0}},
 	# its weather comes with it: every level with this theme has snow, unless its sidecar says otherwise (docs/ENGINE.md §10.14)
 	"snowfield": {"name": "Snowfield", "weather": {"kind": "snow", "degrees": -4, "inside": 4},
 		"wall": {"pattern": 0, "a": "#8b949e", "b": "#69737e", "grime": 0.35},

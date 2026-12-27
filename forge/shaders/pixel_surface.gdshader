@@ -149,6 +149,19 @@ void fragment() {
 		if (n > 0.9) col *= 0.7;
 	}
 
+	// far off, where a texel is smaller than a pixel, what the pattern comes to on average: no shimmer
+	vec2 wide = fwidth(uv) * texel;
+	float blur = smoothstep(1.0, 3.0, max(wide.x, wide.y));
+	if (blur > 0.0) {
+		if (pattern == 13) col = mix(col, mix(mix(a, b, 0.5), accent.rgb, 0.07), blur);
+		else if (pattern == 14) col = mix(col, mix(a, b, 0.5) * 0.97, blur);
+		else if (pattern == 1) col = mix(col, mix(a * 0.96, b, 0.23), blur);
+		else if (pattern == 2) col = mix(col, mix(a, b, 0.3) * 0.86, blur);
+		else if (pattern == 3) col = mix(col, mix(a * 0.9, b, 0.34), blur);
+		n = mix(n, 0.5, blur);
+		n4 = mix(n4, 0.5, blur * 0.5);
+	}
+
 	// a band low on walls, optional hazard stripes on it
 	if (!is_floor && band_h > 0.0) {
 		float wy = mod(wpos.y + 0.001, storey);

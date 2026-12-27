@@ -98,6 +98,8 @@ static func settings(ed: LevelEditor) -> void:
 	f.sequential = _row(g, "Objectives without a stage run in order", _check(bool(d.meta.get("sequential", true))))
 	f.fail_on_death = _row(g, "Mission fails when the player dies", _check(bool(d.meta.get("fail_on_death", true))))
 	f.checkpoints = _row(g, "Dying goes back to the last checkpoint", _check(d.meta.get("checkpoints", true) == true))
+	f.modes = _row(g, "Arena: made for these modes (ids, with commas; empty: any)", _line(", ".join(d.meta.modes) if d.meta.get("modes") is Array else ""))
+	(f.modes as LineEdit).placeholder_text = ", ".join(ArenaMatch.MODES.keys())
 	f.drop_weapons = _row(g, "Arena: dead players drop their gun", _check(bool(d.meta.get("drop_weapons", false))))
 	f.roof_default = _row(g, "Cells between roofed and open default to roofed", _check(bool(d.meta.get("roof_default", d.mode() == "mission"))))
 	scroll.custom_minimum_size = Vector2(g.get_combined_minimum_size().x + 14, minf(g.get_combined_minimum_size().y, m.panel.get_viewport_rect().size.y - 150))
@@ -154,6 +156,11 @@ static func settings(ed: LevelEditor) -> void:
 			bare.meta["mode"] = d.mode()
 			if d.meta.survival == Survival.wanted(bare):
 				d.meta.erase("survival")
+		var modes := Array((f.modes as LineEdit).text.split(",")).map(func(m: String) -> String: return m.strip_edges()).filter(func(m: String) -> bool: return m != "")
+		if modes.is_empty():
+			d.meta.erase("modes")
+		else:
+			d.meta["modes"] = modes
 		for k in ["auto_lights", "reflex", "sequential", "fail_on_death", "drop_weapons", "roof_default"]:
 			d.meta[k] = (f[k] as CheckBox).button_pressed
 		ed.mark_dirty(true)

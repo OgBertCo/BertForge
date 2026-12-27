@@ -24,11 +24,11 @@ static func kind(d: LevelData) -> String:
 
 
 func _draw() -> void:
-	var p := hud.player
+	var p: Node3D = hud.watching if is_instance_valid(hud.watching) else hud.player
 	var m := hud.map
 	if p == null or m == null or not is_instance_valid(p) or not is_instance_valid(m.level):
 		return
-	var f := clampi(LevelData.world_to_cell(p.global_position).z, 0, m.data.floors() - 1)
+	var f := m.data.plan_at(p.global_position)
 	var box := Rect2(Vector2.ZERO, size)
 	draw_rect(box, Color(0, 0, 0, 0.5))
 	var turn := 0.0
@@ -38,6 +38,7 @@ func _draw() -> void:
 	var at := Transform2D(turn, Vector2.ONE * PX, 0.0, Vector2.ZERO)
 	at.origin = size * 0.5 - at.basis_xform(MapDraw.cell_of(p.global_position))
 	MapDraw.level(self, m, f, at)
+	MapDraw.shapes(self, hud.rings, at, 1.0, box)
 	MapDraw.marks(self, m, f, at, hud.way, p, 1.0, box)
 	if turn != 0.0:                 # which way is north
 		var n := size * 0.5 + Vector2(sin(turn), -cos(turn)) * (size.x * 0.5 - 9.0)

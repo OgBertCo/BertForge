@@ -60,6 +60,9 @@ func _ready() -> void:
 		_body.collision_layer = Layers.WORLD if bool(def.get("solid", false)) or bool(def.get("cover", false)) else Layers.WORLD | Layers.SNAG
 		_body.collision_mask = 0
 		var aabb := _model_aabb()
+		if def.has("body"):                       # what's in people's way isn't all of it: a tree's trunk
+			var b: Array = def.body
+			aabb = AABB(Vector3(-float(b[0]) * 0.5, 0, -float(b[2]) * 0.5), Vector3(float(b[0]), float(b[1]), float(b[2])))
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
 		bs.size = aabb.size.max(Vector3(0.1, 0.1, 0.1))

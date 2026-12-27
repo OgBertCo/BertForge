@@ -8,7 +8,7 @@ signal changed
 const WAVES := "waves"
 const MISSION := "mission"
 
-static var choice := {"what": "", "map": {}, "score": {}, "bots": 5, "friends": 0, "difficulty": 1}         # map and score: for each thing to play its own
+static var choice := {"what": "", "map": {}, "score": {}, "bots": 5, "many": {}, "friends": 0, "difficulty": 1}         # map and score: for each thing to play its own; many: bots, where a mode has its own number
 
 var _levels: Array = []
 var _rows := {}                 # name -> [label, control]
@@ -35,7 +35,7 @@ static func level_files() -> Array:
 
 
 ## Every level with what can be played in it: [{path, name, mission, for: [ids]}]. An arena says which "modes" it's made
-## for; one that doesn't is good for all of them. Of the game's own levels only those in the missions table are missions.
+## for; one that doesn't is good for all of them but those that have to be named ("listed"). Of the game's own levels only those in the missions table are missions.
 static func levels() -> Array:
 	var out := []
 	for p: String in level_files():
@@ -45,9 +45,9 @@ static func levels() -> Array:
 		var what := []
 		var mission := ""
 		if d.mode() == "arena":
-			what = ArenaMatch.MODES.keys()
-			if d.meta.get("modes") is Array:
-				what = what.filter(func(m: String) -> bool: return (d.meta.modes as Array).has(m))
+			var named: Variant = d.meta.get("modes")
+			what = ArenaMatch.MODES.keys().filter(func(m: String) -> bool:
+				return (named as Array).has(m) if named is Array else ArenaMatch.MODES[m].get("listed", false) != true)
 		elif Coop.refusal(d) == "":
 			for id: String in Registry.missions:
 				if Registry.missions[id].get("level", "") == p:
@@ -92,7 +92,11 @@ func _init() -> void:
 		choice.map[choice.what] = _map.get_item_metadata(i)
 		changed.emit())
 	_row(g, "map", "Where", _map)
-	_bots = _number(0, 11, choice.bots, func(x: int) -> void: choice.bots = x)
+	_bots = _number(0, 11, choice.bots, func(x: int) -> void:
+		if ArenaMatch.MODES[choice.what].has("bots"):
+			choice.many[choice.what] = x
+		else:
+			choice.bots = x)
 	_row(g, "bots", "Bots", _bots)
 	var skill := OptionButton.new()
 	for n in ["Easy", "Normal", "Hard"]:
@@ -155,8 +159,11 @@ func _fit() -> void:
 		choice.map[w] = _map.get_item_metadata(maxi(_map.selected, 0))
 	for id: String in ["bots", "skill", "score", "friends"]:
 		for c: Control in _rows[id]:
-			c.visible = is_match(w) != (id == "friends") and (id != "friends" or _friends.max_value > 0.0)
+			c.visible = is_match(w) != (id == "friends") and (id != "friends" or _friends.max_value > 0.0) and (id != "score" or m.get("royale", false) != true)
+	_bots.set_block_signals(true)                # what fits this one isn't what they chose for another
 	_bots.max_value = int(m.get("max_bots", 11))
+	_bots.value = bots_for(w)
+	_bots.set_block_signals(false)
 	(_rows.score[0] as Label).text = "Flags to win" if m.get("flags", false) else "First to"
 	_score.max_value = int(m.get("most", 100))
 	_score.set_value_no_signal(int(choice.score.get(w, m.get("score", 15))))
@@ -172,12 +179,18 @@ func _level() -> Dictionary:
 	return {}
 
 
+## How many bots this is played with: as many as they last chose, or else what the mode starts at.
+static func bots_for(w: String) -> int:
+	var m: Dictionary = ArenaMatch.MODES.get(w, {})
+	return mini(int(choice.many.get(w, m.bots)) if m.has("bots") else int(choice.bots), int(m.get("max_bots", 11)))
+
+
 ## For Game.goto, or Net.start_match. `scene` is where to: a key of the manifest's PATHS.
 func params(online := false) -> Dictionary:
 	var l := _level()
 	var w: String = choice.what
 	if is_match(w):
-		return {"scene": "arena_scene", "level": l.get("path", ""), "mode": w, "bots": mini(choice.bots, int(_bots.max_value)), "difficulty": choice.difficulty,
+		return {"scene": "arena_scene", "level": l.get("path", ""), "mode": w, "bots": bots_for(w), "difficulty": choice.difficulty,
 			"score_limit": int(_score.value), "time_limit": float(ArenaMatch.MODES[w].get("time", 300.0)), "runner": Game.runner, "online": online}
 	var p := {"scene": "mission_scene", "level": l.get("path", ""), "runner": Game.runner, "online": online}
 	if str(l.get("mission", "")) != "":
@@ -200,7 +213,9 @@ static func _who(n: int, online: bool) -> Array:
 func about() -> String:
 	var out := "%s  ·  %s" % [name_of(choice.what), _level().get("name", "")]
 	if is_match(choice.what):
-		return out + "  ·  first to %d, %s" % [int(_score.value), "%d bots" % mini(choice.bots, int(_bots.max_value)) if choice.bots > 0 else "no bots"]
+		var n := bots_for(choice.what)
+		var last: bool = ArenaMatch.MODES[choice.what].get("royale", false) == true
+		return out + "  ·  %s, %s" % ["the last one wins" if last else "first to %d" % int(_score.value), "%d bots" % n if n > 0 else "no bots"]
 	return out + ("  ·  %d companions" % int(_friends.value) if _friends.value > 0.0 else "")
 
 

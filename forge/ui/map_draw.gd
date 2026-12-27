@@ -15,6 +15,39 @@ static func level(on: CanvasItem, m: SeenMap, f: int, at: Transform2D) -> void:
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
+## Circles {at (metres), r, color, shade: true = darkens what lies outside} and ways {from, to, color}.
+static func shapes(on: CanvasItem, rows: Array, at: Transform2D, k: float, box: Rect2) -> void:
+	for r: Dictionary in rows:
+		if r.has("to"):
+			on.draw_dashed_line(at * (r.from / LevelData.CELL), at * (r.to / LevelData.CELL), r.color, 1.6 * k, 7.0 * k, true, true)
+			continue
+		var mid := at * (r.at / LevelData.CELL) as Vector2
+		var px := maxf(at.basis_xform(Vector2(float(r.r) / LevelData.CELL, 0)).length(), 1.5)
+		if r.get("shade", false) == true and box.has_area():
+			_outside(on, mid, px, box, Color(r.color, 0.22))
+		on.draw_arc(mid, px, 0.0, TAU, 96, r.color, 1.7 * k, true)
+
+
+## Everything in the box but the circle: a strip for every few pixels of height.
+static func _outside(on: CanvasItem, mid: Vector2, r: float, box: Rect2, c: Color) -> void:
+	const STEP := 2.0
+	var y := box.position.y
+	while y < box.end.y:
+		var h := minf(STEP, box.end.y - y)
+		var dy := y + h * 0.5 - mid.y
+		var half := sqrt(maxf(r * r - dy * dy, 0.0))
+		var a := clampf(mid.x - half, box.position.x, box.end.x)
+		var b := clampf(mid.x + half, box.position.x, box.end.x)
+		if half <= 0.0:
+			on.draw_rect(Rect2(box.position.x, y, box.size.x, h), c)
+		else:
+			if a > box.position.x:
+				on.draw_rect(Rect2(box.position.x, y, a - box.position.x, h), c)
+			if b < box.end.x:
+				on.draw_rect(Rect2(b, y, box.end.x - b, h), c)
+		y += STEP
+
+
 static func cell_of(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z) / LevelData.CELL
 
@@ -41,6 +74,8 @@ static func marks(on: CanvasItem, m: SeenMap, f: int, at: Transform2D, way: Wayf
 				p = p.clamp(edge.position + Vector2.ONE * 6.0 * k, edge.end - Vector2.ONE * 6.0 * k)
 			MarksView.sign_at(on, str(r.get("shape", "spot")), p, r.color, 0.8 * k)
 	var show := str(Game.settings.get("map_enemies", "seen"))
+	if show == "all" and ArenaMatch.current and ArenaMatch.current.royale:
+		show = "seen"                    # finding them is the game
 	if show != "off":
 		for e: Node3D in _foes(me):
 			if LevelData.world_to_cell(e.global_position).z != f or (show != "all" and not m.spotted.has(e.get_instance_id())):
@@ -51,7 +86,7 @@ static func marks(on: CanvasItem, m: SeenMap, f: int, at: Transform2D, way: Wayf
 	for n: Node3D in _friends(me):
 		if LevelData.world_to_cell(n.global_position).z == f:
 			_dot(on, at * cell_of(n.global_position), 2.6 * k, UiKit.WARN if n.get("dead") == true else Color(0.4, 1.0, 0.5), edge)
-	if LevelData.world_to_cell(me.global_position).z == f:
+	if m.data.plan_at(me.global_position) == f:
 		var fwd := -me.global_basis.z
 		var dir := at.basis_xform(Vector2(fwd.x, fwd.z)).normalized()
 		var p := at * cell_of(me.global_position)

@@ -7,17 +7,21 @@ extends PlayScene
 ## Who decides what online is in PlayScene: a player's own machine about them, the host about bots, scores and flags.
 ##
 ## MODES: name, teams (true: two sides), max_bots, respawn (seconds), flags (true: Capture the Flag),
-## score (what "first to" starts at in the menu), most (the highest it goes) and time (seconds)
+## score (what "first to" starts at in the menu), most (the highest it goes) and time (seconds), royale (true: the last one
+## standing, RoyaleGame), squad (how many are on one side there), bots (how many the menu starts at), listed (true: only
+## levels that name it in "modes" can be chosen for it)
 
 const MODES := {
 	"ffa": {"name": "Free-for-all", "teams": false},
 	"tdm": {"name": "Team deathmatch", "teams": true},
 	"duel": {"name": "Duel (1v1)", "teams": false, "max_bots": 1},
 	"ctf": {"name": "Capture the Flag", "teams": true, "flags": true, "score": 3, "most": 15, "respawn": 5.0, "time": 600.0},
+	"royale": {"name": "Battle royale", "teams": false, "royale": true, "bots": 15, "max_bots": 15, "listed": true},
+	"royale_pairs": {"name": "Battle royale in pairs", "teams": false, "royale": true, "squad": 2, "bots": 15, "max_bots": 15, "listed": true},
 }
 const RESPAWN := 3.0
 const BOT_ID := 1000
-const BOT_NAMES := ["Rook", "Vesper", "Gauge", "Tally", "Moth", "Ferro", "Quill", "Sable", "Brindle", "Juno", "Kestrel", "Patch"]
+const BOT_NAMES := ["Rook", "Vesper", "Gauge", "Tally", "Moth", "Ferro", "Quill", "Sable", "Brindle", "Juno", "Kestrel", "Patch", "Cinder", "Ozzy", "Latch", "Wren", "Bishop", "Sprocket"]
 const TEAM_COLORS := FlagStand.COLORS
 
 static var current: ArenaMatch
@@ -28,6 +32,7 @@ var score_limit := 15
 var time_left := 300.0
 var over := false
 var flags: FlagGame              # Capture the Flag
+var royale: RoyaleGame           # the last one standing
 var _clock_t := 0.0
 var _respawns := {}            # id -> seconds left
 var _board: Control
@@ -58,6 +63,10 @@ func _ready() -> void:
 		flags = FlagGame.new()
 		add_child(flags)
 		flags.setup(self)
+	if RoyaleGame.in_mode(mode):
+		royale = RoyaleGame.new()
+		add_child(royale)
+		royale.setup(self)
 	if not online:
 		_add_entry(local_id, Game.runner, str(Game.settings.player_name), _team_for(0), false, 1)
 		_spawn_body(local_id)
@@ -73,7 +82,7 @@ func _ready() -> void:
 	else:
 		ask(&"_client_ready", [])
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	HUD.toast("%s  ·  first to %d" % [MODES.get(mode, {}).get("name", mode), score_limit], UiKit.ACCENT, 4.0)
+	HUD.toast(str(MODES.get(mode, {}).get("name", mode)) + ("  ·  the last ones standing win" if royale else "  ·  first to %d" % score_limit), UiKit.ACCENT, 4.0)
 
 
 func _exit_tree() -> void:
@@ -87,7 +96,7 @@ func is_team_mode() -> bool:
 
 
 func _team_for(i: int) -> int:
-	return i % 2 if is_team_mode() else 100 + i
+	return i % 2 if is_team_mode() else 100 + i / maxi(int(MODES.get(mode, {}).get("squad", 1)), 1)
 
 
 func my_team() -> int:
@@ -99,7 +108,9 @@ func _spawn_body(id: int, pos := Vector3.INF, yaw := 0.0) -> ForgePlayer:
 	var local: bool = (not online and not e.bot) or (online and int(e.peer) == Net.my_id() and not e.bot)
 	var owned: bool = local or (e.bot and (not online or multiplayer.is_server()))
 	var brain: ActorBrain = null
-	if local:
+	if local and Game.flag("autoplay") and not online:      # the test harness: a bot plays
+		brain = BotBrain.new()
+	elif local:
 		brain = LocalBrain.new()
 	elif owned:
 		var bb := BotBrain.new()
@@ -111,6 +122,8 @@ func _spawn_body(id: int, pos := Vector3.INF, yaw := 0.0) -> ForgePlayer:
 		p.damage_scale = float((brain as BotBrain).skill().get("damage", 1.0))
 	p.reflex_enabled = false
 	_enter(id, p)
+	if royale:
+		royale.outfit(p)
 	if pos == Vector3.INF:
 		var sp := pick_spawn(p.team)
 		pos = sp.pos
@@ -125,6 +138,8 @@ func _spawn_body(id: int, pos := Vector3.INF, yaw := 0.0) -> ForgePlayer:
 		p.body_model.call_deferred("set_tint", TEAM_COLORS[int(e.team) % 2].lerp(Color.WHITE, 0.55))
 	if not local:
 		_name_tag(p, TEAM_COLORS[int(e.team) % 2] if is_team_mode() else Color(1, 0.9, 0.8))
+	if royale:
+		royale.enter(id, p)
 	return p
 
 
@@ -156,6 +171,8 @@ func pick_spawn(team: int) -> Dictionary:
 # ------------------------------------------------------------------ deaths, scores, respawns
 
 func _on_died(who: ForgePlayer, killer: Node) -> void:
+	if royale:
+		royale.spill(who)
 	var vid: int = who.get_meta("net_id", 0)
 	var kid: int = killer.get_meta("net_id", -1) if killer and is_instance_valid(killer) and killer.has_meta("net_id") else -1
 	if online:
@@ -175,15 +192,23 @@ func _score_death(vid: int, kid: int) -> void:
 	if kid >= 0 and kid != vid and entries.has(kid):
 		entries[kid].kills = int(entries[kid].kills) + 1
 		HUD.toast("%s  >  %s" % [entries[kid].name, vname], UiKit.WARN if kid == local_id else UiKit.TEXT, 3.0)
+	elif royale:
+		HUD.toast("%s was too late for the ring" % vname, UiKit.DIM, 3.0)
 	else:
 		entries[vid].kills = int(entries[vid].kills) - 1
 		HUD.toast("%s blew it" % vname, UiKit.DIM, 3.0)
-	_respawns[vid] = float(MODES.get(mode, {}).get("respawn", RESPAWN))
+	if royale:
+		royale.fallen(vid)
+	else:
+		_respawns[vid] = float(MODES.get(mode, {}).get("respawn", RESPAWN))
 	_check_win()
 
 
 func _check_win() -> void:
 	if over:
+		return
+	if royale:
+		royale.check()
 		return
 	if is_team_mode():
 		var ts := team_scores()
@@ -235,6 +260,10 @@ func _end(text: String) -> void:
 	buttons.append(["Main menu", func() -> void:
 		Net.leave()
 		Game.goto_menu()])
+	if royale:
+		royale.winners()
+		hud.end_screen("You win!" if royale.won() else text, _board_text(), royale.won(), buttons)
+		return
 	hud.end_screen(text, _board_text(), true, buttons)
 
 
@@ -245,11 +274,11 @@ func _end_remote(text: String) -> void:
 
 func _process(delta: float) -> void:
 	var real := Game.real_delta(delta)
-	if not over:
+	if not over and not royale:
 		time_left -= real
 		if time_left <= 0.0 and Net.is_host():
 			_time_up()
-	hud.timer_value = maxf(time_left, 0.0)
+	hud.timer_value = maxf(time_left, 0.0) if not royale else -1.0
 	if is_instance_valid(hud.player) and hud.map:
 		hud.map.tick(hud.player, real, entries.values().map(func(e: Dictionary) -> Variant: return e.node).filter(func(n: Variant) -> bool:
 			return is_instance_valid(n) and n != hud.player and n.is_alive() and Combat.hostile(hud.player, n)))
@@ -262,7 +291,7 @@ func _process(delta: float) -> void:
 	if hud.player and hud.player.dead and _respawns.has(local_id):
 		hud.wait_text = "Back in %d" % ceili(float(_respawns[local_id]))
 	else:
-		hud.wait_text = ""
+		hud.wait_text = royale.hint() if royale else ""
 	_board.visible = Input.is_action_pressed("scoreboard") and not over
 	if _board.visible:
 		_board_label.text = _board_text()
@@ -271,12 +300,15 @@ func _process(delta: float) -> void:
 		_clock_t -= real
 		if _clock_t <= 0.0 and Net.is_host():
 			_clock_t = 2.0
-			tell(&"_clock", [time_left])
+			tell(&"_clock", [royale.t if royale else time_left])
 
 
 @rpc("authority", "unreliable")
 func _clock(left: float) -> void:
-	time_left = left
+	if royale:
+		royale.t = left
+	else:
+		time_left = left
 
 
 func _time_up() -> void:
@@ -309,7 +341,9 @@ func _respawn(id: int) -> void:
 
 
 func _update_top() -> void:
-	if is_team_mode():
+	if royale:
+		_top.text = royale.words()
+	elif is_team_mode():
 		var ts := team_scores()
 		_top.text = "RED %d   ·   %d BLUE      (to %d)" % [ts[0], ts[1], score_limit]
 		if flags:
@@ -342,6 +376,8 @@ func _build_board() -> void:
 
 
 func _board_text() -> String:
+	if royale:
+		return royale.board()
 	var ids := entries.keys()
 	ids.sort_custom(func(a: int, b: int) -> bool: return int(entries[a].kills) > int(entries[b].kills))
 	var lines := PackedStringArray(["%-18s %-12s %6s %6s" % ["Name", "Operator", "Kills", "Deaths"] + ("   Flags" if flags else "")])
@@ -358,13 +394,25 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).physical_keycode == KEY_F5 and bool(params.get("from_editor", false)):
 		LevelEditor.back_from_playtest(params)
 		return
-	if e.is_action_pressed("pause") and not ModalPanel.any_open() and not over:
-		var extra := [["Leave match", func() -> void:
+	if ModalPanel.any_open() or over:
+		return
+	if e.is_action_pressed("map"):
+		_open_map()
+	elif e.is_action_pressed("pause"):
+		var extra := [["Map", _open_map], ["Leave match", func() -> void:
 			Net.leave()
 			Game.goto_menu()]]
+		if royale and not online:
+			extra.push_front(["Start again", func() -> void: Game.goto(scene_file_path, params)])
 		if bool(params.get("from_editor", false)):
 			extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(params)])
 		PauseMenu.open_menu(extra)
+
+
+func _open_map() -> void:
+	var who := hud.watching if is_instance_valid(hud.watching) else body_of(local_id)
+	if who:
+		MapPanel.open(hud.map, null, who)
 
 
 # ------------------------------------------------------------------ online
@@ -393,6 +441,8 @@ func _client_ready() -> void:
 	if not Net.is_host():
 		return
 	var to := _from()
+	if royale:
+		_royale_is.rpc_id(to, royale.state())
 	for id in entries:
 		var e: Dictionary = entries[id]
 		var n: ForgePlayer = e.node
@@ -401,6 +451,8 @@ func _client_ready() -> void:
 	_welcome(to)
 	if flags:
 		flags.tell_state(to)
+	if royale:
+		_royale_out.rpc_id(to, royale.state().out)
 
 
 @rpc("authority", "reliable")
@@ -417,6 +469,32 @@ func _flag_is(t: int, how: String, by: int, at: Vector3, left: float, caps: Arra
 		flags.flags[t].merge({"how": how, "by": by, "at": at, "left": left}, true)
 
 
+## A guest has come into a battle royale: how it stands, and then who is out of it.
+@rpc("authority", "reliable")
+func _royale_is(d: Dictionary) -> void:
+	if royale:
+		royale.load_state(d)
+
+
+@rpc("authority", "reliable")
+func _royale_out(d: Dictionary) -> void:
+	if royale:
+		royale.load_out(d)
+
+
+## What a guest's player had with them when they fell.
+@rpc("any_peer", "reliable")
+func _spill(rows: Array) -> void:
+	if royale and Net.is_host() and body_at(_from()):
+		royale.spilled(rows)
+
+
+@rpc("authority", "reliable")
+func _lay(rows: Array) -> void:
+	if royale:
+		royale.lay(rows)
+
+
 @rpc("authority", "reliable")
 func _spawn_remote(id: int, char_id: String, nm: String, team: int, bot: bool, peer: int, pos: Vector3, yaw: float) -> void:
 	if entries.has(id) and entries[id].node:
@@ -430,7 +508,8 @@ func _report_death(vid: int, kid: int) -> void:
 	if not entries.has(vid):
 		return
 	var n := body_of(vid)
-	if n and n.puppet and not n.dead:
+	if n and n.puppet and (not n.dead or n.down):
+		n.down = n.downs                  # whatever we had seen of it: that was the end
 		n.die(body_of(kid))
 	if kid == local_id and kid != vid and body_of(kid):
 		body_of(kid).report_hit(n, {"killed": true, "dealt": 1.0})
@@ -439,6 +518,8 @@ func _report_death(vid: int, kid: int) -> void:
 			tell(&"_report_death", [vid, kid])
 		_score_death(vid, kid)
 		tell(&"_scores", [_score_table()])
+	elif royale:
+		royale.fallen(vid)
 	else:
 		_respawns[vid] = float(MODES.get(mode, {}).get("respawn", RESPAWN))
 

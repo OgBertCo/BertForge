@@ -8,6 +8,28 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.18.0
+
+- **Battle royale** (`docs/ENGINE.md` §16.5): up to sixteen, one by one or in pairs, jump from an airship over one big level with nothing in their hands, look for guns, and a ring closes in
+  until one is left. Bots fill every empty place: they choose where to land, loot, fight, get inside in time and help their mate up. Whoever is out can watch the others. Offline, or online with friends.
+- **A level can have it** with `"modes": ["royale"]` and places for loot, the cell `O`, which did nothing until now. What lies there is another thing every time. Rules (loot, ring, airship) in the new manifest key
+  `ROYALE`, and in a level's `royale`.
+- **Jumping from the air** (§4.13) for anything else that wants it: `player.dive`, with falling, a canopy and a soft landing.
+- **The map in matches:** M opens it there too, and it's in the pause menu. A mode can draw circles and ways on it (`HUD.rings`). On a roof or in the air both maps show the storey below.
+- **In the editor:** three kinds of loot under Gameplay, *Made for these modes* in the level's Settings, F5 plays the first of those, and the validator counts loot and reads the rules.
+- The sample has the arena **Harrow Vale**, 330 metres across with ten places to land, and the theme `countryside`.
+- **Fixed:** bots lost most of their weapon changes, in every mode: a key tapped in the same tick was forgotten. They also fired rockets at their own feet and now put explosives away close up,
+  and bots who couldn't get somewhere no longer search the whole map for a way in every tick.
+- **Fixed:** bots and companions who came to a zipline from behind its post stood there for a while before they took it.
+- **Fixed:** an error seconds after somebody died who didn't come back; walls and grass that shimmered far away.
+- New: `RoyaleGame`, `RoyaleBots`, `ClosingRing`, `Airship`, `Spectator`, `SkyDive`; mode keys `royale`, `squad`, `bots` and `listed`; the prop key `body` (what of it is in people's way);
+  `GridLevel.open_near()`, `LevelData.plan_at()`; `--autoplay` in arenas; `royale_test`.
+
+**For your game:** nothing changes in the modes you have, but bots are a little better, because they now change weapons when they mean to: try your arenas on the difficulty you like. If you don't want the new mode, leave it:
+the menu only offers it when a level names it. To have it, build a big level (`FORK_WITH_CLAUDE.md` §4.6) or take the sample's:
+`git checkout engine-1.18.0 -- game/levels/arena_harrow_vale.txt game/levels/arena_harrow_vale.json`, with its theme from `game/defs/themes.gd`. A game that used `O` cells for something of its own should look
+at what the editor calls them now. If M is a key of your own in arenas, it's the map's now (`game/defs/settings.gd` can move either).
+
 ## 1.17.0
 
 - **Weather** (`docs/ENGINE.md` §10.14): `"weather": "rain"` in a level or a theme. Drizzle, rain, thunderstorms, lightning that strikes, snow, blizzards, fog, sandstorms, heat and

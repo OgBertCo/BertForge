@@ -26,6 +26,7 @@ var mags := {}                 # "key|r" / "key|l" -> rounds
 var reserve := {}              # ammo type -> rounds
 var defs := {}                 # key -> row (cached copies)
 var signature := ""
+var grabs := false             # with bare fists they take the first gun they find straight into the hand
 var ads_t := 0.0
 var bloom := 0.0
 var blocking := false
@@ -162,7 +163,7 @@ func give(key: String, auto_switch := true) -> bool:
 		partner[right] = left
 		_refresh_models()
 		weapon_changed.emit(right, left)
-	elif auto_switch and copies == 0 and int(d.get("slot", 0)) > int(wr().get("slot", 0)) and not is_melee_key(right):
+	elif auto_switch and copies == 0 and (int(d.get("slot", 0)) > int(wr().get("slot", 0)) and not is_melee_key(right) or grabs and right == "fists"):
 		_switch_to(key)
 	ammo_changed.emit()
 	return true

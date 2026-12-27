@@ -274,7 +274,8 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	if dead:
-		_set_flash(maxf(_flash - delta * 4.0, 0.0))
+		if _flash > 0.0:             # later on there may be nothing left of them to light up
+			_set_flash(maxf(_flash - delta * 4.0, 0.0))
 		return
 	_flinch = maxf(_flinch - delta * 5.0, 0.0)
 	_slash_t = maxf(_slash_t - delta, 0.0)

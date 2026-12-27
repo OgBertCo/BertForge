@@ -1,7 +1,7 @@
 extends RefCounted
 ## Decor props (models: game/tools/gen_assets.gd, 0.05 m per voxel unless "size" says otherwise).
 ## "group" files them into folders in the editor palette (GROUPS sets the folder order).
-## Keys: name, group, model, size, collide, solid, cover, hp, metal, color, light, interact.
+## Keys: name, group, model, size, collide, solid, cover, body, hp, metal, color, light, interact.
 
 const GROUPS := ["Diner", "Roadside", "Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
 
@@ -66,7 +66,7 @@ const PROPS := {
 		"light": {"color": "#fff0d0", "energy": 2.4, "range": 12.0, "y": 3.4}},
 	# Nature
 	"planter": {"name": "Planter", "group": "Nature", "hp": 30.0, "color": "#4a8a3a"},
-	"tree": {"name": "Tree", "group": "Nature", "hp": 0.0, "color": "#3a7a30", "solid": true},
+	"tree": {"name": "Tree", "group": "Nature", "hp": 0.0, "color": "#3a7a30", "solid": true, "body": [0.5, 3.2, 0.5]},
 	"pine": {"name": "Pine in the snow", "group": "Nature", "hp": 0.0, "color": "#2e5a42", "solid": true},
 	# somewhere to warm up ("warm", "fire": docs/ENGINE.md §7.15)
 	"campfire": {"name": "Campfire", "group": "Nature", "hp": 0.0, "color": "#5c4230", "collide": false,

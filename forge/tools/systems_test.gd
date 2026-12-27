@@ -195,6 +195,8 @@ func _data_audit() -> void:
 	for k: String in Registry.survival:
 		if not Survival.RULES.has(k) and not k in ["everywhere", "offer"]:
 			bad.append("manifest SURVIVAL: there's no rule '%s'" % k)
+	for t: String in RoyaleGame.wrong_rules(Registry.royale):
+		bad.append("manifest ROYALE: " + t)
 	bad.append_array(_upgrade_problems())
 	var ids := []
 	for h: Dictionary in Registry.hints:
