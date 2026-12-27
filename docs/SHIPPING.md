@@ -85,6 +85,7 @@ There's nothing to set up. Results are under **Actions** on the repository's pag
 | `more` | special moves and boss phases, companions, upgrades, tutorial prompts, ladders and water |
 | `menus` | settings and keys, menus with a controller, directions and the map, aim help, difficulty, the drawn art style, cutscenes |
 | `levels` | areas, checkpoints, campaigns, four long missions walked from start to finish |
+| `together` | endless waves, matches and Capture the Flag, and two copies of the game playing together over the network |
 | `starter` | only in the engine's own repository: makes a new game from it, takes a newer engine into that, and checks the result. In a game it does nothing |
 
 The same on your own computer (on Windows, in Git Bash):

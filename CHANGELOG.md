@@ -21,6 +21,7 @@ place and names it in the manifest.
 - The sample has the mission **Graveyard Shift**, the arena **Twin Yards** and five perks.
 - Online, matches got better as well: pickups, doors, broken things and fire are the same for everybody, bots even out the teams, and whoever has another version of the game is told so instead of
   getting into a match that can't work.
+- Fixed: `saves_test` failed on Linux, and with it the checks on GitHub, because of a folder name only Windows refuses. The saves were fine.
 - **Fixed: enemies who only fight up close stood still when they were alerted without having seen anybody**, as those of a wave often are. They go and look now.
 - New: the table `waves` (`RULES`, `PERKS`), the manifest key `COOP`, sidecar keys `coop`, `downs` and `modes`, `props` rows with `sell` and `flag`, radio events `wave:<n>` and `cleared_wave:<n>`,
   `HUD.marks`, `PlayScene`, `FoeSync`, `MatchSetup`, sounds `wave`, `buy`, `flag_taken`, `flag_lost` and `flag_home`, the flags `--play`, `--port` and `--start-after`, `waves_test`, `match_test` and `net_test`.

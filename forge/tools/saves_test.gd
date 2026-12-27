@@ -71,8 +71,8 @@ func _files() -> void:
 	old.store_var({"best": {"m": 1}})
 	old.close()
 	check("files of games made before 1.15 can be read", SafeFile.read(dir + "old.dat") == {"best": {"m": 1}})
+	check("somewhere that can't be written says no", not SafeFile.write(dir + "old.dat/x.dat", {"a": 1}))       # old.dat is a file, on every system
 	SafeFile.remove(dir + "old.dat")
-	check("a folder that can't be written says no", not SafeFile.write("user://settings.cfg\u0001/x.dat", {"a": 1}))
 
 
 # ------------------------------------------------------------------ slots

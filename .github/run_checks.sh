@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The project's checks without a screen, as GitHub runs them (docs/SHIPPING.md §2):
-#   GODOT=/path/to/godot bash .github/run_checks.sh [project|play|more|menus|levels|starter ...]     (no name: all of them)
+#   GODOT=/path/to/godot bash .github/run_checks.sh [project|play|more|menus|levels|together|starter ...]     (no name: all of them)
 # A check passes when it exits with 0 and no script broke on the way.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -82,7 +82,7 @@ starter() {
 	git clone -q . "$to" && "$GODOT" --headless --path "$to" --import > "$logs/import.log" 2>&1
 	check new-game 240 --path "$to" res://forge/tools/new_game.tscn -- --name="New Game"
 	update "$to"
-	bash "$to/.github/run_checks.sh" project play more menus | sed "s/^/  /"
+	bash "$to/.github/run_checks.sh" project play more menus together | sed "s/^/  /"
 	[ "${PIPESTATUS[0]}" -eq 0 ] || failed=$((failed + 1))
 }
 
@@ -102,9 +102,6 @@ group() {
 			tool fights 300 fights_test
 			tool progress 240 progress_test
 			tool stealth 300 stealth_test
-			tool waves 240 waves_test
-			tool matches 300 match_test
-			tool together 300 net_test
 			tool terrain 300 terrain_test -- --only=ladders,water,flooded,mission
 			tool elevators 300 terrain_test -- --only=elevators,riders,tower
 			tool switches 240 platform_test -- --only=wires,switches,platforms,lifts,reach ;;
@@ -119,6 +116,10 @@ group() {
 		levels)
 			tool longlevel 480 longlevel_test
 			tool platforms 420 platform_test -- --only=routes,crumbling,falls,jumps,others,mission ;;
+		together)
+			tool waves 240 waves_test
+			tool matches 300 match_test
+			tool online 300 net_test ;;
 		starter)
 			starter ;;
 		*)
@@ -127,7 +128,7 @@ group() {
 	esac
 }
 
-for g in "${@:-project play more menus levels starter}"; do
+for g in "${@:-project play more menus levels together starter}"; do
 	for one in $g; do group "$one"; done
 done
 echo
