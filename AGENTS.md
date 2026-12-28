@@ -36,6 +36,8 @@ Find out which one this folder is before you commit, push, tag, or open an issue
 - Settings and actions are rows (`forge/core/settings_table.gd`, `keys.gd`; a game's own in
   `game/defs/settings.gd`, §13.4). Never write a key into a text: `{key:interact}` shows the one the player has.
 - A new menu extends `ModalPanel`, or calls `MenuNav.add(root)`, so it works with a controller (§13.6).
+- Texts a player reads: plain on a `Label`, otherwise `Lang.t("%s is down", name)`, never glued together (§13.12). A colour that means
+  something comes from `Palette` and has a sign or a word beside it (§13.13).
 - GDScript is statically typed where it can be. `:=` on a Variant (dictionary lookups, `get()`)
   fails to compile: write `var x: float = d["k"]`. Don't wrap a possibly-missing property in
   `bool()`; compare with `== true`.
@@ -45,7 +47,7 @@ Find out which one this folder is before you commit, push, tag, or open an issue
 
 ## Changing the engine itself
 Something new in `forge/` raises `VERSION` in `forge/version.gd` and gets an entry in `CHANGELOG.md`, with what a game
-should do about it. A new table or manifest key also goes into `forge/starter/game/`. Tests must run in a game without
+should do about it. A new table or manifest key also goes into `forge/starter/game/`. New texts: `lang.tscn -- --update`, then fill in every language in `forge/lang/`. Tests must run in a game without
 the sample: `if TestKit.lacks("the section", {"weapons": ["hammer"]}): return`. Releasing: `docs/UPDATING.md` §6.
 
 ## Checks (run before committing; each exits 0 and reports 0 failures)
@@ -74,6 +76,8 @@ godot --path . res://forge/tools/saves_test.tscn
 godot --path . res://forge/tools/settings_test.tscn
 godot --path . res://forge/tools/menu_test.tscn
 godot --path . res://forge/tools/assist_test.tscn
+godot --path . res://forge/tools/lang_test.tscn
+godot --path . res://forge/tools/palette_test.tscn
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 ```
 GitHub runs them headless on every push (`.github/run_checks.sh`; a check that needs a picture or a window calls

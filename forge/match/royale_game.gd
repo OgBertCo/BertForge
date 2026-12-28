@@ -329,7 +329,7 @@ func winners() -> String:
 			scene.entries[i]["place"] = 1
 			if not who.has(str(scene.entries[i].name)):
 				who.append(str(scene.entries[i].name))
-	return "Nobody is left" if who.is_empty() else "%s %s" % [" and ".join(PackedStringArray(who)), "wins" if who.size() == 1 else "win"]
+	return Lang.later("Nobody is left") if who.is_empty() else Lang.later("%s wins", who[0]) if who.size() == 1 else Lang.later("%s and %s win", [", ".join(PackedStringArray(who.slice(0, -1))), who[-1]])
 
 
 func won() -> bool:
@@ -392,7 +392,9 @@ func _tell() -> void:
 	var me := scene.body_of(scene.local_id)
 	if me and me.is_alive() and not _landed and me.dive.how == SkyDive.NONE:
 		_landed = true
-		HUD.toast(("You start with your fists: look for something better. " if rules.start == "fists" else "") + ("The map in the menu" if Keys.using_pad else Keys.fill("{key:map}")) + " shows where the ring will be", UiKit.ACCENT, 7.0)
+		if rules.start == "fists":
+			HUD.toast(Lang.later("You start with your fists: look for something better."), UiKit.ACCENT, 7.0)
+		HUD.toast(Lang.later("The map in the menu shows where the ring will be") if Keys.using_pad else Lang.later("{key:map} shows where the ring will be"), UiKit.ACCENT, 7.0)
 	if int(now.stage) != _said:
 		_said = int(now.stage)
 		_closing = false
@@ -402,7 +404,7 @@ func _tell() -> void:
 		_closing = true
 		Sfx.play("enemy_alert", -4.0, 0.0)
 		if me and me.is_alive() and ClosingRing.beyond(me.global_position, now.next_at, now.next_r) > 0.0:
-			HUD.banner("The ring is closing", "%d seconds to get inside" % ceili(float(now.left)), ClosingRing.COLOR.lerp(Color.WHITE, 0.3))
+			HUD.banner("The ring is closing", Lang.n("%d second to get inside", "%d seconds to get inside", ceili(float(now.left))), ClosingRing.COLOR.lerp(Color.WHITE, 0.3))
 		else:
 			HUD.toast("The ring is closing. You're inside", UiKit.OK)
 	_show(me)
@@ -421,13 +423,13 @@ func _show(me: ForgePlayer) -> void:
 		if far > 0.0 and (out or now.closing or float(now.left) < 45.0):
 			var flat := Vector2(eye.global_position.x, eye.global_position.z)
 			var goal := flat.move_toward(now.next_at, far + minf(float(now.next_r), 6.0))
-			marks.append({"pos": Vector3(goal.x, eye.global_position.y + 1.6, goal.y), "color": ClosingRing.COLOR, "shape": "spot", "text": "Get inside" if out else "Inside", "k": 1.0})
+			marks.append({"pos": Vector3(goal.x, eye.global_position.y + 1.6, goal.y), "color": ClosingRing.COLOR, "shape": "spot", "text": Lang.t("Get inside") if out else Lang.t("Inside"), "k": 1.0})
 	if squad > 1:
 		for i: int in side_of(scene.local_id):
 			var n := scene.body_of(i)
 			if i == scene.local_id or n == null or scene.entries[i].has("out"):
 				continue
-			marks.append({"pos": n.global_position + Vector3.UP * 2.3, "color": UiKit.WARN if n.down else Color(0.4, 1.0, 0.5), "shape": "help" if n.down else "spot", "text": str(scene.entries[i].name)})
+			marks.append({"pos": n.global_position + Vector3.UP * 2.3, "color": UiKit.WARN if n.down else Palette.of("friend"), "shape": "help" if n.down else "spot", "text": str(scene.entries[i].name)})
 	scene.hud.marks = marks
 	var rings := []
 	if float(now.r) < INF:
@@ -437,27 +439,27 @@ func _show(me: ForgePlayer) -> void:
 			rings.append({"at": now.next_at, "r": now.next_r, "color": Color(1, 1, 1, 0.9)})
 	if ship and t < ship.over:
 		var end := ship.at(ship.over)
-		rings.append({"from": Vector2(ship.position.x, ship.position.z), "to": Vector2(end.x, end.z), "color": ROUTE})
+		rings.append({"from": Vector2(ship.position.x, ship.position.z), "to": Vector2(end.x, end.z), "color": Palette.of("route")})
 	scene.hud.rings = rings
-
-
-const ROUTE := Color("#ff8a70")
 
 
 func words() -> String:
 	if ring == null:
-		return "Waiting for the host"
+		return Lang.t("Waiting for the host")
 	var left := still_in().size()
-	var out := "%d left" % left + ("  ·  %d pairs" % sides_left() if squad == 2 else "  ·  %d sides" % sides_left() if squad > 1 else "")
+	var out := Lang.n("%d left", "%d left", left)
+	if squad > 1:
+		out += "  ·  " + (Lang.n("%d pair", "%d pairs", sides_left()) if squad == 2 else Lang.n("%d side", "%d sides", sides_left()))
 	var kills := int(scene.entries.get(scene.local_id, {}).get("kills", 0))
-	out += "  ·  %d %s" % [kills, "kill" if kills == 1 else "kills"]
+	out += "  ·  " + Lang.n("%d kill", "%d kills", kills)
 	var now := ring.now
 	if not is_inf(float(now.left)):
-		out += "\n%s %d:%02d" % ["The ring is closing" if now.closing else "The ring closes in", int(now.left) / 60, int(now.left) % 60]
+		var clock := [int(now.left) / 60, int(now.left) % 60]
+		out += "\n" + (Lang.t("The ring is closing %d:%02d", clock) if now.closing else Lang.t("The ring closes in %d:%02d", clock))
 	else:
-		out += "\nThere's no safe ground left"
+		out += "\n" + Lang.t("There's no safe ground left")
 	if watch and is_instance_valid(watch.who):
-		out += "\n" + Keys.fill("Watching %s  ·  {key:fire} for the next one" % watch.who.display_name)
+		out += "\n" + Keys.fill(Lang.t("Watching %s  ·  {key:fire} for the next one", watch.who.display_name))
 	return out
 
 
@@ -468,11 +470,11 @@ func hint() -> String:
 		return ""
 	match me.dive.how:
 		SkyDive.ABOARD:
-			return Keys.fill("Look for a place to land") if ship and ship.closed else Keys.fill("{key:jump} to jump")
+			return Lang.t("Look for a place to land") if ship and ship.closed else Keys.fill(Lang.t("{key:jump} to jump"))
 		SkyDive.FALLING:
-			return Keys.fill("Steer while you fall. {key:jump} opens the canopy")
+			return Keys.fill(Lang.t("Steer while you fall. {key:jump} opens the canopy"))
 		SkyDive.GLIDING:
-			return Keys.fill("Hold {key:crouch} to go down faster")
+			return Keys.fill(Lang.t("Hold {key:crouch} to go down faster"))
 	return ""
 
 
@@ -484,17 +486,17 @@ func _after(real: float) -> void:
 	if was < 2.0 and _gone_t >= 2.0 and scene.hud:
 		look_on()
 		var e: Dictionary = scene.entries[scene.local_id]
-		var buttons := [["Watch the rest", func() -> void:
+		var buttons := [[Lang.later("Watch the rest"), func() -> void:
 			scene.hud.hide_end_screen()
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED]]
 		if not scene.online:
-			buttons.append(["Play again", func() -> void: Game.goto(scene.scene_file_path, scene.params)])
-			buttons.append(["Main menu", func() -> void: Game.goto_menu()])
+			buttons.append([Lang.later("Play again"), func() -> void: Game.goto(scene.scene_file_path, scene.params)])
+			buttons.append([Lang.later("Main menu"), func() -> void: Game.goto_menu()])
 		elif not Net.is_host():
-			buttons.append(["Leave", func() -> void:
+			buttons.append([Lang.later("Leave"), func() -> void:
 				Net.leave()
 				Game.goto_menu()])
-		scene.hud.end_screen("%s of %d" % [nth(int(e.get("place", 0))), _sides()], "%d %s  ·  you lasted %d:%02d" % [int(e.kills), "kill" if int(e.kills) == 1 else "kills", int(e.out) / 60, int(e.out) % 60], int(e.get("place", 99)) <= 3, buttons)
+		scene.hud.end_screen(Lang.t("%s of %d", [nth(int(e.get("place", 0))), _sides()]), Lang.t("%s  ·  you lasted %d:%02d", [Lang.n("%d kill", "%d kills", int(e.kills)), int(e.out) / 60, int(e.out) % 60]), int(e.get("place", 99)) <= 3, buttons)
 
 
 ## Out, but the game goes on: looks over somebody's shoulder.
@@ -516,7 +518,13 @@ func _sides() -> int:
 
 
 static func nth(n: int) -> String:
-	return "%d%s" % [n, "th" if n % 100 in [11, 12, 13] else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
+	if n == 1:
+		return Lang.t("1st")
+	match 0 if n % 100 in [11, 12, 13] else n % 10:
+		1: return Lang.t("%dst", n)
+		2: return Lang.t("%dnd", n)
+		3: return Lang.t("%drd", n)
+	return Lang.t("%dth", n)
 
 
 func board() -> String:
@@ -525,11 +533,11 @@ func board() -> String:
 		var x := int(scene.entries[a].get("place", 0))
 		var y := int(scene.entries[b].get("place", 0))
 		return x < y if x != y else int(scene.entries[a].kills) > int(scene.entries[b].kills))
-	var lines := PackedStringArray(["%-6s %-18s %-12s %6s" % ["Place", "Name", "Operator", "Kills"]])
+	var lines := PackedStringArray(["%-6s %-18s %-12s %6s" % [Lang.t("Place"), Lang.t("Name"), Lang.t("Operator"), Lang.t("Kills")]])
 	for id: int in ids:
 		var e: Dictionary = scene.entries[id]
-		lines.append("%-6s %-18s %-12s %6d" % [nth(int(e.place)) if e.has("place") else ("out" if e.has("out") else "in"), str(e.name) + (" (bot)" if e.bot else ""),
-			Registry.character(e.char).get("name", "").split(" ")[0], int(e.kills)])
+		lines.append("%-6s %-18s %-12s %6d" % [nth(int(e.place)) if e.has("place") else Lang.c("royale", "out") if e.has("out") else Lang.c("royale", "still in"), str(e.name) + (" (%s)" % Lang.t("bot") if e.bot else ""),
+			Lang.t(Registry.character(e.char).get("name", "")).split(" ")[0], int(e.kills)])
 	return "\n".join(lines)
 
 

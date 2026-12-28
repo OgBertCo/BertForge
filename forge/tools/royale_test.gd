@@ -362,7 +362,8 @@ func _out() -> void:
 	last[0].iframe_t = 0.0
 	last[0].take_damage({"amount": 9999.0, "source": last[1]})
 	await secs(0.3)
-	check("the last one standing wins: %s" % arena.hud.ended, arena.over and arena.hud.ended == "%s wins" % last[1].display_name and not g.won())
+	var ended := Lang.t(arena.hud.ended)
+	check("the last one standing wins: %s" % ended, arena.over and ended == "%s wins" % last[1].display_name and not g.won())
 	check("everybody has a place", e.values().map(func(x: Dictionary) -> int: return int(x.get("place", 0))).reduce(func(a: int, b: int) -> int: return a + b, 0) == 15)
 	await _play({"from": "ground"}, 1)
 	_bot(0).iframe_t = 0.0
@@ -402,7 +403,8 @@ func _pairs() -> void:
 		_bot(i).take_damage({"amount": 9999.0, "source": _bot(3)})
 		await frames(4)
 	await secs(0.3)
-	check("the last pair wins together: %s" % arena.hud.ended, arena.over and arena.hud.ended.contains(" and ") and arena.hud.ended.ends_with("win"))
+	var ended := Lang.t(arena.hud.ended)
+	check("the last pair wins together: %s" % ended, arena.over and ended.contains(" and ") and ended.ends_with("win"))
 
 
 # ------------------------------------------------------------------ bots by themselves

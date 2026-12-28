@@ -47,6 +47,7 @@ class Row:
 
 	func show_for(profile: Dictionary) -> void:
 		for c in get_children():
+			remove_child(c)           # at once, or both sets count for how wide this is
 			c.queue_free()
 		for a in profile.get("abilities", []):
 			if str(a) != "":
@@ -62,8 +63,11 @@ class Card:
 		var c := Card.new()
 		c.ability = id
 		c.drawn = in_ink
-		c.custom_minimum_size = Vector2(112, 86)
+		c.custom_minimum_size = Vector2(112, 66 + ThemeDB.fallback_font.get_multiline_string_size(c.title(), HORIZONTAL_ALIGNMENT_CENTER, 112, 13, 2).y)
 		return c
+
+	func title() -> String:
+		return Lang.t(str(Registry.ability(ability).get("name", ability)))
 
 	func _draw() -> void:
 		var row: Dictionary = Registry.ability(ability)
@@ -76,4 +80,4 @@ class Card:
 			draw_texture_rect(t, r.grow(-6), false)
 		else:
 			draw_string(font, r.position + Vector2(0, 40), str(row.get("glyph", "?")), HORIZONTAL_ALIGNMENT_CENTER, 60, 22, col)
-		draw_string(font, Vector2(0, 78), str(row.get("name", ability)), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, UiKit.TEXT)
+		draw_multiline_string(font, Vector2(0, 78), title(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, 2, UiKit.TEXT)

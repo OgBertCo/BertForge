@@ -43,6 +43,6 @@ func _draw() -> void:
 	MapDraw.marks(self, m, f, at, hud.way, p, 1.0, box)
 	if turn != 0.0:                 # which way is north
 		var n := size * 0.5 + Vector2(sin(turn), -cos(turn)) * (size.x * 0.5 - 9.0)
-		draw_string_outline(get_theme_default_font(), n + Vector2(-4, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
-		draw_string(get_theme_default_font(), n + Vector2(-4, 5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.8))
+		draw_string_outline(get_theme_default_font(), n + Vector2(-4, 5), Lang.c("compass", "N"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
+		draw_string(get_theme_default_font(), n + Vector2(-4, 5), Lang.c("compass", "N"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.8))
 	draw_rect(box, Color(1, 1, 1, 0.2), false, 1.0)

@@ -91,7 +91,7 @@ func _ready() -> void:
 		var it: Dictionary = def.interact
 		var spot := InteractSpot.new()
 		spot.spot_id = it.get("id", prop_id)
-		spot.prompt = it.get("prompt", "Use")
+		spot.prompt = it.get("prompt", Lang.later("Use"))
 		spot.action = it.get("action", "")
 		spot.dialogue = it.get("dialogue", "")
 		spot.line = it.get("line", "")

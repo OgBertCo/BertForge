@@ -40,7 +40,7 @@ func _card(n: int, sure: bool) -> Control:
 	card.add_theme_stylebox_override("panel", UiKit.style(Color(1, 1, 1, 0.045), UiKit.ACCENT if mine else Color(1, 1, 1, 0.12), 4, 2 if mine else 1, 10))
 	var v := UiKit.vbox(4)
 	card.add_child(v)
-	v.add_child(UiKit.label(SaveSlots.name_of(n) + ("   ·   playing with this one" if mine else ""), 18, UiKit.ACCENT if mine else UiKit.TEXT))
+	v.add_child(UiKit.label(SaveSlots.name_of(n) + ("   ·   " + Lang.t("playing with this one") if mine else ""), 18, UiKit.ACCENT if mine else UiKit.TEXT))
 	for line: String in SaveSlots.words(n):
 		v.add_child(UiKit.label(line, 14, UiKit.DANGER if line.contains("damaged") else UiKit.DIM))
 	var row := UiKit.hbox(6)
@@ -69,11 +69,11 @@ func _card(n: int, sure: bool) -> Control:
 			_fill()
 			_look_at(to))
 		twin.disabled = to == 0
-		twin.tooltip_text = "Into the first empty slot" if to > 0 else "There's no empty slot to copy it to"
+		twin.tooltip_text = Lang.later("Into the first empty slot") if to > 0 else Lang.later("There's no empty slot to copy it to")
 		row.add_child(twin)
 	row.add_child(UiKit.button("Rename", _rename.bind(n, row)))
 	if not empty:
-		row.add_child(UiKit.button("Empty", func() -> void: _fill(n)))
+		row.add_child(UiKit.button(Lang.c("empty it", "Empty"), func() -> void: _fill(n)))
 	return card
 
 

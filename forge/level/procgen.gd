@@ -222,13 +222,13 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	reward += (storeys - 1) * 250
 	match str(tp.get("plot", template)):
 		"warehouse":
-			objectives = [{"type": "exterminate", "id": "sweep", "text": "Clear the building"}, {"type": "reach", "id": "exit", "stage": 1}]
-			radio = [{"on": "start", "lines": [["Control", "Building sweep. Nothing walks out of there but you."]]},
-				{"on": "objective:sweep", "lines": [["Control", "Clean. Get to the exit."]]}]
+			objectives = [{"type": "exterminate", "id": "sweep", "text": Lang.later("Clear the building")}, {"type": "reach", "id": "exit", "stage": 1}]
+			radio = [{"on": "start", "lines": [["Control", Lang.later("Building sweep. Nothing walks out of there but you.")]]},
+				{"on": "objective:sweep", "lines": [["Control", Lang.later("Clean. Get to the exit.")]]}]
 			if long:                  # one part at a time: nobody wants to look for the last one in fifty rooms
 				objectives = []
 				for si in sections.size():
-					objectives.append({"type": "exterminate", "id": "sweep_%d" % si, "tag": "s%d" % si, "stage": si, "text": "Clear %s" % _place(tp, si)})
+					objectives.append({"type": "exterminate", "id": "sweep_%d" % si, "tag": "s%d" % si, "stage": si, "text": Lang.later("Clear %s", _place(tp, si))})
 				objectives.append({"type": "reach", "id": "exit", "stage": sections.size()})
 				radio[1].on = "stage:%d" % sections.size()
 		"rescue":
@@ -241,13 +241,13 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 				var hc := _free(d, rooms[held.x][held.y], held.x, used)
 				d.set_ch(hc.x, hc.y, held.x, "H")
 				d.set_opts(hc.x, hc.y, held.x, {"npc": "scientist"})
-			objectives = [{"type": "escort", "id": "evac", "text": "Bring the hostages back to the entrance", "watch": true},
-				{"type": "exterminate", "id": "clear", "optional": true, "text": "Clear the hostiles (optional)"}]
-			radio = [{"on": "start", "lines": [["Control", "Hostages in the far rooms%s. Free them and walk them back out." % (" upstairs" if far.x > 0 else "")]]},
-				{"on": "objective:evac", "lines": [["Control", "Everyone's out. Good work."]]}]
+			objectives = [{"type": "escort", "id": "evac", "text": Lang.later("Bring the hostages back to the entrance"), "watch": true},
+				{"type": "exterminate", "id": "clear", "optional": true, "text": Lang.later("Clear the hostiles (optional)")}]
+			radio = [{"on": "start", "lines": [["Control", Lang.later("Hostages in the far rooms upstairs. Free them and walk them back out.") if far.x > 0 else Lang.later("Hostages in the far rooms. Free them and walk them back out.")]]},
+				{"on": "objective:evac", "lines": [["Control", Lang.later("Everyone's out. Good work.")]]}]
 			if long:
-				objectives[0].text = "Find the hostages and get them to the exit"
-				radio[0].lines = [["Control", "They're holding people in %s. The way out is on the far side, past %s." % [_place(tp, sections.size() / 2), _place(tp, sections.size() - 1)]]]
+				objectives[0].text = Lang.later("Find the hostages and get them to the exit")
+				radio[0].lines = [["Control", Lang.later("They're holding people in %s. The way out is on the far side, past %s.", [_place(tp, sections.size() / 2), _place(tp, sections.size() - 1)])]]
 		"hack_and_hold":
 			var big := start_key
 			var ba := -1
@@ -274,8 +274,8 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 			waves = {"a": {"count": 3 + difficulty, "kinds": (tp.enemies as Array).slice(0, 3)}, "b": {"count": 4 + difficulty, "kinds": tp.enemies}}
 			objectives = [{"type": "defend", "id": "uplink", "tag": "uplink", "time": 35.0 + difficulty * 10.0, "waves": ["a", "b"], "wave_every": 12.0, "max_waves": 3},
 				{"type": "reach", "id": "exit", "stage": 1}]
-			radio = [{"on": "start", "lines": [["Control", "The uplink terminal is in the big room%s. Start the upload and hold it." % ((" on level %d" % (big.x + 1)) if storeys > 1 else "")]]},
-				{"on": "hack_start", "lines": [["Control", "Upload running. Stay close, they'll come for it."]]}]
+			radio = [{"on": "start", "lines": [["Control", Lang.later("The uplink terminal is in the big room on level %d. Start the upload and hold it.", big.x + 1) if storeys > 1 else Lang.later("The uplink terminal is in the big room. Start the upload and hold it.")]]},
+				{"on": "hack_start", "lines": [["Control", Lang.later("Upload running. Stay close, they'll come for it.")]]}]
 		"sabotage":
 			var targets := 0
 			var hosts: Array = all_rooms
@@ -288,8 +288,8 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 				d.set_ch(kc.x, kc.y, fr.x, "K")
 				d.set_opts(kc.x, kc.y, fr.x, {"tag": "target", "hp": 220 + difficulty * 60})
 				targets += 1
-			objectives = [{"type": "destroy", "id": "targets", "tag": "target", "text": "Destroy the generators"}, {"type": "reach", "id": "exit", "stage": 1}]
-			radio = [{"on": "start", "lines": [["Control", "Generators somewhere in the deep rooms. Explosives work best."]]}]
+			objectives = [{"type": "destroy", "id": "targets", "tag": "target", "text": Lang.later("Destroy the generators")}, {"type": "reach", "id": "exit", "stage": 1}]
+			radio = [{"on": "start", "lines": [["Control", Lang.later("Generators somewhere in the deep rooms. Explosives work best.")]]}]
 	var x_cell := _free(d, rooms[exit_room.x][exit_room.y], exit_room.x, used)
 	d.set_ch(x_cell.x, x_cell.y, exit_room.x, "X")
 	# --- a locked door on the far room with its keycard elsewhere, sometimes
@@ -304,7 +304,7 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 			guard += 1
 		var kc2 := _free(d, rooms[key_room.x][key_room.y], key_room.x, used)
 		d.set_ch(kc2.x, kc2.y, key_room.x, "!")
-		radio.append({"on": "start", "delay": 4.0, "lines": [["Control", "One door's on a red lock. The keycard is in there somewhere."]]})
+		radio.append({"on": "start", "delay": 4.0, "lines": [["Control", Lang.later("One door's on a red lock. The keycard is in there somewhere.")]]})
 	# --- the gates between sections: some want a keycard from deep in the one before
 	var locks := [["1", "!", "red"], ["2", "@", "blue"], ["3", "$", "gold"]]
 	for g: Dictionary in gates:
@@ -324,8 +324,8 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 				var wc3 := _free(d, rooms[door_room.x][door_room.y], door_room.x, used)
 				d.set_ch(wc3.x, wc3.y, door_room.x, "W")
 				waves["card"] = {"count": 3 + difficulty, "kinds": (tp.enemies as Array).slice(0, 3), "interval": 1.2}
-				radio.append({"on": "trigger:" + id, "wave": "card", "lines": [["Control", "That's the %s card. They've noticed." % lock[2]]]})
-			radio.append({"on": "area:s%d" % g.from, "delay": 3.0, "lines": [["Control", "The way on to %s is on a %s lock. Someone in there has the card." % [_place(tp, g.from + 1), lock[2]]]]})
+				radio.append({"on": "trigger:" + id, "wave": "card", "lines": [["Control", Lang.later("That's the %s card. They've noticed.", Lang.later_c("keycard", lock[2]))]]})
+			radio.append({"on": "area:s%d" % g.from, "delay": 3.0, "lines": [["Control", Lang.later("The way on to %s is locked (%s). Someone in there has the card.", [_place(tp, g.from + 1), Lang.later_c("keycard", lock[2])])]]})
 		else:
 			d.set_ch(g.cell.x, g.cell.y, 0, "D")
 	# --- something to start each new section with
@@ -413,7 +413,7 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	var themes := []
 	for f in storeys:
 		themes.append(tp.theme)
-	d.meta = {"name": "%s #%d" % [tp.name, posmod(seed, 10000)], "id": "procgen_%s" % template, "mode": "mission",
+	d.meta = {"name": Lang.later("%s #%d", [tp.name, posmod(seed, 10000)]), "id": "procgen_%s" % template, "mode": "mission",
 		"themes": themes, "reward": reward + difficulty * 200, "objectives": objectives, "radio": radio,
 		"waves": waves, "sequential": false, "music": "synth:tension", "combat_music": "synth:combat",
 		"opts": d.meta.get("opts", {}), "rots": d.meta.get("rots", {})}
@@ -471,7 +471,7 @@ static func _gates(d: LevelData, sections: Array[Rect2i], rooms: Array, part: Ar
 
 static func _place(tp: Dictionary, si: int) -> String:
 	var names: Array = tp.get("places", [])
-	return str(names[si]) if si < names.size() else "Section %d" % (si + 1)
+	return str(names[si]) if si < names.size() else Lang.later("Section %d", si + 1)
 
 
 # ------------------------------------------------------------------ rooms & corridors

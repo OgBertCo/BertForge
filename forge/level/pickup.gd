@@ -112,6 +112,12 @@ func _build_model() -> void:
 			var k := BoxMesh.new()
 			k.size = Vector3(0.36, 0.24, 0.03)
 			mi.mesh = k
+			for s: float in [-1.0, 1.0]:
+				if Emblem.KEYS.has(id):
+					Emblem.plate(model_root, Emblem.KEYS[id], 0.085, Vector3(0, 0, s * 0.015), Vector3(0, 0, s), Color("#14161d"), false)
+			Game.colors_changed.connect(func() -> void:
+				m.albedo_color = Door.LOCK_COLORS.get(id, Color.WHITE)
+				m.emission = m.albedo_color)
 		"collectible":
 			var s := SphereMesh.new()
 			s.radius = 0.2

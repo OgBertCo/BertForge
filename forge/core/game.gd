@@ -2,6 +2,8 @@ extends Node
 ## Game: session state, settings, scene changes, input map, command-line test flags,
 ## time scale (debug speed x Reflex Time x hitstop), camera shake. (BERT-FORGE §2, §3.3, §13.3, §14)
 
+signal colors_changed               # other ones in Palette: whoever has painted something paints it again
+signal language_changed             # what's on Labels is right already; what was put together for one has to be put together again
 signal settings_changed
 signal scene_changing(path: String)
 
@@ -43,6 +45,12 @@ func _ready() -> void:
 		settings_path = "user://settings_tools.cfg"      # the player's own file isn't read or written by tests
 	else:
 		load_settings()
+	Lang.use(str(args.get("lang", Lang.source() if is_tool else str(settings.language))))
+	if args.get("lang", "") == Lang.STRANGE and ResourceLoader.exists("res://forge/tools/lang_watch.gd"):
+		load("res://forge/tools/lang_watch.gd").call("start", self)
+	Palette.use(str(args.get("colors", settings.color_vision)))
+	if args.has("see-as") and ResourceLoader.exists("res://forge/tools/see_as.gd"):
+		load("res://forge/tools/see_as.gd").call("start", self, str(args["see-as"]))
 	_open_saves()
 	apply_settings()
 	menu_nav = MenuNav.new()
@@ -160,7 +168,14 @@ func set_setting(id: String, value: Variant) -> void:
 		settings.merge(Difficulty.values(str(settings.difficulty)), true)
 	elif Difficulty.PARTS.has(id) and Difficulty.on():
 		settings["difficulty"] = Difficulty.matching()
-	if id == "pad_deadzone":
+	if id == "language":
+		Lang.use(str(settings.language))
+		language_changed.emit()
+	elif id == "color_vision":
+		Palette.use(str(settings.color_vision))
+		UiKit.forget()
+		colors_changed.emit()
+	elif id == "pad_deadzone":
 		Keys.set_deadzone(float(settings.pad_deadzone))
 	elif id == "blood" and settings.blood == false:
 		Blood.clear()
@@ -304,7 +319,7 @@ func _process(delta: float) -> void:
 		if _save_in < 0.0:
 			save_settings()
 	if _fps_label and _fps_label.visible:
-		_fps_label.text = "%d fps  x%.2f   BERT-FORGE %s" % [Engine.get_frames_per_second(), Engine.time_scale, ForgeVersion.VERSION]
+		_fps_label.text = "%d fps  x%.2f   BERT-FORGE %s" % [Engine.get_frames_per_second(), Engine.time_scale, ForgeVersion.VERSION]      # not translated
 
 
 # ------------------------------------------------------------------ developer keys (§13.3)

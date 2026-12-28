@@ -454,8 +454,8 @@ class Body:
 
 	func interact_prompt(who: Node) -> String:
 		if rag.has_meta("carried"):
-			return "Put the body down"
-		return "Pick up the body" if who is ForgePlayer and (who as ForgePlayer).carry.can() else ""
+			return Lang.later("Put the body down")
+		return Lang.later("Pick up the body") if who is ForgePlayer and (who as ForgePlayer).carry.can() else ""
 
 	func interact(who: Node) -> void:
 		if who is ForgePlayer:
@@ -476,7 +476,7 @@ func say(by: Enemy, what: String) -> void:
 			var lines: Array = (Registry.stealth.get("lines", LINES) as Dictionary).get(what, [])
 			if not lines.is_empty():
 				_said = _t
-				HUD.subtitle_line("%s: %s" % [by.def.get("name", "Guard"), lines.pick_random()], 2.2)
+				HUD.subtitle_line(Lang.t("%s: %s", [by.def.get("name", Lang.later("Guard")), lines.pick_random()]), 2.2)
 			return
 
 
@@ -486,13 +486,13 @@ func say(by: Enemy, what: String) -> void:
 func summary() -> String:
 	if not on:
 		return ""
-	var bits := ["Never seen" if seen == 0 else ("Seen once" if seen == 1 else "Seen %d times" % seen)]
+	var bits := [Lang.t("Never seen") if seen == 0 else Lang.t("Seen once") if seen == 1 else Lang.n("Seen %d time", "Seen %d times", seen)]
 	if takedowns > 0:
-		bits.append("%d taken down" % takedowns)
+		bits.append(Lang.n("%d taken down", "%d taken down", takedowns))
 	if bodies_found > 0:
-		bits.append("%d %s found" % [bodies_found, "body" if bodies_found == 1 else "bodies"])
+		bits.append(Lang.n("%d body found", "%d bodies found", bodies_found))
 	if alarms > 0:
-		bits.append("the alarm rang" + ("" if alarms == 1 else " %d times" % alarms))
+		bits.append(Lang.t("the alarm rang") if alarms == 1 else Lang.n("the alarm rang %d time", "the alarm rang %d times", alarms))
 	return "   ".join(bits)
 
 

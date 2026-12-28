@@ -86,9 +86,9 @@ func _refresh() -> void:
 	var teams: bool = Net.lobby.get("teams", false)
 	for id in Net.roster:
 		var r: Dictionary = Net.roster[id]
-		var t := "%s%s  ·  %s" % [r.get("name", "?"), " (host)" if int(id) == 1 else "", Registry.character(r.get("char", "")).get("name", "?")]
+		var t := "%s%s  ·  %s" % [r.get("name", "?"), " (%s)" % Lang.t("host") if int(id) == 1 else "", Lang.t(Registry.character(r.get("char", "")).get("name", "?"))]
 		if teams:
-			t += "  ·  team %s" % ["red", "blue"][int(r.get("team", 0)) % 2]
+			t += "  ·  " + (Lang.t("team blue") if int(r.get("team", 0)) % 2 else Lang.t("team red"))
 		_list.add_child(UiKit.label(t, 16, UiKit.TEXT if int(id) != Net.my_id() else UiKit.ACCENT))
 	_team.visible = teams
 	_start.visible = _setup != null
@@ -98,4 +98,4 @@ func _refresh() -> void:
 		_what.visible = no != ""
 		_start.disabled = no != ""
 	else:
-		_what.text = str(Net.lobby.get("about", "")) if Net.is_online() else "Connecting..."
+		_what.text = Lang.t(str(Net.lobby.get("about", ""))) if Net.is_online() else Lang.t("Connecting...")

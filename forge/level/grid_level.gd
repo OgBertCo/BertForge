@@ -295,6 +295,7 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 			door.paint = Registry.theme(d.theme_for(cell.z)).get("door", {})
 			if not Wires.heard(o).is_empty():              # the colour of the switch that works it
 				door.paint = door.paint.merged({"strip": Wires.color_of(d, Wires.heard(o)[0])}, true)
+				door.emblem = Wires.emblem_of(d, Wires.heard(o)[0])
 			door.along_z = LevelMesher.opening_along_z(d, cell.x, cell.y, cell.z)
 			door.cell = cell
 			return door
@@ -331,13 +332,18 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 			jp.power = float(o.get("power", 16.0))
 			return jp
 		Switch.CHAR:
-			return Switch.make(o, Switch.wall_behind(d, cell, d.rot(cell.x, cell.y, cell.z)), Wires.color_of(d, str(o.get("wire", ""))))
+			var sw := Switch.make(o, Switch.wall_behind(d, cell, d.rot(cell.x, cell.y, cell.z)), Wires.color_of(d, str(o.get("wire", ""))))
+			sw.emblem = Wires.emblem_of(d, str(o.get("wire", "")))
+			return sw
 		MovingPlatform.CHAR:
 			var mp := MovingPlatform.make(o, MovingPlatform.tint(d, cell, o))
+			mp.emblem = Wires.emblem_of(d, (Wires.heard(o) + [""])[0])
 			mp.look = Registry.theme(d.theme_for(cell.z)).get("platform", {})
 			return mp
 		Zipline.CHAR:
-			return Zipline.make(o, Zipline.tint(d, o))
+			var zl := Zipline.make(o, Zipline.tint(d, o))
+			zl.emblem = Wires.emblem_of(d, (Wires.heard(o) + [""])[0])
+			return zl
 		_:
 			var lc: Dictionary = Registry.level_char(c)
 			if lc.get("kind", "") == "pickup":

@@ -36,7 +36,7 @@ static func on() -> bool:
 
 
 static func title() -> String:
-	return str(levels().get(Game.settings.get("difficulty", "normal"), {}).get("name", "Your own"))
+	return Lang.t(str(levels().get(Game.settings.get("difficulty", "normal"), {}).get("name", Lang.later("Your own"))))
 
 
 ## What a level sets every part to. Parts it doesn't name are 1. Nothing for "own".
@@ -59,4 +59,4 @@ static func matching() -> String:
 
 
 static func options() -> Array:
-	return levels().keys().map(func(id: String) -> Array: return [id, str(levels()[id].name), str(levels()[id].get("hint", ""))]) + [[OWN, "Your own", "Set the parts below as you like."]]
+	return levels().keys().map(func(id: String) -> Array: return [id, str(levels()[id].name), str(levels()[id].get("hint", ""))]) + [[OWN, Lang.later("Your own"), Lang.later("Set the parts below as you like.")]]

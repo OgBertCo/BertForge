@@ -232,19 +232,19 @@ func _help(m: Dictionary, c: Control) -> String:
 	var name_of := func(code: String) -> String: return Keys.code_label(code)
 	var out := PackedStringArray()
 	if c is Slider or c is SpinBox:
-		out.append("◀ ▶  Change")
+		out.append("◀ ▶  " + Lang.t("Change"))
 	if c is LineEdit or c is SpinBox:
-		out.append("%s  Type" % name_of.call("joy:0"))
+		out.append("%s  %s" % [name_of.call("joy:0"), Lang.t("Type")])
 	elif not c is Slider:
-		out.append("%s  Choose" % name_of.call("joy:0"))
+		out.append("%s  %s" % [name_of.call("joy:0"), Lang.t("Choose")])
 	var x := _extra(m, c)
 	if not x.is_empty():
-		out.append("%s  %s" % [name_of.call("joy:2"), x[0]])
+		out.append("%s  %s" % [name_of.call("joy:2"), Lang.t(x[0])])
 	if m.back:
-		out.append("%s  Back" % name_of.call("joy:1"))
+		out.append("%s  %s" % [name_of.call("joy:1"), Lang.c("menu", "Back")])
 	var rows := _tab_rows(m.root)
 	for i in mini(rows.size(), 2):
-		out.append("%s %s  %s" % [name_of.call("joy:9" if i == 0 else "jaxis:4+"), name_of.call("joy:10" if i == 0 else "jaxis:5+"), (rows[i] as TabRow).what])
+		out.append("%s %s  %s" % [name_of.call("joy:9" if i == 0 else "jaxis:4+"), name_of.call("joy:10" if i == 0 else "jaxis:5+"), Lang.t((rows[i] as TabRow).what)])
 	return "      ".join(out)
 
 

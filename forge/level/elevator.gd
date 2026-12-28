@@ -178,14 +178,14 @@ func ask(i: int, who: Node3D) -> bool:
 	var c := needs(i, who)
 	if c != "":
 		Sfx.play_at("door_locked", who.global_position + Vector3.UP)
-		HUD.toast("That floor needs the %s keycard" % c, Door.LOCK_COLORS.get(c, UiKit.WARN))
+		HUD.toast(Lang.t("That floor needs the %s keycard", Lang.c("keycard", c)), Door.LOCK_COLORS.get(c, UiKit.WARN))
 		return false
 	if held(at) or held(i):
 		Sfx.play_at("door_locked", who.global_position + Vector3.UP)
-		HUD.toast("It has no power" if dark.has(at) else ("That floor has no power" if dark.has(i) else "Locked until the fight is over"), UiKit.WARN)
+		HUD.toast(Lang.later("It has no power") if dark.has(at) else Lang.later("That floor has no power") if dark.has(i) else Lang.later("Locked until the fight is over"), UiKit.WARN)
 		return false
 	if locks.has(i):
-		HUD.toast("%s floor unlocked" % str(locks[i]).capitalize(), Door.LOCK_COLORS.get(locks[i], UiKit.OK))
+		HUD.toast(Lang.t("That floor is unlocked now"), Door.LOCK_COLORS.get(locks[i], UiKit.OK))
 		unlock(str(locks[i]))
 	_gather(who)
 	go_to(i)
@@ -642,8 +642,10 @@ class Leaves:
 ## and a call button on each side it opens to. The editor builds these too, for its view and its preview.
 class Landing:
 	extends Node3D
-	const HERE := Color(0.5, 1.0, 0.75)
-	const AWAY := Color(1.0, 0.72, 0.35)
+	static var HERE: Color:
+		get: return Palette.of("here")
+	static var AWAY: Color:
+		get: return Palette.of("away")
 	var sides: Array[Vector3] = []
 	var _doors: Array[Leaves] = []
 	var _signs: Array[Label3D] = []
@@ -817,16 +819,17 @@ class ElevatorButton:
 	func interact_prompt(actor: Node) -> String:
 		var el := elevator
 		if stop_index >= 0:
-			return "" if el.at == stop_index and not el.moving or el.moving and el.target == stop_index else "Call the elevator"
+			return "" if el.at == stop_index and not el.moving or el.moving and el.target == stop_index else Lang.later("Call the elevator")
 		if el.moving or not el.holds(actor as Node3D):
 			return ""
 		if el.held(el.at):
-			return "It has no power" if el.dark.has(el.at) else "Locked until the fight is over"
+			return Lang.later("It has no power") if el.dark.has(el.at) else Lang.later("Locked until the fight is over")
 		if el.stops.size() > 2:
-			return "Pick a floor"
+			return Lang.later("Pick a floor")
 		var to := el.next_stop()
 		var c := el.needs(to, actor)
-		return "%s to %s%s" % ["Up" if to > el.at else "Down", _floor(to), ": needs the %s keycard" % c if c != "" else ""]
+		var way := Lang.t("Up to %s", _floor(to)) if to > el.at else Lang.t("Down to %s", _floor(to))
+		return Lang.t("%s: needs the %s keycard", [way, Lang.c("keycard", c)]) if c != "" else way
 
 	func interact(actor: Node) -> void:
 		var el := elevator

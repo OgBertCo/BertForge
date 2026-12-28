@@ -186,7 +186,7 @@ func title(text: String, sub: String, time: float, col := Color.WHITE) -> void:
 
 
 func hint(on: bool) -> void:
-	_hint.text = Keys.label("pause") + "  skip"
+	_hint.text = Keys.label("pause") + "  " + Lang.t("skip")
 	_hint.visible = on
 
 

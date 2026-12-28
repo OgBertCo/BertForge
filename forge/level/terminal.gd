@@ -161,8 +161,8 @@ func _refresh() -> void:
 		return
 	match state:
 		"idle": _label.text = "TERMINAL"
-		"running": _label.text = "UPLOAD %d%%" % int(progress * 100.0)
-		"paused": _label.text = "PAUSED %d%%  (stay close)" % int(progress * 100.0)
+		"running": _label.text = Lang.t("UPLOAD %d%%", int(progress * 100.0))
+		"paused": _label.text = Lang.t("PAUSED %d%%  (stay close)", int(progress * 100.0))
 		"done": _label.text = "COMPLETE"
 		"dead": _label.text = "OFFLINE"
 	if state == "running" or state == "paused":
@@ -191,7 +191,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 
 func interact_prompt(_actor: Node) -> String:
 	match state:
-		"idle": return "It has no power" if _off else "Use terminal"
+		"idle": return Lang.later("It has no power") if _off else Lang.later("Use terminal")
 		"done": return ""
 	return ""
 

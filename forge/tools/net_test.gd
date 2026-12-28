@@ -302,7 +302,7 @@ func _mission() -> void:
 	await secs(0.5)
 	check("one alone can't leave", not s.director.finished)
 	how = await there("mission")
-	check("the guest hears who is waiting: %s" % how.objectives[0], how.objectives[0].contains("1 of 2"))
+	check("the guest hears who is waiting: %s" % Lang.t(how.objectives[0]), Lang.t(how.objectives[0]).contains("1 of 2"))
 	await there("go", [_cell(Vector2i(19, 4))])
 	check("both can", await until(3.0, func() -> bool: return s.director.finished))
 	await secs(0.3)
@@ -317,7 +317,7 @@ func _mission() -> void:
 		lobby = n
 	check("and the lobby is open, with what to play next", lobby != null and lobby._setup != null)
 	if lobby and lobby._setup:
-		check("the guest reads what the host has chosen", (await there("reads")) == lobby._setup.about())
+		check("the guest reads what the host has chosen", (await there("reads")) == Lang.t(lobby._setup.about()))
 		check("more than can play together: it doesn't start", MatchSetup.is_match(MatchSetup.choice.what) or lobby._setup.refusal(99) != "")
 
 
@@ -338,7 +338,7 @@ func _waves() -> void:
 		f.frozen = true
 	await secs(0.5)
 	var how: Dictionary = await there("mission")
-	check("the guest is told which one", how.wave == 1 and how.objectives[0].contains("wave 1") and (await there("foes")).size() == w.alive().size())
+	check("the guest is told which one", how.wave == 1 and Lang.t(how.objectives[0]).contains("wave 1") and (await there("foes")).size() == w.alive().size())
 	check("everybody has points of their own", how.score == 300 and _me().score == 300)
 	await there("hit", [99999.0])
 	await secs(0.5)
@@ -507,6 +507,7 @@ func _royale() -> void:
 		b.take_damage({"amount": 99999.0, "source": _me()})
 		await secs(0.3)
 	how = await there("royale")
+	how.screen = Lang.t(how.screen)
 	check("the host has won, and both know: %s" % how.screen, a.over and g.won() and how.over and how.screen == "%s wins" % a.entries[1].name)
 	# two and two
 	if not await _start({"scene": "arena_scene", "level_data": _meadow({"from": "ground"}), "mode": "royale_pairs", "bots": 2, "difficulty": 1}):
@@ -531,6 +532,7 @@ func _royale() -> void:
 	check("both on the floor: the bots have won", await until(4.0, func() -> bool: return a.over) and not a.royale.won())
 	await secs(0.4)
 	how = await there("royale")
+	how.screen = Lang.t(how.screen)
 	check("for the guest too: %s" % how.screen, how.over and how.place == 2 and how.screen.ends_with("win"))
 
 

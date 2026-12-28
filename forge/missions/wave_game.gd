@@ -42,7 +42,7 @@ var _far := {}                   # instance id -> seconds
 
 
 func default_text() -> String:
-	return "Hold out"
+	return Lang.later("Hold out")
 
 
 static func rules_of(row: Dictionary) -> Dictionary:
@@ -119,7 +119,7 @@ func begin(n: int) -> void:
 	director.hud_timer(-1.0)
 	coming = line_up(rules, n, director.crowd().size())
 	_t = 0.0
-	director.banner("Wave %d" % n, "", UiKit.WARN)
+	director.banner(Lang.later("Wave %d", n), "", UiKit.WARN)
 	director.sound("wave")
 	director.radio_event("wave:%d" % n)
 
@@ -131,7 +131,7 @@ func _over() -> void:
 		complete()
 		return
 	pause = maxf(num("break"), 0.1)
-	director.banner("Wave %d is over" % wave, "", UiKit.OK)
+	director.banner(Lang.later("Wave %d is over", wave), "", UiKit.OK)
 	director.sound("objective")
 
 
@@ -247,8 +247,9 @@ func _keep_after_them(up: Array, real: float) -> void:
 
 func progress_text() -> String:
 	if pause > 0.0:
-		return "%s: wave %d is coming" % [text, wave + 1]
-	return "%s: wave %d%s, %d left" % [text, wave, " of %d" % int(num("until")) if int(num("until")) > 0 else "", left()]
+		return Lang.later("%s: wave %d is coming", [text, wave + 1])
+	var until := int(num("until"))
+	return Lang.later("%s: wave %d of %d, %d left", [text, wave, until, left()]) if until > 0 else Lang.later("%s: wave %d, %d left", [text, wave, left()])
 
 
 ## The last few of a wave are on the map, so nobody has to hunt for them.

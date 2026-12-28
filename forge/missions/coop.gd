@@ -26,13 +26,13 @@ static func on() -> bool:
 ## Why a level can't be played online, "" if it can.
 static func refusal(d: LevelData) -> String:
 	if d == null:
-		return "There is no such level"
+		return Lang.later("There is no such level")
 	if not on() or d.meta.get("coop", true) == false:
-		return "This one is for one player"
+		return Lang.later("This one is for one player")
 	if d.mode() != "mission":
-		return "This isn't a mission"
+		return Lang.later("This isn't a mission")
 	if d.meta.get("stealth", false) == true or Registry.stealth.get("everywhere", false) == true:
-		return "Sneaking is for one player"
+		return Lang.later("Sneaking is for one player")
 	return ""
 
 

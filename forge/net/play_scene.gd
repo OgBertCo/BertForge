@@ -60,7 +60,7 @@ func _exit_tree() -> void:
 func _on_host_gone() -> void:
 	if online and hud:
 		online = false
-		hud.end_screen("CONNECTION LOST", "The host has left.", false, [["Main menu", Game.goto_menu]])
+		hud.end_screen("CONNECTION LOST", "The host has left.", false, [[Lang.later("Main menu"), Game.goto_menu]])
 
 
 func _on_event(what: String, d: Dictionary) -> void:
@@ -163,9 +163,9 @@ func _watches(id: int) -> void:
 
 
 ## The name over somebody's head.
-func _name_tag(p: ForgePlayer, color: Color) -> void:
+func _name_tag(p: ForgePlayer, color: Color, before := "") -> void:
 	var l := Label3D.new()
-	l.text = p.display_name
+	l.text = before + p.display_name
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position.y = 2.2
 	l.pixel_size = 0.004
@@ -291,7 +291,7 @@ func on_peer_left(id: int) -> void:
 		var n := body_of(id)
 		if n:
 			n.queue_free()
-		HUD.toast("%s left" % entries[id].name, UiKit.DIM)
+		HUD.toast(Lang.t("%s left", entries[id].name), UiKit.DIM)
 		entries.erase(id)
 
 
@@ -537,7 +537,7 @@ func _gone_to(p: Pickup, by: ForgePlayer) -> void:
 func _key(id: String, who: String) -> void:
 	for n in people():
 		n.keys[id] = true
-	HUD.toast("%s has the %s keycard" % [who, id], Door.LOCK_COLORS.get(id, UiKit.OK))
+	HUD.toast(Lang.t("%s has the %s keycard", [who, Lang.c("keycard", id)]), Door.LOCK_COLORS.get(id, UiKit.OK))
 
 
 # ------------------------------------------------------------------ what has become of the level

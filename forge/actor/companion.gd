@@ -97,7 +97,7 @@ func say(what: String, whenever := false) -> void:
 		return
 	_quiet = 6.0
 	Sfx.play_at("talk", global_position + Vector3.UP * 1.6)
-	Sfx.subtitle_requested.emit("%s: %s" % [display_name, Keys.fill(str(list.pick_random()))], 3.0)
+	Sfx.subtitle_requested.emit(Lang.t("%s: %s", [display_name, Keys.fill(str(list.pick_random()))]), 3.0)
 
 
 # ------------------------------------------------------------------ hurt, down and up again
@@ -133,7 +133,7 @@ func die(killer: Node = null) -> void:
 		body_model.stance = "down"
 	Sfx.play_at("death", global_position)
 	say("down", true)
-	HUD.toast("%s is down" % display_name, UiKit.WARN)
+	HUD.toast(Lang.t("%s is down", display_name), UiKit.WARN)
 	Story.emit_event("companion_down", {"id": id})
 	if MissionDirector.current:
 		MissionDirector.current.radio_event("down:" + id)
@@ -174,7 +174,7 @@ func get_up(health := HELPED) -> void:
 ## Standing next to somebody shouldn't put their name over every door: you have to look at them.
 func interact_prompt(actor: Node) -> String:
 	if dead:
-		return "Help %s up" % display_name
+		return Lang.t("Help %s up", display_name)
 	var a := actor as ForgePlayer
 	if a == null:
 		return ""
@@ -182,7 +182,7 @@ func interact_prompt(actor: Node) -> String:
 	var to := aim_point() - at.origin
 	if to.length() > 2.6 or (-at.basis.z).dot(to.normalized()) < 0.93:
 		return ""
-	return "Ask %s to %s" % [display_name, "come along" if waiting else "wait here"]
+	return Lang.t("Ask %s to come along", display_name) if waiting else Lang.t("Ask %s to wait here", display_name)
 
 
 func interact(_actor: Node) -> void:

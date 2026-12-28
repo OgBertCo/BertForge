@@ -27,7 +27,7 @@ func _build(root: Control) -> void:
 	var content := UiKit.vbox(6)
 	content.name = "Content"
 	body.add_child(content)
-	body.add_child(UiKit.button("Close  [%s]" % Keys.label("pause"), close))
+	body.add_child(UiKit.button(Lang.t("Close  [%s]", Keys.label("pause")), close))
 	_fill()
 
 
@@ -40,7 +40,7 @@ func _fill() -> void:
 			var hero := HUD.current.player if HUD.current else null
 			var out_there: Survival = hero.survival if is_instance_valid(hero) and hero.survival.on else null
 			if out_there == null or Progress.in_story:
-				c.add_child(UiKit.label("Money: %d      %s" % [Life.money, Life.time_string()], 18, UiKit.GOLD))
+				c.add_child(UiKit.label(Lang.t("Money: %d", Life.money) + "      " + Life.time_string(), 18, UiKit.GOLD))
 			var needs: Dictionary = Life.needs
 			if out_there:                      # in a level with needs of its own (§7.15)
 				needs = {}
@@ -65,7 +65,7 @@ func _fill() -> void:
 			for id in Life.carried:
 				var it: Dictionary = Registry.item(id)
 				var row := UiKit.hbox(8)
-				var l := UiKit.label("%s  x%d" % [it.get("name", id), int(Life.carried[id])], 16)
+				var l := UiKit.label("%s  x%d" % [Lang.t(it.get("name", id)), int(Life.carried[id])], 16)
 				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				row.add_child(l)
 				var iid: String = id
@@ -85,9 +85,9 @@ func _fill() -> void:
 					any = true
 					var st := Story.quest_state(id)
 					var col := UiKit.TEXT if st == "active" else (UiKit.OK if st == "done" else UiKit.DANGER)
-					c.add_child(UiKit.label("%s  [%s]" % [q.get("name", id), st], 16, col))
+					c.add_child(UiKit.label("%s  [%s]" % [Lang.t(q.get("name", id)), Lang.c("quest", st)], 16, col))
 					if st == "active":
-						c.add_child(UiKit.label("    " + Story.current_step_text(id), 14, UiKit.DIM))
+						c.add_child(UiKit.label("    " + Lang.t(Story.current_step_text(id)), 14, UiKit.DIM))
 				if not any:
 					c.add_child(UiKit.label("None yet.", 14, UiKit.DIM))
 		"people":
@@ -104,5 +104,5 @@ func _fill() -> void:
 				b.max_value = 100
 				b.value = Life.affection_of(id)
 				row.add_child(b)
-				row.add_child(UiKit.label(Life.tier(id), 14, UiKit.DIM))
+				row.add_child(UiKit.label(Lang.c("tier", Life.tier(id)), 14, UiKit.DIM))
 				c.add_child(row)

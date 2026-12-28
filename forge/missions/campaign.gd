@@ -168,7 +168,7 @@ static func name_of(s: Dictionary) -> String:
 	var p: Dictionary = s.params
 	var n: String = Registry.mission(str(p.get("mission", ""))).get("name", "")
 	if n == "":
-		n = "Procedural contract" if p.has("procgen") else str(p.get("level", "")).get_file().get_basename().capitalize()
+		n = Lang.later("Procedural contract") if p.has("procgen") else str(p.get("level", "")).get_file().get_basename().capitalize()
 	var where := str(s.checkpoint.get("label", ""))
 	return n + (": " + where if where != "" else "")
 

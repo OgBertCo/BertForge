@@ -180,9 +180,9 @@ func _ready() -> void:
 	bm.size = Vector3(0.012, 0.012, 1.0)
 	_laser.mesh = bm
 	var lm := StandardMaterial3D.new()
-	lm.albedo_color = Color(1, 0.1, 0.1, 0.8)
+	lm.albedo_color = Color(Palette.of("laser"), 0.8)
 	lm.emission_enabled = true
-	lm.emission = Color(1, 0.1, 0.1)
+	lm.emission = Palette.of("laser")
 	lm.emission_energy_multiplier = 4.0
 	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1360,7 +1360,7 @@ func takedown_share() -> float:
 
 
 func interact_prompt(_who: Node) -> String:
-	return "Take down" if takedown_share() >= 1.0 else "Strike from behind"
+	return Lang.later("Take down") if takedown_share() >= 1.0 else Lang.later("Strike from behind")
 
 
 func interact(who: Node) -> void:

@@ -30,9 +30,10 @@ func _ready() -> void:
 		add_child(head)
 		var t := UiKit.label(str(g[1]), 16, UiKit.ACCENT)
 		t.custom_minimum_size.x = NAME_W
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		head.add_child(t)
 		if _boxes.is_empty():
-			for c in ["Key", "Second key", "Controller"]:
+			for c: String in [Lang.later("Key"), Lang.later("Second key"), Lang.later("Controller")]:
 				var l := UiKit.label(c, 13, UiKit.DIM)
 				l.custom_minimum_size.x = BOX_W
 				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -54,6 +55,7 @@ func _add_row(id: String) -> void:
 	add_child(h)
 	var l := UiKit.label(str(Keys.actions()[id].get("name", id.capitalize())), 15)
 	l.custom_minimum_size.x = NAME_W
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.add_child(l)
 	var list := []
 	for i in 3:
@@ -64,7 +66,7 @@ func _add_row(id: String) -> void:
 		b.gui_input.connect(func(e: InputEvent) -> void:
 			if waiting == "" and e is InputEventMouseButton and e.is_pressed() and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
 				empty(id, i))
-		b.set_meta("pad_x", ["Empty", func() -> void: empty(id, i)])
+		b.set_meta("pad_x", [Lang.c("box", "Empty"), func() -> void: empty(id, i)])
 		h.add_child(b)
 		list.append(b)
 	_boxes[id] = list
@@ -80,7 +82,7 @@ func refresh() -> void:
 		for i in 3:
 			var b: Button = _boxes[id][i]
 			var code := Keys.in_slot(id, i)
-			b.text = "press..." if waiting == id and slot == i else Keys.code_label(code)
+			b.text = Lang.t("press...") if waiting == id and slot == i else Keys.code_label(code)
 			b.disabled = Keys.is_fixed(id, i)
 			b.add_theme_color_override("font_color", UiKit.GOLD if waiting == id and slot == i else UiKit.TEXT)
 		# an action that came with a key and has none now stands out
@@ -92,8 +94,8 @@ func refresh() -> void:
 
 func _help() -> String:
 	if MenuNav.on and Keys.using_pad:
-		return "%s on a box, then the new key or button. %s empties a box." % [Keys.code_label("joy:0"), Keys.code_label("joy:2")]
-	return "Click a box and press the new key. Right-click a box to empty it."
+		return Lang.t("%s on a box, then the new key or button. %s empties a box.", [Keys.code_label("joy:0"), Keys.code_label("joy:2")])
+	return Lang.t("Click a box and press the new key. Right-click a box to empty it.")
 
 
 func _say(text: String, color := UiKit.DIM) -> void:
@@ -110,13 +112,13 @@ func ask(id: String, slot_: int) -> void:
 	_skip_frame = Engine.get_process_frames()
 	_until = Time.get_ticks_msec() + int(PATIENCE * 1000.0)
 	refresh()
-	_say("Press a %s for \"%s\". %s" % ["controller button" if slot == Keys.PAD_SLOT else "key or mouse button", _name(id), _way_out()], UiKit.GOLD)
+	_say((Lang.t("Press a controller button for \"%s\".", _name(id)) if slot == Keys.PAD_SLOT else Lang.t("Press a key or mouse button for \"%s\".", _name(id))) + " " + _way_out(), UiKit.GOLD)
 
 
 func _way_out() -> String:
 	if slot == Keys.PAD_SLOT:
-		return "Esc, or wait: leave it as it is."
-	return ("%s: leave it as it is." % Keys.code_label("joy:1")) if Keys.using_pad else "Esc: leave it as it is."
+		return Lang.t("Esc, or wait: leave it as it is.")
+	return Lang.t("%s: leave it as it is.", Keys.code_label("joy:1") if Keys.using_pad else Keys.code_label(Keys.MENU_KEY))
 
 
 func _process(_d: float) -> void:
@@ -136,13 +138,13 @@ func empty(id: String, slot_: int) -> void:
 	Keys.clear(id, slot_)
 	_changed()
 	var none := Keys.in_slot(id, slot_ if slot_ == Keys.PAD_SLOT else 0) == ""
-	_say("\"%s\" has no %s now." % [_name(id), "controller button" if slot_ == Keys.PAD_SLOT else "key"] if none else _help(), UiKit.WARN if none else UiKit.DIM)
+	_say(_help() if not none else Lang.t("\"%s\" has no controller button now.", _name(id)) if slot_ == Keys.PAD_SLOT else Lang.t("\"%s\" has no key now.", _name(id)), UiKit.WARN if none else UiKit.DIM)
 
 
 func restore(id: String) -> void:
 	var lost := Keys.restore(id)
 	_changed()
-	_say("\"%s\" has its standard keys back.%s" % [_name(id), _taken(lost)], UiKit.WARN if not lost.is_empty() else UiKit.OK)
+	_say(Lang.t("\"%s\" has its standard keys back.", _name(id)) + _taken(lost), UiKit.WARN if not lost.is_empty() else UiKit.OK)
 
 
 func _changed() -> void:
@@ -168,27 +170,28 @@ func _input(e: InputEvent) -> void:
 		_say(_help())
 		return
 	if Keys.is_pad(code) != (slot == Keys.PAD_SLOT):
-		_say(("This column is for a controller. " if slot == Keys.PAD_SLOT else "Controller buttons go in the third column. ") + _way_out(), UiKit.WARN)
+		_say((Lang.t("This column is for a controller.") if slot == Keys.PAD_SLOT else Lang.t("Controller buttons go in the third column.")) + " " + _way_out(), UiKit.WARN)
 		return
 	var no := Keys.refusal(code)
 	if no != "":
-		_say(no + " Press another, or Esc.", UiKit.WARN)
+		_say(no + " " + Lang.t("Press another, or Esc."), UiKit.WARN)
 		return
 	var id := waiting
 	var lost := Keys.bind(id, slot, code)
 	waiting = ""
 	Sfx.ui()
 	_changed()
-	_say("\"%s\" is on %s now.%s" % [_name(id), Keys.code_label(code), _taken(lost)], UiKit.WARN if not lost.is_empty() else UiKit.OK)
+	_say(Lang.t("\"%s\" is on %s now.", [_name(id), Keys.code_label(code)]) + _taken(lost), UiKit.WARN if not lost.is_empty() else UiKit.OK)
 
 
 func _taken(lost: Array) -> String:
 	var out := ""
 	for id: String in lost:
 		var left := Keys.in_slot(id, Keys.PAD_SLOT if slot == Keys.PAD_SLOT else 0)
-		out += "  \"%s\" lost it and %s." % [_name(id), ("has no button" if slot == Keys.PAD_SLOT else "has no key") if left == "" else "still has " + Keys.code_label(left)]
+		out += "  " + (Lang.t("\"%s\" lost it and still has %s.", [_name(id), Keys.code_label(left)]) if left != "" else Lang.t("\"%s\" lost it and has no button.", _name(id)) if slot == Keys.PAD_SLOT
+			else Lang.t("\"%s\" lost it and has no key.", _name(id)))
 	return out
 
 
 func _name(id: String) -> String:
-	return str(Keys.actions()[id].get("name", id.capitalize()))
+	return Lang.t(str(Keys.actions()[id].get("name", id.capitalize())))

@@ -23,7 +23,7 @@ static func open(edit_: LineEdit) -> void:
 func _build(root: Control) -> void:
 	super(root)
 	panel.custom_minimum_size = Vector2(0, 0)
-	root.set_meta("pad_x", ["Delete", _delete])
+	root.set_meta("pad_x", [Lang.later("Delete"), _delete])
 	_shown = LineEdit.new()
 	_shown.editable = false
 	_shown.text = edit.text

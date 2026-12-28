@@ -7,6 +7,7 @@ const NAME_W := 210.0
 const VALUE_W := 74.0
 
 static var last_page := "game"
+static var _back_to := ""          # the setting that had the page built again: whoever changed it is still there afterwards
 
 var size_wanted := Vector2(600, 380)
 var page := ""
@@ -24,6 +25,7 @@ func _init(size_ := Vector2(600, 380)) -> void:
 func _ready() -> void:
 	add_theme_constant_override("separation", 8)
 	_tabs = TabRow.new()
+	_tabs.most = size_wanted.x
 	add_child(_tabs)
 	for p: Array in SettingsTable.pages():
 		if p[0] != "keys" and SettingsTable.on_page(p[0]).is_empty():
@@ -90,6 +92,24 @@ func open(id: String) -> void:
 			v.add_child(_row(s))
 		_scroll.add_child(v)
 	_scroll.scroll_vertical = 0
+	if controls.has(_back_to):
+		_return.call_deferred(controls[_back_to])
+	_back_to = ""
+
+
+func _return(c: Control) -> void:
+	if not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	await get_tree().process_frame               # the rows have their places by then
+	if is_instance_valid(c) and c.is_inside_tree():
+		_scroll.ensure_control_visible(c)
+		if MenuNav.on:
+			Game.menu_nav.pick(c)
+
+
+func _open_again() -> void:
+	if is_inside_tree():               # the main menu has made itself a new one by now
+		open(page)
 
 
 func hint(text: String, color := UiKit.DIM) -> void:
@@ -99,14 +119,14 @@ func hint(text: String, color := UiKit.DIM) -> void:
 
 func _page_note() -> String:
 	if page == "display" and Engine.is_embedded_in_editor():
-		return "The window, VSync and the frame rate limit wait until the game runs outside the Godot editor."
+		return Lang.later("The window, VSync and the frame rate limit wait until the game runs outside the Godot editor.")
 	return ""
 
 
 func _reset_page() -> void:
 	Game.reset_settings(page)
 	open(page)
-	hint("Back to the standard %s." % ("keys" if page == "keys" else "settings on this page"), UiKit.OK)
+	hint(Lang.later("Back to the standard keys.") if page == "keys" else Lang.later("Back to the standard settings on this page."), UiKit.OK)
 
 
 # ------------------------------------------------------------------ rows
@@ -151,7 +171,10 @@ func _control(id: String, r: Dictionary, row: HBoxContainer) -> Control:
 				if typeof(options[i][0]) == typeof(v) and options[i][0] == v:
 					pick.select(i)
 			pick.item_selected.connect(func(i: int) -> void:
+				_back_to = id if id in ["language", "color_vision"] else ""
 				Game.set_setting(id, options[i][0])
+				if _back_to != "":
+					_open_again.call_deferred()    # what's on it was put together before
 				if (options[i] as Array).size() > 2:
 					hint(str(options[i][2])))
 			row.add_child(pick)

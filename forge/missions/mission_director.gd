@@ -97,7 +97,7 @@ func setup(lv: GridLevel, p: ForgePlayer) -> void:
 
 func everybody_is_dead() -> void:
 	if level.data.meta.get("fail_on_death", true) == true:
-		_fail("You were killed" if not player.downs else "Nobody is left standing")
+		_fail(Lang.later("You were killed") if not player.downs else Lang.later("Nobody is left standing"))
 
 
 # ------------------------------------------------------------------ several players (§16.4)
@@ -362,7 +362,7 @@ func _fire_radio(i: int) -> void:
 
 func on_objective_done(o: ObjectiveBase) -> void:
 	sound("objective")
-	say("Objective complete: " + o.text, UiKit.OK)
+	say(Lang.later("Objective complete: %s", o.text), UiKit.OK)
 	radio_event("objective:" + o.id)
 	level.wires.turn(str(o.def.get("wire", "")) if o.def.get("type", "") != "switch" else "", true)
 	Story.emit_event("objective_done", {"id": o.id, "mission": level.data.meta.get("id", ""), "optional": o.optional})
@@ -373,10 +373,10 @@ func on_objective_done(o: ObjectiveBase) -> void:
 
 func on_objective_failed(o: ObjectiveBase, reason: String) -> void:
 	if o.optional:
-		say("Optional objective failed: " + o.text, UiKit.WARN)
+		say(Lang.later("Optional objective failed: %s", o.text), UiKit.WARN)
 		_check_stage()
 		return
-	_fail(reason if reason != "" else "Objective failed: " + o.text)
+	_fail(reason if reason != "" else Lang.later("Objective failed: %s", o.text))
 
 
 func _check_stage() -> void:

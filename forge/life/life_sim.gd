@@ -76,7 +76,7 @@ func is_night() -> bool:
 
 
 func time_string() -> String:
-	return "Day %d  %02d:%02d" % [day, int(minutes / HOUR), int(fmod(minutes, HOUR))]
+	return Lang.t("Day %d  %02d:%02d", [day, int(minutes / HOUR), int(fmod(minutes, HOUR))])
 
 
 ## Sleep until 07:00: full energy, a bit hungrier.
@@ -87,7 +87,7 @@ func sleep() -> void:
 	needs.energy = 100.0
 	needs.mood = minf(needs.mood + 10.0, 100.0)
 	needs_changed.emit()
-	Story.notice.emit("You slept until morning. %s" % time_string(), UiKit.ACCENT)
+	Story.notice.emit(Lang.t("You slept until morning. %s", time_string()), UiKit.ACCENT)
 	Story.emit_event("slept", {"day": day})
 
 
@@ -108,7 +108,7 @@ func add_money(n: int) -> void:
 
 func spend(n: int) -> bool:
 	if money < n:
-		Story.notice.emit("Not enough money (need %d)" % n, UiKit.DANGER)
+		Story.notice.emit(Lang.t("Not enough money (need %d)", n), UiKit.DANGER)
 		return false
 	money -= n
 	money_changed.emit(money)
@@ -157,7 +157,7 @@ func apply_item(id: String) -> void:
 	if fx.has("buff"):
 		var b: Dictionary = fx.buff
 		buffs[b.get("id", id)] = b.duplicate()
-		Story.notice.emit("Buff: %s" % b.get("label", it.get("name", id)), UiKit.GOLD)
+		Story.notice.emit(Lang.t("Buff: %s", b.get("label", it.get("name", id))), UiKit.GOLD)
 	needs_changed.emit()
 	Story.emit_event("item_used", {"item": id})
 
@@ -194,7 +194,7 @@ func change_affection(npc: String, d: int) -> void:
 	affection_changed.emit(npc, affection[npc])
 	if d != 0:
 		var nm: String = Registry.npc(npc).get("name", npc)
-		Story.notice.emit("%s %s" % [nm, "likes that." if d > 0 else "didn't like that."], UiKit.ACCENT2 if d > 0 else UiKit.DIM)
+		Story.notice.emit(Lang.t("%s likes that.", nm) if d > 0 else Lang.t("%s didn't like that.", nm), UiKit.ACCENT2 if d > 0 else UiKit.DIM)
 	Story.emit_event("affection", {"npc": npc, "value": affection[npc]})
 
 

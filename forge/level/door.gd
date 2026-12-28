@@ -12,9 +12,13 @@ const WIDTH := 1.9
 const HEIGHT := 3.0
 const THICK := 0.12
 const LOOK := 0.1                # seconds between looks while nobody is about
-const LOCK_COLORS := {"red": Color(0.9, 0.2, 0.2), "blue": Color(0.25, 0.45, 0.95), "gold": Color(0.95, 0.75, 0.2)}
+
+## By keycard: red, blue and gold as the player sees them (Palette).
+static var LOCK_COLORS: Dictionary:
+	get: return Palette.keys()
 
 var lock_color := ""           # "" | red | blue | gold
+var emblem := ""               # the sign of the wire that works it (Wires.emblem_of)
 var style := "swing"           # swing | slide | gate
 var paint := {}                # the theme's "door" row: color, strip, glow (locked doors keep their key's colour)
 var along_z := true            # passage runs along z (panel spans x)
@@ -32,6 +36,7 @@ var _probe: BoxShape3D           # the panel inflated a little, to find actors t
 var sealed := false              # held shut by an area until its fight is over (§10.8)
 var worked := ""                 # "" = by hand | "on" | "off": by a switch
 var _strip: StandardMaterial3D
+var _leaf: StandardMaterial3D    # the panel, or a gate's bars
 var _layer := Layers.WORLD
 var solid := true                # false while moving or while an actor overlaps the panel
 var _look_t := randf() * LOOK    # a shut door looks around now and then, each on its own beat
@@ -65,6 +70,7 @@ func _ready() -> void:
 		_layer = Layers.SNAG
 		_body.collision_layer = _layer
 		_bars()
+		_dress()
 		return
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -72,7 +78,7 @@ func _ready() -> void:
 	mi.mesh = bm
 	mi.position = cs.position
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(paint.get("color", Color(0.32, 0.34, 0.4))) if lock_color == "" else LOCK_COLORS[lock_color].darkened(0.35)
+	_leaf = m
 	m.roughness = 0.5
 	m.metallic = 0.4
 	mi.material_override = m
@@ -84,24 +90,42 @@ func _ready() -> void:
 	strip.mesh = sm
 	strip.position = Vector3(WIDTH * 0.5, HEIGHT * 0.62, 0)
 	var smat := StandardMaterial3D.new()
-	var sc: Color = LOCK_COLORS.get(lock_color, Color(paint.get("strip", Color(0.3, 0.9, 1.0))))
-	smat.albedo_color = sc
 	smat.emission_enabled = true
-	smat.emission = sc
 	smat.emission_energy_multiplier = float(paint.get("glow", 2.5)) if lock_color == "" else 2.5
 	strip.material_override = smat
 	_strip = smat
 	_body.add_child(strip)
+	_dress()
+
+
+## The colours of its lock, and on both sides the sign that says the same (Emblem).
+func _dress() -> void:
+	_colours()
+	Game.colors_changed.connect(_colours)
+	var says: String = Emblem.KEYS.get(lock_color, emblem)
+	if says != "":
+		for s: float in [-1.0, 1.0]:
+			Emblem.plate(_body, says, 0.13, Vector3(WIDTH * 0.5, HEIGHT * 0.62, s * (THICK * 0.5 + 0.016)), Vector3(0, 0, s))
+
+
+func _colours() -> void:
+	_leaf.albedo_color = Color(paint.get("color", Color(0.32, 0.34, 0.4))) if lock_color == "" else LOCK_COLORS[lock_color].darkened(0.35)
+	var c: Color = LOCK_COLORS.get(lock_color, Color(paint.get("strip", Color(0.3, 0.9, 1.0))))
+	_strip.albedo_color = c
+	_strip.emission = c
+	if sealed or worked != "":
+		_stand()
 
 
 ## A gate: upright bars with the lock's (or the theme's) colour across them.
 func _bars() -> void:
-	var iron := Elevator._metal(Color(paint.get("color", Color(0.3, 0.32, 0.38))) if lock_color == "" else LOCK_COLORS[lock_color].darkened(0.35))
+	var iron := Elevator._metal(Color.WHITE)
+	_leaf = iron
 	for i in 7:
 		Elevator._box(_body, Vector3(0.07, HEIGHT - 0.04, 0.07), Vector3(0.13 + i * (WIDTH - 0.26) / 6.0, HEIGHT * 0.5, 0), iron)
 	for y: float in [0.5, HEIGHT - 0.3]:
 		Elevator._box(_body, Vector3(WIDTH - 0.06, 0.09, 0.1), Vector3(WIDTH * 0.5, y, 0), iron)
-	_strip = Elevator._lamp(LOCK_COLORS.get(lock_color, Color(paint.get("strip", Color(0.3, 0.9, 1.0)))), 2.0)
+	_strip = Elevator._lamp(Color.WHITE, 2.0)
 	Elevator._box(_body, Vector3(WIDTH - 0.06, 0.12, 0.12), Vector3(WIDTH * 0.5, HEIGHT * 0.62, 0), _strip)
 
 
@@ -126,7 +150,7 @@ func _physics_process(delta: float) -> void:
 			if keys is Dictionary and keys.get(lock_color, false) and (p as Node3D).global_position.distance_to(global_position) < 2.2:
 				unlock()
 				open_for(p)
-				HUD.toast("%s door unlocked" % lock_color.capitalize(), Door.LOCK_COLORS[lock_color])
+				HUD.toast(Lang.t("The %s door is unlocked", Lang.c("door", lock_color)), Door.LOCK_COLORS[lock_color])
 	var speed := (3.2 if style != "gate" else (1.6 if is_open else 3.0)) if _kick_speed <= 0.0 else _kick_speed
 	_amount = move_toward(_amount, _target, speed * real)
 	if _kick_speed > 0.0 and is_equal_approx(_amount, _target):
@@ -312,13 +336,13 @@ func net_load(d: Dictionary) -> void:
 # interactable
 func interact_prompt(actor: Node) -> String:
 	if sealed:
-		return "Locked until the fight is over"
+		return Lang.later("Locked until the fight is over")
 	if worked != "":
-		return "" if worked == "on" else "Something else opens this"
+		return "" if worked == "on" else Lang.later("Something else opens this")
 	if not unlocked:
 		var keys: Dictionary = actor.get("keys") if actor.get("keys") != null else {}
-		return ("Unlock (%s key)" % lock_color) if keys.get(lock_color, false) else ("Locked: needs %s keycard" % lock_color)
-	return "Close door" if is_open else "Open door"
+		return Lang.t("Unlock (%s keycard)", Lang.c("keycard", lock_color)) if keys.get(lock_color, false) else Lang.t("Locked: needs the %s keycard", Lang.c("keycard", lock_color))
+	return Lang.later("Close door") if is_open else Lang.later("Open door")
 
 
 func interact(actor: Node) -> void:

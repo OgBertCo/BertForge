@@ -142,7 +142,7 @@ func _process(delta: float) -> void:
 
 
 func interact_prompt(_who: Node) -> String:
-	return "" if lit else "Light the fire"
+	return "" if lit else Lang.later("Light the fire")
 
 
 func interact(who: Node) -> void:

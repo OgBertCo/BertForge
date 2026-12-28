@@ -2,7 +2,7 @@ class_name MarksView
 extends Control
 ## Signs over the picture and on the map for what everybody may know (BERT-FORGE §16.3): the flags, whoever carries one, a
 ## teammate on the floor. A game mode fills HUD.marks as often as it likes, with rows
-##   {pos, color, shape: "flag" | "help" | "spot", text (beside the distance), k (0..1: how strong)}
+##   {pos, color, shape: "flag" | "help" | "spot", text (beside the distance), k (0..1: how strong), sign (on a flag: an Emblem)}
 
 const EDGE := 54.0
 const TOP := 90.0                   # room for the score
@@ -42,10 +42,10 @@ func _draw() -> void:
 			out = true
 			p = p.clamp(box.position, box.end)
 		var a := float(m.get("k", 1.0)) * (0.95 if out else lerpf(0.4, 0.95, clampf(p.distance_to(size * 0.5) / 150.0, 0.0, 1.0)))
-		sign_at(self, str(m.get("shape", "spot")), p, Color(m.color, a), 1.5)
+		sign_at(self, str(m.get("shape", "spot")), p, Color(m.color, a), 1.5, str(m.get("sign", "")))
 		var t := "%d m" % roundi((hud.watching if is_instance_valid(hud.watching) else hud.player).global_position.distance_to(at))
 		if str(m.get("text", "")) != "":
-			t = "%s  %s" % [m.text, t]
+			t = "%s  %s" % [Lang.t(str(m.text)), t]
 		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		var q := Vector2(clampf(p.x - w * 0.5, 8.0, size.x - w - 8.0), p.y + 30)
 		draw_string_outline(font, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, a))
@@ -53,7 +53,7 @@ func _draw() -> void:
 
 
 ## One sign, `k` times its size on the small map.
-static func sign_at(on: CanvasItem, shape: String, p: Vector2, c: Color, k: float) -> void:
+static func sign_at(on: CanvasItem, shape: String, p: Vector2, c: Color, k: float, emblem := "") -> void:
 	var dark := Color(0, 0, 0, c.a * 0.85)
 	match shape:
 		"flag":
@@ -64,6 +64,8 @@ static func sign_at(on: CanvasItem, shape: String, p: Vector2, c: Color, k: floa
 			cloth.append(cloth[0])
 			on.draw_polyline(cloth, dark, 1.0 * k, true)
 			on.draw_line(pole[0], pole[1], Color(1, 1, 1, c.a), 1.6 * k)
+			if emblem != "":
+				Emblem.draw(on, emblem, p + Vector2(0.4, -3.4) * k, 2.9 * k, dark, 0.0)
 		"help":
 			on.draw_circle(p, 7.5 * k, dark)
 			on.draw_circle(p, 6.2 * k, c)

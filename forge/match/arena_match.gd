@@ -24,7 +24,8 @@ const BOT_ID := 1000
 const BOT_NAMES := ["Rook", "Vesper", "Gauge", "Tally", "Moth", "Ferro", "Quill", "Sable", "Brindle", "Juno", "Kestrel", "Patch", "Cinder", "Ozzy", "Latch", "Wren", "Bishop", "Sprocket",
 	"Pepper", "Flint", "Marlow", "Tinsel", "Badger", "Comet", "Hazel", "Nettle", "Pike", "Echo", "Bramble", "Socket", "Domino", "Fennel", "Gadget", "Harrier",
 	"Indigo", "Jasper", "Kettle", "Lantern", "Magpie", "Nimbus", "Onyx", "Quartz", "Riddle", "Saffron", "Thistle", "Umber", "Velvet", "Yarrow", "Zephyr", "Clover"]
-const TEAM_COLORS := FlagStand.COLORS
+static var TEAM_COLORS: Array:
+	get: return Palette.teams()
 
 static var current: ArenaMatch
 
@@ -85,7 +86,7 @@ func _ready() -> void:
 	else:
 		ask(&"_client_ready", [])
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	HUD.toast(str(MODES.get(mode, {}).get("name", mode)) + ("  ·  the last ones standing win" if royale else "  ·  first to %d" % score_limit), UiKit.ACCENT, 4.0)
+	HUD.toast(Lang.t("%s  ·  the last ones standing win", MODES.get(mode, {}).get("name", mode)) if royale else Lang.t("%s  ·  first to %d", [MODES.get(mode, {}).get("name", mode), score_limit]), UiKit.ACCENT, 4.0)
 
 
 func _exit_tree() -> void:
@@ -151,7 +152,7 @@ func _spawn_body(id: int, pos := Vector3.INF, yaw := 0.0) -> ForgePlayer:
 	if not local and p.body_model and is_team_mode():
 		p.body_model.call_deferred("set_tint", TEAM_COLORS[int(e.team) % 2].lerp(Color.WHITE, 0.55))
 	if not local:
-		_name_tag(p, TEAM_COLORS[int(e.team) % 2] if is_team_mode() else Color(1, 0.9, 0.8))
+		_name_tag(p, TEAM_COLORS[int(e.team) % 2] if is_team_mode() else Color(1, 0.9, 0.8), "▲●"[int(e.team) % 2] + "  " if is_team_mode() else "")      # Emblem.TEAMS
 	if royale:
 		royale.enter(id, p)
 	return p
@@ -207,10 +208,10 @@ func _score_death(vid: int, kid: int) -> void:
 		entries[kid].kills = int(entries[kid].kills) + 1
 		HUD.toast("%s  >  %s" % [entries[kid].name, vname], UiKit.WARN if kid == local_id else UiKit.TEXT, 3.0)
 	elif royale:
-		HUD.toast("%s was too late for the ring" % vname, UiKit.DIM, 3.0)
+		HUD.toast(Lang.t("%s was too late for the ring", vname), UiKit.DIM, 3.0)
 	else:
 		entries[vid].kills = int(entries[vid].kills) - 1
-		HUD.toast("%s blew it" % vname, UiKit.DIM, 3.0)
+		HUD.toast(Lang.t("%s blew it", vname), UiKit.DIM, 3.0)
 	if royale:
 		royale.fallen(vid)
 	else:
@@ -228,12 +229,12 @@ func _check_win() -> void:
 		var ts := team_scores()
 		for t in ts:
 			if ts[t] >= score_limit:
-				_end("%s team wins" % ["Red", "Blue"][int(t) % 2])
+				_end(Lang.later("Blue team wins") if int(t) % 2 else Lang.later("Red team wins"))
 				return
 	else:
 		for id in entries:
 			if int(entries[id].kills) >= score_limit:
-				_end("%s wins" % entries[id].name)
+				_end(Lang.later("%s wins", entries[id].name))
 				return
 
 
@@ -264,14 +265,14 @@ func _end(text: String) -> void:
 			n.brain.set("enabled", false)
 	var buttons := []
 	if not online or Net.is_host():
-		buttons.append(["Rematch", func() -> void:
+		buttons.append([Lang.later("Rematch"), func() -> void:
 			if online:
 				Net.start_match(params)
 			else:
 				Game.goto(scene_file_path, params)])
 	if online and Net.is_host():
 		buttons.append(["Back to the lobby", Net.to_lobby])
-	buttons.append(["Main menu", func() -> void:
+	buttons.append([Lang.later("Main menu"), func() -> void:
 		Net.leave()
 		Game.goto_menu()])
 	if royale:
@@ -303,7 +304,7 @@ func _process(delta: float) -> void:
 			_respawn(id)
 	_update_top()
 	if hud.player and hud.player.dead and _respawns.has(local_id):
-		hud.wait_text = "Back in %d" % ceili(float(_respawns[local_id]))
+		hud.wait_text = Lang.t("Back in %d", ceili(float(_respawns[local_id])))
 	else:
 		hud.wait_text = royale.hint() if royale else ""
 	_board.visible = Input.is_action_pressed("scoreboard") and not over
@@ -328,7 +329,7 @@ func _clock(left: float) -> void:
 func _time_up() -> void:
 	if is_team_mode():
 		var ts := team_scores()
-		_end("Time! A draw" if ts[0] == ts[1] else "Time! %s team wins" % ("Red" if ts[0] > ts[1] else "Blue"))
+		_end(Lang.later("Time! A draw") if ts[0] == ts[1] else Lang.later("Time! Red team wins") if ts[0] > ts[1] else Lang.later("Time! Blue team wins"))
 		return
 	var best := ""
 	var bk := -999
@@ -336,7 +337,7 @@ func _time_up() -> void:
 		if int(entries[id].kills) > bk:
 			bk = int(entries[id].kills)
 			best = entries[id].name
-	_end("Time! %s leads" % best)
+	_end(Lang.later("Time! %s leads", best))
 
 
 func _respawn(id: int) -> void:
@@ -359,7 +360,7 @@ func _update_top() -> void:
 		_top.text = royale.words()
 	elif is_team_mode():
 		var ts := team_scores()
-		_top.text = "RED %d   ·   %d BLUE      (to %d)" % [ts[0], ts[1], score_limit]
+		_top.text = Lang.t("RED %d   ·   %d BLUE      (to %d)", [ts[0], ts[1], score_limit])
 		if flags:
 			_top.text += "\n" + flags.words()
 	else:
@@ -367,7 +368,7 @@ func _update_top() -> void:
 		var lead := 0
 		for id in entries:
 			lead = maxi(lead, int(entries[id].kills))
-		_top.text = "You %d   ·   Lead %d      (to %d)" % [int(me.get("kills", 0)), lead, score_limit]
+		_top.text = Lang.t("You %d   ·   Lead %d      (to %d)", [int(me.get("kills", 0)), lead, score_limit])
 
 
 func _build_board() -> void:
@@ -394,13 +395,13 @@ func _board_text() -> String:
 		return royale.board()
 	var ids := entries.keys()
 	ids.sort_custom(func(a: int, b: int) -> bool: return int(entries[a].kills) > int(entries[b].kills))
-	var lines := PackedStringArray(["%-18s %-12s %6s %6s" % ["Name", "Operator", "Kills", "Deaths"] + ("   Flags" if flags else "")])
+	var lines := PackedStringArray(["%-18s %-12s %6s %6s" % [Lang.t("Name"), Lang.t("Operator"), Lang.t("Kills"), Lang.t("Deaths")] + ("%8s" % Lang.t("Flags") if flags else "")])
 	for id in ids:
 		var e: Dictionary = entries[id]
 		var tag := ""
 		if is_team_mode():
-			tag = ["[R] ", "[B] "][int(e.team) % 2]
-		lines.append("%-18s %-12s %6d %6d" % [tag + str(e.name) + (" (bot)" if e.bot else ""), Registry.character(e.char).get("name", "").split(" ")[0], int(e.kills), int(e.deaths)] + ("%8d" % int(e.get("caps", 0)) if flags else ""))
+			tag = "[%s] " % (Lang.t("Blue") if int(e.team) % 2 else Lang.t("Red")).left(1)
+		lines.append("%-18s %-12s %6d %6d" % [tag + str(e.name) + (" (%s)" % Lang.t("bot") if e.bot else ""), Lang.t(Registry.character(e.char).get("name", "")).split(" ")[0], int(e.kills), int(e.deaths)] + ("%8d" % int(e.get("caps", 0)) if flags else ""))
 	return "\n".join(lines)
 
 
@@ -413,13 +414,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("map"):
 		_open_map()
 	elif e.is_action_pressed("pause"):
-		var extra := [["Map", _open_map], ["Leave match", func() -> void:
+		var extra := [[Lang.later("Map"), _open_map], [Lang.later("Leave match"), func() -> void:
 			Net.leave()
 			Game.goto_menu()]]
 		if royale and not online:
-			extra.push_front(["Start again", func() -> void: Game.goto(scene_file_path, params)])
+			extra.push_front([Lang.later("Start again"), func() -> void: Game.goto(scene_file_path, params)])
 		if bool(params.get("from_editor", false)):
-			extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(params)])
+			extra.push_front([Lang.later("Back to editor"), func() -> void: LevelEditor.back_from_playtest(params)])
 		PauseMenu.open_menu(extra)
 
 

@@ -9,9 +9,12 @@ extends StaticBody3D
 
 const KINDS := {"sweep": {"name": "Camera", "hint": "Turns from side to side"}, "still": {"name": "Camera that stays put", "hint": "Watches one spot"}}
 const REST := {"sweep": 40.0, "period": 9.0, "range": 13.0, "fov": 40.0, "tilt": 24.0, "time": 1.3}
-const CALM := Color("#7fe0a0")
-const WARY := Color("#ffc94a")
-const FOUND := Color("#ff4636")
+static var CALM: Color:
+	get: return Palette.of("calm")
+static var WARY: Color:
+	get: return Palette.of("wary")
+static var FOUND: Color:
+	get: return Palette.of("found")
 
 var level: GridLevel
 var row := {}

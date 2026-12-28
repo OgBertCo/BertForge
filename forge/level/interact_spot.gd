@@ -6,7 +6,7 @@ extends Area3D
 signal used(by: Node)
 
 var spot_id := ""
-var prompt := "Interact"
+var prompt := Lang.later("Interact")
 var dialogue := ""
 var action := ""
 var line := ""
@@ -31,7 +31,7 @@ func set_power(yes: bool) -> void:
 
 
 func interact_prompt(_actor: Node) -> String:
-	return "It has no power" if _off else prompt
+	return Lang.later("It has no power") if _off else prompt
 
 
 func interact(actor: Node) -> void:

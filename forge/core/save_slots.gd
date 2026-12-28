@@ -85,7 +85,7 @@ static func _of(n: int) -> Dictionary:
 
 static func name_of(n: int) -> String:
 	var s := str(_of(n).get("name", ""))
-	return s if s != "" else "Slot %d" % n
+	return s if s != "" else Lang.t("Slot %d", n)
 
 
 static func rename(n: int, to: String) -> void:
@@ -123,44 +123,44 @@ static func about(n: int) -> Dictionary:
 static func words(n: int) -> Array:
 	var a := about(n)
 	if a.empty:
-		return ["Empty"]
+		return [Lang.c("slot", "Empty")]
 	var out := []
 	var s: Dictionary = a.story
 	if not s.is_empty():
-		out.append("Story: %s, day %d, $%d" % [Registry.character(s.who).get("name", s.who), s.day, s.money])
+		out.append(Lang.t("Story: %s, day %d, $%d", [Registry.character(s.who).get("name", s.who), s.day, s.money]))
 	var more := []
 	if a.missions > 0:
-		more.append("%d mission%s finished" % [a.missions, "" if a.missions == 1 else "s"])
+		more.append(Lang.n("%d mission finished", "%d missions finished", a.missions))
 	if a.going != "":
-		more.append("in the middle of %s" % a.going)
+		more.append(Lang.t("in the middle of %s", a.going))
 	if a.level > 1 and Progress.on():
-		more.append("level %d" % a.level)
+		more.append(Lang.t("level %d", a.level))
 	if not more.is_empty():
 		var t := ", ".join(more)
 		out.append(t.left(1).to_upper() + t.substr(1))
 	var when := []
 	if a.played >= 60.0:
-		when.append("played %s" % _long(a.played))
+		when.append(Lang.t("played %s", _long(a.played)))
 	if a.last > 0:
-		when.append("last on %s" % _day(a.last))
+		when.append(Lang.t("last on %s", _day(a.last)))
 	if not when.is_empty():
 		var t := ", ".join(when)
 		out.append(t.left(1).to_upper() + t.substr(1))
 	if a.trouble == "older":
-		out.append("The newest save is damaged. The one before it is used.")
+		out.append(Lang.t("The newest save is damaged. The one before it is used."))
 	elif a.trouble == "lost":
-		out.append("The story's save is damaged and can't be read.")
+		out.append(Lang.t("The story's save is damaged and can't be read."))
 	return out
 
 
 static func _long(sec: float) -> String:
 	var m := int(sec / 60.0)
-	return "%d min" % m if m < 60 else "%d h %d min" % [m / 60, m % 60]
+	return Lang.t("%d min", m) if m < 60 else Lang.t("%d h %d min", [m / 60, m % 60])
 
 
 static func _day(unix: int) -> String:
 	var t := Time.get_datetime_dict_from_unix_time(unix + int(Time.get_time_zone_from_system().bias) * 60)
-	return "%04d-%02d-%02d at %02d:%02d" % [t.year, t.month, t.day, t.hour, t.minute]
+	return Lang.t("%04d-%02d-%02d at %02d:%02d", [t.year, t.month, t.day, t.hour, t.minute])
 
 
 # ------------------------------------------------------------------ copying and throwing away
@@ -180,7 +180,7 @@ static func copy(from: int, to: int) -> void:
 	for f: String in _files():
 		SafeFile.copy(path(f, from), path(f, to))
 	var d := _of(from).duplicate()
-	d["name"] = ("%s, copy" % name_of(from)).left(24)
+	d["name"] = Lang.t("%s, copy", name_of(from)).left(24)
 	_about[to] = d
 	_write()
 	if to == current:

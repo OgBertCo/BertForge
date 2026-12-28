@@ -263,6 +263,11 @@ static func color_of(d: LevelData, w: String) -> Color:
 	return Color(COLORS[maxi(of(d).keys().find(w), 0) % COLORS.size()])
 
 
+## The sign that goes with it (Emblem), for whoever can't go by the colour.
+static func emblem_of(d: LevelData, w: String) -> String:
+	return Emblem.WIRES[maxi(of(d).keys().find(w), 0) % Emblem.WIRES.size()] if w != "" else ""
+
+
 ## A name nobody has yet: gate, gate_2 ...
 static func free_name(d: LevelData, stem := "wire") -> String:
 	var used := of(d)

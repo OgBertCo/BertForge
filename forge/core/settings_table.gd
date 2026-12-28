@@ -20,6 +20,8 @@ const SILENT := -80.0
 
 const ROWS := {
 	# ---------------------------------------------------------------- game
+	"language": {"page": "game", "name": "Language", "kind": "choice", "default": "auto", "options": [], "needs": "languages",
+		"hint": "Changes at once. Names of keys follow it too."},
 	"camera_mode": {"page": "game", "name": "Camera", "kind": "choice", "default": "toggle", "needs": "camera",
 		"options": [["fp", "First person"], ["tp", "Third person"], ["toggle", "Both ({key:toggle_view})"]],
 		"hint": "Where you see the action from. Some levels and characters have a camera of their own."},
@@ -36,6 +38,9 @@ const ROWS := {
 	"crosshair": {"page": "game", "name": "Crosshair", "kind": "choice", "default": "#ffffff",
 		"options": [["#ffffff", "White"], ["#5af08a", "Green"], ["#3de0ff", "Cyan"], ["#ffe14a", "Yellow"], ["#ff6ad5", "Pink"]],
 		"hint": "The colour of the crosshair."},
+	"color_vision": {"page": "game", "name": "Colours", "kind": "choice", "default": "standard",
+		"options": [["standard", "Standard"], ["red_green", "For red-green colour blindness"], ["blue_yellow", "For blue-yellow colour blindness"]],
+		"hint": "Friends, enemies, goals, keycards, teams and warnings in colours that are easy to tell apart. They all have a sign of their own too, whatever you choose."},
 	"hud_scale": {"page": "game", "name": "HUD size", "kind": "slider", "default": 1.0, "min": 0.7, "max": 1.4, "step": 0.05, "show": "%",
 		"hint": "Health, ammo, abilities, objectives and the map."},
 	"text_scale": {"page": "game", "name": "Subtitle size", "kind": "slider", "default": 1.0, "min": 0.8, "max": 1.6, "step": 0.1, "show": "%",
@@ -160,6 +165,7 @@ static func _build() -> Dictionary:
 		out[id] = r
 	out.window_size["options"] = _sizes()
 	out.difficulty["options"] = Difficulty.options()
+	out.language["options"] = [["auto", "As on this computer"]] + Lang.languages().map(func(code: String) -> Array: return [code, Lang.name_of(code)])
 	var extra: Dictionary = g.get("SETTINGS", {})
 	for id: String in extra:
 		out[id] = (extra[id] as Dictionary).duplicate(true)
@@ -235,6 +241,7 @@ static func offered(id: String) -> bool:
 		"blood": return Registry.blood
 		"story": return FileAccess.file_exists(Registry.path("hub_level"))
 		"survival": return Survival.offered()
+		"languages": return Lang.languages().size() > 1
 		"reflex": return Registry.movement.get("reflex", true) != false
 	return true
 
@@ -272,7 +279,7 @@ static func clean(r: Dictionary, v: Variant) -> Variant:
 static func text(r: Dictionary, v: Variant) -> String:
 	match str(r.get("kind", "")):
 		"toggle":
-			return "On" if v == true else "Off"
+			return Lang.t("On") if v == true else Lang.t("Off")
 		"volume":
 			return "%d %%" % percent(float(v))
 		"choice":

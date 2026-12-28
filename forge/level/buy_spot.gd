@@ -66,16 +66,16 @@ static func name_of(p: Dictionary) -> String:
 		"weapon":
 			return str(Registry.weapon(str(p.get("id", ""))).get("name", "Weapon"))
 		"ammo":
-			return "Ammunition"
+			return Lang.later("Ammunition")
 		"health":
-			return "First aid"
+			return Lang.later("First aid")
 		"armor":
-			return "Armour"
+			return Lang.later("Armour")
 		"random":
-			return "Lucky dip"
+			return Lang.later("Lucky dip")
 		"perk":
 			return str(Registry.perk(str(p.get("id", ""))).get("name", "Perk"))
-	return "Open the way"
+	return Lang.later("Open the way")
 
 
 func _ready() -> void:
@@ -90,7 +90,7 @@ func _ready() -> void:
 	_label.outline_size = 8
 	_label.position = Vector3(0, 2.0, -0.2)
 	_label.modulate = tint(row).lerp(Color.WHITE, 0.4)
-	_label.text = "%s\n%d" % [name_of(row), price]
+	_label.text = "%s\n%d" % [Lang.t(name_of(row)), price]
 	add_child(_label)
 	_glow = OmniLight3D.new()
 	_glow.position = Vector3(0, 1.6, -0.9)
@@ -136,26 +136,26 @@ func price_for(p: ForgePlayer) -> int:
 ## Why not, "" if they can have it.
 func refusal(p: ForgePlayer) -> String:
 	if p.score < price_for(p):
-		return "you have %d" % p.score
+		return Lang.t("you have %d", p.score)
 	match sell:
 		"weapon":
 			if p.weapons.owned.has(str(row.get("id", ""))) and not p.weapons.wants_ammo(str(row.get("id", ""))):
-				return "you have it, and it's full"
+				return Lang.t("you have it, and it's full")
 		"ammo":
 			if not p.weapons.owned.keys().any(func(k: String) -> bool: return p.weapons.wants_ammo(k)):
-				return "you're full"
+				return Lang.t("you're full")
 		"health":
 			if p.hp >= p.max_hp:
-				return "you're fine"
+				return Lang.t("you're fine")
 		"armor":
 			if p.armor >= 100.0:
-				return "you're wearing one"
+				return Lang.t("you're wearing one")
 		"random":
 			if _unowned(p).is_empty():
-				return "you have them all"
+				return Lang.t("you have them all")
 		"perk":
 			if p.perks.has(str(row.get("id", ""))):
-				return "you have it"
+				return Lang.t("you have it")
 	return ""
 
 
@@ -165,11 +165,12 @@ func interact_prompt(actor: Node) -> String:
 		return ""
 	var what := name_of(row)
 	if sell == "weapon" and p.weapons.owned.has(str(row.get("id", ""))):
-		what = "Ammunition for the %s" % what
+		what = Lang.t("Ammunition for the %s", what)
 	elif sell == "perk":
-		what = "%s (%s)" % [what, Registry.perk(str(row.get("id", ""))).get("desc", "")]
+		what = Lang.t("%s (%s)", [what, Registry.perk(str(row.get("id", ""))).get("desc", "")])
 	var no := refusal(p)
-	return "%s: %d points" % [what, price_for(p)] + (" (%s)" % no if no != "" else "")
+	what = Lang.n("%s: %d point", "%s: %d points", price_for(p), [what, price_for(p)])
+	return Lang.t("%s (%s)", [what, no]) if no != "" else what
 
 
 func interact(actor: Node) -> void:
@@ -267,6 +268,7 @@ static func model(on: Node3D, p: Dictionary, lamp: Material, solid := true) -> N
 	l.double_sided = false
 	l.font_size = 72
 	l.outline_size = 0
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	return null
 
 

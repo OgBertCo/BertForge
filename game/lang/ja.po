@@ -1,0 +1,2514 @@
+# 日本語
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: manifest
+msgid "BERT-FORGE Sandbox"
+msgstr "BERT-FORGE Sandbox"
+
+#: manifest
+msgid "Test Facility 7  ·  engine template"
+msgstr "第7試験施設  ·  エンジンのひな形"
+
+#: weapon fists
+msgid "Fists"
+msgstr "素手"
+
+#: weapon pistol
+msgid "Sidearm"
+msgstr "制式拳銃"
+
+#: weapon pistol
+msgid "Twin Sidearms"
+msgstr "二丁拳銃"
+
+#: weapon smg
+msgid "Stinger SMG"
+msgstr "スティンガーSMG"
+
+#: weapon shotgun
+msgid "Breaker"
+msgstr "ブレイカー"
+
+#: weapon shotgun
+msgid "Twin Breakers"
+msgstr "二丁ブレイカー"
+
+#: weapon rifle
+msgid "Lancer Rifle"
+msgstr "ランサーライフル"
+
+#: weapon rail
+msgid "Rail Lance"
+msgstr "レールランス"
+
+#: weapon plasma
+msgid "Plasma Caster"
+msgstr "プラズマ銃"
+
+#: weapon crossbow
+msgid "Bolt Thrower"
+msgstr "ボルトスロワー"
+
+#: weapon grenade_launcher
+msgid "Thumper"
+msgstr "サンパー"
+
+#: weapon rocket
+msgid "Hammerhead"
+msgstr "ハンマーヘッド"
+
+#: weapon blade
+msgid "Monoblade"
+msgstr "モノブレード"
+
+#: weapon hammer
+msgid "Pile Driver"
+msgstr "パイルドライバー"
+
+#: weapon arc_staff
+msgid "Arc Staff"
+msgstr "アークスタッフ"
+
+#: enemy_weapon enemy_pistol
+msgid "Pistol"
+msgstr "拳銃"
+
+#: enemy_weapon enemy_smg
+msgid "SMG"
+msgstr "サブマシンガン"
+
+#: enemy_weapon enemy_rifle
+msgid "Rifle"
+msgstr "ライフル"
+
+#: enemy_weapon enemy_shotgun
+msgid "Shotgun"
+msgstr "ショットガン"
+
+#: enemy_weapon enemy_marksman
+msgid "Marksman rifle"
+msgstr "狙撃銃"
+
+#: enemy_weapon enemy_plasma
+msgid "Plasma"
+msgstr "プラズマ"
+
+#: enemy_weapon enemy_mortar
+msgid "Mortar"
+msgstr "迫撃砲"
+
+#: enemy_weapon turret_gun
+msgid "Turret gun"
+msgstr "タレット銃"
+
+#: enemy_weapon enemy_claws
+msgid "Claws"
+msgstr "爪"
+
+#: character nova
+msgid "Nova Reyes"
+msgstr "ノヴァ・レイエス"
+
+#: character nova
+msgid "Vanguard"
+msgstr "ヴァンガード"
+
+#: character nova
+msgid "The baseline operator. Twin sidearms from the start, a frag grenade, a burst dash and an incendiary flask (shoot it mid-air for a fireball). Every other operator is tuned against her."
+msgstr "すべての基準になるキャラクター。最初から二丁拳銃を持ち、破片手榴弾、急加速ダッシュ、焼夷フラスコ(空中で撃つと火の玉になる)を使う。ほかの全員は彼女を基準に調整されている。"
+
+#: character silas
+msgid "Silas Crane"
+msgstr "サイラス・クレイン"
+
+#: character silas
+msgid "Phantom"
+msgstr "ファントム"
+
+#: character silas
+msgid "Stealth assassin. A monoblade that deflects rounds, throwing knives and a cloak. A little frailer, a little quicker, and can dodge-roll (double-tap a direction)."
+msgstr "忍び寄る暗殺者。弾をはじくモノブレード、投げナイフ、光学迷彩。少し打たれ弱く、少し素早い。同じ方向を二度押すと回避ロール。"
+
+#: character pip
+msgid "Pip Thistle"
+msgstr "ピップ・シスル"
+
+#: character pip
+msgid "Striker"
+msgstr "ストライカー"
+
+#: character pip
+msgid "Momentum brawler. Tough, with a pile-driver hammer that marks what it hits, a shoulder-charge Bull Rush, a charged jump (hold {key:jump}), a boot that sends people flying, and a ground slam."
+msgstr "勢いで戦う格闘家。打たれ強く、当てた相手に印をつけるパイルドライバー、肩からの突進、ためジャンプ({key:jump}長押し)、相手を吹き飛ばす蹴り、地面をたたく一撃を持つ。"
+
+#: character juniper
+msgid "Juniper Vale"
+msgstr "ジュニパー・ヴェイル"
+
+#: character juniper
+msgid "Engineer"
+msgstr "エンジニア"
+
+#: character juniper
+msgid "Anti-machine specialist. +50% against synthetics, an arc staff that seeks targets, an EMP grenade, a deployable turret and barrier, and a haymaker instead of a kick."
+msgstr "機械退治の専門家。シンセに +50%、敵を追うアークスタッフ、EMP 手榴弾、設置できるタレットとバリア。蹴りの代わりに大振りのパンチ。"
+
+#: character mox  npc mox
+msgid "Mox Okafor"
+msgstr "モックス・オカフォー"
+
+#: character mox
+msgid "Courier"
+msgstr "配達人"
+
+#: character mox
+msgid "Delivers anything, anywhere, usually through a window. The quickest feet in the roster: a dash, a dodge-roll, throwing knives and a flask that shouldn't be shaken. Light on armour, so keep moving."
+msgstr "何でも、どこへでも、たいてい窓から届ける。仲間でいちばん足が速い。ダッシュ、回避ロール、投げナイフ、振ってはいけないフラスコ。アーマーは薄いので動き続けること。"
+
+#: character ida  npc ida
+msgid "Sheriff Ida Quill"
+msgstr "アイダ・クイル保安官"
+
+#: character ida
+msgid "Marshal"
+msgstr "保安官"
+
+#: character ida
+msgid "The county's one sheriff. Steady hands, a long rifle and a scattergun for conversations up close. Overwatch marks targets, and the barrier is there for people who don't listen."
+msgstr "郡でただ一人の保安官。落ち着いた手、長いライフル、近くで話すためのショットガン。監視は敵に印をつけ、バリアは話を聞かない人のためにある。"
+
+#: abilitie second_wind
+msgid "Second Wind"
+msgstr "底力"
+
+#: abilitie scavenger
+msgid "Waste Not"
+msgstr "むだなし"
+
+#: abilitie frag_grenade
+msgid "Frag Grenade"
+msgstr "破片手榴弾"
+
+#: abilitie dash
+msgid "Burst Dash"
+msgstr "急加速"
+
+#: abilitie adrenaline
+msgid "Adrenaline"
+msgstr "アドレナリン"
+
+#: abilitie incendiary_flask
+msgid "Incendiary Flask"
+msgstr "焼夷フラスコ"
+
+#: abilitie overwatch
+msgid "Overwatch"
+msgstr "監視"
+
+#: abilitie throwing_knives
+msgid "Throwing Knives"
+msgstr "投げナイフ"
+
+#: abilitie cloak
+msgid "Cloak"
+msgstr "光学迷彩"
+
+#: abilitie kill_streak
+msgid "Kill Streak"
+msgstr "連続キル"
+
+#: abilitie blade_ward
+msgid "Blade Ward"
+msgstr "刃の守り"
+
+#: abilitie bull_rush
+msgid "Bull Rush"
+msgstr "突進"
+
+#: abilitie ground_slam
+msgid "Ground Slam"
+msgstr "地面たたき"
+
+#: abilitie bloodrush
+msgid "Bloodrush"
+msgstr "血の高ぶり"
+
+#: abilitie instinct
+msgid "Instinct"
+msgstr "直感"
+
+#: abilitie emp_grenade
+msgid "EMP Grenade"
+msgstr "EMP 手榴弾"
+
+#: abilitie deploy_turret
+msgid "Sentry Kit"
+msgstr "タレット一式"
+
+#: abilitie barrier
+msgid "Barrier"
+msgstr "バリア"
+
+#: abilitie haymaker
+msgid "Haymaker"
+msgstr "大振りパンチ"
+
+#: enemie trooper
+msgid "Security Trooper"
+msgstr "警備兵"
+
+#: enemie gunner
+msgid "Skirmisher"
+msgstr "遊撃兵"
+
+#: enemie marksman
+msgid "Marksman"
+msgstr "狙撃兵"
+
+#: enemie brute
+msgid "Brute"
+msgstr "ブルート"
+
+#: enemie skitter
+msgid "Skitter"
+msgstr "スキッター"
+
+#: enemie warden
+msgid "The Warden"
+msgstr "ウォーデン"
+
+#: enemie warden
+msgid "The Warden, off its leash"
+msgstr "解き放たれたウォーデン"
+
+#: enemie warden
+msgid "Restraint is a setting. I have found the switch."
+msgstr "自制は設定の一つだ。スイッチを見つけた。"
+
+#: enemie warden
+msgid "The Warden, all of it"
+msgstr "全開のウォーデン"
+
+#: enemie warden
+msgid "Units, to me. Nobody leaves."
+msgstr "全機、集合。誰も出さない。"
+
+#: enemie pumpkeeper
+msgid "The Pumpkeeper"
+msgstr "ポンプ番"
+
+#: enemie pumpkeeper
+msgid "The Pumpkeeper, under pressure"
+msgstr "圧力のかかったポンプ番"
+
+#: enemie pumpkeeper
+msgid "Flow must be maintained. You are a blockage."
+msgstr "流れは保たれねばならない。お前は詰まりだ。"
+
+#: enemie repo_man
+msgid "Repo Man"
+msgstr "差し押さえ屋"
+
+#: enemie repo_shot
+msgid "Repo Man (scattergun)"
+msgstr "差し押さえ屋(ショットガン)"
+
+#: enemie bruiser
+msgid "Repo Bruiser"
+msgstr "差し押さえの用心棒"
+
+#: enemie sentry
+msgid "Sentry Turret"
+msgstr "監視タレット"
+
+#: enemie mortar
+msgid "Mortar Unit"
+msgstr "迫撃砲ユニット"
+
+#: prop couch
+msgid "Sit and rest an hour"
+msgstr "一時間座って休む"
+
+#: prop bed
+msgid "Sleep until morning"
+msgstr "朝まで眠る"
+
+#: prop fridge
+msgid "Grab a snack"
+msgstr "軽く食べる"
+
+#: prop vending_machine  shop vending
+msgid "Vending machine"
+msgstr "自動販売機"
+
+#: prop job_board
+msgid "Check the job board"
+msgstr "依頼掲示板を見る"
+
+#: prop water_tap
+msgid "Drink"
+msgstr "飲む"
+
+#: item coffee
+msgid "Coffee"
+msgstr "コーヒー"
+
+#: item coffee
+msgid "A jolt. +20 energy."
+msgstr "目が覚める。元気 +20。"
+
+#: item sandwich
+msgid "Sandwich"
+msgstr "サンドイッチ"
+
+#: item sandwich
+msgid "+25 hunger."
+msgstr "満腹度 +25。"
+
+#: item noodles
+msgid "Cup noodles"
+msgstr "カップ麺"
+
+#: item noodles
+msgid "Hot and salty. +40 hunger."
+msgstr "熱くて塩辛い。満腹度 +40。"
+
+#: item energy_drink
+msgid "Overclock Soda"
+msgstr "オーバークロックソーダ"
+
+#: item energy_drink
+msgid "+35 energy, and your Reflex gauge is 1.5x bigger next mission."
+msgstr "元気 +35。次のミッションでリフレックスゲージが 1.5 倍になる。"
+
+#: item energy_drink
+msgid "Reflex gauge x1.5 next mission"
+msgstr "次のミッションでリフレックスゲージ x1.5"
+
+#: item medkit
+msgid "Medkit"
+msgstr "救急キット"
+
+#: item medkit
+msgid "Restores 50 health."
+msgstr "体力を 50 回復する。"
+
+#: item focus_tonic
+msgid "Focus Tonic"
+msgstr "集中ドリンク"
+
+#: item focus_tonic
+msgid "+20% damage next mission."
+msgstr "次のミッションでダメージ +20%。"
+
+#: item focus_tonic
+msgid "Damage x1.2 next mission"
+msgstr "次のミッションでダメージ x1.2"
+
+#: item thermos
+msgid "Hot tea"
+msgstr "熱いお茶"
+
+#: item thermos
+msgid "Warms you up from the inside."
+msgstr "体の中から温まる。"
+
+#: item ration
+msgid "Trail ration"
+msgstr "携帯食"
+
+#: item ration
+msgid "Dry, but it keeps you going. +45 hunger."
+msgstr "ぱさぱさだが、腹はもつ。満腹度 +45。"
+
+#: item bottle
+msgid "Bottle of water"
+msgstr "水のボトル"
+
+#: item bottle
+msgid "Water. +50 thirst."
+msgstr "水。うるおい +50。"
+
+#: item flowers
+msgid "Hydroponic flowers"
+msgstr "水耕栽培の花"
+
+#: item flowers
+msgid "A gift. Someone might like these."
+msgstr "贈り物。喜ぶ人がいるかもしれない。"
+
+#: item servo
+msgid "Servo actuator"
+msgstr "サーボモーター"
+
+#: item servo
+msgid "Salvaged from a security unit."
+msgstr "警備ユニットから取り出したもの。"
+
+#: shop commissary
+msgid "Commissary"
+msgstr "売店"
+
+#: shop commissary
+msgid "Bram's counter. Cash only, no credit, no refunds."
+msgstr "ブラムの店。現金のみ、つけなし、返品なし。"
+
+#: npc director  level breach
+msgid "Director Hale"
+msgstr "ヘイル所長"
+
+#: npc bram
+msgid "Bram"
+msgstr "ブラム"
+
+#: npc osei
+msgid "Dr. Osei"
+msgstr "オセイ先生"
+
+#: npc tink
+msgid "Tink"
+msgstr "ティンク"
+
+#: npc scientist  dialogue breach_researcher
+msgid "Researcher"
+msgstr "研究員"
+
+#: npc scientist
+msgid "You came for us! Lead the way, I'll keep my head down."
+msgstr "助けに来てくれたんだ!先に行って、頭を低くしてついていくから。"
+
+#: npc dot
+msgid "Dot Calloway"
+msgstr "ドット・キャロウェイ"
+
+#: npc rooster
+msgid "Rooster Mabry"
+msgstr "ルースター・メイブリー"
+
+#: npc control  level after_hours  level breach
+msgid "Control"
+msgstr "管制室"
+
+#: hints 1
+msgid "Empty. {key:reload} reloads"
+msgstr "弾切れです。{key:reload}でリロード"
+
+#: hints 2
+msgid "Out of ammunition. {key:weapon_next} takes the next weapon"
+msgstr "弾薬がありません。{key:weapon_next}で次の武器へ"
+
+#: hints 3
+msgid "You're badly hurt. Red crosses heal you, and cover costs nothing"
+msgstr "ひどいけがです。赤い十字で回復できます。物陰に隠れるのはただです"
+
+#: hints 4
+msgid "Not sure where to go? {key:bearings} gets your bearings, {key:map} opens the map"
+msgstr "行き先がわかりませんか?{key:bearings}で方角を確かめ、{key:map}で地図を開きます"
+
+#: hints 5
+msgid "{key:command} sends your companions where you look, or at whom\nHold it to call them back"
+msgstr "{key:command}で、見ている場所や相手に仲間を向かわせます\n長押しで呼び戻します"
+
+#: hints 6
+msgid "Somebody's down. Go to them and press {key:interact}"
+msgstr "誰かが倒れています。そばへ行って{key:interact}を押してください"
+
+#: hints 7
+msgid "Walk into a ladder to climb it. {key:jump} lets go"
+msgstr "はしごに向かって歩くと登れます。{key:jump}で手を離します"
+
+#: hints 8  level cableway
+msgid "{key:interact} takes hold of the cable. {key:jump} leaps off it, {key:crouch} lets go"
+msgstr "{key:interact}でケーブルにつかまります。{key:jump}で飛び降り、{key:crouch}で手を離します"
+
+#: hints 9
+msgid "{key:interact} throws your grapple hook at the ring. {key:jump} lets go of it early"
+msgstr "{key:interact}で輪にフックを投げます。{key:jump}で途中で離せます"
+
+#: hints 10
+msgid "Somebody is noticing you: that's the arc round the middle. Get out of sight, or into the dark, before it fills"
+msgstr "誰かが気づきかけています。中央のまわりの弧がその印です。いっぱいになる前に、見えない所か暗い所へ"
+
+#: hints 11
+msgid "They don't know you're there. {key:interact} takes them down from behind"
+msgstr "まだ気づかれていません。{key:interact}で背後から気絶させます"
+
+#: hints 12
+msgid "Bodies are found. {key:interact} picks one up, and puts it down again where nobody looks"
+msgstr "倒れた体は見つかります。{key:interact}で持ち上げ、誰も見ない場所に下ろしましょう"
+
+#: hints 13
+msgid "The alarm brings everybody. Turn it off at a red panel with {key:interact}, or keep out of sight until it stops"
+msgstr "警報が鳴ると全員が来ます。赤いパネルで{key:interact}を押して止めるか、鳴りやむまで隠れてください"
+
+#: hints 14
+msgid "You're losing warmth: the ring by the snowflake fills up. A fire or a stove brings you round, a roof slows it down"
+msgstr "体温が下がっています。雪の結晶の横の輪がたまっていきます。火やストーブで温まり、屋根の下なら冷えにくくなります"
+
+#: hints 15
+msgid "Something to eat would help. {key:inventory} shows what you carry"
+msgstr "何か食べたほうがよさそうです。{key:inventory}で持ち物を見られます"
+
+#: hints 16
+msgid "You need something to drink. {key:inventory} shows what you carry"
+msgstr "何か飲まないといけません。{key:inventory}で持ち物を見られます"
+
+#: hints 17
+msgid "Look down and swim to dive. {key:jump} takes you up"
+msgstr "下を見て泳ぐと潜れます。{key:jump}で浮き上がります"
+
+#: hints 18
+msgid "Watch your breath: {key:jump} takes you up"
+msgstr "息に気をつけて。{key:jump}で浮き上がります"
+
+#: companion mox
+msgid "Two for one. I like it."
+msgstr "二人で一人分の値段。いいね。"
+
+#: companion mox
+msgid "You lead, I'll carry the bags."
+msgstr "先に行って。荷物は持つよ。"
+
+#: companion mox
+msgid "Company!"
+msgstr "お客さんだ!"
+
+#: companion mox
+msgid "They look upset."
+msgstr "怒ってるみたい。"
+
+#: companion mox
+msgid "Delivery for you!"
+msgstr "お届けものでーす!"
+
+#: companion mox
+msgid "Ow. Ow. Okay. Little help?"
+msgstr "いてて。うん。ちょっと手伝って?"
+
+#: companion mox
+msgid "I'm down! It's fine! It isn't fine!"
+msgstr "倒れた!平気!やっぱり平気じゃない!"
+
+#: companion mox
+msgid "Good as new. Nearly."
+msgstr "新品同然。だいたいね。"
+
+#: companion mox
+msgid "Who's counting?"
+msgstr "数えてなんかないよ?"
+
+#: companion mox
+msgid "I'll be here."
+msgstr "ここにいるよ。"
+
+#: companion mox
+msgid "Fine, I'll count tiles."
+msgstr "わかった、タイルでも数えてる。"
+
+#: companion mox  companion juniper
+msgid "Coming!"
+msgstr "今行く!"
+
+#: companion mox
+msgid "Right behind you."
+msgstr "すぐ後ろにいるよ。"
+
+#: companion mox
+msgid "On my way."
+msgstr "向かってる。"
+
+#: companion mox
+msgid "Over there? Sure."
+msgstr "あっち?いいよ。"
+
+#: companion mox
+msgid "Call if you need a courier."
+msgstr "配達が必要なら呼んで。"
+
+#: companion ida
+msgid "I'll cover you."
+msgstr "援護する。"
+
+#: companion ida
+msgid "Lead on. I've got your back."
+msgstr "先に行け。背中は任せろ。"
+
+#: companion ida
+msgid "Hands where I can see them!"
+msgstr "手を見える所に出せ!"
+
+#: companion ida
+msgid "Here we go."
+msgstr "始まるぞ。"
+
+#: companion ida
+msgid "I'm hit."
+msgstr "撃たれた。"
+
+#: companion ida
+msgid "Give me a minute."
+msgstr "少し待ってくれ。"
+
+#: companion ida
+msgid "Back on my feet."
+msgstr "もう立てる。"
+
+#: companion ida
+msgid "Takes more than that."
+msgstr "この程度では倒れない。"
+
+#: companion ida
+msgid "I'll hold here."
+msgstr "ここを守る。"
+
+#: companion ida
+msgid "Nobody gets past."
+msgstr "誰も通さない。"
+
+#: companion ida
+msgid "With you."
+msgstr "一緒に行く。"
+
+#: companion ida
+msgid "Moving."
+msgstr "移動する。"
+
+#: companion ida
+msgid "I see it."
+msgstr "見えている。"
+
+#: companion ida
+msgid "Going."
+msgstr "行ってくる。"
+
+#: companion ida
+msgid "Stay out of trouble."
+msgstr "面倒を起こすなよ。"
+
+#: companion juniper
+msgid "Oh good, field testing."
+msgstr "いいね、実地試験だ。"
+
+#: companion juniper
+msgid "Testing, testing!"
+msgstr "テスト、テスト!"
+
+#: companion juniper
+msgid "That one's mine!"
+msgstr "あれは私の獲物!"
+
+#: companion juniper
+msgid "Needs a rethink..."
+msgstr "考え直さなきゃ…"
+
+#: companion juniper
+msgid "Version two."
+msgstr "第二版だ。"
+
+#: companion juniper
+msgid "I'll take readings."
+msgstr "計測しておくね。"
+
+#: companion juniper  dialogue dot
+msgid "On it."
+msgstr "任せて。"
+
+#: companion juniper
+msgid "Back to the bench."
+msgstr "作業台に戻るよ。"
+
+#: dialogue director
+msgid "You must be the new operator. Welcome to Test Facility 7. We build the systems other people's wars run on, and you're here to break them before anyone else does."
+msgstr "君が新しい隊員だね。第7試験施設へようこそ。ここでは、よその戦争を動かす仕組みを作っている。君の仕事は、誰かに壊される前にそれを壊すことだ。"
+
+#: dialogue director
+msgid "What's the job?"
+msgstr "仕事の内容は?"
+
+#: dialogue director
+msgid "Happy to be here, Director."
+msgstr "お世話になります、所長。"
+
+#: dialogue director
+msgid "Do I get paid for this?"
+msgstr "給料は出るんですか?"
+
+#: dialogue director
+msgid "Start with a calibration run in the east wing. The job board by the commissary has the details. Come back to me when it's done."
+msgstr "まずは東棟で較正テストだ。詳しいことは売店のそばの掲示板にある。終わったら戻ってきてくれ。"
+
+#: dialogue director
+msgid "Every job pays. Bram at the commissary will happily take it off you again."
+msgstr "どの仕事にも報酬が出る。売店のブラムが喜んで取り返してくれるよ。"
+
+#: dialogue director
+msgid "Clean run. The telemetry looks good. You've got your clearance; Sector C has been acting up and I may need you there."
+msgstr "見事だ。データも良好。これで許可は下りた。C区画の様子がおかしくてね、君に行ってもらうかもしれない。"
+
+#: dialogue director
+msgid "Ready when you are."
+msgstr "いつでもどうぞ。"
+
+#: dialogue director
+msgid "Ask about Sector C."
+msgstr "C区画のことを聞く。"
+
+#: dialogue director
+msgid "Containment research. Half the security grid there stopped answering an hour ago. Check the board when you're rested."
+msgstr "封じ込めの研究だ。一時間前から警備網の半分が応答しない。休んだら掲示板を見てくれ。"
+
+#: dialogue director
+msgid "You got them out. All of them. I'll make sure the board knows whose name goes on that report."
+msgstr "全員を連れ出してくれた。一人残らず。報告書に誰の名前を書くべきか、理事会にしっかり伝えておく。"
+
+#: dialogue director
+msgid "Keep your gear clean and your reports short, operator."
+msgstr "装備は清潔に、報告は短く。"
+
+#: dialogue director
+msgid "Any work going?"
+msgstr "仕事はありますか?"
+
+#: dialogue director
+msgid "Goodbye."
+msgstr "失礼します。"
+
+#: dialogue bram
+msgid "Commissary's open. Coffee's hot, noodles are hotter, and the Overclock Soda is legally a beverage."
+msgstr "売店は開いてるよ。コーヒーは熱い、麺はもっと熱い。オーバークロックソーダは法律上は飲み物だ。"
+
+#: dialogue bram
+msgid "Let me see what you've got."
+msgstr "品物を見せて。"
+
+#: dialogue bram
+msgid "How's business?"
+msgstr "景気はどう?"
+
+#: dialogue bram
+msgid "[Give flowers]"
+msgstr "[花を渡す]"
+
+#: dialogue bram
+msgid "Later, Bram."
+msgstr "またね、ブラム。"
+
+#: dialogue bram
+msgid "Operators come in hungry, go out broke. Best business model in the facility."
+msgstr "腹をすかせて来て、すっからかんで帰る。この施設で一番の商売さ。"
+
+#: dialogue bram
+msgid "For me? ...They'll look great next to the register. Don't tell anyone I said thanks."
+msgstr "俺に?…レジの横に飾ろう。礼を言ったことは内緒だぞ。"
+
+#: dialogue osei
+msgid "Dr. Osei, medical. If you're bleeding, sit down. If you're not, I could murder a coffee."
+msgstr "医務室のオセイです。血が出ているなら座って。出ていないなら、コーヒーが飲みたくてたまらないんです。"
+
+#: dialogue osei
+msgid "Patch me up. (30)"
+msgstr "手当てをお願い。(30)"
+
+#: dialogue osei
+msgid "I'll get you that coffee."
+msgstr "コーヒー、持ってきます。"
+
+#: dialogue osei
+msgid "[Give coffee]"
+msgstr "[コーヒーを渡す]"
+
+#: dialogue osei
+msgid "How do you like it here?"
+msgstr "ここの暮らしはどうですか?"
+
+#: dialogue osei
+msgid "Bye, doc."
+msgstr "それでは、先生。"
+
+#: dialogue osei
+msgid "Good as new. Mostly. Try to get shot less."
+msgstr "これで元どおり。だいたいは。撃たれる回数を減らしてくださいね。"
+
+#: dialogue osei
+msgid "Oh, you absolute legend. I take back half of what I said about operators."
+msgstr "ああ、神様みたいな人。隊員について言ったことの半分は取り消します。"
+
+#: dialogue osei
+msgid "Honestly? The patients are interesting and the coffee is terrible. You're improving one of those."
+msgstr "正直に言うと、患者は面白くて、コーヒーはひどい。あなたはその片方をよくしてくれています。"
+
+#: dialogue osei
+msgid "It's a job. Ask me again when I know you better."
+msgstr "仕事ですから。もっと親しくなったら、また聞いてください。"
+
+#: dialogue tink
+msgid "Oh! Hi! Are you an operator? Can I see your gun? No? Okay. Hey, do you ever shoot the security bots? Their servos are SO good."
+msgstr "あっ!やあ!隊員さん?銃を見せて?だめ?わかった。ねえ、警備ロボを撃つことある?あのサーボ、すっごくいいんだよ。"
+
+#: dialogue tink
+msgid "I could bring you some servos."
+msgstr "サーボを持ってこようか。"
+
+#: dialogue tink
+msgid "Here are your servos."
+msgstr "はい、サーボ。"
+
+#: dialogue tink
+msgid "What are you building?"
+msgstr "何を作ってるの?"
+
+#: dialogue tink
+msgid "See you, Tink."
+msgstr "またね、ティンク。"
+
+#: dialogue tink
+msgid "Three! Bring me three! Security units drop them sometimes. I'll pay. Probably."
+msgstr "三つ!三つ持ってきて!警備ユニットがたまに落とすの。お金は払う。たぶん。"
+
+#: dialogue tink
+msgid "PERFECT. These are perfect. You're my favourite operator. Don't tell the others."
+msgstr "完璧。これ、完璧。隊員の中であなたが一番好き。ほかの人には内緒ね。"
+
+#: dialogue tink
+msgid "A turret. A friendly turret. It only shoots people I don't like, which is currently nobody, so it's very relaxing."
+msgstr "タレットだよ。優しいタレット。嫌いな人しか撃たないの。今は誰もいないから、とってもくつろいでる。"
+
+#: dialogue mox
+msgid "Ready when you are. I've already stretched. Twice."
+msgstr "いつでも行けるよ。準備運動もした。二回。"
+
+#: dialogue mox
+msgid "Sit this one out."
+msgstr "今回は休んでて。"
+
+#: dialogue mox
+msgid "Soon."
+msgstr "そのうち。"
+
+#: dialogue mox
+msgid "Slow day. Nobody wants anything delivered to a place that's on fire, apparently."
+msgstr "ひまな日だ。燃えてる場所に届け物を頼む人は、いないみたい。"
+
+#: dialogue mox
+msgid "Come with me on the next job."
+msgstr "次の仕事、一緒に来て。"
+
+#: dialogue mox
+msgid "See you around."
+msgstr "またね。"
+
+#: dialogue mox
+msgid "Finally! Half the pay, half the bullets. Deal."
+msgstr "やっと来た!報酬は半分、弾も半分。決まり。"
+
+#: dialogue mox
+msgid "Fine. I'll be here. Being fast at nothing."
+msgstr "わかった。ここにいる。全速力で何もしないでいるよ。"
+
+#: dialogue ida
+msgid "I'm with you. Mind the crossfire and we'll get along."
+msgstr "一緒に行こう。射線に気をつけてくれれば、うまくやれる。"
+
+#: dialogue ida
+msgid "I'll handle the next one alone."
+msgstr "次は一人でやる。"
+
+#: dialogue ida
+msgid "Good."
+msgstr "よし。"
+
+#: dialogue ida
+msgid "Out of my county, out of my jurisdiction. Doesn't mean I've stopped looking."
+msgstr "郡の外は管轄の外。だからといって、目を離したわけじゃない。"
+
+#: dialogue ida
+msgid "I could use somebody with a rifle."
+msgstr "ライフルの使える人がほしい。"
+
+#: dialogue ida
+msgid "As you were, Sheriff."
+msgstr "そのまま続けて、保安官。"
+
+#: dialogue ida
+msgid "Then you've got one."
+msgstr "なら、ここにいる。"
+
+#: dialogue ida
+msgid "Suit yourself. Holler if it goes wrong."
+msgstr "好きにしな。まずくなったら大声で呼んで。"
+
+#: dialogue breach_terminal
+msgid "Override Terminal"
+msgstr "緊急制御端末"
+
+#: dialogue breach_terminal
+msgid "SECTOR C OVERRIDE. Uploading will restore the security grid and alert every hostile unit on this floor. Proceed?"
+msgstr "C区画 緊急制御。アップロードすると警備網が復旧し、この階の敵ユニットすべてに通報されます。続けますか?"
+
+#: dialogue breach_terminal
+msgid "Upload."
+msgstr "アップロードする。"
+
+#: dialogue breach_terminal
+msgid "Not yet."
+msgstr "まだだ。"
+
+#: dialogue breach_researcher
+msgid "The relay down the east corridor turned the bots against us. If you blow it, the doors on this side unlock."
+msgstr "東の廊下の中継器が、ロボットを敵に回したんです。あれを壊せば、こちら側のドアが開きます。"
+
+#: dialogue breach_researcher
+msgid "Stay here. I'll be back for you."
+msgstr "ここにいて。迎えに来る。"
+
+#: dialogue dot
+msgid "Quiet out there. You did that. Refill?"
+msgstr "外が静かだね。あんたのおかげだ。おかわりは?"
+
+#: dialogue dot
+msgid "Please."
+msgstr "お願い。"
+
+#: dialogue dot
+msgid "I should get going."
+msgstr "もう行かないと。"
+
+#: dialogue dot
+msgid "Black, no sugar. I pay attention."
+msgstr "ブラック、砂糖なし。ちゃんと覚えてるよ。"
+
+#: dialogue dot
+msgid "Later, sweetheart. There are men in my parking lot."
+msgstr "後でね。うちの駐車場に男どもがいるんだ。"
+
+#: dialogue dot
+msgid "Something for the road?"
+msgstr "何か持っていくかい?"
+
+#: dialogue dot
+msgid "Cherry. Eat it running."
+msgstr "チェリーだよ。走りながらお食べ。"
+
+#: dialogue rooster
+msgid "I fixed your car while you were busy. It wasn't broken. It is a little bit now."
+msgstr "忙しそうだったから、車を直しておいた。壊れてなかったけど。今は少し壊れてる。"
+
+#: dialogue rooster
+msgid "I'm not hiding. I'm flanking. From in here."
+msgstr "隠れてるんじゃない。側面を突いてるんだ。この中から。"
+
+#: quest main_01
+msgid "Orientation"
+msgstr "新人案内"
+
+#: quest main_01
+msgid "Report to Director Hale in the atrium"
+msgstr "アトリウムのヘイル所長に会う"
+
+#: quest main_01
+msgid "Take the Calibration job from the job board"
+msgstr "掲示板で較正の仕事を受ける"
+
+#: quest main_01
+msgid "Complete the Calibration run"
+msgstr "較正テストを終える"
+
+#: quest main_01
+msgid "Report back to Director Hale"
+msgstr "ヘイル所長に報告する"
+
+#: quest main_02  job breach  mission breach
+msgid "Containment Breach"
+msgstr "封じ込め失敗"
+
+#: quest main_02
+msgid "Take the Containment Breach job"
+msgstr "「封じ込め失敗」の仕事を受ける"
+
+#: quest main_02
+msgid "Resolve the breach in Sector C"
+msgstr "C区画の事態を収める"
+
+#: quest main_02
+msgid "Debrief with Director Hale"
+msgstr "ヘイル所長に報告する"
+
+#: quest main_03
+msgid "To Be Continued"
+msgstr "つづく"
+
+#: quest main_03
+msgid "Get some sleep. The story continues in your game."
+msgstr "少し眠ろう。物語の続きは、あなたのゲームで。"
+
+#: quest side_parts
+msgid "Spare Parts"
+msgstr "予備の部品"
+
+#: quest side_parts
+msgid "Salvage servo actuators from security units"
+msgstr "警備ユニットからサーボモーターを集める"
+
+#: quest side_parts
+msgid "Bring the servos to Tink"
+msgstr "サーボをティンクに届ける"
+
+#: quest side_coffee
+msgid "Coffee Run"
+msgstr "コーヒーのお使い"
+
+#: quest side_coffee
+msgid "Bring Dr. Osei a coffee"
+msgstr "オセイ先生にコーヒーを届ける"
+
+#: job calibration  mission calibration  level calibration
+msgid "Calibration Run"
+msgstr "較正テスト"
+
+#: job calibration
+msgid "Security synthetics in the east test wing have slipped calibration. Put them down, then reach the exit lift."
+msgstr "東棟の試験区で、警備シンセの較正が狂った。片づけて、出口のリフトへ向かえ。"
+
+#: job breach
+msgid "Sector C is locked down. Recover the red keycard, free the trapped researchers, destroy the rogue relay, upload the override and get everyone out."
+msgstr "C区画は封鎖中。赤のカードキーを手に入れ、閉じ込められた研究員を助け、暴走した中継器を壊し、緊急制御をアップロードして、全員を連れ出せ。"
+
+#: job holdout  mission holdout  level holdout
+msgid "Hold the Line"
+msgstr "持ち場を守れ"
+
+#: job holdout
+msgid "Hold the uplink zone while waves of synthetics try to retake it."
+msgstr "奪い返しに来るシンセのウェーブから、通信エリアを守り抜け。"
+
+#: job waterworks  mission waterworks  level waterworks
+msgid "Waterworks"
+msgstr "水道施設"
+
+#: job waterworks
+msgid "The pump station is flooding the lower levels. Break the feed pumps, find a way into the pump hall and switch off whatever's running it. Bring somebody, and a towel."
+msgstr "ポンプ場が下の階を水びたしにしている。給水ポンプを壊し、ポンプ棟に入る道を探し、動かしている何かを止めろ。誰か一人と、タオルを持っていくこと。"
+
+#: job high_rise  mission high_rise  level high_rise
+msgid "High Rise"
+msgstr "高層ビル"
+
+#: job high_rise
+msgid "Somebody on the top floor keeps two sets of books. The elevator wants a card for it, and the card is in the basement. Copy the books and bring the bookkeeper out."
+msgstr "最上階の誰かが二重帳簿をつけている。エレベーターにはカードが必要で、カードは地下にある。帳簿を写し、つけている本人を連れ出せ。"
+
+#: job contract
+msgid "Freelance Contract"
+msgstr "自由契約"
+
+#: job contract
+msgid "A fresh contract every time: a generated facility with a random job (sweep, rescue, hack and hold, sabotage). Pay scales with size and difficulty."
+msgstr "毎回新しい依頼。自動生成の施設で、内容もランダム(掃討、救出、ハックして守る、破壊工作)。報酬は広さと難しさで変わる。"
+
+#: job range
+msgid "Free Practice"
+msgstr "自由練習"
+
+#: job range
+msgid "The firing range: every weapon on the racks, dummies that show damage numbers, a parkour lane."
+msgstr "射撃場。棚には全武器、ダメージの出る人形、パルクールのコース。"
+
+#: mission range  level range
+msgid "Firing Range"
+msgstr "射撃場"
+
+#: mission range
+msgid "Every weapon, dummies, a parkour lane, wall-kick shafts and a mantle course."
+msgstr "全武器、人形、パルクールのコース、壁蹴りの縦穴、よじ登りのコース。"
+
+#: mission calibration
+msgid "Short extermination mission with a radio handler."
+msgstr "無線の案内つきの短い掃討ミッション。"
+
+#: mission breach
+msgid "Every objective type in one mission: keycards, escort, destroy, hack-and-defend, dialogue, a boss and the exit."
+msgstr "あらゆる目標が一つのミッションに:カードキー、護衛、破壊、ハックと防衛、会話、ボス、そして出口。"
+
+#: mission holdout
+msgid "Survival: hold the zone against waves."
+msgstr "サバイバル:ウェーブからエリアを守る。"
+
+#: mission refinery  level refinery
+msgid "Refinery"
+msgstr "精製所"
+
+#: mission refinery
+msgid "Fire and hazards: oil puddles, gas pipes, steam, shock boxes, traps, burning crates, an elevator and music zones."
+msgstr "火と危険物:油だまり、ガス管、蒸気、配電箱、罠、燃える木箱、エレベーター、曲の変わる場所。"
+
+#: mission waterworks
+msgid "A flooded pump station: wade, swim and dive, climb ladders, fight with a companion at your side, and meet a boss that changes its mind halfway."
+msgstr "水につかったポンプ場。歩いて渡り、泳ぎ、潜り、はしごを登り、仲間と戦い、途中で気が変わるボスに会う。"
+
+#: mission high_rise
+msgid "Four floors and two elevators: down to the basement for a keycard, up to the locked top floor, and out through the lobby with company."
+msgstr "四つの階と二つのエレベーター。地下でカードを取り、施錠された最上階へ上がり、連れと一緒にロビーから出る。"
+
+#: mission switchyard  level switchyard
+msgid "Switchyard"
+msgstr "操車場"
+
+#: mission switchyard
+msgid "The old lift works, whose floors are long gone: levers and gates, spikes that keep time, platforms over a very long drop, and a main breaker at the end of it."
+msgstr "床がとうに抜けた古い昇降機工場。レバーと柵、一定の間隔で出るとげ、とても深い穴の上の足場、そして最後に主電源。"
+
+#: mission cableway  level cableway
+msgid "Cableway"
+msgstr "ケーブルウェイ"
+
+#: mission cableway
+msgid "An old cable station over a gorge: ride the lines, hook yourself up the ledges, swing where the bridge used to be, and get the winch going for the long way down."
+msgstr "谷の上の古いロープウェイ駅。ケーブルを滑り、フックで岩棚に上がり、橋のあった場所を振り子で渡り、ウインチを動かして長い下りへ。"
+
+#: mission after_hours  level after_hours
+msgid "After Hours"
+msgstr "営業時間外"
+
+#: mission after_hours
+msgid "Sneaking: an office at night, ten guards, four cameras and one ledger. Creep, put out the lights, take them from behind, hide who you leave lying, and be gone before anybody rings the alarm."
+msgstr "潜入:夜の事務所、警備員十人、カメラ四台、帳簿一冊。忍び歩き、明かりを消し、背後から倒し、倒した相手を隠し、警報が鳴る前に立ち去れ。"
+
+#: mission whiteout  level whiteout
+msgid "Whiteout"
+msgstr "ホワイトアウト"
+
+#: mission whiteout
+msgid "A weather station in the snow has gone quiet. Cold, hunger and thirst count here: go from fire to fire, get the beacon going, and walk back out through what it brings down on you."
+msgstr "雪の中の気象観測所が連絡を絶った。ここでは寒さと空腹と渇きが効いてくる。火から火へ進み、信号灯をつけ、それが呼び寄せるものの中を歩いて帰れ。"
+
+#: mission night_freight  level night_freight
+msgid "Night Freight"
+msgstr "夜間貨物"
+
+#: mission night_freight
+msgid "The long one: a freight depot in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch."
+msgstr "長いミッション。二つの階に九つの区域がある貨物駅。チェックポイント、閉じ込められての戦い、ボス、そして乗るべき列車。"
+
+#: mission graveyard_shift  level graveyard_shift
+msgid "Graveyard Shift"
+msgstr "深夜勤務"
+
+#: mission graveyard_shift
+msgid "Wave after wave, for as long as you last: earn points, spend them on guns, perks and the doors to the next room, and see how far you get. Better with company."
+msgstr "倒れるまで続くウェーブ。ポイントを稼ぎ、銃や強化、次の部屋へのドアに使い、どこまで行けるか試そう。仲間がいるともっといい。"
+
+#: mission americano  level americano
+msgid "The Americano"
+msgstr "ジ・アメリカーノ"
+
+#: mission americano
+msgid "A diner, a sunset and a repo crew, in the drawn Chibi no Americano look: ink lines, two flat tones and people who act with their faces."
+msgstr "ダイナーと夕日と差し押さえ屋。手描き風の「Chibi no Americano」で:墨の線、平らな二色、顔で演技する人々。"
+
+#: campaign facility
+msgid "Facility 7"
+msgstr "第7施設"
+
+#: campaign facility
+msgid "One shift that goes wrong: a drill, a breach, a flood, a fire and the last train out. What you carry at the end of a mission is what you start the next one with."
+msgstr "何もかもうまくいかない一日。訓練、封じ込め失敗、洪水、火事、そして最終列車。ミッションの終わりに持っていたもので、次が始まる。"
+
+#: scene welcome
+msgid "Orientation day"
+msgstr "初出勤"
+
+#: scene welcome
+msgid "TEST FACILITY 7\nResidential atrium, {time}"
+msgstr "第7試験施設\n居住アトリウム、{time}"
+
+#: scene welcome
+msgid "Oh! You're the new operator! Hi! Hi!"
+msgstr "あっ!新しい隊員さんだ!やあ!やあ!"
+
+#: scene welcome
+msgid "I'm Tink. I build things. Mostly on purpose."
+msgstr "私はティンク。いろいろ作ってるの。だいたいは、わざと。"
+
+#: scene welcome
+msgid "Director Hale wants to see you. Office, south-east corner."
+msgstr "ヘイル所長が呼んでるよ。事務所、南東のすみ。"
+
+#: scene welcome
+msgid "Follow the lamps. And don't touch the desk. Everyone touches the desk."
+msgstr "明かりをたどってね。机にはさわらないで。みんなさわるんだから。"
+
+#: scene warden_online
+msgid "The Warden comes online"
+msgstr "ウォーデン起動"
+
+#: scene warden_online
+msgid "Grid's back... wait."
+msgstr "警備網が戻った…待て。"
+
+#: scene warden_online
+msgid "Something big just came online on the catwalk."
+msgstr "通路の上で、何か大きなものが動き出した。"
+
+#: scene warden_online
+msgid "That's the Warden. Put it down."
+msgstr "ウォーデンだ。倒せ。"
+
+#: scene americano_open
+msgid "Last orders"
+msgstr "最後の注文"
+
+#: scene americano_open
+msgid "THE AMERICANO\nRoute 9, about an hour of sun left"
+msgstr "THE AMERICANO\n9号線、日暮れまであと一時間ほど"
+
+#: scene americano_open
+msgid "One americano. Black. That's a dime, and I'll know if it's a button."
+msgstr "アメリカーノ一杯。ブラックで。十セントだよ。ボタンを混ぜたらわかるからね。"
+
+#: scene americano_open
+msgid "Dot. Dot! Black cars. Suits. The repo crew's back!"
+msgstr "ドット。ドット!黒い車だ。背広だ。差し押さえ屋が戻ってきた!"
+
+#: scene americano_open
+msgid "Evening! This diner now belongs to the bank. So does the pie."
+msgstr "こんばんは!この店は今から銀行のものです。パイもね。"
+
+#: scene americano_open
+msgid "Not the pie."
+msgstr "パイはだめ。"
+
+#: scene americano_open
+msgid "Be a dear. And mind the windows."
+msgstr "頼んだよ。窓には気をつけてね。"
+
+#: scene bruiser_arrives
+msgid "The big one"
+msgstr "大男"
+
+#: scene bruiser_arrives
+msgid "I was told there'd be pie."
+msgstr "パイがあると聞いたんだが。"
+
+#: scene bruiser_arrives
+msgid "That is a whole lot of accountant."
+msgstr "ずいぶん大きな会計士だね。"
+
+#: scene americano_end
+msgid "On the house"
+msgstr "店のおごり"
+
+#: scene americano_end
+msgid "On the house. The coffee, not the windows."
+msgstr "店のおごりだよ。コーヒーはね。窓は別。"
+
+#: scene americano_end
+msgid "Did you see me? I was flanking! From in here!"
+msgstr "見た?側面を突いてたんだよ!この中から!"
+
+#: scene americano_end
+msgid "OPEN ALL NIGHT"
+msgstr "終夜営業"
+
+#: upgrade vest
+msgid "Plated vest"
+msgstr "防弾ベスト"
+
+#: upgrade vest
+msgid "15 more health a rank."
+msgstr "1ランクごとに体力 +15。"
+
+#: upgrade boots
+msgid "Broken-in boots"
+msgstr "はき慣れたブーツ"
+
+#: upgrade boots
+msgid "4% quicker on your feet a rank."
+msgstr "1ランクごとに足が 4% 速くなる。"
+
+#: upgrade fists
+msgid "Heavy hands"
+msgstr "重い拳"
+
+#: upgrade fists
+msgid "Melee hits 12% harder a rank, kicks 20%."
+msgstr "1ランクごとに近接攻撃が 12%、蹴りが 20% 強くなる。"
+
+#: upgrade soles
+msgid "Soft soles"
+msgstr "やわらかい靴底"
+
+#: upgrade soles
+msgid "Your steps carry 30% less far a rank, where anybody is listening."
+msgstr "1ランクごとに足音の届く範囲が 30% 狭くなる(聞いている敵がいる場所で)。"
+
+#: upgrade reload
+msgid "Quick hands"
+msgstr "手早さ"
+
+#: upgrade reload
+msgid "Every gun reloads 10% faster a rank."
+msgstr "1ランクごとに、どの銃もリロードが 10% 速くなる。"
+
+#: upgrade magazine
+msgid "Long magazines"
+msgstr "ロングマガジン"
+
+#: upgrade magazine
+msgid "A fifth more in every magazine, twice."
+msgstr "どの弾倉も五分の一多く入る。二回まで。"
+
+#: upgrade rounds  perk hot_loads
+msgid "Hot loads"
+msgstr "強装弾"
+
+#: upgrade rounds
+msgid "Bullets and shells do 8% more a rank."
+msgstr "1ランクごとに銃弾と散弾のダメージが 8% 増える。"
+
+#: upgrade silencer
+msgid "Silencer"
+msgstr "サイレンサー"
+
+#: upgrade silencer
+msgid "Your guns are heard 40% less far a rank."
+msgstr "1ランクごとに銃声の届く範囲が 40% 狭くなる。"
+
+#: upgrade satchel
+msgid "Deep pockets"
+msgstr "深いポケット"
+
+#: upgrade satchel
+msgid "Start with half as much ammunition again, twice."
+msgstr "最初の弾薬が半分増える。二回まで。"
+
+#: upgrade focus
+msgid "Clear head"
+msgstr "澄んだ頭"
+
+#: upgrade focus
+msgid "The gauge behind Reflex Time and abilities holds 20 more a rank."
+msgstr "1ランクごとに、リフレックスタイムとアビリティのゲージが 20 増える。"
+
+#: upgrade haste
+msgid "Practice"
+msgstr "練習"
+
+#: upgrade haste
+msgid "Abilities are back 10% sooner a rank."
+msgstr "1ランクごとにアビリティが 10% 早く戻る。"
+
+#: upgrade roll
+msgid "Dodge roll"
+msgstr "回避ロール"
+
+#: upgrade roll
+msgid "Tap a direction twice to roll out of the way."
+msgstr "同じ方向を二度押すと、転がってよける。"
+
+#: upgrade hook
+msgid "Barbed hook"
+msgstr "かえし付きフック"
+
+#: upgrade hook
+msgid "Your grapple hook bites into anything: walls, ceilings, and whoever is standing there. It has a key of its own."
+msgstr "フックが何にでも刺さる。壁にも、天井にも、そこにいる相手にも。専用のキーがある。"
+
+#: upgrade scavenger
+msgid "Waste not"
+msgstr "むだなし"
+
+#: upgrade scavenger
+msgid "Everyone you put down leaves you a few rounds for the gun in your hand."
+msgstr "敵を倒すたびに、手に持った銃の弾が少し手に入る。"
+
+#: upgrade second_wind  perk second_wind  game/abilities/second_wind.gd:14
+msgid "Second wind"
+msgstr "底力"
+
+#: upgrade second_wind
+msgid "The hit that would have killed you leaves you standing with a third of your health. Once a mission."
+msgstr "死ぬはずの一撃を受けても、体力の三分の一を残して立っている。一つのミッションで一度だけ。"
+
+#: perk thick_skin
+msgid "Thick skin"
+msgstr "厚い皮"
+
+#: perk thick_skin
+msgid "60 more health"
+msgstr "体力 +60"
+
+#: perk fast_hands
+msgid "Fast hands"
+msgstr "早業"
+
+#: perk fast_hands
+msgid "reload in little more than half the time"
+msgstr "リロードが約半分の時間で終わる"
+
+#: perk long_stride
+msgid "Long stride"
+msgstr "大また"
+
+#: perk long_stride
+msgid "12% quicker on your feet"
+msgstr "足が 12% 速くなる"
+
+#: perk hot_loads
+msgid "a quarter more damage from everything you hold"
+msgstr "手に持つものすべてのダメージが四分の一増える"
+
+#: perk second_wind
+msgid "the hit that would have dropped you doesn't, once"
+msgstr "倒れるはずの一撃を一度だけ耐える"
+
+#: beside the rounds you have left
+msgctxt "ammo"
+msgid "bullets"
+msgstr "発"
+
+#: beside the rounds you have left
+msgctxt "ammo"
+msgid "shells"
+msgstr "発"
+
+#: beside the rounds you have left
+msgctxt "ammo"
+msgid "cells"
+msgstr "セル"
+
+#: beside the rounds you have left
+msgctxt "ammo"
+msgid "rockets"
+msgstr "ロケット"
+
+#: kind of job
+msgctxt "job"
+msgid "extermination"
+msgstr "掃討"
+
+#: kind of job
+msgctxt "job"
+msgid "multi-objective"
+msgstr "複数の目標"
+
+#: kind of job
+msgctxt "job"
+msgid "survival"
+msgstr "サバイバル"
+
+#: kind of job
+msgctxt "job"
+msgid "sabotage"
+msgstr "破壊工作"
+
+#: kind of job
+msgctxt "job"
+msgid "infiltration"
+msgstr "潜入"
+
+#: kind of job
+msgctxt "job"
+msgid "procedural"
+msgstr "自動生成"
+
+#: kind of job
+msgctxt "job"
+msgid "practice"
+msgstr "練習"
+
+#: group of upgrades
+msgid "Body"
+msgstr "体"
+
+#: group of upgrades
+msgid "Guns"
+msgstr "銃"
+
+#: group of upgrades
+msgid "One of a kind"
+msgstr "特別"
+
+#: game/abilities/instinct.gd:30
+msgid "Instinct: you can sense enemies behind walls"
+msgstr "直感:壁の向こうの敵を感じ取れる"
+
+#: level after_hours
+msgid "Car Park"
+msgstr "駐車場"
+
+#: level after_hours
+msgid "{key:crouch} creeps: nobody hears you, and they take longer to see you. The eye below shows how well lit you are"
+msgstr "{key:crouch}で忍び歩き。足音は聞こえず、見つかるまで時間がかかります。下の目の印で、どれだけ明るい所にいるかわかります"
+
+#: level after_hours
+msgid "{key:throw} throws a pebble. They go to see what it was"
+msgstr "{key:throw}で小石を投げます。敵は音のした所を見に行きます"
+
+#: level after_hours
+msgid "Take the ledger from the records vault"
+msgstr "記録室の金庫から帳簿を取る"
+
+#: level after_hours
+msgid "Get to the car"
+msgstr "車まで行く"
+
+#: level after_hours
+msgid "Nobody sees you"
+msgstr "誰にも見られない"
+
+#: level after_hours
+msgid "Find the tape in the server room"
+msgstr "サーバー室でテープを見つける"
+
+#: level after_hours
+msgid "Cut the cameras"
+msgstr "カメラを止める"
+
+#: level after_hours
+msgid "The auditors come on Monday, and the ledger will be gone by then. So it goes tonight, with you."
+msgstr "月曜に監査が入る。帳簿はその前に消える。だから今夜、君と一緒に消えてもらう。"
+
+#: level after_hours
+msgid "There are ten of them in there and one of you. I'd rather they never knew."
+msgstr "中には十人、こちらは君一人だ。気づかれないのが一番いい。"
+
+#: level after_hours
+msgid "You're in. The cameras run from the guard room, down the hall on the right. There's a lever."
+msgstr "入ったな。カメラは警備室で動かしている。右の廊下の先だ。レバーがある。"
+
+#: level after_hours
+msgid "Every screen just went dark. Somebody will blame the wiring."
+msgstr "画面が全部消えた。きっと誰かが配線のせいにする。"
+
+#: level after_hours
+msgid "The vault is at the end. The director keeps the card in the corner office, and keeps the office dark."
+msgstr "金庫は一番奥だ。カードは角の重役室にある。あそこはいつも暗い。"
+
+#: level after_hours
+msgid "That's the alarm. The night shift is on its way. Get out of sight, or get to the panel."
+msgstr "警報だ。夜勤の連中が来るぞ。隠れるか、パネルまで行け。"
+
+#: level after_hours
+msgid "They've switched it off. They won't have forgotten."
+msgstr "奴らが警報を止めた。忘れたわけじゃないだろうがな。"
+
+#: level after_hours
+msgid "That's it. There's a cable from the terrace down to the car park. Mind the last step."
+msgstr "それでいい。テラスから駐車場までケーブルが張ってある。最後の一段に気をつけろ。"
+
+#: level americano
+msgid "Clear the repo crew off the lot"
+msgstr "駐車場から差し押さえ屋を追い払う"
+
+#: level americano
+msgid "Hold the diner"
+msgstr "ダイナーを守る"
+
+#: level americano
+msgid "Show the big one out"
+msgstr "大男を追い出す"
+
+#: level americano
+msgid "Finish your coffee"
+msgstr "コーヒーを飲み干す"
+
+#: level americano
+msgid "Dot"
+msgstr "ドット"
+
+#: level americano
+msgid "Four of them, by the cars. There's a scattergun in the back room, behind the flour."
+msgstr "車のそばに四人。奥の部屋、小麦粉の後ろにショットガンがあるよ。"
+
+#: level americano
+msgid "Rooster"
+msgstr "ルースター"
+
+#: level americano
+msgid "More headlights! Coming up the road, both ways!"
+msgstr "まだライトが見える!道の両側から来るよ!"
+
+#: level arena_foundry
+msgid "Foundry"
+msgstr "鋳造所"
+
+#: level arena_harrow_vale
+msgid "Market Cross"
+msgstr "市場の十字路"
+
+#: level arena_harrow_vale
+msgid "The Depot"
+msgstr "貨物駅"
+
+#: level arena_harrow_vale
+msgid "The Clay Pit"
+msgstr "粘土採掘場"
+
+#: level arena_harrow_vale
+msgid "The Mere"
+msgstr "沼"
+
+#: level arena_harrow_vale
+msgid "Hill Farm"
+msgstr "丘の農場"
+
+#: level arena_harrow_vale
+msgid "Old Station"
+msgstr "旧駅"
+
+#: level arena_harrow_vale
+msgid "Brickworks"
+msgstr "れんが工場"
+
+#: level arena_harrow_vale
+msgid "Mill Row"
+msgstr "水車通り"
+
+#: level arena_harrow_vale
+msgid "The Old Fort"
+msgstr "古いとりで"
+
+#: level arena_harrow_vale
+msgid "The Chapel"
+msgstr "礼拝堂"
+
+#: level arena_harrow_vale
+msgid "Harrow Vale"
+msgstr "ハロウ・ヴェイル"
+
+#: level arena_larkmoor
+msgid "Larkmoor"
+msgstr "ラークムーア"
+
+#: level arena_larkmoor
+msgid "Windle Airfield"
+msgstr "ウィンドル飛行場"
+
+#: level arena_larkmoor
+msgid "Garrow Keep"
+msgstr "ガロウ城"
+
+#: level arena_larkmoor
+msgid "Heron Quay"
+msgstr "ヘロン波止場"
+
+#: level arena_larkmoor
+msgid "Ashby Hall"
+msgstr "アシュビー邸"
+
+#: level arena_larkmoor
+msgid "The Breakers"
+msgstr "解体場"
+
+#: level arena_larkmoor
+msgid "Upper Sallow"
+msgstr "上サロウ"
+
+#: level arena_larkmoor
+msgid "Nether Sallow"
+msgstr "下サロウ"
+
+#: level arena_larkmoor
+msgid "The Orchard"
+msgstr "果樹園"
+
+#: level arena_larkmoor
+msgid "Tinker's Camp"
+msgstr "鋳掛け屋の野営地"
+
+#: level arena_larkmoor
+msgid "Slate Pit"
+msgstr "石板採掘場"
+
+#: level arena_larkmoor
+msgid "Beacon Hill"
+msgstr "のろしの丘"
+
+#: level arena_tarrow_reach
+msgid "Tarrow"
+msgstr "タロウ"
+
+#: level arena_tarrow_reach
+msgid "Eastgate"
+msgstr "東門"
+
+#: level arena_tarrow_reach
+msgid "Longstrip"
+msgstr "ロングストリップ"
+
+#: level arena_tarrow_reach
+msgid "The Citadel"
+msgstr "とりで"
+
+#: level arena_tarrow_reach
+msgid "Reedwater"
+msgstr "リードウォーター"
+
+#: level arena_tarrow_reach
+msgid "Tarrow Power"
+msgstr "タロウ発電所"
+
+#: level arena_tarrow_reach
+msgid "Summerfield"
+msgstr "サマーフィールド"
+
+#: level arena_tarrow_reach
+msgid "The Boneyard"
+msgstr "飛行機の墓場"
+
+#: level arena_tarrow_reach
+msgid "Millet"
+msgstr "ミレット"
+
+#: level arena_tarrow_reach
+msgid "Copperhill"
+msgstr "銅の丘"
+
+#: level arena_tarrow_reach
+msgid "Southwell"
+msgstr "サウスウェル"
+
+#: level arena_tarrow_reach
+msgid "The Olive Rows"
+msgstr "オリーブ畑"
+
+#: level arena_tarrow_reach
+msgid "Drover's Camp"
+msgstr "牛追いの野営地"
+
+#: level arena_tarrow_reach
+msgid "The Wells"
+msgstr "井戸"
+
+#: level arena_tarrow_reach
+msgid "Red Pit"
+msgstr "赤い穴"
+
+#: level arena_tarrow_reach
+msgid "The Kilns"
+msgstr "窯場"
+
+#: level arena_tarrow_reach
+msgid "Freight Yard"
+msgstr "貨物ヤード"
+
+#: level arena_tarrow_reach
+msgid "Halfway Halt"
+msgstr "途中の停車場"
+
+#: level arena_tarrow_reach
+msgid "Fort Amber"
+msgstr "アンバーとりで"
+
+#: level arena_tarrow_reach
+msgid "Barley Farm"
+msgstr "大麦農場"
+
+#: level arena_tarrow_reach
+msgid "Weaver's Row"
+msgstr "織り手通り"
+
+#: level arena_tarrow_reach
+msgid "Signal Hill"
+msgstr "信号の丘"
+
+#: level arena_tarrow_reach
+msgid "The Shrine"
+msgstr "祠"
+
+#: level arena_tarrow_reach
+msgid "Tarrow Reach"
+msgstr "タロウ・リーチ"
+
+#: level arena_twin_yards
+msgid "Twin Yards"
+msgstr "双子の中庭"
+
+#: level breach
+msgid "Find the red keycard and open Containment"
+msgstr "赤のカードキーを見つけて封じ込め区画を開ける"
+
+#: level breach
+msgid "Clear the lobby (optional)"
+msgstr "ロビーを片づける(任意)"
+
+#: level breach
+msgid "Find the trapped researchers"
+msgstr "閉じ込められた研究員を見つける"
+
+#: level breach
+msgid "Destroy the rogue relay"
+msgstr "暴走した中継器を壊す"
+
+#: level breach
+msgid "Upload the override and defend the terminal"
+msgstr "緊急制御をアップロードして端末を守る"
+
+#: level breach
+msgid "Defeat the Warden"
+msgstr "ウォーデンを倒す"
+
+#: level breach
+msgid "Escort the researchers to the evac lift"
+msgstr "研究員を脱出用リフトまで連れていく"
+
+#: level breach
+msgid "Dr. Imani"
+msgstr "イマニ博士"
+
+#: level breach
+msgid "Dr. Petrov"
+msgstr "ペトロフ博士"
+
+#: level breach
+msgid "Sector C, operator. Containment's sealed and the red keycard is somewhere in the lobby offices."
+msgstr "C区画だ。封じ込め区画は閉じていて、赤のカードキーはロビーの事務所のどこかにある。"
+
+#: level breach
+msgid "Researchers are trapped inside. Bring them home."
+msgstr "中に研究員が閉じ込められている。連れて帰ってくれ。"
+
+#: level breach
+msgid "Containment's open. The relay down the east corridor is what turned the grid."
+msgstr "封じ込め区画が開いた。警備網を狂わせたのは、東の廊下の中継器だ。"
+
+#: level breach
+msgid "Relay's scrap. Override terminal is in the server hall: upload it and hold."
+msgstr "中継器は片づいた。緊急制御端末はサーバー室にある。アップロードして守り抜け。"
+
+#: level breach
+msgid "Stay close to it, the upload pauses when you wander off."
+msgstr "そばを離れるな。離れるとアップロードが止まる。"
+
+#: level breach
+msgid "Upload running. Here they come."
+msgstr "アップロード開始。来るぞ。"
+
+#: level breach
+msgid "Clear. Free the researchers and get them to the evac lift."
+msgstr "片づいた。研究員を助けて、脱出用リフトまで連れていけ。"
+
+#: level breach
+msgid "Good sightlines up there. Watch the glass."
+msgstr "上は見晴らしがいい。ガラスに気をつけろ。"
+
+#: level cableway
+msgid "Upper Station"
+msgstr "上の駅"
+
+#: level cableway
+msgid "The Pylon"
+msgstr "支柱"
+
+#: level cableway
+msgid "Far Bank"
+msgstr "向こう岸"
+
+#: level cableway
+msgid "Winch House"
+msgstr "ウインチ小屋"
+
+#: level cableway
+msgid "Valley Station"
+msgstr "谷の駅"
+
+#: level cableway
+msgid "Look at the ring over the ledge and press {key:interact}: your hook takes you up"
+msgstr "岩棚の上の輪を見て{key:interact}を押すと、フックが引き上げてくれます"
+
+#: level cableway
+msgid "The arm is out. Hook on to it over the gap with {key:interact}, and let go on the far side with {key:jump}"
+msgstr "アームが出ています。谷の上で{key:interact}を押してつかまり、向こう側で{key:jump}を押して離します"
+
+#: level cableway
+msgid "Get the winch running"
+msgstr "ウインチを動かす"
+
+#: level cableway
+msgid "Ride down to the valley station and leave"
+msgstr "谷の駅まで下りて立ち去る"
+
+#: level cableway
+msgid "Find the old survey"
+msgstr "古い測量図を見つける"
+
+#: level cableway
+msgid "The cableway. Nobody has ridden it in thirty years, and somebody wants it running by tonight."
+msgstr "ロープウェイだ。三十年間誰も乗っていないが、今夜までに動かしたい奴がいる。"
+
+#: level cableway
+msgid "The winch house is on the other side. There was a bridge."
+msgstr "ウインチ小屋は向こう側だ。昔は橋があった。"
+
+#: level cableway
+msgid "Somebody got there first. Mind the edge. Or help them mind it."
+msgstr "先客がいる。端に気をつけろ。奴らにも気をつけさせてやれ。"
+
+#: level cableway
+msgid "That's the crane arm. It won't lift anything any more, but it'll hold you."
+msgstr "あれはクレーンのアームだ。もう何も持ち上げられないが、お前の体重なら支える。"
+
+#: level cableway
+msgid "Listen to that. It's running!"
+msgstr "聞こえるか。動いてるぞ!"
+
+#: level cableway
+msgid "The long cable goes all the way down to the valley. So did they, just now. Feet first, then."
+msgstr "長いケーブルは谷の底まで続いている。奴らも今、下りていった。では、足からだ。"
+
+#: level calibration
+msgid "{key:move} to walk, and look around"
+msgstr "{key:move}で歩き、まわりを見回します"
+
+#: level calibration
+msgid "{key:interact} opens doors"
+msgstr "{key:interact}でドアを開けます"
+
+#: level calibration
+msgid "{key:fire} shoots, {key:aim} takes aim"
+msgstr "{key:fire}で撃ち、{key:aim}で狙います"
+
+#: level calibration
+msgid "{key:crouch} behind a low wall keeps your head down"
+msgstr "低い壁の後ろで{key:crouch}を押すと、頭を隠せます"
+
+#: level calibration
+msgid "Hold {key:sprint} to run. {key:crouch} while you're running slides"
+msgstr "{key:sprint}を押している間走ります。走りながら{key:crouch}で滑り込みます"
+
+#: level calibration
+msgid "Jump at something chest-high to climb over it"
+msgstr "胸の高さの物に向かってジャンプすると、乗り越えます"
+
+#: level calibration
+msgid "Put down the uncalibrated units"
+msgstr "較正の狂ったユニットを倒す"
+
+#: level calibration
+msgid "Take the lift out"
+msgstr "リフトで外に出る"
+
+#: level calibration
+msgid "East wing, operator. Three rooms, a handful of units off their leash."
+msgstr "東棟だ。部屋は三つ、暴走したユニットが少し。"
+
+#: level calibration
+msgid "Shots will wake the next room over, not the whole wing. Use that."
+msgstr "銃声で起きるのは隣の部屋だけで、棟全体じゃない。うまく使え。"
+
+#: level calibration
+msgid "Two left. Don't get sloppy."
+msgstr "あと二体。気を抜くな。"
+
+#: level calibration
+msgid "Wing's quiet. Lift's at the far end."
+msgstr "棟は静かになった。リフトは一番奥だ。"
+
+#: level calibration
+msgid "Glass breaks. So do they."
+msgstr "ガラスは割れる。奴らもな。"
+
+#: level graveyard_shift
+msgid "Open the workshop"
+msgstr "作業場を開ける"
+
+#: level graveyard_shift
+msgid "Open the pump room"
+msgstr "ポンプ室を開ける"
+
+#: level graveyard_shift
+msgid "Open the yard"
+msgstr "中庭を開ける"
+
+#: level graveyard_shift
+msgid "Open the cold store"
+msgstr "冷蔵倉庫を開ける"
+
+#: level graveyard_shift
+msgid "Everybody else has gone home. You have the depot, a sidearm, and whatever the walls are selling."
+msgstr "ほかはみんな帰った。残っているのは貨物駅と、拳銃一丁と、壁で売っているものだけだ。"
+
+#: level graveyard_shift
+msgid "Every hit pays. Spend it on a gun, or on a door: one room is a bad place to run in circles."
+msgstr "当てるたびに稼げる。銃に使うか、ドアに使え。一部屋だけで逃げ回るのはつらいぞ。"
+
+#: level graveyard_shift
+msgid "Something big just walked past the gatehouse."
+msgstr "今、大きな何かが守衛所の前を通ったぞ。"
+
+#: level graveyard_shift
+msgid "Five waves. They're sending more. I'd be flattered."
+msgstr "五ウェーブ。まだ送ってくる。光栄に思っていいんじゃないか。"
+
+#: level graveyard_shift
+msgid "Ten. I've stopped telling people what you're doing out there. Nobody believes me."
+msgstr "十だ。そっちの様子を人に話すのはやめた。誰も信じてくれない。"
+
+#: level graveyard_shift
+msgid "The yard's open. Mind the sky, it's cold."
+msgstr "中庭が開いた。空に気をつけろ、寒いぞ。"
+
+#: level high_rise
+msgid "{key:interact} calls an elevator. Inside, {key:interact} again picks the floor"
+msgstr "{key:interact}でエレベーターを呼びます。中でもう一度{key:interact}を押すと階を選べます"
+
+#: level high_rise
+msgid "Take an elevator down to the boiler room"
+msgstr "エレベーターでボイラー室へ下りる"
+
+#: level high_rise
+msgid "Find the red card, and use it in the elevator"
+msgstr "赤のカードを見つけてエレベーターで使う"
+
+#: level high_rise
+msgid "Copy the books on the director's floor"
+msgstr "重役階の帳簿を写す"
+
+#: level high_rise
+msgid "Bring the bookkeeper down to the street"
+msgstr "経理係を通りまで連れていく"
+
+#: level high_rise
+msgid "Wendell"
+msgstr "ウェンデル"
+
+#: level high_rise
+msgid "Four floors, and somebody on the top one keeps two sets of books. The elevator won't go there without a card."
+msgstr "四階建てで、最上階の誰かが二重帳簿をつけている。カードがないとエレベーターはそこへ行かない。"
+
+#: level high_rise
+msgid "The caretaker has one. Start in the basement."
+msgstr "管理人が一枚持っている。地下から始めろ。"
+
+#: level high_rise
+msgid "Boiler room. The caretaker's store is on the north side."
+msgstr "ボイラー室だ。管理人の倉庫は北側にある。"
+
+#: level high_rise
+msgid "That's the top floor open. Whoever's with you: get in with them, it'll wait."
+msgstr "最上階に行けるようになった。連れがいるなら一緒に乗れ。エレベーターは待ってくれる。"
+
+#: level high_rise
+msgid "They've seen it. Watch the elevator doors, they'll come up the same way you did."
+msgstr "見られたぞ。エレベーターのドアに気をつけろ。奴らも同じ道で上がってくる。"
+
+#: level high_rise
+msgid "Got them. Wendell keeps them, and Wendell's still up there. Take the elevator down together."
+msgstr "手に入れた。つけているのはウェンデルで、まだ上にいる。一緒にエレベーターで下りろ。"
+
+#: level high_rise
+msgid "Boiler room"
+msgstr "ボイラー室"
+
+#: level high_rise
+msgid "Director's floor"
+msgstr "重役階"
+
+#: level holdout
+msgid "Hold the uplink zone"
+msgstr "通信エリアを守る"
+
+#: level holdout
+msgid "Survive until extraction"
+msgstr "迎えが来るまで生き残る"
+
+#: level holdout
+msgid "Uplink's in the middle. Stand in the ring and keep them out of it."
+msgstr "通信機は中央だ。輪の中に立ち、奴らを入れるな。"
+
+#: level holdout
+msgid "Uplink secured. Nice work."
+msgstr "通信を確保した。よくやった。"
+
+#: level hub
+msgid "Residential Atrium"
+msgstr "居住アトリウム"
+
+#: level hub
+msgid "Training plan"
+msgstr "訓練計画書"
+
+#: level night_freight
+msgid "Loading Hall"
+msgstr "積み込み場"
+
+#: level night_freight
+msgid "Power House"
+msgstr "動力室"
+
+#: level night_freight
+msgid "Upstairs"
+msgstr "上の階"
+
+#: level night_freight
+msgid "The Sidings"
+msgstr "待避線"
+
+#: level night_freight
+msgid "Platform Two"
+msgstr "二番ホーム"
+
+#: level night_freight
+msgid "Get into the Cold Store"
+msgstr "冷蔵倉庫に入る"
+
+#: level night_freight
+msgid "Find the dispatcher's tapes"
+msgstr "運行係のテープを見つける"
+
+#: level night_freight
+msgid "Shut down the generators"
+msgstr "発電機を止める"
+
+#: level night_freight
+msgid "Find a way up to the offices"
+msgstr "事務所へ上がる道を見つける"
+
+#: level night_freight
+msgid "Pull the shipping manifest"
+msgstr "積み荷の目録を取り出す"
+
+#: level night_freight
+msgid "Get past the Warden"
+msgstr "ウォーデンを越えて進む"
+
+#: level night_freight
+msgid "Catch the freight on Platform Two"
+msgstr "二番ホームの貨物列車に乗る"
+
+#: level night_freight
+msgid "The depot went quiet at midnight. Freight's still moving through it, so somebody's running the place."
+msgstr "貨物駅は真夜中に連絡を絶った。だが貨物はまだ動いている。誰かが仕切っているんだ。"
+
+#: level night_freight
+msgid "In by the yard, out by the train. Everything between is yours."
+msgstr "中庭から入り、列車で出る。その間は好きにしろ。"
+
+#: level night_freight
+msgid "Loading hall. The Cold Store's on a red lock: the foreman keeps the card upstairs."
+msgstr "積み込み場だ。冷蔵倉庫は赤いロックで、カードは上の階の現場監督が持っている。"
+
+#: level night_freight
+msgid "That's the card, and that's the alarm. Company below."
+msgstr "それがカードだ。そしてこれが警報だ。下に客が来たぞ。"
+
+#: level night_freight
+msgid "The doors just shut behind you. Keep moving, you'll freeze or worse."
+msgstr "後ろでドアが閉まった。動き続けろ。凍えるか、もっと悪いことになる。"
+
+#: level night_freight
+msgid "Locks are off. West door, Power House."
+msgstr "ロックが外れた。西のドアから動力室へ。"
+
+#: level night_freight
+msgid "Three generators run the upstairs shutters. Any order you like."
+msgstr "三台の発電機が上の階のシャッターを動かしている。順番は好きにしろ。"
+
+#: level night_freight
+msgid "Lights out. The stairs are round the back: south through the workshops, then the sorting floor."
+msgstr "明かりが消えた。階段は裏手だ。南へ、作業場を抜けて仕分け場へ。"
+
+#: level night_freight
+msgid "They've spilled oil all over that floor. It burns."
+msgstr "床が油だらけだ。よく燃えるぞ。"
+
+#: level night_freight
+msgid "Long lanes, and someone with a scope at the end of them. The blue card's in the far corner."
+msgstr "長い通路の先に、スコープを持った奴がいる。青のカードは一番奥の隅だ。"
+
+#: level night_freight
+msgid "They heard that. The stairs are back across the floor, north side."
+msgstr "今のは聞かれたな。階段は仕分け場の反対側、北だ。"
+
+#: level night_freight
+msgid "Desks, glass and long corridors. The records terminal is in the server room at the back."
+msgstr "机とガラスと長い廊下だ。記録端末は奥のサーバー室にある。"
+
+#: level night_freight
+msgid "Copying. Stay by it, and mind both doors."
+msgstr "コピー中だ。そばにいて、両方のドアに気をつけろ。"
+
+#: level night_freight
+msgid "Got it. That unlocked the bridge to the sidings."
+msgstr "取れた。これで待避線への橋が開いた。"
+
+#: level night_freight
+msgid "Something big is parked between those wagons."
+msgstr "貨車の間に、何か大きなものがいる。"
+
+#: level night_freight
+msgid "It's down. Your train's on Platform Two, go north."
+msgstr "倒れた。列車は二番ホームだ。北へ行け。"
+
+#: level range
+msgid "Free practice  ({key:pause} to leave)"
+msgstr "自由練習  ({key:pause}で終わる)"
+
+#: level range
+msgid "Range is hot. Racks on the left, dummies on the right, parkour lane out back."
+msgstr "射撃場は使えるぞ。左が銃の棚、右が人形、裏にパルクールのコースだ。"
+
+#: level range
+msgid "Try a slide-jump off the ramp, then kick between the shaft walls and mantle onto the roof."
+msgstr "坂から滑り込みジャンプを試せ。それから縦穴の壁を交互に蹴って、屋上によじ登れ。"
+
+#: level refinery
+msgid "Clear the refinery floor"
+msgstr "精製所の一階を片づける"
+
+#: level refinery
+msgid "Take the elevator up to the control room exit"
+msgstr "エレベーターで制御室の出口へ上がる"
+
+#: level refinery
+msgid "Refinery floor. Oil on the ground, gas in the pipes, power in the boxes."
+msgstr "精製所の一階だ。床には油、管にはガス、箱には電気。"
+
+#: level refinery
+msgid "Shoot the oil when they're standing in it. Shoot the pipes when they're bunched up."
+msgstr "油の上に立ったら油を撃て。固まったら管を撃て。"
+
+#: level refinery
+msgid "Service corridor is trapped. Watch for the red tripwires."
+msgstr "作業用の廊下には罠がある。赤い線に気をつけろ。"
+
+#: level refinery
+msgid "Floor's clear. Elevator's at the end of the corridor."
+msgstr "一階は片づいた。エレベーターは廊下の突き当たりだ。"
+
+#: level switchyard
+msgid "Gatehouse"
+msgstr "守衛所"
+
+#: level switchyard
+msgid "The First Drop"
+msgstr "最初の落とし穴"
+
+#: level switchyard
+msgid "Press Hall"
+msgstr "プレス場"
+
+#: level switchyard
+msgid "The Chasm"
+msgstr "大穴"
+
+#: level switchyard
+msgid "Control Gallery"
+msgstr "制御通路"
+
+#: level switchyard
+msgid "Loading Bay"
+msgstr "荷下ろし場"
+
+#: level switchyard
+msgid "{key:interact} throws a lever. The gate it works wears the same sign"
+msgstr "{key:interact}でレバーを動かします。レバーと同じ印の柵が動きます"
+
+#: level switchyard
+msgid "{key:jump} across. You catch an edge by yourself; if you miss it, you start again from where you last stood"
+msgstr "{key:jump}で飛び越えます。縁には自動でつかまります。届かなければ、最後に立っていた場所からやり直しです"
+
+#: level switchyard
+msgid "The button opens the gate for a few seconds only"
+msgstr "ボタンで柵が開くのは数秒だけです"
+
+#: level switchyard
+msgid "Shoot the target in the middle and the bridge comes for you. It doesn't wait long, and the planks don't hold anybody"
+msgstr "真ん中の的を撃つと橋が迎えに来ます。長くは待ってくれず、板には乗れません"
+
+#: level switchyard
+msgid "Throw the main breaker"
+msgstr "主電源を入れる"
+
+#: level switchyard
+msgid "Leave through the loading bay"
+msgstr "荷下ろし場から出る"
+
+#: level switchyard
+msgid "Find the old plans"
+msgstr "古い図面を見つける"
+
+#: level switchyard
+msgid "The old lift works. No power, and hardly any floor left either."
+msgstr "古い昇降機工場だ。電気はなく、床もほとんど残っていない。"
+
+#: level switchyard
+msgid "The main breaker is up in the control gallery, at the far end. Mind the drop."
+msgstr "主電源は上の制御通路、一番奥だ。落ちるなよ。"
+
+#: level switchyard
+msgid "See? Some of it still works."
+msgstr "ほら。まだ動くものもある。"
+
+#: level switchyard
+msgid "There's a bridge, and it's on their side. Of course it is. That target out there used to call it."
+msgstr "橋はある。だが向こう側だ。当然だな。外のあの的で呼べたはずだ。"
+
+#: level switchyard
+msgid "And there was light. The elevator behind you is running again."
+msgstr "光あれ。後ろのエレベーターがまた動くようになった。"
+
+#: level switchyard
+msgid "It wakes the guards up as well. Down, and south to the loading bay."
+msgstr "警備も起きたぞ。下へ、それから南の荷下ろし場へ。"
+
+#: level waterworks
+msgid "Intake"
+msgstr "取水口"
+
+#: level waterworks
+msgid "Settling Basin"
+msgstr "沈殿池"
+
+#: level waterworks
+msgid "Filter Gallery"
+msgstr "ろ過通路"
+
+#: level waterworks
+msgid "Pump Hall"
+msgstr "ポンプ棟"
+
+#: level waterworks
+msgid "The Outfall"
+msgstr "放水口"
+
+#: level waterworks
+msgid "The light water you can wade, the dark water you swim. {key:jump} takes you up, {key:crouch} down"
+msgstr "明るい水は歩いて渡れ、暗い水は泳ぎます。{key:jump}で上へ、{key:crouch}で下へ"
+
+#: level waterworks
+msgid "Look down and swim under the wall. Mind your breath"
+msgstr "下を見て壁の下を泳ぎます。息に気をつけて"
+
+#: level waterworks
+msgid "Shut down the two feed pumps"
+msgstr "二台の給水ポンプを止める"
+
+#: level waterworks
+msgid "Find a way into the pump hall"
+msgstr "ポンプ棟に入る道を見つける"
+
+#: level waterworks
+msgid "Stop the Pumpkeeper"
+msgstr "ポンプ番を止める"
+
+#: level waterworks
+msgid "Leave by the outfall"
+msgstr "放水口から出る"
+
+#: level waterworks
+msgid "The pump station's taking on water, and something down there likes it that way."
+msgstr "ポンプ場に水が入ってきている。下にいる何かが、それを望んでいるらしい。"
+
+#: level waterworks
+msgid "Two pumps feed it: one out in the basin, one up in the filter gallery. Break them both."
+msgstr "給水ポンプは二台。一台は外の沈殿池、もう一台は上のろ過通路だ。両方壊せ。"
+
+#: level waterworks
+msgid "Most of the security units can't swim. I'd remember that if I were you."
+msgstr "警備ユニットのほとんどは泳げない。覚えておいて損はないぞ。"
+
+#: level waterworks
+msgid "Gallery. The pump's at the far end, and they've noticed."
+msgstr "ろ過通路だ。ポンプは一番奥、奴らはもう気づいている。"
+
+#: level waterworks
+msgid "Both down. The pump hall's door is welded shut, but the old culvert runs right under it."
+msgstr "二台とも止まった。ポンプ棟のドアは溶接されているが、古い水路がその真下を通っている。"
+
+#: level waterworks
+msgid "It's the flooded shaft at the east end of the gallery. Take a breath first."
+msgstr "通路の東の端にある、水没した縦穴だ。先に息を吸っておけ。"
+
+#: level waterworks
+msgid "That's the keeper. It was a maintenance unit once."
+msgstr "あれがポンプ番だ。昔は整備ユニットだった。"
+
+#: level waterworks
+msgid "It's calling for help. Keep moving!"
+msgstr "助けを呼んでいる。動き続けろ!"
+
+#: level waterworks
+msgid "Water's going down. Out through the north door, and down the ladder."
+msgstr "水が引いていく。北のドアから出て、はしごを下りろ。"
+
+#: level whiteout
+msgid "Trailhead Cabin"
+msgstr "登山口の小屋"
+
+#: level whiteout
+msgid "The Slope"
+msgstr "斜面"
+
+#: level whiteout
+msgid "The Pass"
+msgstr "峠"
+
+#: level whiteout
+msgid "Weather Station"
+msgstr "気象観測所"
+
+#: level whiteout
+msgid "Observation Deck"
+msgstr "展望デッキ"
+
+#: level whiteout
+msgid "The Flats"
+msgstr "雪原"
+
+#: level whiteout
+msgid "Landing Pad"
+msgstr "着陸場"
+
+#: level whiteout
+msgid "It's far below zero out there. The dial over your health says how cold it is where you stand, and its ring how cold you are"
+msgstr "外は氷点下です。体力の上の目盛りは今いる場所の気温、そのまわりの輪は体の冷え具合を示します"
+
+#: level whiteout
+msgid "You won't see far in this. Go from lamp to lamp, and warm up at the hut on the way"
+msgstr "この天気では遠くは見えません。明かりから明かりへ進み、途中の小屋で温まりましょう"
+
+#: level whiteout
+msgid "Get the station's beacon going"
+msgstr "観測所の信号灯をつける"
+
+#: level whiteout
+msgid "Follow the lamps to the landing pad"
+msgstr "明かりをたどって着陸場へ行く"
+
+#: level whiteout
+msgid "Find the observer's log"
+msgstr "観測員の日誌を見つける"
+
+#: level whiteout
+msgid "The station up there stopped talking two days ago. Somebody's sitting on it, and they've let the beacon go out."
+msgstr "上の観測所は二日前から応答がない。誰かが居座って、信号灯を消してしまった。"
+
+#: level whiteout
+msgid "Eat something, drink something, and don't stand about in the open. The cold is worse than they are."
+msgstr "何か食べて、何か飲んで、外でじっとしないこと。敵より寒さのほうが怖いぞ。"
+
+#: level whiteout
+msgid "See the smoke? They have a fire going, halfway up. I'd want one too."
+msgstr "煙が見えるか?途中で連中が火をたいている。こっちにもほしいくらいだ。"
+
+#: level whiteout
+msgid "That's the station. The beacon is worked from the deck upstairs."
+msgstr "あれが観測所だ。信号灯は上のデッキで動かす。"
+
+#: level whiteout
+msgid "I can see you from here! So can the weather, by the look of it. That front is coming in fast."
+msgstr "ここから見えるぞ!天気のほうにも見えたらしい。前線がどんどん近づいてくる。"
+
+#: level whiteout
+msgid "I can't land up there in that. Come down to the pad, past the hut. Follow the lamps."
+msgstr "この天気では上に降りられない。小屋を過ぎて、着陸場まで下りてきてくれ。明かりをたどるんだ。"
+
+#: level whiteout
+msgid "There you are. Get in, there's tea."
+msgstr "来たな。乗ってくれ、お茶があるぞ。"

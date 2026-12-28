@@ -48,7 +48,7 @@ class Exterminate:
 	var killed := 0
 
 	func default_text() -> String:
-		return "Eliminate all hostiles" if not def.has("tag") else "Eliminate the %s" % def.tag
+		return Lang.later("Eliminate all hostiles") if not def.has("tag") else Lang.later("Eliminate the %s", def.tag)
 
 	func _start() -> void:
 		total = int(def.get("count", 0))
@@ -87,8 +87,8 @@ class Exterminate:
 	func progress_text() -> String:
 		var left := tagged("enemy").size()
 		if def.has("count"):
-			return "%s (%d/%d)" % [text, mini(killed, total), total]
-		return "%s (%d left)" % [text, left]
+			return Lang.later("%s (%d/%d)", [text, mini(killed, total), total])
+		return Lang.later("%s (%d left)", [text, left])
 
 
 ## Kill one tagged boss; shows its bar via the enemy itself.
@@ -96,7 +96,7 @@ class KillBoss:
 	extends Exterminate
 
 	func default_text() -> String:
-		return "Defeat the boss"
+		return Lang.later("Defeat the boss")
 
 	func progress_text() -> String:
 		return text
@@ -108,7 +108,7 @@ class Escort:
 	var npcs: Array = []
 
 	func default_text() -> String:
-		return "Escort the survivors to the exit"
+		return Lang.later("Escort the survivors to the exit")
 
 	func _start() -> void:
 		npcs = tagged("escort")
@@ -133,7 +133,7 @@ class Escort:
 	func progress_text() -> String:
 		var freed := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and (n.following or n.arrived_exit)).size()
 		var safe := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and n.arrived_exit).size()
-		return "%s (freed %d/%d, safe %d)" % [text, freed, npcs.size(), safe]
+		return Lang.later("%s (freed %d/%d, safe %d)", [text, freed, npcs.size(), safe])
 
 
 ## Activate a terminal, then keep it alive while the upload runs; waves come at it.
@@ -144,7 +144,7 @@ class Defend:
 	var _waves_sent := 0
 
 	func default_text() -> String:
-		return "Hack the terminal and defend it" if def.get("type") == "defend" else "Hack the terminal"
+		return Lang.later("Hack the terminal and defend it") if def.get("type") == "defend" else Lang.later("Hack the terminal")
 
 	func _start() -> void:
 		var ts := tagged("terminal")
@@ -192,7 +192,7 @@ class HoldZone:
 	var _wave_t := 0.0
 
 	func default_text() -> String:
-		return "Hold the zone"
+		return Lang.later("Hold the zone")
 
 	func _start() -> void:
 		var z := tree().get_nodes_in_group("zone").filter(func(n: Node) -> bool: return not def.has("zone") or n.trigger_id == def.zone)
@@ -225,7 +225,7 @@ class HoldZone:
 		return at_nodes([zone])
 
 	func progress_text() -> String:
-		return "%s (%d/%ds)" % [text, int(held), int(def.get("time", 30.0))]
+		return Lang.later("%s (%d/%ds)", [text, int(held), int(def.get("time", 30.0))])
 
 
 ## Open locked doors of a colour (keycard or terminal).
@@ -233,7 +233,7 @@ class Unlock:
 	extends ObjectiveBase
 
 	func default_text() -> String:
-		return "Unlock the %s door" % def.get("color", "locked")
+		return Lang.later("Unlock the %s door", Lang.later_c("door", def.get("color", "locked")))
 
 	func tick(real: float) -> void:
 		var col: String = def.get("color", "")
@@ -261,7 +261,7 @@ class Destroy:
 	var targets: Array = []
 
 	func default_text() -> String:
-		return "Destroy the targets"
+		return Lang.later("Destroy the targets")
 
 	func _start() -> void:
 		targets = tagged("destroy_target")
@@ -279,7 +279,7 @@ class Destroy:
 
 	func progress_text() -> String:
 		var left := targets.filter(func(t: Node) -> bool: return is_instance_valid(t) and not t.dead).size()
-		return "%s (%d/%d)" % [text, targets.size() - left, targets.size()]
+		return Lang.later("%s (%d/%d)", [text, targets.size() - left, targets.size()])
 
 
 ## Pick up collectibles (L), or a count of "collect" events.
@@ -289,7 +289,7 @@ class Collect:
 	var got := 0
 
 	func default_text() -> String:
-		return "Recover the data drives"
+		return Lang.later("Recover the data drives")
 
 	func _start() -> void:
 		total = int(def.get("count", 0))
@@ -318,7 +318,7 @@ class Collect:
 		return at_nodes(tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return p.kind == "collectible" and (not def.has("item") or p.id == def.item)))
 
 	func progress_text() -> String:
-		return "%s (%d/%d)" % [text, got, total]
+		return Lang.later("%s (%d/%d)", [text, got, total])
 
 
 ## Nobody finds you out, from the beginning to the end of the mission, or, with "what": "alarm", the alarm never rings; "most"
@@ -330,18 +330,18 @@ class Unseen:
 		at_end = true
 
 	func default_text() -> String:
-		return "Don't set off the alarm" if def.get("what", "seen") == "alarm" else "Don't be seen"
+		return Lang.later("Don't set off the alarm") if def.get("what", "seen") == "alarm" else Lang.later("Don't be seen")
 
 	func _count() -> int:
 		return level().stealth.alarms if def.get("what", "seen") == "alarm" else level().stealth.seen
 
 	func tick(_real: float) -> void:
 		if _count() > int(def.get("most", 0)):
-			fail("The alarm was raised" if def.get("what", "seen") == "alarm" else "You were seen")
+			fail(Lang.later("The alarm was raised") if def.get("what", "seen") == "alarm" else Lang.later("You were seen"))
 
 	func progress_text() -> String:
 		var most := int(def.get("most", 0))
-		return text if most == 0 else "%s (%d of %d)" % [text, _count(), most]
+		return text if most == 0 else Lang.later("%s (%d of %d)", [text, _count(), most])
 
 
 ## Turn on a wire ("wire") or several ("wires", all on at once), however that is done (§10.11).
@@ -350,7 +350,7 @@ class ThrowSwitch:
 	var wires: Array = []
 
 	func default_text() -> String:
-		return "Throw the switches" if def.get("wires") is Array else "Throw the switch"
+		return Lang.later("Throw the switches") if def.get("wires") is Array else Lang.later("Throw the switch")
 
 	func _start() -> void:
 		wires = def.get("wires") if def.get("wires") is Array else [str(def.get("wire", ""))]
@@ -363,7 +363,7 @@ class ThrowSwitch:
 			complete()
 
 	func progress_text() -> String:
-		return "%s (%d/%d)" % [text, _on(), wires.size()] if wires.size() > 1 else text
+		return Lang.later("%s (%d/%d)", [text, _on(), wires.size()]) if wires.size() > 1 else text
 
 	## Whatever turns the ones that are still off.
 	func spots() -> Array:
@@ -380,7 +380,7 @@ class Reach:
 	extends ObjectiveBase
 
 	func default_text() -> String:
-		return "Get to the exit"
+		return Lang.later("Get to the exit")
 
 	func _start() -> void:
 		TriggerZone.get_bus().fired.connect(_on_trigger)
@@ -404,7 +404,7 @@ class Reach:
 		var there := 0
 		for z in tree().get_nodes_in_group("exit"):
 			there = maxi(there, (z as TriggerZone).players_inside().size())
-		return "%s (%d of %d there)" % [text, there, up] if there > 0 else text
+		return Lang.later("%s (%d of %d there)", [text, there, up]) if there > 0 else text
 
 	func tick(real: float) -> void:
 		if def.get("trigger", "exit") == "exit":
@@ -420,7 +420,7 @@ class Survive:
 	var _wave_t := 0.0
 
 	func default_text() -> String:
-		return "Survive"
+		return Lang.later("Survive")
 
 	func _start() -> void:
 		left = float(def.get("time", 60.0))
@@ -445,7 +445,7 @@ class Survive:
 		left = float(d.left)
 
 	func progress_text() -> String:
-		return "%s (%ds)" % [text, ceili(maxf(left, 0.0))]
+		return Lang.later("%s (%ds)", [text, ceili(maxf(left, 0.0))])
 
 
 ## Talk to an NPC.
@@ -453,7 +453,7 @@ class Talk:
 	extends EventObjective
 
 	func default_text() -> String:
-		return "Talk to %s" % Registry.npc(def.get("npc", "")).get("name", "the contact")
+		return Lang.later("Talk to %s", Registry.npc(def.get("npc", "")).get("name", Lang.later("the contact")))
 
 	func _start() -> void:
 		def["event"] = "talked"
@@ -469,7 +469,7 @@ class Interact:
 	extends EventObjective
 
 	func default_text() -> String:
-		return "Use the %s" % def.get("spot", "console")
+		return Lang.later("Use the %s", def.get("spot", Lang.later("console")))
 
 	func _start() -> void:
 		def["event"] = "interact"

@@ -1217,7 +1217,7 @@ func _update_interact() -> void:
 	var fwd := -at.basis.z
 	if carry.rag:                             # both hands full: all they can do is put it down
 		focus = null
-		focus_prompt = "Put the body down"
+		focus_prompt = Lang.later("Put the body down")
 		if input.just_pressed("interact"):
 			interact_pressed.emit()
 			carry.drop()
@@ -1523,7 +1523,7 @@ func helped(by: ForgePlayer) -> void:
 	if down:
 		get_up(Coop.num("health"))
 		if is_local and is_instance_valid(by):
-			HUD.toast("%s has helped you up" % by.display_name, UiKit.OK)
+			HUD.toast(Lang.t("%s has helped you up", by.display_name), UiKit.OK)
 
 
 func show_up() -> void:
@@ -1564,7 +1564,7 @@ func _keep_helping(real: float) -> void:
 		return
 	help_t += real
 	focus = helping
-	focus_prompt = "Helping %s up  %d%%" % [helping.display_name, mini(int(100.0 * help_t / Coop.num("help")), 100)]
+	focus_prompt = Lang.t("Helping %s up  %d%%", [helping.display_name, mini(int(100.0 * help_t / Coop.num("help")), 100)])
 	if help_t < Coop.num("help"):
 		return
 	var who := helping
@@ -1577,7 +1577,7 @@ func _keep_helping(real: float) -> void:
 
 
 func interact_prompt(_actor: Node) -> String:
-	return "Help %s up (hold)" % display_name if down else ""
+	return Lang.t("Help %s up (hold)", display_name) if down else ""
 
 
 func interact(actor: Node) -> void:

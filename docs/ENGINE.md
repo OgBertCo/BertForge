@@ -36,7 +36,7 @@ res://
   forge/            the engine: never put game content here
     core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), music_synth.gd,
                     fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd,
-                    save_slots.gd and safe_file.gd (saves)
+                    save_slots.gd and safe_file.gd (saves), lang.gd (texts in the player's language), palette.gd (what colours mean)
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
                     ability_base.gd, character_kit.gd, brains, forge_npc.gd, companion.gd, party.gd,
                     ladder_climb.gd, swimmer.gd, zip_glide.gd and grapple.gd (ziplines and the hook),
@@ -49,7 +49,8 @@ res://
                     zipline.gd, grapple_point.gd, ways.gd (every way that isn't walking, for whoever plans a route),
                     stealth.gd (who notices whom, light, alarm, bodies), watch_camera.gd, alarm_panel.gd,
                     weather.gd, open_fire.gd (campfires and the like),
-                    seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level)
+                    seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level),
+                    emblem.gd (the sign beside every colour that means something)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
                     progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions),
                     wave_game.gd (endless waves), coop.gd (playing missions together)
@@ -66,9 +67,10 @@ res://
                     needs_view.gd (the rings for warmth, food and water), loading_view.gd (while a big level loads)
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
+    lang/           the engine's own texts in other languages, one .po file each
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
                     cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test, rope_test,
-                    stealth_test, weather_test, waves_test, match_test, royale_test, net_test, saves_test, settings_test, menu_test, assist_test, build_check, repo_check, level_report, turnaround, gun_sheet, gen_icons, gen_blood
+                    stealth_test, weather_test, waves_test, match_test, royale_test, net_test, saves_test, settings_test, menu_test, assist_test, lang_test, palette_test, build_check, repo_check, lang (translations), see_as, level_report, turnaround, gun_sheet, gen_icons, gen_blood
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
@@ -80,6 +82,7 @@ res://
     assets/sfx/     optional recorded sounds (<key>.ogg) that replace synthesized ones
     levels/         *.txt + *.json
     scenes/         main_menu, mission, hub, arena, level_editor, model_viewer, cutscene
+    lang/           the game's texts in other languages, one .po file each: these are the languages it offers (§13.12)
     tools/          gen_assets.gd (models), gen_levels.gd (sample levels), gen_places.gd (places for big maps, and the land between)
 ```
 
@@ -1025,7 +1028,7 @@ turns it off in those last three. `"action": "wire:gate"` on a spot works too.
 | pickup, exit, trigger | there | not there |
 
 `"on": "!gate"` turns it round, `"on": ["a", "b"]` wants both, and `"any": true` with that wants one of them. A lever and what
-it works wear the same colour: the game deals them out, `"wires": {"gate": "#ff7a9c"}` in the sidecar picks one.
+it works wear the same colour and the same sign (§13.13): the game deals them out, `"wires": {"gate": "#ff7a9c"}` in the sidecar picks a colour.
 
 **Clocks:** sidecar `"clocks": {"steam": [2.0, 1.5, 0.5]}` is a wire that turns itself: 2 seconds on, 1.5 off, half a second ahead.
 Two rows of spikes with different head starts make a corridor to time.
@@ -1320,7 +1323,7 @@ sit.
 ### 13.1 HUD
 Portrait, health / armour / gauge / meter, ammo per hand and loadout, ability slots, spread-aware
 crosshair with hit markers, damage arcs, interact prompt, objectives and timer, boss bars, toasts,
-subtitles, story lead line, hub clock / money / needs, minimap and bearings (§13.8), end screen. Colours in `UiKit`.
+subtitles, story lead line, hub clock / money / needs, minimap and bearings (§13.8), keycards carried, end screen. Colours are asked for by what they mean (`Palette`, §13.13).
 Big levels show their plan while they load (§10.15).
 
 **Ability icons** are recipes too: `game/defs/ability_icons.gd` holds a short list of shapes and colours
@@ -1357,7 +1360,7 @@ Every setting is a row: `page, name, kind, default, hint` and what its kind need
 | `choice` | `options` `[[value, text], ...]` | one of the values |
 | `volume` | | decibels, shown as 0 to 100 % |
 
-- *Pages:* Game (camera, field of view, Reflex Time, blood, shake, bob, crosshair, HUD and subtitle
+- *Pages:* Game (language, camera, field of view, Reflex Time, blood, shake, bob, crosshair, colours, HUD and subtitle
   size, directions and minimap), Difficulty (§13.10), Controls (speeds, invert, hold or press once for aim, crouch
   and sprint, sticks, aim help, rumble), Keys (§13.5),
   Display (window, VSync, frame rate limit, render scale, smooth edges, shadows, contact shadows, glow,
@@ -1369,7 +1372,7 @@ Every setting is a row: `page, name, kind, default, hint` and what its kind need
 - *A game's own* go in `game/defs/settings.gd` (the manifest's `settings` table): `SETTINGS` (more rows),
   `PAGES` (`[["extra", "Extra"]]`), `DEFAULTS` (`{"fov": 95.0}`), `DIFFICULTIES` (§13.10) and `HIDDEN` (rows it doesn't
   offer; they stay at the default). Rows with `needs` leave by themselves: no `reflex` in `MOVEMENT`, no
-  Reflex Time switch.
+  Reflex Time switch; one language, no question which (§13.12).
 - *Display* is applied by `Video`. It starts from what `project.godot` says. Levels hand it their
   environment (`Video.adopt`): glow and contact shadows can be taken away and given back, never added to
   a level without them. The window, VSync and the frame rate limit are left alone while the game runs
@@ -1455,7 +1458,9 @@ from there you look. Whoever has seen nothing new, done nothing and fought nobod
 tutorial prompt (§13.7) reminds them of the key.
 
 **The map** (in the corner, and M for the big one, a storey at a time) shows the rooms the player has seen. Walls, shut
-doors and elevators hide what's behind them, glass doesn't. Enemies are on it while in sight and 3 seconds after.
+doors and elevators hide what's behind them, glass doesn't. Enemies are on it while in sight and 3 seconds after: triangles, full when they're after you, with a
+dark middle while they search, hollow when they haven't noticed anything. Friends are round, and a locked door wears its keycard's sign (§13.13).
+The big map has symbols for stairs, ladders, switches, platforms and elevators, as its legend does.
 Settings: what I've seen / the whole floor / off, enemies on it or not, north up or turning along. A checkpoint
 remembers all of it. Arenas show the whole floor, and only the enemies you've seen; M works there too. A mode can have circles and ways drawn on both maps: `HUD.rings`,
 a list of `{at, r, color, shade}` and `{from, to, color}` in metres.
@@ -1538,6 +1543,64 @@ New game asks before it takes a story's place, and offers an empty slot.
 - *Tests and pictures* use a folder of their own in `user://tools_saves/`, gone when they're done: scenes in `forge/tools/`, `--autoshot`, and any scene started with `--own-saves`. Nothing of
   the player's is read or written then.
 
+### 13.12 Other languages (`forge/core/lang.gd`, `forge/lang/`, `game/lang/`)
+A text in the code or in a table is what its translation is looked up by, so a game in one language has nothing to do. Translations are
+`.po` files, a format every translation program reads. The engine's own menus and messages come in German, Spanish, French, Brazilian
+Portuguese and Japanese (`forge/lang/`). A game is offered in the language it's written in (`LANGUAGE` in the manifest) and in each it has a file for
+in `game/lang/`; with none, the player isn't asked. Texts without a translation are shown as they are.
+
+```
+godot --headless --path . res://forge/tools/lang.tscn                     # how far every language is, and what's wrong
+godot --headless --path . res://forge/tools/lang.tscn -- --new=it         # starts one
+godot --headless --path . res://forge/tools/lang.tscn -- --update         # after changes: puts new texts into every file
+godot --headless --path . res://forge/tools/lang.tscn -- --lang=it --missing          # what's still to do
+godot --headless --path . res://forge/tools/lang.tscn -- --lang=it --fill=<file>      # takes it from a list: text, tab, translation
+```
+The tool finds the texts by itself: names, descriptions and lines in the tables, objectives, radio and signs in the levels, dialogue, cutscenes, and what
+scripts hand to `Lang`, a label, a button or a message. It notices a missing `%s`, a lost `{key:jump}`, a wrong number of plural forms and texts that are
+put together so that nobody could translate them. When a text has changed a little, its translation stays but is marked `fuzzy`, and isn't
+shown until somebody has read it and taken the mark away.
+
+**In a script** a text on a `Label` or a `Button` needs nothing. What's put together does:
+
+| | |
+|---|---|
+| `Lang.t("%s is down", name)` | words that are texts themselves are looked up as well |
+| `Lang.n("%d point", "%d points", left)` | some languages have three forms, some have one |
+| `Lang.c("door", "red")` | one word in English, two in others: the first part says where it's used |
+| `Lang.later("%s has the %s keycard", [who, color])` | for what is shown somewhere else or later: messages to other players, objectives. Whoever reads it gets it in their own language |
+| `# not translated` at the end of a line | keeps the tool off it |
+
+Never build a sentence out of pieces (`"Find " + what`): other languages put the words in another order. A translator can too, with `{0}` and `{1}` in place of `%s`. Listen to
+`Game.language_changed` if you keep something put together on the screen.
+
+- *Forgotten something?* `-- --lang=strange` on any scene shows the game in a language nobody speaks: every text the tool found is between ⟦ and ⟧ and a third
+  longer. What isn't was never looked up, what doesn't fit wouldn't in German either, and both are printed while you play. `lang_test` does this with every menu.
+- *Trying one out:* `-- --lang=de`.
+- *Other words for the engine's texts,* in any language: put them in the game's file, which goes first. `lang.tscn` leaves them there.
+- *Letters:* the standard font has Latin, Greek and Cyrillic ones. Everything else comes from the fonts of the player's computer, or from one you bring: `FONTS` in the manifest, `{"ja": "res://game/fonts/x.ttf"}`.
+  Languages written without spaces (Japanese, Chinese, Thai) need `internationalization/locale/include_text_server_data` in the project settings to break their lines in a build; it's on.
+- *Painted on:* signs built into a level stay as they are, like in a film, and so does the level editor.
+- Arabic and Hebrew haven't been tried: the menus would have to run the other way round.
+
+### 13.13 Colours for everybody (`forge/core/palette.gd`, `forge/level/emblem.gd`)
+One man in twelve and one woman in two hundred can't tell some colours apart, mostly red and green. So no colour is ever the only thing that tells you something, and
+the setting *Colours* has two more sets of them, for red-green and for blue-yellow colour blindness.
+
+**Signs.** Red keycards, their doors and locks wear a triangle, blue ones a disc, gold ones a star, in the level, on the HUD and on the map. A switch and what it works share one of eight others
+(`Wires.emblem_of()`). The red team has the triangle and the blue one the disc, on flags, markers and names. `Emblem.plate()` puts one on something in a level, `Emblem.draw()` on the screen.
+
+**Colours** are asked for by what they mean: `Palette.of("foe")`, `UiKit.DANGER`, `Door.LOCK_COLORS`. The roles are in `Palette.STANDARD`. A game's own go in the manifest, for everybody or for one kind of eyes:
+```gdscript
+const COLORS := {"standard": {"goal": "#ff9d00"}, "red_green": {"goal": "#ffd000"}}
+```
+`palette_test` works out how each pair in `Palette.TOGETHER` (what is seen side by side) looks to the people a set is for, and fails when two are too much alike; your own are measured too. Whoever has
+painted something keeps an ear on `Game.colors_changed`.
+
+- *Looking for yourself:* `-- --see-as=deutan` (`protan`, `tritan`, `grey`) on any scene shows the game the way somebody sees it who lacks one kind of cone, `-- --colors=red_green` tries out a set. Both together show what the setting does for them.
+  `grey` is the hardest exam: can you still play?
+- *Your own things:* if a colour means something, give it a shape, a word or a place as well.
+
 ---
 
 ## 14. Tests and tools
@@ -1566,7 +1629,10 @@ godot --path . res://forge/tools/saves_test.tscn                   # files that 
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://forge/tools/assist_test.tscn                  # the map of what you've seen, directions, aim help and rumble, difficulty
+godot --path . res://forge/tools/lang_test.tscn                    # looking texts up, every translation file, switching, every menu in a language nobody speaks
+godot --path . res://forge/tools/palette_test.tscn                 # colours seen side by side through colour-blind eyes, the signs beside them, repainting
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
+godot --headless --path . res://forge/tools/lang.tscn              # how far every translation is, and what's wrong with it (§13.12)
 godot --headless --path . res://forge/tools/repo_check.tscn        # a game can't be pushed to the engine's repository
 godot --headless --path . -- --check-build                         # is every file there, and does it start? For exported games: <game> --headless -- --check-build
 godot --headless --path . res://forge/tools/level_report.tscn      # how long is every mission? --level=<id or path>, --procgen=<template> --size=<s> --seed=<n>, --min-seconds=<n>
@@ -1575,7 +1641,7 @@ godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --
 Flags: `--level`, `--runner`, `--mode`, `--bots`, `--procgen=<template> --seed --size --storeys`,
 `--time-scale`, `--autoplay`, `--autoshot` (the player's own saves are left alone), `--own-saves` (likewise, for a scene of your own that takes pictures or tests something), `--wait` (seconds from the first picture), `--press=joy:12,joy:0` (pressed one after the other
 before the screenshot, codes as in §13.5; settings aren't saved then), `--view=tp`, `--weapon=<key>` (start holding it),
-`--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`, `--port=<n>`; with `--host`: `--play=<ffa, ctf, waves, mission...>`, `--bots=<n>`, `--start-after=<s>`.
+`--lang=<code>` (`strange`: §13.12), `--colors=<set>`, `--see-as=<eyes>` (§13.13), `--tab=<page>` (main menu page), `--settings=<page>` (with `--tab=settings`), `--at=x,y[,rot[,storey]]` (start on a cell), `--host`, `--join=<ip>`, `--port=<n>`; with `--host`: `--play=<ffa, ctf, waves, mission...>`, `--bots=<n>`, `--start-after=<s>`.
 Scenes: `--cutscene=<id>`, `--sheet[=<seconds>]`, `--no-cutscenes` (missions start without them).
 Editor: `--level=<path>`, `--top` (top-down, north up), `--brush=<catalog id>`, `--rot=<0-3>`,
 `--storey=<n>`, `--hover=x,y[,x2,y2]` (the cursor on a cell, or a rectangle being dragged), `--near=<metres>` (the camera

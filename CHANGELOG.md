@@ -8,6 +8,24 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.20.0
+
+- **Other languages** (`docs/ENGINE.md` §13.12). The engine comes in English, German, Spanish, French, Brazilian Portuguese and Japanese, and so does the sample. The language is a setting that takes effect at once;
+  a new player gets the computer's. Online, everybody reads messages in their own.
+- **A tool for translations,** `forge/tools/lang.tscn`: collects the texts of a game from its tables, levels, dialogue, scenes and scripts, makes and updates one `.po` file per language, and finds mistakes in them.
+  `-- --lang=strange` shows the game in a language nobody speaks, so that whatever was forgotten or has no room stands out.
+- **Colours for everybody** (§13.13). Keycards, their doors, switches, what they work, and teams wear a shape as well as a colour, in the level, on the HUD and on the map. Enemies on the map are triangles that show whether they've noticed you,
+  friends are round, and the big map has symbols for stairs, ladders and the like. The HUD shows the keycards you carry. The new setting *Colours* has a set for red-green and one for blue-yellow colour blindness.
+- `-- --see-as=deutan` (`protan`, `tritan`, `grey`) shows any scene through a colour-blind player's eyes.
+- Names of abilities in the menu can take two lines, tabs go into a second row when there's no room, and messages on the right of the screen grow inwards.
+- **Fixed:** on the map, some colours of the usual set were hard to tell apart for anybody: optional goals, stairs and calm enemies have new ones.
+- New: `Lang`, `Palette`, `Emblem`, `Game.language_changed`, `Game.colors_changed`; the manifest keys `LANGUAGE`, `FONTS`, `COLORS`; the tests `lang_test` and `palette_test`.
+
+**For your game:** nothing has to change. It stays in one language, and doesn't ask the player, until there's a file in `game/lang/`; if that language isn't English, say which in the manifest (`const LANGUAGE := "de"`): the engine's own
+menus are then in it as well, if it's one of the six. Texts your scripts put together need `Lang.t()` before they can be translated.
+For Japanese, Chinese or Thai, `project.godot` needs `locale/include_text_server_data=true` under `[internationalization]`. `Door.LOCK_COLORS`, `UiKit.ACCENT` and the like are no constants any more but follow the setting: a `const` of yours made
+from one has to become a `static var` or be asked for when it's used.
+
 ## 1.19.0
 
 - **Battle royales for thirty and for fifty** (`docs/ENGINE.md` §16.5). A level says for how many it is with `"max_players"`; the menu then starts at that many bots, and the airship grows with it. The sample has two new

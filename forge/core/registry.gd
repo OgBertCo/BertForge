@@ -7,6 +7,9 @@ signal reloaded
 
 var manifest: Script
 var title := "BERT-FORGE"
+var language := "en"           # manifest LANGUAGE: what the game's own texts are written in (Lang)
+var fonts := {}                # manifest FONTS: language -> a font for letters the standard one doesn't have
+var colors := {}               # manifest COLORS: a game's own colours for what the engine shows (Palette)
 
 var weapons := {}
 var enemy_weapons := {}
@@ -86,6 +89,9 @@ func load_all() -> void:
 		return
 	var c := manifest.get_script_constant_map()
 	title = c.get("TITLE", title)
+	language = c.get("LANGUAGE", "en")
+	fonts = c.get("FONTS", {})
+	colors = c.get("COLORS", {})
 	vox_dirs = c.get("VOX", {})
 	movement = c.get("MOVEMENT", {})
 	stealth = c.get("STEALTH", {})

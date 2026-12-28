@@ -6,6 +6,7 @@ var _pages := {}
 var _nav: TabRow
 var _preview_root: Node3D
 var _preview_body: Node3D
+var _info: VBoxContainer
 var _char_label: Label
 var _char_desc: Label
 var _char_icons: AbilityIcon.Row
@@ -19,11 +20,34 @@ var _scenes_found: Array = []
 
 
 func _ready() -> void:
-	theme = UiKit.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
 	Progress.in_story = false
+	_build(str(Game.params.get("tab", Game.args.get("tab", ""))))      # --tab=missions etc. for screenshots
+	Game.settings_changed.connect(_show_difficulty)
+	for change: Signal in [Game.language_changed, Game.colors_changed]:
+		change.connect(_build_again, CONNECT_DEFERRED)
+	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
+	MenuNav.add(self, false)
+	if Game.params.get("lobby", false) == true and Net.is_online():
+		_open_lobby.call_deferred()            # back from a match, all of us
+	_cli_net()
+
+
+## In another language, or other colours.
+func _build_again() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_pages.clear()
+	_difficulties.clear()
+	_preview_body = null
+	_build("settings")
+
+
+func _build(tab: String) -> void:
+	theme = UiKit.theme()
 	var bg := ColorRect.new()
 	bg.color = UiKit.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -38,7 +62,7 @@ func _ready() -> void:
 	left.add_child(UiKit.label(c.get("SUBTITLE", "BERT-FORGE"), 17, UiKit.DIM))
 	_nav = TabRow.new("Menu", 6)
 	left.add_child(_nav)
-	for p in [["Story", "story"], ["Missions", "missions"], ["Multiplayer", "arena"], ["Create", "create"], ["Scenes", "scenes"], ["Settings", "settings"]]:
+	for p in [[Lang.later("Story"), "story"], [Lang.later("Missions"), "missions"], [Lang.later("Multiplayer"), "arena"], [Lang.later("Create"), "create"], [Lang.later("Scenes"), "scenes"], [Lang.later("Settings"), "settings"]]:
 		if not _has_page(p[1]):
 			continue
 		_nav.add(p[1], p[0])
@@ -67,15 +91,8 @@ func _ready() -> void:
 		_slot = UiKit.button("", _open_slots)
 		foot.add_child(_slot)
 		_show_slot()
-	var tab := str(Game.params.get("tab", Game.args.get("tab", "")))      # --tab=missions etc. for screenshots
 	_show(tab if _nav.ids().has(tab) else _nav.ids()[0])
 	_select_char(Game.runner)
-	Game.settings_changed.connect(_show_difficulty)
-	Net.status_changed.connect(func(t: String) -> void: _status.text = t)
-	MenuNav.add(self, false)
-	if Game.params.get("lobby", false) == true and Net.is_online():
-		_open_lobby.call_deferred()            # back from a match, all of us
-	_cli_net()
 
 
 ## Test harness: --host [--play=ctf] [--start-after=s] hosts and starts a match; --join=<ip> joins one.
@@ -115,7 +132,7 @@ func _show(id: String) -> void:
 # ------------------------------------------------------------------ save slots (§13.11)
 
 func _show_slot() -> void:
-	_slot.text = "Save slot: %s" % SaveSlots.name_of(SaveSlots.current)
+	_slot.text = Lang.t("Save slot: %s", SaveSlots.name_of(SaveSlots.current))
 
 
 func _open_slots() -> void:
@@ -202,8 +219,11 @@ func _build_preview() -> void:
 	info.position = Vector2(-760, -272)
 	info.custom_minimum_size = Vector2(700, 0)
 	add_child(info)
-	var row := UiKit.hbox(6)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 4)
 	info.add_child(row)
+	_info = info
 	for id in Registry.character_order:
 		var cid: String = id
 		var p: Dictionary = Registry.characters[id]
@@ -218,6 +238,12 @@ func _build_preview() -> void:
 	info.add_child(_char_desc)
 	_char_icons = AbilityIcon.Row.new()
 	info.add_child(_char_icons)
+
+
+## It stands on the bottom edge. A long description makes it start higher.
+func _fit_info() -> void:
+	_info.size = Vector2(700, 0)
+	_info.position.y = size.y - maxf(272.0, _info.size.y + 14.0)
 
 
 func _select_char(id: String) -> void:
@@ -240,13 +266,14 @@ func _select_char(id: String) -> void:
 	_show_level()
 	_char_label.add_theme_color_override("font_color", Color(p.get("color", "#ffffff")))
 	_char_icons.show_for(p)
-	_char_desc.text = "%s\nSignature: %s" % [Keys.fill(p.get("desc", "")), Registry.weapon(p.get("signature", "")).get("name", "-")]
+	_char_desc.text = "%s\n%s" % [Keys.fill(p.get("desc", "")), Lang.t("Signature: %s", Registry.weapon(p.get("signature", "")).get("name", "-"))]
 	Sfx.ui()
+	_fit_info.call_deferred()
 
 
 func _show_level() -> void:
 	var p := Registry.character(Game.runner)
-	_char_label.text = "%s  ·  %s" % [p.get("name", Game.runner), p.get("role", "")] + ("  ·  level %d" % Progress.level(Game.runner) if Progress.on() else "")
+	_char_label.text = "%s  ·  %s" % [Lang.t(p.get("name", Game.runner)), Lang.t(p.get("role", ""))] + ("  ·  " + Lang.t("level %d", Progress.level(Game.runner)) if Progress.on() else "")
 	if _upgrades and is_instance_valid(_upgrades):
 		_upgrades.text = UpgradesUI.button_text(Game.runner)
 
@@ -271,7 +298,7 @@ func _story_page() -> Control:
 	v.add_child(t)
 	if Story.has_save():
 		var lost := SafeFile.trouble(Story.save_path) == "lost"
-		for line: String in SaveSlots.words(SaveSlots.current).slice(0, 1) if not lost else ["The save is damaged and can't be read."]:
+		for line: String in SaveSlots.words(SaveSlots.current).slice(0, 1) if not lost else [Lang.t("The save is damaged and can't be read.")]:
 			v.add_child(UiKit.label(line, 15, UiKit.DANGER if lost else UiKit.TEXT))
 		var go := UiKit.button("Continue", func() -> void:
 			Story.load_game()
@@ -319,10 +346,10 @@ func _ask_new_game() -> void:
 	var m := ModalPanel.new()
 	add_child(m)
 	m.title("There is a story in this slot")
-	m.body.add_child(UiKit.label("%s\nA new one takes its place the next time the game is saved." % "\n".join(SaveSlots.words(SaveSlots.current).slice(0, 1)), 15, UiKit.DIM))
+	m.body.add_child(UiKit.label("\n".join(SaveSlots.words(SaveSlots.current).slice(0, 1)) + "\n" + Lang.t("A new one takes its place the next time the game is saved."), 15, UiKit.DIM))
 	var free := SaveSlots.first_empty() if SaveSlots.on() else 0
 	if free > 0:
-		m.body.add_child(UiKit.button("Start in %s, which is empty" % SaveSlots.name_of(free), func() -> void:
+		m.body.add_child(UiKit.button(Lang.t("Start in %s, which is empty", SaveSlots.name_of(free)), func() -> void:
 			SaveSlots.use(free)
 			m.close()
 			_new_game()))
@@ -357,7 +384,7 @@ func _missions_page() -> Control:
 		head.add_child(_upgrades)
 	v.add_child(UiKit.label("First person by default (V toggles third person). Pick an operator on the right.", 14, UiKit.DIM))
 	if Campaign.has_saved():
-		var on := UiKit.button("Continue  ·  %s" % Campaign.saved_name(), Campaign.resume)
+		var on := UiKit.button(Lang.t("Continue  ·  %s", Campaign.saved_name()), Campaign.resume)
 		on.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		on.add_theme_color_override("font_color", UiKit.OK)
 		v.add_child(on)
@@ -376,7 +403,7 @@ func _missions_page() -> Control:
 		var m: Dictionary = Registry.missions[id]
 		var best := Campaign.best(id)
 		var card := UiKit.vbox(2)
-		var b := UiKit.button(m.get("name", id) + ("   ·  best %s" % _clock(best.time) if not best.is_empty() else ""), func() -> void: Campaign.play(id))
+		var b := UiKit.button(Lang.t(m.get("name", id)) + ("   ·  " + Lang.t("best %s", _clock(best.time)) if not best.is_empty() else ""), func() -> void: Campaign.play(id))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.add_child(b)
 		card.add_child(_blurb(m.get("desc", "")))
@@ -388,7 +415,7 @@ func _missions_page() -> Control:
 	var tpl := OptionButton.new()
 	var tpls: Array = ["random"] + ProcGen.templates().keys()
 	for t in tpls:
-		tpl.add_item(str(t).capitalize())
+		tpl.add_item(str(ProcGen.templates().get(t, {}).get("name", "Random")))
 	row.add_child(tpl)
 	var sz := OptionButton.new()
 	for s: String in ProcGen.SIZES:
@@ -397,11 +424,13 @@ func _missions_page() -> Control:
 	row.add_child(sz)
 	var floors := OptionButton.new()
 	for n in [1, 2, 3, 4]:
-		floors.add_item("%d storey%s" % [n, "" if n == 1 else "s"])
+		floors.add_item(Lang.n("%d storey", "%d storeys", n))
 	row.add_child(floors)
 	var seed_edit := LineEdit.new()
-	seed_edit.placeholder_text = "seed (blank = random)"
-	seed_edit.custom_minimum_size.x = 150
+	seed_edit.placeholder_text = "Seed"
+	seed_edit.tooltip_text = "The same number builds the same level again. Empty: a random one."
+	seed_edit.custom_minimum_size.x = 90
+	seed_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(seed_edit)
 	row.add_child(UiKit.button("Play", func() -> void:
 		var sd := int(seed_edit.text) if seed_edit.text.is_valid_int() else randi() % 100000
@@ -427,14 +456,14 @@ func _campaign_card(id: String) -> Control:
 	var ids: Array = c.get("missions", [])
 	var done := ids.filter(func(m: String) -> bool: return Campaign.is_done(id, m)).size()
 	var v := UiKit.vbox(4)
-	v.add_child(UiKit.label("%s   %d / %d" % [c.get("name", id), done, ids.size()], 18, UiKit.ACCENT))
+	v.add_child(UiKit.label("%s   %d / %d" % [Lang.t(c.get("name", id)), done, ids.size()], 18, UiKit.ACCENT))
 	if str(c.get("desc", "")) != "":
 		v.add_child(_blurb(c.desc))
 	var up := Campaign.upcoming(id)
 	var row := UiKit.hbox(6)
 	v.add_child(row)
 	if up != "":
-		row.add_child(UiKit.button(("Start: %s" if done == 0 else "Next: %s") % Registry.mission(up).get("name", up), func() -> void: Campaign.play(up, id)))
+		row.add_child(UiKit.button(Lang.t("Start: %s", Registry.mission(up).get("name", up)) if done == 0 else Lang.t("Next: %s", Registry.mission(up).get("name", up)), func() -> void: Campaign.play(up, id)))
 	if done > 0:
 		row.add_child(UiKit.button("Start over", func() -> void:
 			Campaign.reset(id)
@@ -444,7 +473,7 @@ func _campaign_card(id: String) -> Control:
 	v.add_child(picks)
 	for i in ids.size():
 		var mid: String = ids[i]
-		var b := UiKit.button("%d. %s" % [i + 1, Registry.mission(mid).get("name", mid)], func() -> void: Campaign.play(mid, id))
+		var b := UiKit.button("%d. %s%s" % [i + 1, Lang.t(Registry.mission(mid).get("name", mid)), "  ●" if Campaign.is_done(id, mid) else ""], func() -> void: Campaign.play(mid, id))
 		b.add_theme_font_size_override("font_size", 13)
 		b.disabled = not Campaign.is_open(id, mid)
 		if Campaign.is_done(id, mid):
@@ -464,7 +493,7 @@ func _arena_page() -> Control:
 		_match = MatchSetup.new()
 	v.add_child(_match)
 	var alone := UiKit.button("", _match.play_alone)
-	var fit := func() -> void: alone.text = "Play against bots" if MatchSetup.is_match(MatchSetup.choice.what) else "Play without others"
+	var fit := func() -> void: alone.text = Lang.later("Play against bots") if MatchSetup.is_match(MatchSetup.choice.what) else Lang.later("Play without others")
 	_match.changed.connect(fit)
 	fit.call()
 	v.add_child(alone)
@@ -528,7 +557,7 @@ func _scene_list() -> Array:
 		for id: String in Registry.cutscenes:
 			var d: Dictionary = Registry.cutscenes[id]
 			if d.get("listed", true) != false:
-				_scenes_found.append({"id": id, "name": d.get("name", id.capitalize()), "level": d.get("level", "")})
+				_scenes_found.append({"id": id, "name": d.get("name", id.capitalize()), "level": d.get("level", ""), "place": _place_of(str(d.get("level", "")))})
 		for p: String in MatchSetup.level_files():
 			var lv := LevelData.load_file(p)
 			if lv == null:
@@ -536,8 +565,13 @@ func _scene_list() -> Array:
 			var own: Dictionary = lv.meta.get("cutscenes", {})
 			for id: String in own:
 				if own[id].get("listed", true) != false:
-					_scenes_found.append({"id": id, "name": own[id].get("name", id.capitalize()), "level": p})
+					_scenes_found.append({"id": id, "name": own[id].get("name", id.capitalize()), "level": p, "place": str(lv.meta.get("name", ""))})
 	return _scenes_found
+
+
+static func _place_of(level: String) -> String:
+	var lv := LevelData.load_file(level) if level != "" else null
+	return str(lv.meta.get("name", "")) if lv else ""
 
 
 func _scenes_page() -> Control:
@@ -555,7 +589,7 @@ func _scenes_page() -> Control:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	for s: Dictionary in _scene_list():
-		var b := UiKit.button("%s    %s" % [s.name, str(s.level).get_file().get_basename().capitalize()], func() -> void:
+		var b := UiKit.button("%s    %s" % [Lang.t(s.name), Lang.t(s.place)], func() -> void:
 			Cutscene.visit(s.id, {"level": s.level, "replay": true, "runner": Registry.cutscene(s.id).get("runner", Game.runner), "then": scene_file_path, "then_params": {"tab": "scenes"}}))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		list.add_child(b)

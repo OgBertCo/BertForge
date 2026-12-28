@@ -51,7 +51,7 @@ func start_quest(id: String) -> void:
 	if q.is_empty() or quest_state(id) != "inactive":
 		return
 	quests[id] = {"state": "active", "step": 0, "count": 0}
-	notice.emit(("New story mission: " if q.get("type", "side") == "main" else "New side quest: ") + str(q.get("name", id)), UiKit.GOLD)
+	notice.emit(Lang.t("New story mission: %s", q.get("name", id)) if q.get("type", "side") == "main" else Lang.t("New side quest: %s", q.get("name", id)), UiKit.GOLD)
 	Sfx.play("objective", -4.0, 0.0)
 	quest_changed.emit(id)
 	emit_event("quest_step", {"quest": id, "step": 0})
@@ -92,7 +92,7 @@ func complete(id: String) -> void:
 		set_flag(f, r.flags[f])
 	for n in r.get("affection", {}):
 		Life.change_affection(n, int(r.affection[n]))
-	notice.emit("Completed: %s" % q.get("name", id), UiKit.OK)
+	notice.emit(Lang.t("Completed: %s", q.get("name", id)), UiKit.OK)
 	Sfx.play("objective", 0.0, 0.0)
 	quest_completed.emit(id)
 	quest_changed.emit(id)
@@ -105,7 +105,7 @@ func fail(id: String) -> void:
 	if not is_active(id):
 		return
 	quests[id].state = "failed"
-	notice.emit("Failed: %s" % Registry.quest(id).get("name", id), UiKit.DANGER)
+	notice.emit(Lang.t("Failed: %s", Registry.quest(id).get("name", id)), UiKit.DANGER)
 	quest_changed.emit(id)
 
 
@@ -116,9 +116,7 @@ func current_step_text(id: String) -> String:
 		return ""
 	var st: Dictionary = steps[s]
 	var t: String = st.get("text", "")
-	if st.has("count"):
-		t += " (%d/%d)" % [int(quests[id].get("count", 0)), int(st.count)]
-	return t
+	return Lang.later("%s (%d/%d)", [t, int(quests[id].get("count", 0)), int(st.count)]) if st.has("count") else t
 
 
 func active_quests(type := "") -> Array:

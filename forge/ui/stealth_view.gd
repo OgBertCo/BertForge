@@ -136,7 +136,7 @@ func _eye(at: Vector2) -> void:
 
 func _ringing() -> void:
 	var font := get_theme_default_font()
-	var text := "ALARM  %d:%02d" % [int(_st.alarm_left) / 60, int(_st.alarm_left) % 60]
+	var text := Lang.t("ALARM  %d:%02d", [int(_st.alarm_left) / 60, int(_st.alarm_left) % 60])
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var at := Vector2(size.x * 0.5 - w * 0.5, 92.0)
 	var col := Color(UiKit.DANGER, 0.65 + 0.35 * sin(_t * 7.0))

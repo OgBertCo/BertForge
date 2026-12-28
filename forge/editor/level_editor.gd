@@ -107,6 +107,11 @@ var _msg := ""
 var _msg_t := 0.0
 
 
+func _enter_tree() -> void:
+	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED        # its tools are in English, whatever the game is in
+	Lang.pause(true)
+
+
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
@@ -2598,6 +2603,7 @@ func _save_prefs() -> void:
 
 
 func _exit_tree() -> void:
+	Lang.pause(false)
 	_save_prefs()
 
 

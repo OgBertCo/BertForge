@@ -4,7 +4,10 @@ extends Node3D
 ## arena. A map without them has its flags in the middle of each team's spawns. Only seen in a match that is about flags.
 
 const TEAMS := ["red", "blue"]
-const COLORS := [Color(1.0, 0.35, 0.35), Color(0.35, 0.6, 1.0)]
+
+## Of the red team and of the blue one, as the player sees them (Palette).
+static var COLORS: Array:
+	get: return Palette.teams()
 
 var team := 0
 
@@ -44,11 +47,13 @@ static func home_in(level: GridLevel, who: int) -> Vector3:
 
 
 func _ready() -> void:
-	base(self, COLORS[team])
+	base(self, COLORS[team], team)
 
 
 ## The plate it stands on.
-static func base(on: Node3D, c: Color) -> void:
+static func base(on: Node3D, c: Color, who := -1) -> void:
+	if who >= 0:                         # the team's sign, flat on top
+		Emblem.plate(on, Emblem.TEAMS[who], 0.3, Vector3(0, 0.205, 0), Vector3.UP, c, false)
 	for r: Array in [[0.85, 0.08, Elevator._metal(Color("#30343f"))], [0.7, 0.14, Elevator._lamp(c, 1.2)], [0.55, 0.2, Elevator._metal(Color("#30343f"))]]:
 		var mi := MeshInstance3D.new()
 		var m := CylinderMesh.new()
@@ -63,7 +68,7 @@ static func base(on: Node3D, c: Color) -> void:
 
 
 ## The flag itself: a pole and a cloth that moves.
-static func cloth(c: Color) -> Node3D:
+static func cloth(c: Color, who := -1) -> Node3D:
 	var root := Node3D.new()
 	Elevator._box(root, Vector3(0.07, 2.3, 0.07), Vector3(0, 1.15, 0), Elevator._metal(Color("#c9ccd4")))
 	Elevator._box(root, Vector3(0.13, 0.13, 0.13), Vector3(0, 2.34, 0), Elevator._lamp(c, 1.5))
@@ -71,6 +76,9 @@ static func cloth(c: Color) -> Node3D:
 	for i in 6:
 		var strip := Elevator._box(root, Vector3(0.19, 0.72 - i * 0.03, 0.035), Vector3(0.13 + i * 0.18, 1.88, 0), mat)
 		strip.set_meta("wave", i)
+		if i == 2 and who >= 0:
+			for s: float in [-1.0, 1.0]:
+				Emblem.plate(strip, Emblem.TEAMS[who], 0.19, Vector3(0, 0, s * 0.045), Vector3(0, 0, s), Color("#14161d"), false)
 	return root
 
 
@@ -98,7 +106,7 @@ static func put(row: Dictionary, at: Vector3) -> Dictionary:
 
 static func stand_in(p: Dictionary) -> Node3D:
 	var root := Node3D.new()
-	var c: Color = COLORS[maxi(TEAMS.find(str(p.get("flag", "red"))), 0)]
-	base(root, c)
-	root.add_child(cloth(c))
+	var who := maxi(TEAMS.find(str(p.get("flag", "red"))), 0)
+	base(root, COLORS[who], who)
+	root.add_child(cloth(COLORS[who], who))
 	return root

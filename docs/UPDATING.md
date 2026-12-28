@@ -144,7 +144,9 @@ Compare `project.godot` and `export_presets.cfg` by hand (`git show engine-1.8.0
    `game/scenes/` belong there too: a game keeps its own copies of those.
 3. If the engine reads a new table or path, add it to `forge/starter/game/` (the table with an example in a
    comment, the manifest with its line): that's where `new_game` and `engine_update` get them.
-4. Run the checks, commit, then tag it and push both:
+4. New or changed texts: `godot --headless --path . res://forge/tools/lang.tscn -- --update`, then translate what's empty or marked
+   `fuzzy` in `forge/lang/` and `game/lang/` (`--missing` lists it, §13.12 in `docs/ENGINE.md`).
+5. Run the checks, commit, then tag it and push both:
    ```
    git tag engine-1.8.0
    git push origin main engine-1.8.0

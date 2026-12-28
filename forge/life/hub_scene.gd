@@ -38,7 +38,7 @@ func _ready() -> void:
 	Life.clock_running = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if bool(Game.params.get("returning", false)):
-		HUD.toast("Back at %s. %s" % [data.meta.get("name", "the hub"), Life.time_string()], UiKit.ACCENT)
+		HUD.toast(Lang.t("Back at %s. %s", [data.meta.get("name", Lang.later("the hub")), Life.time_string()]), UiKit.ACCENT)
 	Story.emit_event("entered", {"scene": data.meta.get("id", "hub")})
 	hints._events["start"] = 1.0
 	if Game.params.get("returning", false) == true and not _from_editor():
@@ -81,11 +81,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif ModalPanel.any_open():
 		return
 	elif e.is_action_pressed("pause"):
-		var extra := [["Save game", Story.save_game], ["Change operator", _change_runner]]
+		var extra := [[Lang.later("Save game"), Story.save_game], [Lang.later("Change operator"), _change_runner]]
 		if Progress.on():
 			extra.push_front([UpgradesUI.button_text(Game.runner), UpgradesUI.open])
 		if bool(Game.params.get("from_editor", false)):
-			extra.push_front(["Back to editor", func() -> void: LevelEditor.back_from_playtest(Game.params)])
+			extra.push_front([Lang.later("Back to editor"), func() -> void: LevelEditor.back_from_playtest(Game.params)])
 		PauseMenu.open_menu(extra).on_leave = Callable() if _from_editor() else Story.autosave
 	elif e.is_action_pressed("inventory"):
 		InventoryUI.open("inventory")
@@ -96,5 +96,5 @@ func _unhandled_input(e: InputEvent) -> void:
 func _change_runner() -> void:
 	var i := Registry.character_order.find(Game.runner)
 	Game.runner = Registry.character_order[(i + 1) % Registry.character_order.size()]
-	HUD.toast("Operator: %s" % Registry.character(Game.runner).get("name", Game.runner), UiKit.ACCENT)
+	HUD.toast(Lang.t("Operator: %s", Registry.character(Game.runner).get("name", Game.runner)), UiKit.ACCENT)
 	Game.goto(scene_file_path, {"level": data.path, "returning": true})

@@ -61,7 +61,7 @@ static func levels() -> Array:
 
 
 static func name_of(what: String) -> String:
-	return "Waves" if what == WAVES else "Mission together" if what == MISSION else str(ArenaMatch.MODES.get(what, {}).get("name", what))
+	return Lang.later("Waves") if what == WAVES else Lang.later("Mission together") if what == MISSION else str(ArenaMatch.MODES.get(what, {}).get("name", what))
 
 
 static func is_match(what: String) -> bool:
@@ -152,7 +152,7 @@ func _fit() -> void:
 	var m: Dictionary = ArenaMatch.MODES.get(w, {})
 	_map.clear()
 	for l: Dictionary in _for(w):
-		_map.add_item(l.name + ("  ·  for %d" % int(l.holds) if m.has("bots") and int(l.holds) > 1 else ""))
+		_map.add_item(Lang.t(l.name) + ("  ·  " + Lang.t("for %d", int(l.holds)) if m.has("bots") and int(l.holds) > 1 else ""))
 		_map.set_item_metadata(_map.item_count - 1, l.path)
 		if l.path == choice.map.get(w, ""):
 			_map.selected = _map.item_count - 1
@@ -165,7 +165,7 @@ func _fit() -> void:
 	_bots.max_value = most(w, int(_level().get("holds", 0)))
 	_bots.value = bots_for(w, int(_level().get("holds", 0)))
 	_bots.set_block_signals(false)
-	(_rows.score[0] as Label).text = "Flags to win" if m.get("flags", false) else "First to"
+	(_rows.score[0] as Label).text = Lang.later("Flags to win") if m.get("flags", false) else Lang.later("First to")
 	_score.max_value = int(m.get("most", 100))
 	_score.set_value_no_signal(int(choice.score.get(w, m.get("score", 15))))
 	changed.emit()
@@ -221,20 +221,20 @@ static func _who(n: int, online: bool) -> Array:
 
 ## In one line, for those who can't choose.
 func about() -> String:
-	var out := "%s  ·  %s" % [name_of(choice.what), _level().get("name", "")]
+	var out := Lang.later("%s  ·  %s", [name_of(choice.what), _level().get("name", "")])
 	if is_match(choice.what):
 		var n := bots_for(choice.what, int(_level().get("holds", 0)))
 		var last: bool = ArenaMatch.MODES[choice.what].get("royale", false) == true
-		return out + "  ·  %s, %s" % ["the last one wins" if last else "first to %d" % int(_score.value), "%d bots" % n if n > 0 else "no bots"]
-	return out + ("  ·  %d companions" % int(_friends.value) if _friends.value > 0.0 else "")
+		return Lang.later("%s  ·  %s, %s", [out, Lang.later("the last one wins") if last else Lang.later("first to %d", int(_score.value)), Lang.later_n("%d bot", "%d bots", n) if n > 0 else Lang.later("no bots")])
+	return Lang.later("%s  ·  %s", [out, Lang.later_n("%d companion", "%d companions", int(_friends.value))]) if _friends.value > 0.0 else out
 
 
 ## Why it can't be started with so many, "" if it can.
 func refusal(players: int) -> String:
 	if _level().is_empty():
-		return "There is nothing to play it on"
+		return Lang.later("There is nothing to play it on")
 	if not is_match(choice.what) and players > int(Coop.num("most")):
-		return "%d can play this together at most" % int(Coop.num("most"))
+		return Lang.later("%d can play this together at most", int(Coop.num("most")))
 	return ""
 
 

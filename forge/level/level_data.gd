@@ -694,4 +694,4 @@ func storey_name(f: int) -> String:
 
 
 func storey_title(f: int) -> String:
-	return storey_label(f) + ("  " + storey_name(f) if storey_name(f) != "" else "")
+	return storey_label(f) + ("  " + Lang.t(storey_name(f)) if storey_name(f) != "" else "")

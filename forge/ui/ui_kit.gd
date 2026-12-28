@@ -1,6 +1,7 @@
 class_name UiKit
 extends RefCounted
-## Shared colours, styles and widget helpers so every game restyles in one place (§13.1).
+## Shared colours, styles and widget helpers so every game restyles in one place (§13.1). The colours that mean something
+## come from Palette, so that they can be others for players who can't tell some apart (§13.13).
 
 const BG := Color("#0b0d12")
 const PANEL := Color(0.06, 0.07, 0.1, 0.92)
@@ -8,14 +9,25 @@ const PANEL_LIGHT := Color(0.12, 0.13, 0.18, 0.95)
 const LINE := Color(0.25, 0.27, 0.36)
 const TEXT := Color("#e8ecf4")
 const DIM := Color("#8a93a6")
-const ACCENT := Color("#3de0ff")
-const ACCENT2 := Color("#ff4fa3")
-const GOLD := Color("#ffc94a")
-const DANGER := Color("#ff4a5a")
-const OK := Color("#5af08a")
-const WARN := Color("#ffae3d")
+static var ACCENT: Color:
+	get: return Palette.of("accent")
+static var ACCENT2: Color:
+	get: return Palette.of("accent2")
+static var GOLD: Color:
+	get: return Palette.of("gold")
+static var DANGER: Color:
+	get: return Palette.of("danger")
+static var OK: Color:
+	get: return Palette.of("good")
+static var WARN: Color:
+	get: return Palette.of("warn")
 
 static var _theme: Theme
+
+
+## The theme is made anew when it's next asked for: its colours are others now.
+static func forget() -> void:
+	_theme = null
 
 
 static func style(bg: Color, border := Color(0, 0, 0, 0), radius := 4, border_w := 0, pad := 8) -> StyleBoxFlat:
@@ -66,7 +78,7 @@ static func theme() -> Theme:
 
 static func label(text: String, size := 16, color := TEXT) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = Lang.open(text)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	return l
@@ -74,7 +86,7 @@ static func label(text: String, size := 16, color := TEXT) -> Label:
 
 static func button(text: String, cb: Callable, min_w := 0.0) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = Lang.open(text)
 	b.focus_mode = Control.FOCUS_NONE
 	if min_w > 0.0:
 		b.custom_minimum_size.x = min_w

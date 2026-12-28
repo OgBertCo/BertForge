@@ -67,7 +67,7 @@ func _build(d: LevelData, what: String) -> void:
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	col.add_child(pic)
-	var foot := UiKit.label((what + "  ·  " if what != "" else "") + "Loading, this takes a few seconds", 16, UiKit.DIM)
+	var foot := UiKit.label((Lang.t(what) + "  ·  " if what != "" else "") + Lang.t("Loading, this takes a few seconds"), 16, UiKit.DIM)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(foot)
 

@@ -26,14 +26,14 @@ func _build(root: Control) -> void:
 	for i in range(elevator.stops.size() - 1, -1, -1):
 		var here := i == elevator.at
 		var needs := elevator.needs(i, who)
-		var b := UiKit.button("%s%s" % [d.storey_title(elevator.stops[i]), "   (you're here)" if here else ("   (%s keycard)" % needs if needs != "" else "")],
+		var b := UiKit.button("%s%s" % [d.storey_title(elevator.stops[i]), "   " + Lang.t("(you're here)") if here else "   " + Lang.t("(%s keycard)", Lang.c("keycard", needs)) if needs != "" else ""],
 			_pick.bind(i))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.disabled = here
 		if elevator.locks.has(i):
 			b.add_theme_color_override("font_color", (Door.LOCK_COLORS.get(elevator.locks[i], UiKit.WARN) as Color).lightened(0.25))
 		body.add_child(b)
-	body.add_child(UiKit.button("Stay  [%s]" % Keys.label("pause"), close))
+	body.add_child(UiKit.button(Lang.t("Stay  [%s]", Keys.label("pause")), close))
 
 
 func _pick(i: int) -> void:

@@ -191,7 +191,8 @@ question notes what it changes, so you can explain why you're asking.
 2. **Sound:** keep the synthesized sounds, replace some with recordings (drop `.ogg` files),
    or both? Weapon sound character?
 3. **Music:** synthesized styles, the user's own tracks, or none? Combat music? Music zones?
-4. **Language and naming conventions** for items, abilities, places.
+4. **Language and naming conventions** for items, abilities, places. Which language are the texts written in, and which others should the game
+   come in, now or later? → `LANGUAGE`, `game/lang/` (§13.12). Does the look use colours that mean something? → `COLORS` (§13.13).
 5. **Saves:** how many slots (three by default, 1 for none), and does the story save itself? → `SAVE_SLOTS` (§13.11).
 6. **Keys and settings:** keep the standard keys, or move some? Does the game need actions of its own (a
    lamp, a radio)? Settings of its own, or some it shouldn't offer? → `game/defs/settings.gd` (§4.12).
@@ -556,6 +557,20 @@ For **cold, hunger and thirst** (`"survival": true`, §7.15):
 - Leave the setting in: some players will want it off. The level has to be good without it.
 
 `_whiteout()` in `game/tools/gen_levels.gd` is commented part by part, and `_mission()` in `weather_test` plays it.
+
+### 4.24 Another language
+1. Write the game in one language first, and don't glue sentences together in scripts: `Lang.t("%s is down", name)` (§13.12). `LANGUAGE` in the
+   manifest says which language it is, `"en"` if you leave it.
+2. When the texts have settled: `godot --headless --path . res://forge/tools/lang.tscn -- --new=de`. That makes `game/lang/de.po`, and the menu offers German from now on.
+   The engine's own texts are there in German, Spanish, French, Brazilian Portuguese and Japanese; for others the tool makes a file in `forge/lang/` too.
+3. Translate it with names and tone in mind: agree on a list of words first (what are the factions, places and guns called? is the player spoken to formally or not?), and
+   read the lines of one character in a row. The `#:` above each text says where it's from.
+4. Run `lang.tscn` until it finds no problems, `lang_test`, and look at the menus and one mission with `-- --lang=de`. Say to the user that a native speaker should read it.
+5. After changing texts: `lang.tscn -- --update`, then what's empty or marked `fuzzy`.
+
+### 4.25 Colours that mean something
+- Ask for them by what they mean, `Palette.of("foe")`; put your own in `COLORS`. `palette_test` says which can't be told apart.
+- Give everything that has a meaning a second sign: a shape, a word, a place, a sound. Look at the game once with `-- --see-as=grey`: is anything lost?
 
 ---
 

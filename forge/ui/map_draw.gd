@@ -3,9 +3,12 @@ extends RefCounted
 ## Draws a map of what the player has seen (SeenMap) with what they may know on it (Wayfinder): for the
 ## minimap in the corner and the big map (BERT-FORGE §13.8).
 
-const GOAL := Color("#ffc94a")
-const EXTRA := Color("#9fd6ff")           # an optional one
-const ME := Color("#3de0ff")
+static var GOAL: Color:
+	get: return Palette.of("goal")
+static var EXTRA: Color:                  # an optional one
+	get: return Palette.of("goal_extra")
+static var ME: Color:
+	get: return Palette.of("you")
 
 
 ## `at`: from cells to pixels on `on`. Everything else is drawn upright, however the map is turned.
@@ -13,6 +16,47 @@ static func level(on: CanvasItem, m: SeenMap, f: int, at: Transform2D) -> void:
 	on.draw_set_transform_matrix(at)
 	on.draw_texture(m.picture(f), Vector2.ZERO)
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## What stands in the cells, for whoever can't go by their colours. Only where a cell is big enough to show it.
+static func places(on: CanvasItem, m: SeenMap, f: int, at: Transform2D) -> void:
+	var px := at.basis_xform(Vector2.RIGHT).length()
+	if px < 7.0:
+		return
+	for y in m.data.height:
+		for x in m.data.width:
+			var what := m.kind(x, y, f)
+			if what != "" and m.seen(Vector3i(x, y, f)):
+				symbol(on, what, at * (Vector2(x, y) + Vector2(0.5, 0.5)), px * 0.5)
+
+
+## One of them round `p`, `r` pixels to each side. The legend shows the same.
+static func symbol(on: CanvasItem, what: String, p: Vector2, r: float) -> void:
+	var ink := Color(0.04, 0.05, 0.08, 0.85)
+	var thick := maxf(r * 0.24, 1.0)
+	match what:
+		"stairs":
+			for i in 3:
+				var y := (i - 1) * r * 0.6
+				on.draw_line(p + Vector2(-r * 0.7, y), p + Vector2(r * 0.7, y), ink, thick)
+		"ladder":
+			for s: float in [-1.0, 1.0]:
+				on.draw_line(p + Vector2(s * r * 0.5, -r * 0.85), p + Vector2(s * r * 0.5, r * 0.85), ink, thick)
+				on.draw_line(p + Vector2(-r * 0.5, s * r * 0.35), p + Vector2(r * 0.5, s * r * 0.35), ink, thick)
+		"switch":
+			on.draw_circle(p, r * 0.5, ink)
+		"platform":
+			on.draw_rect(Rect2(p - Vector2.ONE * r * 0.6, Vector2.ONE * r * 1.2), ink, false, thick)
+		"lift":
+			_lift(on, p, r / 5.5)
+		"rope":
+			on.draw_line(p + Vector2(-r, r * 0.6), p + Vector2(r, -r * 0.6), SeenMap.ROPE, thick * 1.3, true)
+		"hook":
+			on.draw_arc(p, r * 0.6, 0.0, TAU, 14, SeenMap.ROPE, thick * 1.2, true)
+		"goal":
+			Emblem.draw(on, "diamond", p, r * 0.95, GOAL, 0.6)
+		"you":
+			on.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r * 0.75, r * 0.85), p + Vector2(0, r * 0.4), p + Vector2(-r * 0.75, r * 0.85)]), ME)
 
 
 ## Circles {at (metres), r, color, shade: true = darkens what lies outside} and ways {from, to, color}.
@@ -64,6 +108,9 @@ static func marks(on: CanvasItem, m: SeenMap, f: int, at: Transform2D, way: Wayf
 		var c := GrapplePoint.node_of(m.data, g.global_position)
 		if m.seen(c) and (c.z == f or g.lands and LevelData.world_to_cell(g.land + Vector3.UP * 0.05).z == f) and (me.get("grapple") == null or me.grapple.how != "none"):
 			on.draw_arc(at * cell_of(g.global_position), 2.6 * k, 0.0, TAU, 14, SeenMap.ROPE if g.runs() else Color(SeenMap.ROPE, 0.4), 1.4 * k, true)
+	for d: Door in m.level.get_tree().get_nodes_in_group("door"):         # the sign of the keycard a door still wants
+		if d.lock_color != "" and not d.unlocked and d.cell.z == f and m.seen(d.cell):
+			Emblem.draw(on, Emblem.KEYS[d.lock_color], at * cell_of(d.global_position), 3.4 * k, (Door.LOCK_COLORS[d.lock_color] as Color).lightened(0.25), 1.0 * k)
 	if way:
 		for g: Dictionary in way.shown():
 			_goal(on, g, f, at, k, edge)
@@ -72,7 +119,7 @@ static func marks(on: CanvasItem, m: SeenMap, f: int, at: Transform2D, way: Wayf
 			var p := at * cell_of(r.pos)
 			if edge.has_area() and not edge.has_point(p):
 				p = p.clamp(edge.position + Vector2.ONE * 6.0 * k, edge.end - Vector2.ONE * 6.0 * k)
-			MarksView.sign_at(on, str(r.get("shape", "spot")), p, r.color, 0.8 * k)
+			MarksView.sign_at(on, str(r.get("shape", "spot")), p, r.color, 0.8 * k, str(r.get("sign", "")))
 	var show := str(Game.settings.get("map_enemies", "seen"))
 	if show == "all" and ArenaMatch.current and ArenaMatch.current.royale:
 		show = "seen"                    # finding them is the game
@@ -81,11 +128,10 @@ static func marks(on: CanvasItem, m: SeenMap, f: int, at: Transform2D, way: Wayf
 			if LevelData.world_to_cell(e.global_position).z != f or (show != "all" and not m.spotted.has(e.get_instance_id())):
 				continue
 			var st: Variant = e.get("state")
-			var col := Color(1, 0.3, 0.3) if st == null or st == "chase" else (Color(1, 0.8, 0.3) if st == "search" else Color(0.85, 0.85, 0.85))
-			_dot(on, at * cell_of(e.global_position), 2.6 * k, col, edge)
+			_foe(on, at * cell_of(e.global_position), 3.3 * k, st == null or st == "chase", st == "search", edge)
 	for n: Node3D in _friends(me):
 		if LevelData.world_to_cell(n.global_position).z == f:
-			_dot(on, at * cell_of(n.global_position), 2.6 * k, UiKit.WARN if n.get("dead") == true else Color(0.4, 1.0, 0.5), edge)
+			_dot(on, at * cell_of(n.global_position), 2.6 * k, UiKit.WARN if n.get("dead") == true else Palette.of("friend"), edge)
 	if m.data.plan_at(me.global_position) == f:
 		var fwd := -me.global_basis.z
 		var dir := at.basis_xform(Vector2(fwd.x, fwd.z)).normalized()
@@ -115,6 +161,15 @@ static func _dot(on: CanvasItem, p: Vector2, r: float, c: Color, edge: Rect2) ->
 		return
 	on.draw_circle(p, r + 1.0, Color(0, 0, 0, 0.7))
 	on.draw_circle(p, r, c)
+
+
+## An enemy is a triangle: full once they're after somebody, with a dark middle while they only look about, hollow when they don't know.
+static func _foe(on: CanvasItem, p: Vector2, r: float, after: bool, looking: bool, edge: Rect2) -> void:
+	if edge.has_area() and not edge.has_point(p):
+		return
+	Emblem.draw(on, "triangle", p, r, Palette.of("foe" if after else "foe_search" if looking else "foe_calm"), 1.0)
+	if not after:
+		Emblem.draw(on, "triangle", p + Vector2(0, r * 0.06), r * (0.36 if looking else 0.56), Color(0.05, 0.05, 0.08), 0.0)
 
 
 ## A zipline on the storeys it touches, as far as its start or its end has been seen; an arrow for where it takes you.

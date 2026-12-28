@@ -298,6 +298,7 @@ Would you rather start from all of that and change it bit by bit? In a fresh clo
 - **Decide what the game is,** and write it down in `GAME_DESIGN.md`. With a coding agent, say: *"Read
   FORK_WITH_CLAUDE.md and help me with my game."* It asks the right questions and fills it in.
 - **More of everything:** `FORK_WITH_CLAUDE.md` Part 4 has a recipe for each kind of thing: abilities, bosses, companions,
-  upgrades, tutorial prompts, ladders and water, props, places, story, shops, cutscenes, sounds.
+  upgrades, tutorial prompts, ladders and water, props, places, story, shops, cutscenes, sounds,
+  other languages.
 - **A mission that lasts:** the pacing guide, in the same file, §4.6.
 - **How it all works:** `docs/ENGINE.md`.

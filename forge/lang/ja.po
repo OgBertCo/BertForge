@@ -1,0 +1,3537 @@
+# 日本語
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: SettingsTable.PAGES
+msgid "Game"
+msgstr "ゲーム"
+
+#: SettingsTable.PAGES  forge/ui/main_menu.gd:304
+msgid "Difficulty"
+msgstr "難易度"
+
+#: SettingsTable.PAGES
+msgid "Controls"
+msgstr "操作"
+
+#: SettingsTable.PAGES
+msgid "Keys"
+msgstr "キー"
+
+#: SettingsTable.PAGES
+msgid "Display"
+msgstr "画面"
+
+#: SettingsTable.PAGES
+msgid "Sound"
+msgstr "サウンド"
+
+#: setting language
+msgid "Language"
+msgstr "言語 (Language)"
+
+#: setting language
+msgid "Changes at once. Names of keys follow it too."
+msgstr "すぐに切り替わります。キーの名前も変わります。"
+
+#: setting camera_mode
+msgid "Camera"
+msgstr "カメラ"
+
+#: setting camera_mode
+msgid "Where you see the action from. Some levels and characters have a camera of their own."
+msgstr "どこから見るか。専用のカメラを持つステージやキャラクターもあります。"
+
+#: setting camera_mode
+msgid "First person"
+msgstr "一人称"
+
+#: setting camera_mode
+msgid "Third person"
+msgstr "三人称"
+
+#: setting camera_mode
+msgid "Both ({key:toggle_view})"
+msgstr "両方({key:toggle_view})"
+
+#: setting fov
+msgid "Field of view"
+msgstr "視野角"
+
+#: setting fov
+msgid "How wide you see. Higher feels faster, and can help with motion sickness."
+msgstr "見える範囲の広さ。広いほど速く感じ、酔いにくくなることもあります。"
+
+#: setting reflex
+msgid "Reflex Time"
+msgstr "リフレックスタイム"
+
+#: setting reflex
+msgid "Slows the world when you aim on the move. Single-player missions only."
+msgstr "動きながら狙うと世界が遅くなります。一人用ミッションのみ。"
+
+#: setting blood
+msgid "Blood"
+msgstr "血の表現"
+
+#: setting blood
+msgid "Off: hits puff grey dust, and nothing is left behind."
+msgstr "オフ:当たると灰色のほこりが舞い、何も残りません。"
+
+#: setting shake
+msgid "Screen shake"
+msgstr "画面の揺れ"
+
+#: setting shake
+msgid "How much explosions and hits rock the camera."
+msgstr "爆発や被弾でカメラがどれだけ揺れるか。"
+
+#: setting bob
+msgid "View bob"
+msgstr "走るときの揺れ"
+
+#: setting bob
+msgid "How much the view and your hands sway as you run."
+msgstr "走るときに視界と手がどれだけ揺れるか。"
+
+#: setting crosshair
+msgid "Crosshair"
+msgstr "照準"
+
+#: setting crosshair
+msgid "The colour of the crosshair."
+msgstr "照準の色。"
+
+#: setting crosshair
+msgid "White"
+msgstr "白"
+
+#: setting crosshair
+msgid "Green"
+msgstr "緑"
+
+#: setting crosshair
+msgid "Cyan"
+msgstr "水色"
+
+#: setting crosshair
+msgid "Yellow"
+msgstr "黄"
+
+#: setting crosshair
+msgid "Pink"
+msgstr "ピンク"
+
+#: setting color_vision
+msgid "Colours"
+msgstr "色づかい"
+
+#: setting color_vision
+msgid "Friends, enemies, goals, keycards, teams and warnings in colours that are easy to tell apart. They all have a sign of their own too, whatever you choose."
+msgstr "味方、敵、目標、カードキー、チーム、警告を見分けやすい色にします。どれを選んでも、それぞれに形の印もつきます。"
+
+#: setting color_vision
+msgid "Standard"
+msgstr "標準"
+
+#: setting color_vision
+msgid "For red-green colour blindness"
+msgstr "赤と緑が見分けにくい方向け"
+
+#: setting color_vision
+msgid "For blue-yellow colour blindness"
+msgstr "青と黄が見分けにくい方向け"
+
+#: setting hud_scale
+msgid "HUD size"
+msgstr "画面表示の大きさ"
+
+#: setting hud_scale
+msgid "Health, ammo, abilities, objectives and the map."
+msgstr "体力、弾薬、アビリティ、目標、地図の表示。"
+
+#: setting text_scale
+msgid "Subtitle size"
+msgstr "字幕の大きさ"
+
+#: setting text_scale
+msgid "Radio lines and the words spoken in cutscenes."
+msgstr "無線とカットシーンのせりふ。"
+
+#: setting guide
+msgid "Directions"
+msgstr "道案内"
+
+#: setting guide
+msgid "Hints: {key:bearings} tells you which way and roughly how far, never the route. Markers always show the exact place."
+msgstr "ヒント:{key:bearings}で方角とおおよその距離がわかります。道順は教えません。マーカーは常に正確な場所を示します。"
+
+#: setting guide  setting max_fps
+msgid "None"
+msgstr "なし"
+
+#: setting guide
+msgid "Hints ({key:bearings})"
+msgstr "ヒント({key:bearings})"
+
+#: setting guide
+msgid "Markers"
+msgstr "マーカー"
+
+#: setting minimap
+msgid "Minimap"
+msgstr "ミニマップ"
+
+#: setting minimap
+msgid "The small map in the corner. {key:map} opens the big one."
+msgstr "隅にある小さな地図。{key:map}で大きな地図を開きます。"
+
+#: setting minimap  setting stealth_marks  setting survival
+msgid "Off"
+msgstr "オフ"
+
+#: setting minimap
+msgid "What I've seen"
+msgstr "見た場所だけ"
+
+#: setting minimap
+msgid "The whole floor"
+msgstr "階全体"
+
+#: setting map_enemies
+msgid "Enemies on the map"
+msgstr "地図上の敵"
+
+#: setting map_enemies
+msgid "While you know of them: for a few seconds after you last saw them. In a battle royale \"Always\" is no more than that."
+msgstr "居場所がわかっている間:最後に見てから数秒間。バトルロイヤルでは「常に」でもそれ以上は出ません。"
+
+#: setting map_enemies
+msgid "Never"
+msgstr "出さない"
+
+#: setting map_enemies
+msgid "While I know of them"
+msgstr "わかっている間"
+
+#: setting map_enemies
+msgid "Always"
+msgstr "常に"
+
+#: setting stealth_marks
+msgid "Who is noticing you"
+msgstr "気づきかけている敵"
+
+#: setting stealth_marks
+msgid "An arc round the crosshair towards whoever is about to find you out, and a ? or ! over their heads."
+msgstr "見つけられそうな相手の方向に、照準のまわりの弧と、頭上の ? や ! が出ます。"
+
+#: setting stealth_marks
+msgid "Arcs and signs"
+msgstr "弧と記号"
+
+#: setting stealth_marks
+msgid "Arcs only"
+msgstr "弧だけ"
+
+#: setting map_turns
+msgid "Minimap turns with you"
+msgstr "ミニマップを向きに合わせて回す"
+
+#: setting map_turns
+msgid "Off: north is always up."
+msgstr "オフ:いつも北が上です。"
+
+#: setting hints
+msgid "Tutorial prompts"
+msgstr "操作のヒント"
+
+#: setting hints
+msgid "What to press, the first time it matters. Off and on again shows them all once more."
+msgstr "初めて必要になったときに押すキーを表示します。一度オフにして戻すと、もう一度すべて出ます。"
+
+#: setting autosave
+msgid "Save the story for me"
+msgstr "ストーリーを自動で保存"
+
+#: setting autosave
+msgid "When you come back from a mission and when you leave. Off: only when you save it yourself."
+msgstr "ミッションから戻ったときと終わるとき。オフ:自分で保存したときだけ。"
+
+#: setting flashes
+msgid "Lightning flashes"
+msgstr "稲妻の光"
+
+#: setting flashes
+msgid "Off: a thunderstorm never lights up the sky. For eyes that can't take flashing."
+msgstr "オフ:雷雨でも空は光りません。点滅が苦手な人のための設定です。"
+
+#: setting show_fps
+msgid "Show frame rate"
+msgstr "フレームレートを表示"
+
+#: setting show_fps
+msgid "In the top left corner (F3)."
+msgstr "左上に表示します(F3)。"
+
+#: setting difficulty
+msgid "Level"
+msgstr "レベル"
+
+#: setting difficulty
+msgid "For missions. Arena bots have a skill of their own. Change it whenever you like, in the middle of a mission too."
+msgstr "ミッション用です。アリーナのボットには別の強さ設定があります。ミッションの途中でもいつでも変えられます。"
+
+#: setting foe_damage
+msgid "Damage you take"
+msgstr "受けるダメージ"
+
+#: setting foe_damage
+msgid "How much an enemy's hits hurt you and whoever is with you."
+msgstr "敵の攻撃であなたと仲間がどれだけ傷つくか。"
+
+#: setting foe_hp
+msgid "Enemies' health"
+msgstr "敵の体力"
+
+#: setting foe_aim
+msgid "Enemies' aim"
+msgstr "敵の命中率"
+
+#: setting foe_aim
+msgid "How often they hit what they shoot at."
+msgstr "撃った弾がどれだけ当たるか。"
+
+#: setting foe_react
+msgid "Time they take to react"
+msgstr "敵が反応するまでの時間"
+
+#: setting foe_react
+msgid "From seeing you to the first shot. More is easier."
+msgstr "あなたを見つけてから最初の一発まで。長いほど簡単です。"
+
+#: setting foe_notice
+msgid "Time they take to notice you"
+msgstr "敵が気づくまでの時間"
+
+#: setting foe_notice
+msgid "When you creep, and in missions where sneaking counts. More is easier."
+msgstr "忍び歩きのときと、潜入ミッションで。長いほど簡単です。"
+
+#: setting wave_size
+msgid "Size of waves"
+msgstr "ウェーブの人数"
+
+#: setting wave_size
+msgid "How many come when a mission sends for more. Whoever stands in the level already stays the same."
+msgstr "ミッションで増援が来る人数。はじめからいる敵は変わりません。"
+
+#: setting survival
+msgid "Cold, hunger and thirst"
+msgstr "寒さ・空腹・渇き"
+
+#: setting survival
+msgid "In levels that have them. Gentle: slower to come, and they never cost health."
+msgstr "これらがあるステージで。ひかえめ:ゆっくり進み、体力は減りません。"
+
+#: setting survival
+msgid "Gentle"
+msgstr "ひかえめ"
+
+#: setting survival  setting aim_help  difficulty normal
+msgid "Normal"
+msgstr "ふつう"
+
+#: setting survival  difficulty hard
+msgid "Hard"
+msgstr "難しい"
+
+#: setting ammo_found
+msgid "Ammunition you find"
+msgstr "見つかる弾薬"
+
+#: setting mouse_sens
+msgid "Mouse speed"
+msgstr "マウスの速さ"
+
+#: setting mouse_sens
+msgid "How far the view turns when you move the mouse."
+msgstr "マウスを動かしたときに視点が回る量。"
+
+#: setting aim_sens
+msgid "Speed while aiming"
+msgstr "狙うときの速さ"
+
+#: setting aim_sens
+msgid "Mouse and stick, while you aim down the sights."
+msgstr "マウスとスティック。照準をのぞいている間。"
+
+#: setting invert_y
+msgid "Invert up and down"
+msgstr "上下を反転"
+
+#: setting invert_y
+msgid "Mouse and stick."
+msgstr "マウスとスティック。"
+
+#: setting aim_mode
+msgid "Aim"
+msgstr "狙う"
+
+#: setting aim_mode
+msgid "Press once to aim and once more to stop, or hold it. Blocking with a blade is always held."
+msgstr "一度押すと狙い、もう一度押すとやめます。または押している間だけ。刃物での防御は常に押し続けます。"
+
+#: setting aim_mode  setting crouch_mode  setting sprint_mode
+msgid "Hold"
+msgstr "押している間"
+
+#: setting aim_mode  setting crouch_mode  setting sprint_mode
+msgid "Press once"
+msgstr "一度押す"
+
+#: setting crouch_mode
+msgid "Crouch"
+msgstr "しゃがむ"
+
+#: setting crouch_mode
+msgid "With \"Press once\", jumping or sprinting stands you up again."
+msgstr "「一度押す」のときは、ジャンプやダッシュで立ち上がります。"
+
+#: setting sprint_mode  action sprint
+msgid "Sprint"
+msgstr "ダッシュ"
+
+#: setting sprint_mode
+msgid "Press once to sprint until you stop, or hold it."
+msgstr "一度押すと止まるまで走ります。または押している間だけ。"
+
+#: setting pad_look
+msgid "Stick speed"
+msgstr "スティックの速さ"
+
+#: setting pad_look
+msgid "How fast a controller's stick turns the view."
+msgstr "コントローラーのスティックで視点が回る速さ。"
+
+#: setting pad_deadzone
+msgid "Stick dead zone"
+msgstr "スティックの遊び"
+
+#: setting pad_deadzone
+msgid "How far the sticks move before anything happens. Turn it up if the view drifts by itself."
+msgstr "反応が始まるまでにスティックを動かす量。視点が勝手に動くときは上げてください。"
+
+#: setting pad_boost
+msgid "Faster turns at full stick"
+msgstr "いっぱいに倒すと速く回る"
+
+#: setting pad_boost
+msgid "Holding the stick all the way over speeds the turn up, so looking behind you is quick and aiming stays fine."
+msgstr "スティックをいっぱいに倒し続けると回転が速くなります。すばやく振り向けて、狙いは細かいままです。"
+
+#: setting aim_help
+msgid "Aim help (controller)"
+msgstr "狙いの補助(コントローラー)"
+
+#: setting aim_help
+msgid "Slows and steadies the stick over an enemy's body. Headshots stay up to you: push the stick up. Never works on the mouse."
+msgstr "敵の体の上でスティックを遅く、安定させます。頭を狙うのはあなた次第:スティックを上へ。マウスには働きません。"
+
+#: setting aim_help
+msgid "A little"
+msgstr "弱め"
+
+#: setting aim_help
+msgid "A lot"
+msgstr "強め"
+
+#: setting rumble
+msgid "Rumble (controller)"
+msgstr "振動(コントローラー)"
+
+#: setting window_mode
+msgid "Window"
+msgstr "ウィンドウ"
+
+#: setting window_mode
+msgid "Exclusive can be a little faster, but takes longer to switch to other programs."
+msgstr "専有モードは少し速いことがありますが、ほかのアプリへの切り替えに時間がかかります。"
+
+#: setting window_mode
+msgid "In a window"
+msgstr "ウィンドウ表示"
+
+#: setting window_mode
+msgid "Full screen"
+msgstr "フルスクリーン"
+
+#: setting window_mode
+msgid "Full screen, exclusive"
+msgstr "フルスクリーン(専有)"
+
+#: setting window_size
+msgid "Window size"
+msgstr "ウィンドウの大きさ"
+
+#: setting window_size
+msgid "Only when the game is in a window."
+msgstr "ウィンドウ表示のときだけ。"
+
+#: setting vsync
+msgid "VSync"
+msgstr "垂直同期"
+
+#: setting vsync
+msgid "Stops the picture tearing. Off answers a little faster."
+msgstr "画面のちらつきやずれを防ぎます。オフにすると反応が少し速くなります。"
+
+#: setting max_fps
+msgid "Frame rate limit"
+msgstr "フレームレートの上限"
+
+#: setting max_fps
+msgid "A limit keeps a laptop cooler and quieter."
+msgstr "上限をつけると、ノートパソコンが熱くなりにくく静かになります。"
+
+#: setting render_scale
+msgid "Render scale"
+msgstr "描画解像度"
+
+#: setting render_scale
+msgid "Draws the 3D picture smaller and scales it up. The first thing to turn down if the game is slow."
+msgstr "3D 画面を小さく描いて拡大します。重いときは、まずこれを下げてください。"
+
+#: setting aa
+msgid "Smooth edges"
+msgstr "輪郭をなめらかに"
+
+#: setting aa
+msgid "Anti-aliasing."
+msgstr "アンチエイリアス。"
+
+#: setting aa
+msgid "FXAA (fast)"
+msgstr "FXAA(速い)"
+
+#: setting aa
+msgid "MSAA 2x"
+msgstr "MSAA 2x"
+
+#: setting aa
+msgid "MSAA 4x"
+msgstr "MSAA 4x"
+
+#: setting aa
+msgid "MSAA 8x (slow)"
+msgstr "MSAA 8x(遅い)"
+
+#: setting shadows
+msgid "Shadows"
+msgstr "影"
+
+#: setting shadows
+msgid "How sharp the shadows are."
+msgstr "影のくっきりさ。"
+
+#: setting shadows
+msgid "Low"
+msgstr "低"
+
+#: setting shadows  a menu
+msgid "Medium"
+msgstr "中"
+
+#: setting shadows
+msgid "High"
+msgstr "高"
+
+#: setting ao
+msgid "Contact shadows"
+msgstr "接地の影"
+
+#: setting ao
+msgid "Soft shade in corners and under things."
+msgstr "隅や物の下のやわらかい影。"
+
+#: setting weather
+msgid "Rain and snow"
+msgstr "雨と雪"
+
+#: setting weather
+msgid "How many drops and flakes are drawn. What the weather does stays the same."
+msgstr "描く雨粒や雪の量。天気の効果は変わりません。"
+
+#: setting weather
+msgid "All of it"
+msgstr "すべて"
+
+#: setting weather
+msgid "Half as much"
+msgstr "半分"
+
+#: setting glow
+msgid "Glow"
+msgstr "光のにじみ"
+
+#: setting glow
+msgid "Light spilling from lamps, screens and sparks."
+msgstr "ランプや画面、火花からもれる光。"
+
+#: setting brightness
+msgid "Brightness"
+msgstr "明るさ"
+
+#: setting brightness
+msgid "Turn it up if dark levels are too dark on your screen."
+msgstr "暗いステージが暗すぎるときは上げてください。"
+
+#: setting master_db
+msgid "Everything"
+msgstr "全体"
+
+#: setting music_db
+msgid "Music"
+msgstr "音楽"
+
+#: setting sfx_db
+msgid "Effects"
+msgstr "効果音"
+
+#: setting sfx_db
+msgid "Guns, steps, doors and the clicks in menus."
+msgstr "銃、足音、ドア、メニューの音。"
+
+#: setting voice_db
+msgid "Voices"
+msgstr "声"
+
+#: setting voice_db
+msgid "Recorded lines, in games that have them."
+msgstr "録音されたせりふ(あるゲームのみ)。"
+
+#: setting language
+msgid "As on this computer"
+msgstr "このパソコンに合わせる"
+
+#: Keys.GROUPS
+msgid "Moving"
+msgstr "移動"
+
+#: Keys.GROUPS
+msgid "Fighting"
+msgstr "戦闘"
+
+#: Keys.GROUPS
+msgid "Abilities"
+msgstr "アビリティ"
+
+#: Keys.GROUPS
+msgid "Everything else"
+msgstr "そのほか"
+
+#: Keys.GROUPS
+msgid "Looking with a stick or keys"
+msgstr "スティックやキーで見回す"
+
+#: action move_forward
+msgid "Forward"
+msgstr "前へ"
+
+#: action move_back  forge/ui/main_menu.gd:345  forge/ui/main_menu.gd:631
+msgid "Back"
+msgstr "後ろへ"
+
+#: action move_left
+msgid "Left"
+msgstr "左へ"
+
+#: action move_right
+msgid "Right"
+msgstr "右へ"
+
+#: action jump
+msgid "Jump"
+msgstr "ジャンプ"
+
+#: action crouch
+msgid "Crouch, slide"
+msgstr "しゃがむ、滑り込む"
+
+#: action grapple
+msgid "Grapple hook, at anything"
+msgstr "グラップルフック(どこにでも)"
+
+#: action fire
+msgid "Fire"
+msgstr "撃つ"
+
+#: action aim
+msgid "Aim, block"
+msgstr "狙う、防ぐ"
+
+#: action reload
+msgid "Reload"
+msgstr "リロード"
+
+#: action melee
+msgid "Quick melee"
+msgstr "素早い近接攻撃"
+
+#: action weapon_next
+msgid "Next weapon"
+msgstr "次の武器"
+
+#: action weapon_prev
+msgid "Previous weapon"
+msgstr "前の武器"
+
+#: action pair
+msgid "Left-hand gun"
+msgstr "左手の銃"
+
+#: action ability_1
+msgid "Ability 1"
+msgstr "アビリティ 1"
+
+#: action ability_2
+msgid "Ability 2"
+msgstr "アビリティ 2"
+
+#: action ability_3
+msgid "Ability 3"
+msgstr "アビリティ 3"
+
+#: action ability_4
+msgid "Ability 4"
+msgstr "アビリティ 4"
+
+#: action ability_5
+msgid "Ability 5"
+msgstr "アビリティ 5"
+
+#: action interact
+msgid "Use, talk, open"
+msgstr "使う、話す、開ける"
+
+#: action throw
+msgid "Throw a pebble, to be heard"
+msgstr "小石を投げて音を立てる"
+
+#: action command
+msgid "Companions: go there (hold: come back)"
+msgstr "仲間:あそこへ(長押し:戻れ)"
+
+#: action toggle_view
+msgid "First / third person"
+msgstr "一人称 / 三人称"
+
+#: action swap_shoulder
+msgid "Swap shoulder"
+msgstr "肩を入れ替える"
+
+#: action bearings
+msgid "Get your bearings"
+msgstr "方角を確かめる"
+
+#: action map  forge/match/arena_match.gd:417  forge/missions/mission_scene.gd:657
+msgid "Map"
+msgstr "地図"
+
+#: action quest_log
+msgid "Quest log"
+msgstr "クエスト一覧"
+
+#: action inventory  a menu
+msgid "Inventory"
+msgstr "持ち物"
+
+#: action scoreboard
+msgid "Scoreboard"
+msgstr "スコア表"
+
+#: action pause  forge/ui/main_menu.gd:40
+msgid "Menu"
+msgstr "メニュー"
+
+#: action look_left
+msgid "Look left"
+msgstr "左を見る"
+
+#: action look_right
+msgid "Look right"
+msgstr "右を見る"
+
+#: action look_up
+msgid "Look up"
+msgstr "上を見る"
+
+#: action look_down
+msgid "Look down"
+msgstr "下を見る"
+
+#: Keys.RESERVED
+msgid "Esc always opens the menu."
+msgstr "Esc はいつでもメニューを開きます。"
+
+#: a key
+msgctxt "key"
+msgid "Esc"
+msgstr "Esc"
+
+#: a key
+msgctxt "key"
+msgid "Page Up"
+msgstr "Page Up"
+
+#: a key
+msgctxt "key"
+msgid "Page Down"
+msgstr "Page Down"
+
+#: a key
+msgctxt "key"
+msgid "Caps Lock"
+msgstr "Caps Lock"
+
+#: a key
+msgctxt "key"
+msgid "Num +"
+msgstr "テンキー +"
+
+#: a key
+msgctxt "key"
+msgid "Num -"
+msgstr "テンキー -"
+
+#: a key
+msgctxt "key"
+msgid "Num *"
+msgstr "テンキー *"
+
+#: a key
+msgctxt "key"
+msgid "Num /"
+msgstr "テンキー /"
+
+#: a key
+msgctxt "key"
+msgid "Num ."
+msgstr "テンキー ."
+
+#: a key
+msgctxt "key"
+msgid "Num Enter"
+msgstr "テンキー Enter"
+
+#: a key
+msgctxt "key"
+msgid "Left mouse"
+msgstr "左クリック"
+
+#: a key
+msgctxt "key"
+msgid "Right mouse"
+msgstr "右クリック"
+
+#: a key
+msgctxt "key"
+msgid "Middle mouse"
+msgstr "中クリック"
+
+#: a key
+msgctxt "key"
+msgid "Wheel up"
+msgstr "ホイール上"
+
+#: a key
+msgctxt "key"
+msgid "Wheel down"
+msgstr "ホイール下"
+
+#: a key
+msgctxt "key"
+msgid "Wheel left"
+msgstr "ホイール左"
+
+#: a key
+msgctxt "key"
+msgid "Wheel right"
+msgstr "ホイール右"
+
+#: a key
+msgctxt "key"
+msgid "Mouse 4"
+msgstr "マウス 4"
+
+#: a key
+msgctxt "key"
+msgid "Mouse 5"
+msgstr "マウス 5"
+
+#: a key
+msgctxt "key"
+msgid "D-pad up"
+msgstr "十字キー上"
+
+#: a key
+msgctxt "key"
+msgid "D-pad down"
+msgstr "十字キー下"
+
+#: a key
+msgctxt "key"
+msgid "D-pad left"
+msgstr "十字キー左"
+
+#: a key
+msgctxt "key"
+msgid "D-pad right"
+msgstr "十字キー右"
+
+#: a key
+msgctxt "key"
+msgid "Space"
+msgstr "スペース"
+
+#: a key
+msgctxt "key"
+msgid "Shift"
+msgstr "Shift"
+
+#: a key
+msgctxt "key"
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: a key
+msgctxt "key"
+msgid "Alt"
+msgstr "Alt"
+
+#: a key
+msgctxt "key"
+msgid "Enter"
+msgstr "Enter"
+
+#: a key
+msgctxt "key"
+msgid "Tab"
+msgstr "Tab"
+
+#: a key
+msgctxt "key"
+msgid "Backspace"
+msgstr "Backspace"
+
+#: a key
+msgctxt "key"
+msgid "Up"
+msgstr "上"
+
+#: a key
+msgctxt "key"
+msgid "Down"
+msgstr "下"
+
+#: a key
+msgctxt "key"
+msgid "Left"
+msgstr "左"
+
+#: a key
+msgctxt "key"
+msgid "Right"
+msgstr "右"
+
+#: a key
+msgctxt "key"
+msgid "Home"
+msgstr "Home"
+
+#: a key
+msgctxt "key"
+msgid "End"
+msgstr "End"
+
+#: a key
+msgctxt "key"
+msgid "Insert"
+msgstr "Insert"
+
+#: a key
+msgctxt "key"
+msgid "Delete"
+msgstr "Delete"
+
+#: a key
+msgctxt "key"
+msgid "Windows"
+msgstr "Windows"
+
+#: a key
+msgctxt "key"
+msgid "Menu"
+msgstr "メニュー"
+
+#: a key
+msgctxt "key"
+msgid "L stick up"
+msgstr "左スティック上"
+
+#: a key
+msgctxt "key"
+msgid "L stick down"
+msgstr "左スティック下"
+
+#: a key
+msgctxt "key"
+msgid "L stick left"
+msgstr "左スティック左"
+
+#: a key
+msgctxt "key"
+msgid "L stick right"
+msgstr "左スティック右"
+
+#: a key
+msgctxt "key"
+msgid "R stick up"
+msgstr "右スティック上"
+
+#: a key
+msgctxt "key"
+msgid "R stick down"
+msgstr "右スティック下"
+
+#: a key
+msgctxt "key"
+msgid "R stick left"
+msgstr "右スティック左"
+
+#: a key
+msgctxt "key"
+msgid "R stick right"
+msgstr "右スティック右"
+
+#: a key
+msgctxt "key"
+msgid "View"
+msgstr "ビュー"
+
+#: a key
+msgctxt "key"
+msgid "Guide"
+msgstr "ガイド"
+
+#: a key
+msgctxt "key"
+msgid "Cross"
+msgstr "×ボタン"
+
+#: a key
+msgctxt "key"
+msgid "Circle"
+msgstr "○ボタン"
+
+#: a key
+msgctxt "key"
+msgid "Square"
+msgstr "□ボタン"
+
+#: a key
+msgctxt "key"
+msgid "Triangle"
+msgstr "△ボタン"
+
+#: a key
+msgctxt "key"
+msgid "Create"
+msgstr "クリエイト"
+
+#: a key
+msgctxt "key"
+msgid "Options"
+msgstr "オプション"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "LMB"
+msgstr "左ク"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "RMB"
+msgstr "右ク"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "MMB"
+msgstr "中ク"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "Wh up"
+msgstr "輪上"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "Wh dn"
+msgstr "輪下"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "M4"
+msgstr "M4"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "M5"
+msgstr "M5"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "PgUp"
+msgstr "PgUp"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "PgDn"
+msgstr "PgDn"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "Caps"
+msgstr "Caps"
+
+#: a key, where there's little room
+msgctxt "key, short"
+msgid "Bksp"
+msgstr "Bksp"
+
+#: difficulty easy
+msgid "Easy"
+msgstr "やさしい"
+
+#: difficulty easy
+msgid "Enemies hit softer, aim worse and take longer to react."
+msgstr "敵の攻撃が弱く、狙いも甘く、反応も遅くなります。"
+
+#: difficulty normal
+msgid "As the game was made."
+msgstr "作ったままの難しさです。"
+
+#: difficulty hard
+msgid "Enemies hit harder and quicker, and more of them come."
+msgstr "敵の攻撃が強く速くなり、数も増えます。"
+
+#: difficulty brutal
+msgid "Brutal"
+msgstr "過酷"
+
+#: difficulty brutal
+msgid "Two or three mistakes and it's over."
+msgstr "二、三度ミスをすれば終わりです。"
+
+#: mode ffa
+msgid "Free-for-all"
+msgstr "個人戦"
+
+#: mode tdm
+msgid "Team deathmatch"
+msgstr "チーム戦"
+
+#: mode duel
+msgid "Duel (1v1)"
+msgstr "一対一の決闘"
+
+#: mode ctf
+msgid "Capture the Flag"
+msgstr "旗取り"
+
+#: mode royale
+msgid "Battle royale"
+msgstr "バトルロイヤル"
+
+#: mode royale_pairs
+msgid "Battle royale in pairs"
+msgstr "二人組バトルロイヤル"
+
+#: weather clear
+msgid "Clear"
+msgstr "晴れ"
+
+#: weather overcast
+msgid "Overcast"
+msgstr "くもり"
+
+#: weather drizzle
+msgid "Drizzle"
+msgstr "霧雨"
+
+#: weather rain
+msgid "Rain"
+msgstr "雨"
+
+#: weather storm
+msgid "Thunderstorm"
+msgstr "雷雨"
+
+#: weather storm
+msgid "A thunderstorm is coming"
+msgstr "雷雨が近づいています"
+
+#: weather lightning
+msgid "Lightning storm"
+msgstr "雷の嵐"
+
+#: weather lightning
+msgid "Lightning is striking close by. Watch the ground, or get under a roof"
+msgstr "近くに雷が落ちています。地面に注意するか、屋根の下へ"
+
+#: weather snow
+msgid "Snow"
+msgstr "雪"
+
+#: weather blizzard
+msgid "Blizzard"
+msgstr "吹雪"
+
+#: weather blizzard
+msgid "A blizzard is coming"
+msgstr "吹雪が近づいています"
+
+#: weather fog
+msgid "Fog"
+msgstr "霧"
+
+#: weather sandstorm
+msgid "Sandstorm"
+msgstr "砂嵐"
+
+#: weather sandstorm
+msgid "A sandstorm is coming"
+msgstr "砂嵐が近づいています"
+
+#: weather heat
+msgid "Heatwave"
+msgstr "熱波"
+
+#: weather acid
+msgid "Acid rain"
+msgstr "酸性雨"
+
+#: weather acid
+msgid "Acid rain. Get under a roof"
+msgstr "酸性雨です。屋根の下へ"
+
+#: what a guard says: wonder
+msgid "Huh?"
+msgstr "ん?"
+
+#: what a guard says: wonder
+msgid "What was that?"
+msgstr "今のは何だ?"
+
+#: what a guard says: wonder
+msgid "Somebody there?"
+msgstr "誰かいるのか?"
+
+#: what a guard says: wonder
+msgid "Did you hear that?"
+msgstr "聞こえたか?"
+
+#: what a guard says: lost
+msgid "Must have been nothing."
+msgstr "気のせいか。"
+
+#: what a guard says: lost
+msgid "I'm hearing things."
+msgstr "空耳だな。"
+
+#: what a guard says: lost
+msgid "Nobody here."
+msgstr "誰もいない。"
+
+#: what a guard says: shout
+msgid "Over here!"
+msgstr "こっちだ!"
+
+#: what a guard says: shout
+msgid "Intruder!"
+msgstr "侵入者だ!"
+
+#: what a guard says: shout
+msgid "I see them!"
+msgstr "見つけたぞ!"
+
+#: what a guard says: body
+msgid "Somebody's down here!"
+msgstr "誰か倒れてるぞ!"
+
+#: what a guard says: body
+msgid "They got one of us!"
+msgstr "仲間がやられた!"
+
+#: what a guard says: alarm
+msgid "Hit the alarm!"
+msgstr "警報を鳴らせ!"
+
+#: survival warmth-1
+msgid "You're getting cold. Find a fire, or a roof"
+msgstr "体が冷えてきました。火か屋根を探しましょう"
+
+#: survival warmth-2
+msgid "You're freezing"
+msgstr "凍えています"
+
+#: survival warmth1
+msgid "You're getting too hot. Find some shade, and drink"
+msgstr "暑すぎます。日陰を探して、水分をとりましょう"
+
+#: survival warmth2
+msgid "The heat is too much"
+msgstr "暑さの限界です"
+
+#: survival food1
+msgid "You're hungry"
+msgstr "おなかがすきました"
+
+#: survival food2
+msgid "You're starving"
+msgstr "空腹で倒れそうです"
+
+#: survival water1
+msgid "You're thirsty"
+msgstr "のどが渇きました"
+
+#: survival water2
+msgid "You need water"
+msgstr "水が必要です"
+
+#: generated level warehouse
+msgid "Warehouse Sweep"
+msgstr "倉庫の掃討"
+
+#: generated level warehouse
+msgid "Goods In"
+msgstr "荷受け場"
+
+#: generated level warehouse
+msgid "The Racks"
+msgstr "棚の列"
+
+#: generated level warehouse
+msgid "Cold Store"
+msgstr "冷蔵倉庫"
+
+#: generated level warehouse
+msgid "Sorting Floor"
+msgstr "仕分け場"
+
+#: generated level warehouse
+msgid "Repair Bay"
+msgstr "修理場"
+
+#: generated level warehouse
+msgid "Dispatch"
+msgstr "出荷場"
+
+#: generated level rescue
+msgid "Rescue"
+msgstr "救出"
+
+#: generated level rescue
+msgid "Reception"
+msgstr "受付"
+
+#: generated level rescue
+msgid "Offices"
+msgstr "事務所"
+
+#: generated level rescue
+msgid "The Ward"
+msgstr "病棟"
+
+#: generated level rescue
+msgid "Records"
+msgstr "記録室"
+
+#: generated level rescue
+msgid "Observation"
+msgstr "観察室"
+
+#: generated level rescue
+msgid "Ambulance Bay"
+msgstr "救急車の入口"
+
+#: generated level hack_and_hold
+msgid "Hack and Hold"
+msgstr "ハックして守れ"
+
+#: generated level hack_and_hold
+msgid "Front Desk"
+msgstr "案内所"
+
+#: generated level hack_and_hold
+msgid "Server Hall"
+msgstr "サーバー室"
+
+#: generated level hack_and_hold
+msgid "Workshops"
+msgstr "作業場"
+
+#: generated level hack_and_hold
+msgid "Switch Room"
+msgstr "配電室"
+
+#: generated level hack_and_hold
+msgid "The Uplink"
+msgstr "通信室"
+
+#: generated level hack_and_hold
+msgid "Service Exit"
+msgstr "通用口"
+
+#: generated level sabotage
+msgid "Sabotage"
+msgstr "破壊工作"
+
+#: generated level sabotage
+msgid "The Yard"
+msgstr "中庭"
+
+#: generated level sabotage
+msgid "Turbine Hall"
+msgstr "タービン室"
+
+#: generated level sabotage
+msgid "Pump Room"
+msgstr "ポンプ室"
+
+#: generated level sabotage
+msgid "Fuel Store"
+msgstr "燃料庫"
+
+#: generated level sabotage
+msgid "Control Room"
+msgstr "制御室"
+
+#: generated level sabotage
+msgid "The Stacks"
+msgstr "煙突群"
+
+#: a direction
+msgid "north"
+msgstr "北"
+
+#: a direction
+msgid "north-east"
+msgstr "北東"
+
+#: a direction
+msgid "east"
+msgstr "東"
+
+#: a direction
+msgid "south-east"
+msgstr "南東"
+
+#: a direction
+msgid "south"
+msgstr "南"
+
+#: a direction
+msgid "south-west"
+msgstr "南西"
+
+#: a direction
+msgid "west"
+msgstr "西"
+
+#: a direction
+msgid "north-west"
+msgstr "北西"
+
+#: a keycard's colour
+msgctxt "keycard"
+msgid "red"
+msgstr "赤の"
+
+#: a locked door's colour
+msgctxt "door"
+msgid "red"
+msgstr "赤い"
+
+#: a keycard's colour
+msgctxt "keycard"
+msgid "blue"
+msgstr "青の"
+
+#: a locked door's colour
+msgctxt "door"
+msgid "blue"
+msgstr "青い"
+
+#: a keycard's colour
+msgctxt "keycard"
+msgid "gold"
+msgstr "金の"
+
+#: a locked door's colour
+msgctxt "door"
+msgid "gold"
+msgstr "金色の"
+
+#: quest log
+msgctxt "quest"
+msgid "active"
+msgstr "進行中"
+
+#: quest log
+msgctxt "quest"
+msgid "done"
+msgstr "完了"
+
+#: quest log
+msgctxt "quest"
+msgid "failed"
+msgstr "失敗"
+
+#: a menu
+msgid "Quests"
+msgstr "クエスト"
+
+#: a menu
+msgid "People"
+msgstr "人々"
+
+#: a menu
+msgid "Warmth"
+msgstr "体温"
+
+#: a menu
+msgid "Hunger"
+msgstr "満腹度"
+
+#: a menu
+msgid "Thirst"
+msgstr "うるおい"
+
+#: a menu
+msgid "Energy"
+msgstr "元気"
+
+#: a menu
+msgid "Mood"
+msgstr "気分"
+
+#: a menu
+msgid "Random"
+msgstr "ランダム"
+
+#: a menu
+msgid "Small"
+msgstr "小"
+
+#: a menu
+msgid "Large"
+msgstr "大"
+
+#: a menu
+msgid "Long"
+msgstr "長い"
+
+#: a menu
+msgid "Huge"
+msgstr "特大"
+
+#: how well somebody knows you
+msgctxt "tier"
+msgid "cold"
+msgstr "よそよそしい"
+
+#: how well somebody knows you
+msgctxt "tier"
+msgid "acquaintance"
+msgstr "知り合い"
+
+#: how well somebody knows you
+msgctxt "tier"
+msgid "friend"
+msgstr "友だち"
+
+#: how well somebody knows you
+msgctxt "tier"
+msgid "close"
+msgstr "親友"
+
+#: north, on the minimap  forge/ui/minimap.gd:46  forge/ui/minimap.gd:47
+msgctxt "compass"
+msgid "N"
+msgstr "北"
+
+#: forge/actor/companion.gd:136
+msgid "%s is down"
+msgstr "%sが倒れた"
+
+#: forge/actor/companion.gd:177
+msgid "Help %s up"
+msgstr "%sを助け起こす"
+
+#: forge/actor/companion.gd:185  forge/actor/forge_npc.gd:347
+msgid "Ask %s to come along"
+msgstr "%sに同行を頼む"
+
+#: forge/actor/companion.gd:185
+msgid "Ask %s to wait here"
+msgstr "%sにここで待ってもらう"
+
+#: forge/actor/forge_npc.gd:340
+msgid "Free %s"
+msgstr "%sを助け出す"
+
+#: forge/actor/forge_npc.gd:342
+msgid "Tell %s to wait"
+msgstr "%sを待たせる"
+
+#: forge/actor/forge_npc.gd:345  forge/missions/objectives.gd:456
+msgid "Talk to %s"
+msgstr "%sと話す"
+
+#: forge/actor/forge_npc.gd:347
+msgid "Ask %s to stay here"
+msgstr "%sにここに残ってもらう"
+
+#: forge/actor/forge_npc.gd:363
+msgid "Thank you! I'll stay close."
+msgstr "ありがとう!そばを離れないよ。"
+
+#: forge/actor/forge_npc.gd:366
+msgid "Okay, I'll wait here."
+msgstr "わかった、ここで待ってる。"
+
+#: forge/actor/forge_player.gd:1220  forge/level/stealth.gd:457
+msgid "Put the body down"
+msgstr "体を下ろす"
+
+#: forge/actor/forge_player.gd:1463
+msgid "You're down"
+msgstr "倒れてしまった"
+
+#: forge/actor/forge_player.gd:1463
+msgid "Somebody has to help you up"
+msgstr "誰かに助け起こしてもらおう"
+
+#: forge/actor/forge_player.gd:1526
+msgid "%s has helped you up"
+msgstr "%sが助け起こしてくれた"
+
+#: forge/actor/forge_player.gd:1567
+msgid "Helping %s up  %d%%"
+msgstr "%sを助け起こしています  %d%%"
+
+#: forge/actor/forge_player.gd:1580
+msgid "Help %s up (hold)"
+msgstr "%sを助け起こす(長押し)"
+
+#: forge/actor/party.gd:96
+msgid "%d can come along at a time"
+msgid_plural "%d can come along at a time"
+msgstr[0] "一度に連れていけるのは%d人まで"
+
+#: forge/actor/party.gd:100
+msgid "%s will come along"
+msgstr "%sが同行する"
+
+#: forge/actor/party.gd:118
+msgid "%s stays here"
+msgstr "%sはここに残る"
+
+#: forge/actor/weapon_handler.gd:239
+msgid "Twin %s"
+msgstr "二丁%s"
+
+#: forge/core/difficulty.gd:39  forge/core/difficulty.gd:62
+msgid "Your own"
+msgstr "自分で決める"
+
+#: forge/core/difficulty.gd:62
+msgid "Set the parts below as you like."
+msgstr "下の項目を好きなように設定できます。"
+
+#: forge/core/keys.gd:376
+msgid "no key"
+msgstr "キーなし"
+
+#: forge/core/keys.gd:410
+msgid "Button %d"
+msgstr "ボタン %d"
+
+#: forge/core/keys.gd:424
+msgctxt "key"
+msgid "Left stick"
+msgstr "左スティック"
+
+#: forge/core/save_slots.gd:88
+msgid "Slot %d"
+msgstr "スロット %d"
+
+#: forge/core/save_slots.gd:126
+msgctxt "slot"
+msgid "Empty"
+msgstr "空き"
+
+#: forge/core/save_slots.gd:130
+msgid "Story: %s, day %d, $%d"
+msgstr "ストーリー:%s、%d日目、$%d"
+
+#: forge/core/save_slots.gd:133
+msgid "%d mission finished"
+msgid_plural "%d missions finished"
+msgstr[0] "クリアしたミッション:%d"
+
+#: forge/core/save_slots.gd:135
+msgid "in the middle of %s"
+msgstr "「%s」の途中"
+
+#: forge/core/save_slots.gd:137  forge/ui/main_menu.gd:262
+msgid "level %d"
+msgstr "レベル %d"
+
+#: forge/core/save_slots.gd:143
+msgid "played %s"
+msgstr "プレイ時間 %s"
+
+#: forge/core/save_slots.gd:145
+msgid "last on %s"
+msgstr "最後に遊んだ日:%s"
+
+#: forge/core/save_slots.gd:150
+msgid "The newest save is damaged. The one before it is used."
+msgstr "最新のセーブデータが壊れています。一つ前のものを使います。"
+
+#: forge/core/save_slots.gd:152
+msgid "The story's save is damaged and can't be read."
+msgstr "ストーリーのセーブデータが壊れていて読み込めません。"
+
+#: forge/core/save_slots.gd:158
+msgid "%d min"
+msgstr "%d分"
+
+#: forge/core/save_slots.gd:158
+msgid "%d h %d min"
+msgstr "%d時間%d分"
+
+#: forge/core/save_slots.gd:163
+msgid "%04d-%02d-%02d at %02d:%02d"
+msgstr "{0}/{1}/{2} {3}:{4}"
+
+#: forge/core/save_slots.gd:183
+msgid "%s, copy"
+msgstr "%s のコピー"
+
+#: forge/core/settings_table.gd:282
+msgid "On"
+msgstr "オン"
+
+#: forge/enemies/enemy.gd:1363
+msgid "Take down"
+msgstr "気絶させる"
+
+#: forge/enemies/enemy.gd:1363
+msgid "Strike from behind"
+msgstr "背後から攻撃"
+
+#: forge/level/alarm_panel.gd:175
+msgid "Turn off the alarm"
+msgstr "警報を止める"
+
+#: forge/level/alarm_panel.gd:175
+msgid "Cut the alarm's wires"
+msgstr "警報の線を切る"
+
+#: forge/level/burning.gd:39
+msgid "You're on fire! Roll, slide or find water"
+msgstr "体に火がついた!転がるか、滑るか、水を探そう"
+
+#: forge/level/buy_spot.gd:69
+msgid "Ammunition"
+msgstr "弾薬"
+
+#: forge/level/buy_spot.gd:71
+msgid "First aid"
+msgstr "救急箱"
+
+#: forge/level/buy_spot.gd:73
+msgid "Armour"
+msgstr "アーマー"
+
+#: forge/level/buy_spot.gd:75
+msgid "Lucky dip"
+msgstr "お楽しみ箱"
+
+#: forge/level/buy_spot.gd:78
+msgid "Open the way"
+msgstr "道を開ける"
+
+#: forge/level/buy_spot.gd:139
+msgid "you have %d"
+msgstr "所持数 %d"
+
+#: forge/level/buy_spot.gd:143
+msgid "you have it, and it's full"
+msgstr "もう持っていて、弾も満タン"
+
+#: forge/level/buy_spot.gd:146
+msgid "you're full"
+msgstr "満タンです"
+
+#: forge/level/buy_spot.gd:149
+msgid "you're fine"
+msgstr "体力は十分"
+
+#: forge/level/buy_spot.gd:152
+msgid "you're wearing one"
+msgstr "もう着ています"
+
+#: forge/level/buy_spot.gd:155
+msgid "you have them all"
+msgstr "全部持っています"
+
+#: forge/level/buy_spot.gd:158
+msgid "you have it"
+msgstr "もう持っています"
+
+#: forge/level/buy_spot.gd:168
+msgid "Ammunition for the %s"
+msgstr "%sの弾薬"
+
+#: forge/level/buy_spot.gd:172
+msgid "%s: %d point"
+msgid_plural "%s: %d points"
+msgstr[0] "%s:%dポイント"
+
+#: forge/level/door.gd:153
+msgid "The %s door is unlocked"
+msgstr "%sドアが開いた"
+
+#: forge/level/door.gd:339  forge/level/elevator.gd:185  forge/level/elevator.gd:826
+msgid "Locked until the fight is over"
+msgstr "戦いが終わるまで開かない"
+
+#: forge/level/door.gd:341
+msgid "Something else opens this"
+msgstr "別の場所で開ける"
+
+#: forge/level/door.gd:344
+msgid "Unlock (%s keycard)"
+msgstr "開ける(%sカードキー)"
+
+#: forge/level/door.gd:344  forge/level/switch.gd:78
+msgid "Locked: needs the %s keycard"
+msgstr "施錠中:%sカードキーが必要"
+
+#: forge/level/door.gd:345
+msgid "Close door"
+msgstr "ドアを閉める"
+
+#: forge/level/door.gd:345
+msgid "Open door"
+msgstr "ドアを開ける"
+
+#: forge/level/elevator.gd:181
+msgid "That floor needs the %s keycard"
+msgstr "その階には%sカードキーが必要"
+
+#: forge/level/elevator.gd:185  forge/level/elevator.gd:826  forge/level/interact_spot.gd:34
+msgid "It has no power"
+msgstr "電気が来ていない"
+
+#: forge/level/elevator.gd:185
+msgid "That floor has no power"
+msgstr "その階には電気が来ていない"
+
+#: forge/level/elevator.gd:188
+msgid "That floor is unlocked now"
+msgstr "その階に行けるようになった"
+
+#: forge/level/elevator.gd:822
+msgid "Call the elevator"
+msgstr "エレベーターを呼ぶ"
+
+#: forge/level/elevator.gd:828
+msgid "Pick a floor"
+msgstr "階を選ぶ"
+
+#: forge/level/elevator.gd:831
+msgid "Up to %s"
+msgstr "上へ:%s"
+
+#: forge/level/elevator.gd:831
+msgid "Down to %s"
+msgstr "下へ:%s"
+
+#: forge/level/elevator.gd:832
+msgid "%s: needs the %s keycard"
+msgstr "%s:%sカードキーが必要"
+
+#: forge/level/fire_system.gd:98
+msgid "Soaked: keep away from fire"
+msgstr "ずぶぬれだ。火に近づかないこと"
+
+#: forge/level/interact_spot.gd:9
+msgid "Interact"
+msgstr "調べる"
+
+#: forge/level/level_areas.gd:171
+msgid "The doors have locked"
+msgstr "ドアがロックされた"
+
+#: forge/level/level_areas.gd:182
+msgid "The doors are open"
+msgstr "ドアが開いた"
+
+#: forge/level/open_fire.gd:145
+msgid "Light the fire"
+msgstr "火をつける"
+
+#: forge/level/procgen.gd:225
+msgid "Clear the building"
+msgstr "建物を制圧する"
+
+#: forge/level/procgen.gd:226
+msgid "Building sweep. Nothing walks out of there but you."
+msgstr "建物の掃討だ。出てくるのはお前だけでいい。"
+
+#: forge/level/procgen.gd:227
+msgid "Clean. Get to the exit."
+msgstr "片づいた。出口へ向かえ。"
+
+#: forge/level/procgen.gd:231
+msgid "Clear %s"
+msgstr "制圧:%s"
+
+#: forge/level/procgen.gd:244
+msgid "Bring the hostages back to the entrance"
+msgstr "人質を入口まで連れ帰る"
+
+#: forge/level/procgen.gd:245
+msgid "Clear the hostiles (optional)"
+msgstr "敵を片づける(任意)"
+
+#: forge/level/procgen.gd:246
+msgid "Hostages in the far rooms upstairs. Free them and walk them back out."
+msgstr "人質は上の階の奥の部屋だ。解放して、歩いて連れ出せ。"
+
+#: forge/level/procgen.gd:246
+msgid "Hostages in the far rooms. Free them and walk them back out."
+msgstr "人質は奥の部屋だ。解放して、歩いて連れ出せ。"
+
+#: forge/level/procgen.gd:247
+msgid "Everyone's out. Good work."
+msgstr "全員脱出した。よくやった。"
+
+#: forge/level/procgen.gd:249
+msgid "Find the hostages and get them to the exit"
+msgstr "人質を見つけて出口まで連れていく"
+
+#: forge/level/procgen.gd:250
+msgid "They're holding people in %s. The way out is on the far side, past %s."
+msgstr "人質がいるのは「%s」だ。出口は反対側、「%s」の先にある。"
+
+#: forge/level/procgen.gd:277
+msgid "The uplink terminal is in the big room on level %d. Start the upload and hold it."
+msgstr "端末は%d階の大部屋にある。アップロードを始めて守り抜け。"
+
+#: forge/level/procgen.gd:277
+msgid "The uplink terminal is in the big room. Start the upload and hold it."
+msgstr "端末は大部屋にある。アップロードを始めて守り抜け。"
+
+#: forge/level/procgen.gd:278
+msgid "Upload running. Stay close, they'll come for it."
+msgstr "アップロード開始。離れるな、奴らが来るぞ。"
+
+#: forge/level/procgen.gd:291
+msgid "Destroy the generators"
+msgstr "発電機を破壊する"
+
+#: forge/level/procgen.gd:292
+msgid "Generators somewhere in the deep rooms. Explosives work best."
+msgstr "発電機は奥の部屋のどこかだ。爆発物がよく効く。"
+
+#: forge/level/procgen.gd:307
+msgid "One door's on a red lock. The keycard is in there somewhere."
+msgstr "赤いロックのドアが一つある。カードキーはその中のどこかだ。"
+
+#: forge/level/procgen.gd:327
+msgid "That's the %s card. They've noticed."
+msgstr "それが%sカードキーだ。気づかれたぞ。"
+
+#: forge/level/procgen.gd:328
+msgid "The way on to %s is locked (%s). Someone in there has the card."
+msgstr "「{0}」への道は施錠されている。{1}カードキーは中の誰かが持っている。"
+
+#: forge/level/procgen.gd:474
+msgid "Section %d"
+msgstr "区画 %d"
+
+#: forge/level/prop.gd:94  forge/ui/inventory_ui.gd:73
+msgid "Use"
+msgstr "使う"
+
+#: forge/level/stealth.gd:376
+msgid "The alarm is ringing"
+msgstr "警報が鳴っている"
+
+#: forge/level/stealth.gd:376
+msgid "The alarm has stopped"
+msgstr "警報が止まった"
+
+#: forge/level/stealth.gd:458
+msgid "Pick up the body"
+msgstr "体を持ち上げる"
+
+#: forge/level/stealth.gd:479
+msgid "Guard"
+msgstr "警備員"
+
+#: forge/level/stealth.gd:489
+msgid "Never seen"
+msgstr "一度も見つからなかった"
+
+#: forge/level/stealth.gd:489
+msgid "Seen once"
+msgstr "一度見つかった"
+
+#: forge/level/stealth.gd:489
+msgid "Seen %d time"
+msgid_plural "Seen %d times"
+msgstr[0] "%d回見つかった"
+
+#: forge/level/stealth.gd:491
+msgid "%d taken down"
+msgid_plural "%d taken down"
+msgstr[0] "気絶させた数:%d"
+
+#: forge/level/stealth.gd:493
+msgid "%d body found"
+msgid_plural "%d bodies found"
+msgstr[0] "見つかった体:%d"
+
+#: forge/level/stealth.gd:495
+msgid "the alarm rang"
+msgstr "警報が鳴った"
+
+#: forge/level/stealth.gd:495
+msgid "the alarm rang %d time"
+msgid_plural "the alarm rang %d times"
+msgstr[0] "警報が%d回鳴った"
+
+#: forge/level/switch.gd:81
+msgid "Press the button"
+msgstr "ボタンを押す"
+
+#: forge/level/switch.gd:81
+msgid "Pull the lever back"
+msgstr "レバーを戻す"
+
+#: forge/level/switch.gd:81
+msgid "Pull the lever"
+msgstr "レバーを引く"
+
+#: forge/level/switch.gd:97
+msgid "It takes the %s keycard"
+msgstr "%sカードキーが必要"
+
+#: forge/level/terminal.gd:159
+msgid "NO POWER"
+msgstr "電源なし"
+
+#: forge/level/terminal.gd:163
+msgid "TERMINAL"
+msgstr "端末"
+
+#: forge/level/terminal.gd:164
+msgid "UPLOAD %d%%"
+msgstr "送信中 %d%%"
+
+#: forge/level/terminal.gd:165
+msgid "PAUSED %d%%  (stay close)"
+msgstr "停止中 %d%%  (離れないこと)"
+
+#: forge/level/terminal.gd:166
+msgid "COMPLETE"
+msgstr "完了"
+
+#: forge/level/terminal.gd:167
+msgid "OFFLINE"
+msgstr "停止"
+
+#: forge/level/terminal.gd:194
+msgid "Use terminal"
+msgstr "端末を使う"
+
+#: forge/level/zipline.gd:171
+msgid "Take the zipline"
+msgstr "ジップラインに乗る"
+
+#: forge/level/zipline.gd:171
+msgid "No power"
+msgstr "電源が切れている"
+
+#: forge/life/hub_scene.gd:41
+msgid "Back at %s. %s"
+msgstr "%sに戻った。%s"
+
+#: forge/life/hub_scene.gd:41
+msgid "the hub"
+msgstr "拠点"
+
+#: forge/life/hub_scene.gd:84
+msgid "Save game"
+msgstr "セーブ"
+
+#: forge/life/hub_scene.gd:84
+msgid "Change operator"
+msgstr "キャラクターを変える"
+
+#: forge/life/hub_scene.gd:88  forge/match/arena_match.gd:423  forge/missions/mission_scene.gd:654
+msgid "Back to editor"
+msgstr "エディターに戻る"
+
+#: forge/life/hub_scene.gd:99  forge/ui/job_board_ui.gd:42
+msgid "Operator: %s"
+msgstr "キャラクター:%s"
+
+#: forge/life/life_sim.gd:79
+msgid "Day %d  %02d:%02d"
+msgstr "%d日目  %02d:%02d"
+
+#: forge/life/life_sim.gd:90
+msgid "You slept until morning. %s"
+msgstr "朝まで眠った。%s"
+
+#: forge/life/life_sim.gd:111
+msgid "Not enough money (need %d)"
+msgstr "お金が足りない(%d必要)"
+
+#: forge/life/life_sim.gd:160
+msgid "Buff: %s"
+msgstr "効果:%s"
+
+#: forge/life/life_sim.gd:197
+msgid "%s likes that."
+msgstr "%sは喜んだ。"
+
+#: forge/life/life_sim.gd:197
+msgid "%s didn't like that."
+msgstr "%sは気に入らなかった。"
+
+#: forge/match/arena_match.gd:89
+msgid "%s  ·  the last ones standing win"
+msgstr "%s  ·  最後まで残れば勝ち"
+
+#: forge/match/arena_match.gd:89
+msgid "%s  ·  first to %d"
+msgstr "%s  ·  %d点先取"
+
+#: forge/match/arena_match.gd:211
+msgid "%s was too late for the ring"
+msgstr "%sはリングに間に合わなかった"
+
+#: forge/match/arena_match.gd:214
+msgid "%s blew it"
+msgstr "%sは自滅した"
+
+#: forge/match/arena_match.gd:232
+msgid "Blue team wins"
+msgstr "青チームの勝ち"
+
+#: forge/match/arena_match.gd:232
+msgid "Red team wins"
+msgstr "赤チームの勝ち"
+
+#: forge/match/arena_match.gd:237  forge/match/royale_game.gd:332
+msgid "%s wins"
+msgstr "%sの勝ち"
+
+#: forge/match/arena_match.gd:268
+msgid "Rematch"
+msgstr "もう一戦"
+
+#: forge/match/arena_match.gd:275  forge/match/royale_game.gd:494  forge/missions/mission_scene.gd:599
+msgid "Main menu"
+msgstr "メインメニュー"
+
+#: forge/match/arena_match.gd:280
+msgid "You win!"
+msgstr "あなたの勝ち!"
+
+#: forge/match/arena_match.gd:307  forge/missions/mission_scene.gd:358
+msgid "Back in %d"
+msgstr "復帰まで %d"
+
+#: forge/match/arena_match.gd:332
+msgid "Time! A draw"
+msgstr "時間切れ!引き分け"
+
+#: forge/match/arena_match.gd:332
+msgid "Time! Red team wins"
+msgstr "時間切れ!赤チームの勝ち"
+
+#: forge/match/arena_match.gd:332
+msgid "Time! Blue team wins"
+msgstr "時間切れ!青チームの勝ち"
+
+#: forge/match/arena_match.gd:340
+msgid "Time! %s leads"
+msgstr "時間切れ!%sがリード"
+
+#: forge/match/arena_match.gd:363
+msgid "RED %d   ·   %d BLUE      (to %d)"
+msgstr "赤 %d   ·   %d 青      (%d点先取)"
+
+#: forge/match/arena_match.gd:371
+msgid "You %d   ·   Lead %d      (to %d)"
+msgstr "あなた %d   ·   首位 %d      (%d点先取)"
+
+#: forge/match/arena_match.gd:398  forge/match/royale_game.gd:536
+msgid "Name"
+msgstr "名前"
+
+#: forge/match/arena_match.gd:398  forge/match/royale_game.gd:536
+msgid "Operator"
+msgstr "キャラクター"
+
+#: forge/match/arena_match.gd:398  forge/match/royale_game.gd:536
+msgid "Kills"
+msgstr "キル"
+
+#: forge/match/arena_match.gd:398
+msgid "Deaths"
+msgstr "デス"
+
+#: forge/match/arena_match.gd:398
+msgid "Flags"
+msgstr "旗"
+
+#: forge/match/arena_match.gd:403
+msgid "Blue"
+msgstr "青"
+
+#: forge/match/arena_match.gd:403
+msgid "Red"
+msgstr "赤"
+
+#: forge/match/arena_match.gd:404  forge/match/royale_game.gd:539
+msgid "bot"
+msgstr "ボット"
+
+#: forge/match/arena_match.gd:417
+msgid "Leave match"
+msgstr "試合をやめる"
+
+#: forge/match/arena_match.gd:421
+msgid "Start again"
+msgstr "最初からやり直す"
+
+#: forge/match/flag_game.gd:134
+msgid "You have their flag"
+msgstr "敵の旗を取った"
+
+#: forge/match/flag_game.gd:134
+msgid "Bring it to your own"
+msgstr "自分の旗まで運ぼう"
+
+#: forge/match/flag_game.gd:136
+msgid "%s has your flag"
+msgstr "%sに旗を取られた"
+
+#: forge/match/flag_game.gd:136
+msgid "%s has their flag"
+msgstr "%sが敵の旗を取った"
+
+#: forge/match/flag_game.gd:139
+msgid "Your flag is on the ground"
+msgstr "味方の旗が地面に落ちている"
+
+#: forge/match/flag_game.gd:139
+msgid "Their flag is on the ground"
+msgstr "敵の旗が地面に落ちている"
+
+#: forge/match/flag_game.gd:141
+msgid "Your flag is back home"
+msgstr "味方の旗が戻った"
+
+#: forge/match/flag_game.gd:141
+msgid "Their flag is back home"
+msgstr "敵の旗が戻った"
+
+#: forge/match/flag_game.gd:148
+msgid "Blue team scores"
+msgstr "青チームの得点"
+
+#: forge/match/flag_game.gd:148
+msgid "Red team scores"
+msgstr "赤チームの得点"
+
+#: forge/match/flag_game.gd:163
+msgid "at home"
+msgstr "陣地"
+
+#: forge/match/flag_game.gd:165
+msgid "with you"
+msgstr "あなた"
+
+#: forge/match/flag_game.gd:165
+msgid "with %s"
+msgstr "%s"
+
+#: forge/match/flag_game.gd:165
+msgid "somebody"
+msgstr "誰か"
+
+#: forge/match/flag_game.gd:167
+msgid "on the ground, %d"
+msgstr "地面、%d"
+
+#: forge/match/flag_game.gd:168
+msgid "Your flag: %s"
+msgstr "味方の旗:%s"
+
+#: forge/match/flag_game.gd:168
+msgid "Their flag: %s"
+msgstr "敵の旗:%s"
+
+#: forge/match/flag_game.gd:179
+msgctxt "flag"
+msgid "Home"
+msgstr "陣地"
+
+#: forge/match/royale_game.gd:332
+msgid "Nobody is left"
+msgstr "誰も残っていない"
+
+#: forge/match/royale_game.gd:332
+msgid "%s and %s win"
+msgstr "%sと%sの勝ち"
+
+#: forge/match/royale_game.gd:396
+msgid "You start with your fists: look for something better."
+msgstr "最初は素手だ。もっといい武器を探そう。"
+
+#: forge/match/royale_game.gd:397
+msgid "The map in the menu shows where the ring will be"
+msgstr "メニューの地図で、リングが縮む場所がわかる"
+
+#: forge/match/royale_game.gd:397
+msgid "{key:map} shows where the ring will be"
+msgstr "{key:map}で、リングが縮む場所がわかる"
+
+#: forge/match/royale_game.gd:402
+msgid "The next circle is on the map"
+msgstr "次の円が地図に出た"
+
+#: forge/match/royale_game.gd:407
+msgid "The ring is closing"
+msgstr "リングが縮んでいる"
+
+#: forge/match/royale_game.gd:407
+msgid "%d second to get inside"
+msgid_plural "%d seconds to get inside"
+msgstr[0] "あと%d秒で中に入れ"
+
+#: forge/match/royale_game.gd:409
+msgid "The ring is closing. You're inside"
+msgstr "リングが縮んでいる。あなたは中にいる"
+
+#: forge/match/royale_game.gd:426
+msgid "Get inside"
+msgstr "中に入れ"
+
+#: forge/match/royale_game.gd:426
+msgid "Inside"
+msgstr "円の中"
+
+#: forge/match/royale_game.gd:448  forge/missions/mission_scene.gd:73
+msgid "Waiting for the host"
+msgstr "ホストを待っています"
+
+#: forge/match/royale_game.gd:450
+msgid "%d left"
+msgid_plural "%d left"
+msgstr[0] "残り%d"
+
+#: forge/match/royale_game.gd:452
+msgid "%d pair"
+msgid_plural "%d pairs"
+msgstr[0] "%d組"
+
+#: forge/match/royale_game.gd:452
+msgid "%d side"
+msgid_plural "%d sides"
+msgstr[0] "%dチーム"
+
+#: forge/match/royale_game.gd:454  forge/match/royale_game.gd:499
+msgid "%d kill"
+msgid_plural "%d kills"
+msgstr[0] "%dキル"
+
+#: forge/match/royale_game.gd:458
+msgid "The ring is closing %d:%02d"
+msgstr "リングが縮んでいる %d:%02d"
+
+#: forge/match/royale_game.gd:458
+msgid "The ring closes in %d:%02d"
+msgstr "リングが縮むまで %d:%02d"
+
+#: forge/match/royale_game.gd:460
+msgid "There's no safe ground left"
+msgstr "もう安全な場所はない"
+
+#: forge/match/royale_game.gd:462
+msgid "Watching %s  ·  {key:fire} for the next one"
+msgstr "%sを観戦中  ·  {key:fire}で次へ"
+
+#: forge/match/royale_game.gd:473
+msgid "Look for a place to land"
+msgstr "降りる場所を探そう"
+
+#: forge/match/royale_game.gd:473
+msgid "{key:jump} to jump"
+msgstr "{key:jump}で飛び降りる"
+
+#: forge/match/royale_game.gd:475
+msgid "Steer while you fall. {key:jump} opens the canopy"
+msgstr "落ちながら向きを変えよう。{key:jump}でパラシュートを開く"
+
+#: forge/match/royale_game.gd:477
+msgid "Hold {key:crouch} to go down faster"
+msgstr "{key:crouch}を押し続けると速く降りる"
+
+#: forge/match/royale_game.gd:489
+msgid "Watch the rest"
+msgstr "続きを見る"
+
+#: forge/match/royale_game.gd:493
+msgid "Play again"
+msgstr "もう一度遊ぶ"
+
+#: forge/match/royale_game.gd:496  forge/missions/mission_scene.gd:615  forge/ui/lobby_ui.gd:60
+msgid "Leave"
+msgstr "やめる"
+
+#: forge/match/royale_game.gd:499
+msgid "%s of %d"
+msgstr "%s / %d人中"
+
+#: forge/match/royale_game.gd:499
+msgid "%s  ·  you lasted %d:%02d"
+msgstr "%s  ·  %d:%02d 生き残った"
+
+#: forge/match/royale_game.gd:522
+msgid "1st"
+msgstr "1位"
+
+#: forge/match/royale_game.gd:524
+msgid "%dst"
+msgstr "%d位"
+
+#: forge/match/royale_game.gd:525
+msgid "%dnd"
+msgstr "%d位"
+
+#: forge/match/royale_game.gd:526
+msgid "%drd"
+msgstr "%d位"
+
+#: forge/match/royale_game.gd:527
+msgid "%dth"
+msgstr "%d位"
+
+#: forge/match/royale_game.gd:536
+msgid "Place"
+msgstr "順位"
+
+#: forge/match/royale_game.gd:539
+msgctxt "royale"
+msgid "out"
+msgstr "脱落"
+
+#: forge/match/royale_game.gd:539
+msgctxt "royale"
+msgid "still in"
+msgstr "生存中"
+
+#: forge/missions/campaign.gd:171  forge/ui/main_menu.gd:398
+msgid "Procedural contract"
+msgstr "自動生成の依頼"
+
+#: forge/missions/coop.gd:29
+msgid "There is no such level"
+msgstr "そのステージはありません"
+
+#: forge/missions/coop.gd:31
+msgid "This one is for one player"
+msgstr "これは一人用です"
+
+#: forge/missions/coop.gd:33
+msgid "This isn't a mission"
+msgstr "これはミッションではありません"
+
+#: forge/missions/coop.gd:35
+msgid "Sneaking is for one player"
+msgstr "潜入は一人用です"
+
+#: forge/missions/mission_director.gd:100
+msgid "You were killed"
+msgstr "やられてしまった"
+
+#: forge/missions/mission_director.gd:100
+msgid "Nobody is left standing"
+msgstr "立っている者はいない"
+
+#: forge/missions/mission_director.gd:340
+msgid "Your map has something new"
+msgstr "地図に新しい印がついた"
+
+#: forge/missions/mission_director.gd:365
+msgid "Objective complete: %s"
+msgstr "目標達成:%s"
+
+#: forge/missions/mission_director.gd:376
+msgid "Optional objective failed: %s"
+msgstr "任意の目標に失敗:%s"
+
+#: forge/missions/mission_director.gd:379
+msgid "Objective failed: %s"
+msgstr "目標に失敗:%s"
+
+#: forge/missions/mission_director.gd:454
+msgid "Shots fired: response squad en route"
+msgstr "銃声がした。増援が向かっている"
+
+#: forge/missions/mission_scene.gd:114
+msgid "Waiting for the others"
+msgstr "ほかの人を待っています"
+
+#: forge/missions/mission_scene.gd:331  forge/missions/mission_scene.gd:786
+msgid "Checkpoint"
+msgstr "チェックポイント"
+
+#: forge/missions/mission_scene.gd:356
+msgid "Hold on: %d"
+msgstr "耐えろ:%d"
+
+#: forge/missions/mission_scene.gd:358
+msgid "You're back when this wave is over"
+msgstr "このウェーブが終わると復帰します"
+
+#: forge/missions/mission_scene.gd:476
+msgid "You got to wave %d."
+msgstr "ウェーブ%dまで到達。"
+
+#: forge/missions/mission_scene.gd:478
+msgid "Your best before: %d."
+msgstr "これまでの最高:%d。"
+
+#: forge/missions/mission_scene.gd:478
+msgid "Your best: %d."
+msgstr "最高記録:%d。"
+
+#: forge/missions/mission_scene.gd:480
+msgid "WAVE %d"
+msgstr "ウェーブ %d"
+
+#: forge/missions/mission_scene.gd:488
+msgid "Kills %d"
+msgstr "キル %d"
+
+#: forge/missions/mission_scene.gd:529
+msgid "CAMPAIGN COMPLETE"
+msgstr "キャンペーン クリア"
+
+#: forge/missions/mission_scene.gd:529
+msgid "MISSION COMPLETE"
+msgstr "ミッション クリア"
+
+#: forge/missions/mission_scene.gd:529
+msgid "Time %s   Kills %d"
+msgstr "タイム %s   キル %d"
+
+#: forge/missions/mission_scene.gd:529
+msgid "Reward %d"
+msgstr "報酬 %d"
+
+#: forge/missions/mission_scene.gd:554
+msgid "+%d experience"
+msgstr "+%d 経験値"
+
+#: forge/missions/mission_scene.gd:554
+msgid "Level %d!"
+msgstr "レベル %d!"
+
+#: forge/missions/mission_scene.gd:570
+msgid "Difficulty: %s"
+msgstr "難易度:%s"
+
+#: forge/missions/mission_scene.gd:572
+msgid "MISSION FAILED"
+msgstr "ミッション失敗"
+
+#: forge/missions/mission_scene.gd:588
+msgid "Back to editor  [F5]"
+msgstr "エディターに戻る  [F5]"
+
+#: forge/missions/mission_scene.gd:591  forge/missions/mission_scene.gd:609  forge/ui/main_menu.gd:452
+msgid "Next: %s"
+msgstr "次へ:%s"
+
+#: forge/missions/mission_scene.gd:593  forge/missions/mission_scene.gd:612  forge/missions/mission_scene.gd:656
+msgid "Back to the checkpoint"
+msgstr "チェックポイントに戻る"
+
+#: forge/missions/mission_scene.gd:595
+msgid "Restart mission"
+msgstr "ミッションをやり直す"
+
+#: forge/missions/mission_scene.gd:595
+msgid "Retry"
+msgstr "もう一度"
+
+#: forge/missions/mission_scene.gd:598  forge/ui/main_menu.gd:289
+msgid "Continue"
+msgstr "続ける"
+
+#: forge/missions/mission_scene.gd:613
+msgid "Again from the start"
+msgstr "最初から"
+
+#: forge/missions/objectives.gd:51
+msgid "Eliminate all hostiles"
+msgstr "敵をすべて倒す"
+
+#: forge/missions/objectives.gd:51
+msgid "Eliminate the %s"
+msgstr "倒す:%s"
+
+#: forge/missions/objectives.gd:91
+msgid "%s (%d left)"
+msgstr "%s(残り%d)"
+
+#: forge/missions/objectives.gd:99
+msgid "Defeat the boss"
+msgstr "ボスを倒す"
+
+#: forge/missions/objectives.gd:111
+msgid "Escort the survivors to the exit"
+msgstr "生存者を出口まで連れていく"
+
+#: forge/missions/objectives.gd:116
+msgid "A survivor was killed"
+msgstr "生存者が殺された"
+
+#: forge/missions/objectives.gd:136
+msgid "%s (freed %d/%d, safe %d)"
+msgstr "%s(救出 %d/%d、脱出 %d)"
+
+#: forge/missions/objectives.gd:147
+msgid "Hack the terminal and defend it"
+msgstr "端末をハックして守る"
+
+#: forge/missions/objectives.gd:147
+msgid "Hack the terminal"
+msgstr "端末をハックする"
+
+#: forge/missions/objectives.gd:163
+msgid "The terminal was destroyed"
+msgstr "端末が破壊された"
+
+#: forge/missions/objectives.gd:195
+msgid "Hold the zone"
+msgstr "エリアを守る"
+
+#: forge/missions/objectives.gd:236
+msgid "Unlock the %s door"
+msgstr "%sドアを開ける"
+
+#: forge/missions/objectives.gd:264
+msgid "Destroy the targets"
+msgstr "目標を破壊する"
+
+#: forge/missions/objectives.gd:292
+msgid "Recover the data drives"
+msgstr "データドライブを回収する"
+
+#: forge/missions/objectives.gd:333
+msgid "Don't set off the alarm"
+msgstr "警報を鳴らさない"
+
+#: forge/missions/objectives.gd:333
+msgid "Don't be seen"
+msgstr "誰にも見られない"
+
+#: forge/missions/objectives.gd:340
+msgid "The alarm was raised"
+msgstr "警報が鳴ってしまった"
+
+#: forge/missions/objectives.gd:340
+msgid "You were seen"
+msgstr "見つかってしまった"
+
+#: forge/missions/objectives.gd:344
+msgid "%s (%d of %d)"
+msgstr "%s(%d / %d)"
+
+#: forge/missions/objectives.gd:353
+msgid "Throw the switches"
+msgstr "スイッチを入れる"
+
+#: forge/missions/objectives.gd:353
+msgid "Throw the switch"
+msgstr "スイッチを入れる"
+
+#: forge/missions/objectives.gd:383
+msgid "Get to the exit"
+msgstr "出口へ行く"
+
+#: forge/missions/objectives.gd:407
+msgid "%s (%d of %d there)"
+msgstr "%s(%d / %d人到着)"
+
+#: forge/missions/objectives.gd:423
+msgid "Survive"
+msgstr "生き残る"
+
+#: forge/missions/objectives.gd:456
+msgid "the contact"
+msgstr "連絡相手"
+
+#: forge/missions/objectives.gd:472
+msgid "Use the %s"
+msgstr "%sを使う"
+
+#: forge/missions/objectives.gd:472
+msgid "console"
+msgstr "操作盤"
+
+#: forge/missions/progress.gd:176
+msgid "Not for %s"
+msgstr "%sには使えない"
+
+#: forge/missions/progress.gd:178
+msgid "You have all of it"
+msgstr "もう最大です"
+
+#: forge/missions/progress.gd:180
+msgid "From level %d"
+msgstr "レベル%dから"
+
+#: forge/missions/progress.gd:183
+msgid "First: %s"
+msgstr "先に必要:%s"
+
+#: forge/missions/progress.gd:185
+msgid "Takes %d point"
+msgid_plural "Takes %d points"
+msgstr[0] "%dポイント必要"
+
+#: forge/missions/progress.gd:187
+msgid "Costs %d"
+msgstr "%d必要"
+
+#: forge/missions/wave_game.gd:45
+msgid "Hold out"
+msgstr "耐え抜く"
+
+#: forge/missions/wave_game.gd:122
+msgid "Wave %d"
+msgstr "ウェーブ %d"
+
+#: forge/missions/wave_game.gd:134
+msgid "Wave %d is over"
+msgstr "ウェーブ%d終了"
+
+#: forge/missions/wave_game.gd:250
+msgid "%s: wave %d is coming"
+msgstr "%s:ウェーブ%dが来る"
+
+#: forge/missions/wave_game.gd:252
+msgid "%s: wave %d of %d, %d left"
+msgstr "%s:ウェーブ%d / %d、残り%d"
+
+#: forge/missions/wave_game.gd:252
+msgid "%s: wave %d, %d left"
+msgstr "%s:ウェーブ%d、残り%d"
+
+#: forge/missions/wayfinder.gd:216
+msgid "nobody could tell you where. Look around"
+msgstr "場所は誰も知らない。探してみよう"
+
+#: forge/missions/wayfinder.gd:227
+msgid "one floor up"
+msgstr "一つ上の階"
+
+#: forge/missions/wayfinder.gd:227
+msgid "one floor down"
+msgstr "一つ下の階"
+
+#: forge/missions/wayfinder.gd:229
+msgid "%d floor up"
+msgid_plural "%d floors up"
+msgstr[0] "%d階上"
+
+#: forge/missions/wayfinder.gd:229
+msgid "%d floor down"
+msgid_plural "%d floors down"
+msgstr[0] "%d階下"
+
+#: forge/missions/wayfinder.gd:230
+msgid "very close"
+msgstr "すぐ近く"
+
+#: forge/missions/wayfinder.gd:230
+msgid "not far"
+msgstr "遠くない"
+
+#: forge/missions/wayfinder.gd:230
+msgid "some way off"
+msgstr "少し離れている"
+
+#: forge/missions/wayfinder.gd:230
+msgid "a long way off"
+msgstr "かなり遠い"
+
+#: forge/net/net.gd:25
+msgid "Connection failed"
+msgstr "接続に失敗しました"
+
+#: forge/net/net.gd:28
+msgid "Host left"
+msgstr "ホストが退出しました"
+
+#: forge/net/net.gd:50
+msgid "Could not host on port %d (%s)"
+msgstr "ポート%dを開けませんでした(%s)"
+
+#: forge/net/net.gd:55
+msgid "Hosting on port %d"
+msgstr "ポート%dで待ち受け中"
+
+#: forge/net/net.gd:65
+msgid "Could not connect (%s)"
+msgstr "接続できませんでした(%s)"
+
+#: forge/net/net.gd:69
+msgid "Connecting to %s:%d ..."
+msgstr "%s:%d に接続中…"
+
+#: forge/net/net.gd:93
+msgid "Connected"
+msgstr "接続しました"
+
+#: forge/net/net.gd:100
+msgid "Peer %d connected"
+msgstr "プレイヤー%dが接続しました"
+
+#: forge/net/net.gd:151
+msgid "That is another game: %s"
+msgstr "別のゲームです:%s"
+
+#: forge/net/net.gd:153
+msgid "The host's game is another version (engine %s, yours is %s)"
+msgstr "ホストのゲームはバージョンが違います(エンジン %s、こちらは %s)"
+
+#: forge/net/net.gd:153
+msgid "older"
+msgstr "旧版"
+
+#: forge/net/net.gd:155
+msgid "The host's game is another version (%s, yours is %s)"
+msgstr "ホストのゲームはバージョンが違います(%s、こちらは %s)"
+
+#: forge/net/play_scene.gd:63
+msgid "CONNECTION LOST"
+msgstr "接続が切れました"
+
+#: forge/net/play_scene.gd:63
+msgid "The host has left."
+msgstr "ホストが退出しました。"
+
+#: forge/net/play_scene.gd:294
+msgid "%s left"
+msgstr "%sが退出しました"
+
+#: forge/net/play_scene.gd:540
+msgid "%s has the %s keycard"
+msgstr "%sが%sカードキーを手に入れた"
+
+#: forge/story/cutscene_overlay.gd:189
+msgid "skip"
+msgstr "スキップ"
+
+#: forge/story/story.gd:54
+msgid "New story mission: %s"
+msgstr "新しいストーリーミッション:%s"
+
+#: forge/story/story.gd:54
+msgid "New side quest: %s"
+msgstr "新しいサイドクエスト:%s"
+
+#: forge/story/story.gd:95
+msgid "Completed: %s"
+msgstr "完了:%s"
+
+#: forge/story/story.gd:108
+msgid "Failed: %s"
+msgstr "失敗:%s"
+
+#: forge/story/story.gd:205
+msgid "Saved"
+msgstr "保存しました"
+
+#: forge/story/story.gd:205
+msgid "Game saved"
+msgstr "セーブしました"
+
+#: forge/story/story.gd:207
+msgid "The game couldn't be saved. Is the disk full?"
+msgstr "セーブできませんでした。ディスクがいっぱいかもしれません。"
+
+#: forge/ui/dialogue_box.gd:106
+msgid "Continue  [%s]"
+msgstr "続ける  [%s]"
+
+#: forge/ui/elevator_panel.gd:24
+msgid "Elevator"
+msgstr "エレベーター"
+
+#: forge/ui/elevator_panel.gd:29
+msgid "(you're here)"
+msgstr "(現在地)"
+
+#: forge/ui/elevator_panel.gd:29
+msgid "(%s keycard)"
+msgstr "(%sカードキー)"
+
+#: forge/ui/elevator_panel.gd:36
+msgid "Stay  [%s]"
+msgstr "とどまる  [%s]"
+
+#: forge/ui/hud.gd:310  forge/ui/upgrades_ui.gd:105
+msgid "Level %d"
+msgstr "レベル %d"
+
+#: forge/ui/hud.gd:529
+msgid "Hunger %d"
+msgstr "満腹度 %d"
+
+#: forge/ui/hud.gd:529
+msgid "Energy %d"
+msgstr "元気 %d"
+
+#: forge/ui/hud.gd:529
+msgid "Mood %d"
+msgstr "気分 %d"
+
+#: forge/ui/hud.gd:531
+msgid "Thirst %d"
+msgstr "うるおい %d"
+
+#: forge/ui/hud.gd:532
+msgid "Money  %d"
+msgstr "お金  %d"
+
+#: forge/ui/hud.gd:534
+msgid "With you: %s"
+msgstr "同行中:%s"
+
+#: forge/ui/hud.gd:576
+msgid "RELOADING"
+msgstr "リロード中"
+
+#: forge/ui/hud.gd:579  forge/ui/upgrades_ui.gd:116
+msgid "%d point"
+msgid_plural "%d points"
+msgstr[0] "%dポイント"
+
+#: forge/ui/hud.gd:753
+msgid "down   %d"
+msgstr "倒れている   %d"
+
+#: forge/ui/hud.gd:753
+msgid "needs help"
+msgstr "助けが必要"
+
+#: forge/ui/hud.gd:757
+msgid "on it"
+msgstr "向かっている"
+
+#: forge/ui/inventory_ui.gd:19
+msgid "Page"
+msgstr "ページ"
+
+#: forge/ui/inventory_ui.gd:30  forge/ui/job_board_ui.gd:50  forge/ui/map_panel.gd:66
+msgid "Close  [%s]"
+msgstr "閉じる  [%s]"
+
+#: forge/ui/inventory_ui.gd:43  forge/ui/shop_ui.gd:63
+msgid "Money: %d"
+msgstr "お金:%d"
+
+#: forge/ui/inventory_ui.gd:62
+msgid "Carried"
+msgstr "持ち物"
+
+#: forge/ui/inventory_ui.gd:64
+msgid "Nothing."
+msgstr "何もありません。"
+
+#: forge/ui/inventory_ui.gd:79  forge/ui/main_menu.gd:42  forge/ui/main_menu.gd:280
+msgid "Story"
+msgstr "ストーリー"
+
+#: forge/ui/inventory_ui.gd:79
+msgid "Side quests"
+msgstr "サイドクエスト"
+
+#: forge/ui/inventory_ui.gd:92
+msgid "None yet."
+msgstr "まだありません。"
+
+#: forge/ui/job_board_ui.gd:18
+msgid "Job Board"
+msgstr "依頼掲示板"
+
+#: forge/ui/job_board_ui.gd:21
+msgid "Nothing on offer right now. Come back later."
+msgstr "今は依頼がありません。また後で来てください。"
+
+#: forge/ui/job_board_ui.gd:46
+msgid "Take job"
+msgstr "依頼を受ける"
+
+#: forge/ui/keys_view.gd:36
+msgid "Key"
+msgstr "キー"
+
+#: forge/ui/keys_view.gd:36
+msgid "Second key"
+msgstr "予備のキー"
+
+#: forge/ui/keys_view.gd:36
+msgid "Controller"
+msgstr "コントローラー"
+
+#: forge/ui/keys_view.gd:69
+msgctxt "box"
+msgid "Empty"
+msgstr "空にする"
+
+#: forge/ui/keys_view.gd:75
+msgid "Standard keys"
+msgstr "標準のキー"
+
+#: forge/ui/keys_view.gd:85
+msgid "press..."
+msgstr "押してください"
+
+#: forge/ui/keys_view.gd:97
+msgid "%s on a box, then the new key or button. %s empties a box."
+msgstr "欄で%s、それから新しいキーを押します。%sで欄を空にします。"
+
+#: forge/ui/keys_view.gd:98
+msgid "Click a box and press the new key. Right-click a box to empty it."
+msgstr "欄をクリックして新しいキーを押します。右クリックで空になります。"
+
+#: forge/ui/keys_view.gd:115
+msgid "Press a controller button for \"%s\"."
+msgstr "「%s」に使うコントローラーのボタンを押してください。"
+
+#: forge/ui/keys_view.gd:115
+msgid "Press a key or mouse button for \"%s\"."
+msgstr "「%s」に使うキーかマウスボタンを押してください。"
+
+#: forge/ui/keys_view.gd:120
+msgid "Esc, or wait: leave it as it is."
+msgstr "Esc を押すか待つと、変わりません。"
+
+#: forge/ui/keys_view.gd:121
+msgid "%s: leave it as it is."
+msgstr "%s:そのままにします。"
+
+#: forge/ui/keys_view.gd:141
+msgid "\"%s\" has no controller button now."
+msgstr "「%s」に割り当てたボタンはなくなりました。"
+
+#: forge/ui/keys_view.gd:141
+msgid "\"%s\" has no key now."
+msgstr "「%s」に割り当てたキーはなくなりました。"
+
+#: forge/ui/keys_view.gd:147
+msgid "\"%s\" has its standard keys back."
+msgstr "「%s」を標準のキーに戻しました。"
+
+#: forge/ui/keys_view.gd:173
+msgid "This column is for a controller."
+msgstr "この列はコントローラー用です。"
+
+#: forge/ui/keys_view.gd:173
+msgid "Controller buttons go in the third column."
+msgstr "コントローラーのボタンは三列目に入れます。"
+
+#: forge/ui/keys_view.gd:177
+msgid "Press another, or Esc."
+msgstr "別のものを押すか、Esc を押してください。"
+
+#: forge/ui/keys_view.gd:184
+msgid "\"%s\" is on %s now."
+msgstr "「%s」は %s になりました。"
+
+#: forge/ui/keys_view.gd:191
+msgid "\"%s\" lost it and still has %s."
+msgstr "「%s」からは外れ、%s が残っています。"
+
+#: forge/ui/keys_view.gd:191
+msgid "\"%s\" lost it and has no button."
+msgstr "「%s」からは外れ、ボタンがなくなりました。"
+
+#: forge/ui/keys_view.gd:192
+msgid "\"%s\" lost it and has no key."
+msgstr "「%s」からは外れ、キーがなくなりました。"
+
+#: forge/ui/loading_view.gd:70
+msgid "Loading, this takes a few seconds"
+msgstr "読み込み中です。数秒かかります"
+
+#: forge/ui/lobby_ui.gd:28
+msgid "Lobby"
+msgstr "ロビー"
+
+#: forge/ui/lobby_ui.gd:31
+msgid "You play"
+msgstr "使うキャラクター"
+
+#: forge/ui/lobby_ui.gd:42
+msgid "Other team"
+msgstr "チームを替える"
+
+#: forge/ui/lobby_ui.gd:58
+msgid "Start"
+msgstr "開始"
+
+#: forge/ui/lobby_ui.gd:89
+msgid "host"
+msgstr "ホスト"
+
+#: forge/ui/lobby_ui.gd:91
+msgid "team blue"
+msgstr "青チーム"
+
+#: forge/ui/lobby_ui.gd:91
+msgid "team red"
+msgstr "赤チーム"
+
+#: forge/ui/lobby_ui.gd:101
+msgid "Connecting..."
+msgstr "接続中…"
+
+#: forge/ui/main_menu.gd:42  forge/ui/main_menu.gd:364
+msgid "Missions"
+msgstr "ミッション"
+
+#: forge/ui/main_menu.gd:42  forge/ui/main_menu.gd:477
+msgid "Multiplayer"
+msgstr "マルチプレイ"
+
+#: forge/ui/main_menu.gd:42  forge/ui/main_menu.gd:527
+msgid "Create"
+msgstr "作る"
+
+#: forge/ui/main_menu.gd:42  forge/ui/main_menu.gd:565
+msgid "Scenes"
+msgstr "シーン"
+
+#: forge/ui/main_menu.gd:42  forge/ui/pause_menu.gd:35  forge/ui/settings_menu.gd:22
+msgid "Settings"
+msgstr "設定"
+
+#: forge/ui/main_menu.gd:66
+msgid "Quit"
+msgstr "終了"
+
+#: forge/ui/main_menu.gd:121
+msgid "Save slot: %s"
+msgstr "セーブスロット:%s"
+
+#: forge/ui/main_menu.gd:255
+msgid "Signature: %s"
+msgstr "得意な武器:%s"
+
+#: forge/ui/main_menu.gd:281
+msgid "A third-person hub with a main story, side quests and life-sim systems (money, shops, needs, a day cycle, relationships). Missions launch from the job board into first-person play and report back."
+msgstr "三人称の拠点です。メインストーリー、サイドクエスト、日々の暮らし(お金、店、体調、昼と夜、人づきあい)があります。掲示板からミッションに出ると一人称になり、結果は拠点に反映されます。"
+
+#: forge/ui/main_menu.gd:287
+msgid "The save is damaged and can't be read."
+msgstr "セーブデータが壊れていて読み込めません。"
+
+#: forge/ui/main_menu.gd:294
+msgid "New game"
+msgstr "はじめから"
+
+#: forge/ui/main_menu.gd:334
+msgid "There is a story in this slot"
+msgstr "このスロットにはストーリーがあります"
+
+#: forge/ui/main_menu.gd:335
+msgid "A new one takes its place the next time the game is saved."
+msgstr "次にセーブしたとき、新しいものに置き換わります。"
+
+#: forge/ui/main_menu.gd:338
+msgid "Start in %s, which is empty"
+msgstr "空いている%sで始める"
+
+#: forge/ui/main_menu.gd:342
+msgid "Start over in this one"
+msgstr "このスロットで始め直す"
+
+#: forge/ui/main_menu.gd:369  forge/ui/upgrades_ui.gd:28  forge/ui/upgrades_ui.gd:126
+msgid "Upgrades"
+msgstr "強化"
+
+#: forge/ui/main_menu.gd:371
+msgid "First person by default (V toggles third person). Pick an operator on the right."
+msgstr "標準は一人称です(V で三人称)。右でキャラクターを選んでください。"
+
+#: forge/ui/main_menu.gd:373
+msgid "Continue  ·  %s"
+msgstr "続きから  ·  %s"
+
+#: forge/ui/main_menu.gd:387
+msgid "Single missions"
+msgstr "単発ミッション"
+
+#: forge/ui/main_menu.gd:392
+msgid "best %s"
+msgstr "最速 %s"
+
+#: forge/ui/main_menu.gd:397
+msgid "Open a level file..."
+msgstr "ステージファイルを開く…"
+
+#: forge/ui/main_menu.gd:413
+msgid "%d storey"
+msgid_plural "%d storeys"
+msgstr[0] "%d階建て"
+
+#: forge/ui/main_menu.gd:416
+msgid "Seed"
+msgstr "シード"
+
+#: forge/ui/main_menu.gd:417
+msgid "The same number builds the same level again. Empty: a random one."
+msgstr "同じ数字なら同じステージがもう一度作られます。空欄ならランダムです。"
+
+#: forge/ui/main_menu.gd:421  forge/ui/match_setup.gd:89
+msgid "Play"
+msgstr "プレイ"
+
+#: forge/ui/main_menu.gd:452
+msgid "Start: %s"
+msgstr "開始:%s"
+
+#: forge/ui/main_menu.gd:454
+msgid "Start over"
+msgstr "最初から"
+
+#: forge/ui/main_menu.gd:482
+msgid "Play against bots"
+msgstr "ボットと戦う"
+
+#: forge/ui/main_menu.gd:482
+msgid "Play without others"
+msgstr "一人で遊ぶ"
+
+#: forge/ui/main_menu.gd:486
+msgid "Online (direct IP, or in the same network)"
+msgstr "オンライン(IP 直接、または同じネットワーク)"
+
+#: forge/ui/main_menu.gd:489
+msgid "Your name"
+msgstr "あなたの名前"
+
+#: forge/ui/main_menu.gd:507
+msgid "Host"
+msgstr "部屋を作る"
+
+#: forge/ui/main_menu.gd:510
+msgid "Join"
+msgstr "参加する"
+
+#: forge/ui/main_menu.gd:528
+msgid "Level editor"
+msgstr "ステージエディター"
+
+#: forge/ui/main_menu.gd:529
+msgid "Model viewer"
+msgstr "モデルビューア"
+
+#: forge/ui/main_menu.gd:531
+msgid "Firing range"
+msgstr "射撃場"
+
+#: forge/ui/main_menu.gd:532
+msgid "Levels are text grids plus a JSON sidecar. The editor writes the same files, F5 playtests in the real mission / arena rules and F5 comes back. Voxel models are MagicaVoxel files: regenerate the samples with game/tools/gen_assets.gd or paint your own."
+msgstr "ステージは文字のマス目と JSON ファイルでできています。エディターも同じファイルを書き出し、F5 で実際のルールのまま試し、もう一度 F5 で戻ります。ボクセルモデルは MagicaVoxel のファイルです。見本は game/tools/gen_assets.gd で作り直せます。自分で描くこともできます。"
+
+#: forge/ui/main_menu.gd:566
+msgid "Watch any cutscene, with the operator picked on the right. Watching one here never touches a save."
+msgstr "右で選んだキャラクターで、どのカットシーンでも見られます。ここで見てもセーブデータは変わりません。"
+
+#: forge/ui/main_menu.gd:617
+msgid "Open a level file"
+msgstr "ステージファイルを開く"
+
+#: forge/ui/map_panel.gd:17
+msgid "There's no map of this place"
+msgstr "この場所の地図はありません"
+
+#: forge/ui/map_panel.gd:35
+msgid "Floor"
+msgstr "階"
+
+#: forge/ui/match_setup.gd:64
+msgid "Waves"
+msgstr "ウェーブ"
+
+#: forge/ui/match_setup.gd:64
+msgid "Mission together"
+msgstr "協力ミッション"
+
+#: forge/ui/match_setup.gd:95
+msgid "Where"
+msgstr "場所"
+
+#: forge/ui/match_setup.gd:101
+msgid "Bots"
+msgstr "ボット"
+
+#: forge/ui/match_setup.gd:109
+msgid "Bot skill"
+msgstr "ボットの強さ"
+
+#: forge/ui/match_setup.gd:111
+msgid "Companions"
+msgstr "仲間"
+
+#: forge/ui/match_setup.gd:113  forge/ui/match_setup.gd:168
+msgid "First to"
+msgstr "先取"
+
+#: forge/ui/match_setup.gd:155
+msgid "for %d"
+msgstr "%d人用"
+
+#: forge/ui/match_setup.gd:168
+msgid "Flags to win"
+msgstr "勝利に必要な旗"
+
+#: forge/ui/match_setup.gd:228
+msgid "the last one wins"
+msgstr "最後に残れば勝ち"
+
+#: forge/ui/match_setup.gd:228
+msgid "first to %d"
+msgstr "%d点先取"
+
+#: forge/ui/match_setup.gd:228
+msgid "%d bot"
+msgid_plural "%d bots"
+msgstr[0] "ボット%d体"
+
+#: forge/ui/match_setup.gd:228
+msgid "no bots"
+msgstr "ボットなし"
+
+#: forge/ui/match_setup.gd:229
+msgid "%d companion"
+msgid_plural "%d companions"
+msgstr[0] "仲間%d人"
+
+#: forge/ui/match_setup.gd:235
+msgid "There is nothing to play it on"
+msgstr "遊べるステージがありません"
+
+#: forge/ui/match_setup.gd:237
+msgid "%d can play this together at most"
+msgstr "一緒に遊べるのは%d人までです"
+
+#: forge/ui/menu_nav.gd:235
+msgid "Change"
+msgstr "変える"
+
+#: forge/ui/menu_nav.gd:237
+msgid "Type"
+msgstr "入力"
+
+#: forge/ui/menu_nav.gd:239
+msgid "Choose"
+msgstr "決定"
+
+#: forge/ui/menu_nav.gd:244
+msgctxt "menu"
+msgid "Back"
+msgstr "戻る"
+
+#: forge/ui/pause_menu.gd:24
+msgid "Paused"
+msgstr "一時停止"
+
+#: forge/ui/pause_menu.gd:25
+msgid "Resume"
+msgstr "再開"
+
+#: forge/ui/pause_menu.gd:32
+msgid "Restart"
+msgstr "やり直す"
+
+#: forge/ui/pause_menu.gd:36
+msgid "Quit to menu"
+msgstr "メニューに戻る"
+
+#: forge/ui/settings_view.gd:46
+msgid "Reset page"
+msgstr "このページを初期化"
+
+#: forge/ui/settings_view.gd:103
+msgid "The window, VSync and the frame rate limit wait until the game runs outside the Godot editor."
+msgstr "ウィンドウ、垂直同期、フレームレートの上限は、Godot エディターの外で動かしたときに有効になります。"
+
+#: forge/ui/settings_view.gd:110
+msgid "Back to the standard keys."
+msgstr "標準のキーに戻しました。"
+
+#: forge/ui/settings_view.gd:110
+msgid "Back to the standard settings on this page."
+msgstr "このページを標準の設定に戻しました。"
+
+#: forge/ui/shop_ui.gd:45
+msgid "Use now"
+msgstr "今すぐ使う"
+
+#: forge/ui/shop_ui.gd:52
+msgid "Buy %d"
+msgstr "%dで買う"
+
+#: forge/ui/shop_ui.gd:58
+msgid "Leave  [%s]"
+msgstr "店を出る  [%s]"
+
+#: forge/ui/slots_ui.gd:19
+msgid "Save slots"
+msgstr "セーブスロット"
+
+#: forge/ui/slots_ui.gd:20
+msgid "Each has its own story, missions, experience and checkpoint. Settings are the same in all of them."
+msgstr "それぞれに別のストーリー、ミッション、経験値、チェックポイントがあります。設定は共通です。"
+
+#: forge/ui/slots_ui.gd:43
+msgid "playing with this one"
+msgstr "使用中"
+
+#: forge/ui/slots_ui.gd:49
+msgid "Everything in it will be gone for good."
+msgstr "中身はすべて完全に消えます。"
+
+#: forge/ui/slots_ui.gd:50
+msgid "Empty it"
+msgstr "空にする"
+
+#: forge/ui/slots_ui.gd:54
+msgid "Keep it"
+msgstr "残す"
+
+#: forge/ui/slots_ui.gd:60
+msgid "Play with this one"
+msgstr "これで遊ぶ"
+
+#: forge/ui/slots_ui.gd:67
+msgid "Copy"
+msgstr "コピー"
+
+#: forge/ui/slots_ui.gd:72
+msgid "Into the first empty slot"
+msgstr "最初の空きスロットへ"
+
+#: forge/ui/slots_ui.gd:72
+msgid "There's no empty slot to copy it to"
+msgstr "コピー先の空きスロットがありません"
+
+#: forge/ui/slots_ui.gd:74
+msgid "Rename"
+msgstr "名前を変える"
+
+#: forge/ui/slots_ui.gd:76
+msgctxt "empty it"
+msgid "Empty"
+msgstr "空にする"
+
+#: forge/ui/slots_ui.gd:94
+msgid "OK"
+msgstr "OK"
+
+#: forge/ui/stealth_view.gd:139
+msgid "ALARM  %d:%02d"
+msgstr "警報  %d:%02d"
+
+#: forge/ui/type_pad.gd:26  forge/ui/type_pad.gd:49
+msgid "Delete"
+msgstr "消す"
+
+#: forge/ui/type_pad.gd:47
+msgid "Capitals"
+msgstr "大文字"
+
+#: forge/ui/type_pad.gd:48
+msgid "Space"
+msgstr "空白"
+
+#: forge/ui/type_pad.gd:50  forge/ui/upgrades_ui.gd:119
+msgid "Done"
+msgstr "完了"
+
+#: forge/ui/upgrades_ui.gd:65
+msgid "Done  [%s]"
+msgstr "完了  [%s]"
+
+#: forge/ui/upgrades_ui.gd:67
+msgid "Take every point back"
+msgstr "ポイントをすべて戻す"
+
+#: forge/ui/upgrades_ui.gd:95
+msgid "%s, rank %d."
+msgstr "%s、ランク%d。"
+
+#: forge/ui/upgrades_ui.gd:108
+msgid "%d point to spend"
+msgid_plural "%d points to spend"
+msgstr[0] "使えるポイント:%d"
+
+#: forge/ui/upgrades_ui.gd:109
+msgid "%d of %d experience to level %d."
+msgstr "経験値 %d / %d(レベル%dまで)。"
+
+#: forge/ui/upgrades_ui.gd:109
+msgid "The highest level there is."
+msgstr "最高レベルです。"
+
+#: forge/ui/upgrades_ui.gd:126
+msgid "(%d to spend)"
+msgid_plural "(%d to spend)"
+msgstr[0] "(残り%d)"

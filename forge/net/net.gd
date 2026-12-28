@@ -47,12 +47,12 @@ func host(port := DEFAULT_PORT) -> bool:
 	_peer = ENetMultiplayerPeer.new()
 	var err := _peer.create_server(port, MAX_PEERS)
 	if err != OK:
-		_status("Could not host on port %d (%s)" % [port, error_string(err)])
+		_status(Lang.t("Could not host on port %d (%s)", [port, error_string(err)]))
 		_peer = null
 		return false
 	multiplayer.multiplayer_peer = _peer
 	roster = {1: _my_info()}
-	_status("Hosting on port %d" % port)
+	_status(Lang.t("Hosting on port %d", port))
 	roster_changed.emit()
 	return true
 
@@ -62,11 +62,11 @@ func join(ip: String, port := DEFAULT_PORT) -> bool:
 	_peer = ENetMultiplayerPeer.new()
 	var err := _peer.create_client(ip, port)
 	if err != OK:
-		_status("Could not connect (%s)" % error_string(err))
+		_status(Lang.t("Could not connect (%s)", error_string(err)))
 		_peer = null
 		return false
 	multiplayer.multiplayer_peer = _peer
-	_status("Connecting to %s:%d ..." % [ip, port])
+	_status(Lang.t("Connecting to %s:%d ...", [ip, port]))
 	return true
 
 
@@ -97,7 +97,7 @@ func _on_connected() -> void:
 
 func _on_peer_connected(id: int) -> void:
 	if multiplayer.is_server():
-		_status("Peer %d connected" % id)
+		_status(Lang.t("Peer %d connected", id))
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -148,11 +148,11 @@ static func _build() -> String:
 ## Two versions of a game don't know the same messages, or the same levels.
 func _refusal(info: Dictionary) -> String:
 	if str(info.get("game", "")) != Registry.title:
-		return "That is another game: %s" % Registry.title
+		return Lang.later("That is another game: %s", Registry.title)
 	if str(info.get("version", "")) != ForgeVersion.VERSION:
-		return "The host's game is another version (engine %s, yours is %s)" % [ForgeVersion.VERSION, info.get("version", "older")]
+		return Lang.later("The host's game is another version (engine %s, yours is %s)", [ForgeVersion.VERSION, info.get("version", Lang.later("older"))])
 	if str(info.get("build", "")) != _build():
-		return "The host's game is another version (%s, yours is %s)" % [_build(), info.get("build", "")]
+		return Lang.later("The host's game is another version (%s, yours is %s)", [_build(), info.get("build", "")])
 	return ""
 
 

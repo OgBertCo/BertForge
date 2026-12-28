@@ -13,7 +13,7 @@ check() {                       # check <name> <seconds at most> <arguments for 
 	shift 2
 	timeout "$limit" "$GODOT" --headless "$@" > "$log" 2>&1 || code=$?
 	if [ $code -eq 0 ] && ! grep -q "SCRIPT ERROR" "$log"; then
-		printf 'ok      %-14s %3ds  %s\n' "$name" $((SECONDS - from)) "$(grep -E '[0-9]+ failed|with problems|self-test|repo check' "$log" | tail -1 | cut -c1-150)"
+		printf 'ok      %-14s %3ds  %s\n' "$name" $((SECONDS - from)) "$(grep -E '[0-9]+ failed|with problems|self-test|repo check|^texts: ' "$log" | tail -1 | cut -c1-150)"
 		grep "^SKIP" "$log" | sed 's/^/          /'
 		return
 	fi
@@ -91,6 +91,7 @@ group() {
 		project)
 			tool scripts 120 check_scripts
 			tool repository 60 repo_check
+			tool translations 90 lang
 			tool procgen 300 procgen_test
 			tool systems 120 systems_test
 			check editor 120 --path . res://game/scenes/level_editor.tscn -- --editor-test
@@ -111,6 +112,8 @@ group() {
 			tool saves 120 saves_test
 			tool menu 180 menu_test
 			tool assist 240 assist_test
+			tool languages 180 lang_test
+			tool colours 120 palette_test
 			tool americano 120 americano_test
 			tool cutscene 300 cutscene_test
 			tool ropes 300 rope_test ;;

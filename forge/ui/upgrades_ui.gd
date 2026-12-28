@@ -62,7 +62,7 @@ func _build(root: Control) -> void:
 	body.add_child(_why)
 	var foot := UiKit.hbox(8)
 	body.add_child(foot)
-	foot.add_child(UiKit.button("Done  [%s]" % Keys.label("pause"), close))
+	foot.add_child(UiKit.button(Lang.t("Done  [%s]", Keys.label("pause")), close))
 	if Progress.rules().respec == true:
 		foot.add_child(UiKit.button("Take every point back", func() -> void:
 			Progress.give_back(who)
@@ -89,10 +89,10 @@ func _row(id: String) -> Control:
 		var no := Progress.refusal(who, id)
 		if no != "":
 			Sfx.play("dry_fire", -6.0, 0.0)
-			_refresh("%s: %s." % [u.get("name", id), no])
+			_refresh(Lang.t("%s: %s.", [u.get("name", id), no]))
 		elif Progress.buy(who, id):
 			Sfx.play("objective", -6.0, 0.0)
-			_refresh("%s, rank %d." % [u.get("name", id), Progress.rank(who, id)]), 170.0)
+			_refresh(Lang.t("%s, rank %d.", [u.get("name", id), Progress.rank(who, id)])), 170.0)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(b)
 	_rows[id] = {"pips": pips, "button": b}
@@ -102,25 +102,25 @@ func _row(id: String) -> Control:
 func _refresh(say := "") -> void:
 	var s := Progress.standing(who)
 	var left := Progress.points(who)
-	_level.text = "Level %d" % s.level
+	_level.text = Lang.t("Level %d", s.level)
 	_bar.max_value = maxi(s.need, 1)
 	_bar.value = s.have if s.need > 0 else 1
-	_points.text = "%d point%s to spend" % [left, "" if left == 1 else "s"]
-	_why.text = say if say != "" else ("%d of %d experience to level %d." % [s.have, s.need, s.level + 1] if s.need > 0 else "The highest level there is.")
+	_points.text = Lang.n("%d point to spend", "%d points to spend", left)
+	_why.text = say if say != "" else (Lang.t("%d of %d experience to level %d.", [s.have, s.need, s.level + 1]) if s.need > 0 else Lang.t("The highest level there is."))
 	for id: String in _rows:
 		var have := Progress.rank(who, id)
 		var of := Progress.ranks_of(id)
 		var no := Progress.refusal(who, id)
 		_rows[id].pips.text = "●".repeat(have) + "○".repeat(of - have)
 		var b: Button = _rows[id].button
-		var cost := "%d point%s" % [Progress.cost(id, have), "" if Progress.cost(id, have) == 1 else "s"]
+		var cost := Lang.n("%d point", "%d points", Progress.cost(id, have))
 		if Progress.price(id, have) > 0:
 			cost += " + %d" % Progress.price(id, have)
-		b.text = "Done" if have >= of else (cost if no == "" or no.begins_with("Takes") or no.begins_with("Costs") else no)
+		b.text = Lang.t("Done") if have >= of else cost if no == "" or Progress.only_short(who, id) else no
 		b.modulate = Color.WHITE if no == "" else Color(1, 1, 1, 0.5)
 
 
 ## "Upgrades  (2 to spend)", for buttons that lead here.
 static func button_text(id: String) -> String:
 	var n := Progress.points(id)
-	return "Upgrades" + ("  (%d to spend)" % n if n > 0 else "")
+	return Lang.t("Upgrades") + ("  " + Lang.n("(%d to spend)", "(%d to spend)", n) if n > 0 else "")

@@ -62,7 +62,7 @@ const STICKS := ["move_forward", "move_back", "move_left", "move_right", "look_l
 
 ## Always opens the menu and can't be given away, so there is always a way back to this page.
 const MENU_KEY := "key:Escape"
-const RESERVED := {MENU_KEY: "Esc always opens the menu", "key:F3": "", "key:F5": "", "key:F7": "", "key:F8": "", "key:F12": ""}
+const RESERVED := {MENU_KEY: "Esc always opens the menu.", "key:F3": "", "key:F5": "", "key:F7": "", "key:F8": "", "key:F12": ""}
 
 const SIGNS := {"BracketLeft": "[", "BracketRight": "]", "Semicolon": ";", "Apostrophe": "'", "Comma": ",", "Period": ".",
 	"Slash": "/", "BackSlash": "\\", "Minus": "-", "Equal": "=", "QuoteLeft": "`", "Asterisk": "*", "Plus": "+", "Escape": "Esc",
@@ -373,16 +373,26 @@ static func label(id: String) -> String:
 		var list := _column(id, pad)
 		if not list.is_empty():
 			return code_label(list[0])
-	return "no key"
+	return Lang.t("no key")
 
 
 ## The same, for tight corners: "LMB".
 static func short(id: String) -> String:
-	var l := label(id)
-	return SHORT.get(l, l) if l != "no key" else ""
+	for pad: bool in [using_pad, not using_pad]:
+		var list := _column(id, pad)
+		if not list.is_empty():
+			var l := _printed(list[0])
+			return Lang.c("key, short", SHORT[l]) if SHORT.has(l) else code_label(list[0])
+	return ""
 
 
 static func code_label(code: String) -> String:
+	var l := _printed(code)
+	return Lang.c("key", l) if l.length() > 1 else l
+
+
+## In English, as it says in the tables above.
+static func _printed(code: String) -> String:
 	var e := event_for(code)
 	if e is InputEventKey:
 		var k := (e as InputEventKey).physical_keycode
@@ -397,7 +407,7 @@ static func code_label(code: String) -> String:
 	var names: Dictionary = PAD[brand]
 	if e is InputEventJoypadButton:
 		var b := int((e as InputEventJoypadButton).button_index)
-		return names.get(b, DPAD.get(b, "Button %d" % b))
+		return names.get(b, DPAD.get(b, Lang.t("Button %d", b)))
 	if e is InputEventJoypadMotion:
 		var m := e as InputEventJoypadMotion
 		if names.has(str(m.axis)):
@@ -410,18 +420,19 @@ static func code_label(code: String) -> String:
 ## "WASD", or what the player has instead.
 static func move_label() -> String:
 	var l := MOVES.map(func(id: String) -> String: return label(id))
-	if l.all(func(s: String) -> bool: return s.begins_with("L stick")):
-		return "Left stick"
+	if MOVES.all(func(id: String) -> bool: return not _column(id, using_pad).is_empty() and str(_column(id, using_pad)[0]) in ["jaxis:0-", "jaxis:0+", "jaxis:1-", "jaxis:1+"]):
+		return Lang.c("key", "Left stick")
 	return ("" if l.all(func(s: String) -> bool: return s.length() == 1) else " ").join(PackedStringArray(l))
 
 
 ## "[E] Open the locker"
 static func prompt(id: String, what: String) -> String:
-	return "[%s] %s" % [label(id), what] if what != "" else ""
+	return "[%s] %s" % [label(id), Lang.t(what)] if what != "" else ""
 
 
-## Puts the player's keys into a text: "Hold {key:jump}" -> "Hold Space".
+## The text in the player's language, with the player's keys in it: "Hold {key:jump}" -> "Hold Space".
 static func fill(text: String) -> String:
+	text = Lang.t(text)
 	if not text.contains("{key:"):
 		return text
 	if _token == null:

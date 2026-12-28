@@ -1302,7 +1302,7 @@ static func _switchyard() -> LevelData:
 		],
 		"waves": {"bay": {"count": 4, "kinds": ["trooper", "skitter", "gunner"], "interval": 0.8}},
 		"hints": [
-			{"on": "start", "text": "{key:interact} throws a lever. The gate it works wears the same colour", "do": "switch:gate", "late": 6.0, "time": 12.0},
+			{"on": "start", "text": "{key:interact} throws a lever. The gate it works wears the same sign", "do": "switch:gate", "late": 6.0, "time": 12.0},
 			{"on": "area:drop", "text": "{key:jump} across. You catch an edge by yourself; if you miss it, you start again from where you last stood", "late": 1.0, "time": 10.0},
 			{"on": "area:press", "text": "The button opens the gate for a few seconds only", "do": "switch:run", "late": 8.0, "time": 10.0},
 			{"on": "area:chasm", "text": "Shoot the target in the middle and the bridge comes for you. It doesn't wait long, and the planks don't hold anybody", "do": "switch:bridge", "late": 8.0, "time": 12.0},

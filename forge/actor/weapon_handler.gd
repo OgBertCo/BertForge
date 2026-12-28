@@ -234,10 +234,10 @@ func recently_fired() -> bool:
 
 func loadout_name() -> String:
 	if left == "":
-		return wr().get("name", right)
+		return Lang.t(str(wr().get("name", right)))
 	if left == right:
-		return wr().get("pair_name", "Twin " + str(wr().get("name", right)))
-	return "%s + %s" % [wr().get("name", right), wl().get("name", left)]
+		return Lang.t(str(wr().pair_name)) if wr().has("pair_name") else Lang.t("Twin %s", wr().get("name", right))
+	return Lang.t("%s + %s", [wr().get("name", right), wl().get("name", left)])
 
 
 func mag(h: String) -> int:

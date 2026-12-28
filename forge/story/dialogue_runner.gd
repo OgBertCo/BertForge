@@ -62,9 +62,11 @@ static func say(speaker: String, text: String) -> void:
 static func radio(speaker: String, text: String, seconds := 0.0) -> void:
 	if Cutscene.active():
 		await Cutscene.current.finished      # its subtitles are the only ones on screen
+	text = Lang.t(text)
+	speaker = Lang.t(speaker)
 	var t := seconds if seconds > 0.0 else clampf(text.length() * 0.06, 2.5, 7.0)
 	Sfx.play("talk", -4.0)
-	Sfx.subtitle_requested.emit("[%s] %s" % [speaker, text] if speaker != "" else text, t)
+	Sfx.subtitle_requested.emit(Lang.t("[%s] %s", [speaker, text]) if speaker != "" else text, t)
 
 
 static func check(cond: Dictionary) -> bool:
@@ -165,4 +167,4 @@ static func run(actions: Array) -> bool:
 
 static func fill(text: String) -> String:
 	return Keys.fill(text).format({"money": Life.money, "time": Life.time_string(), "player": Game.settings.player_name,
-		"name": Registry.character(Game.runner).get("name", "")})
+		"name": Lang.t(Registry.character(Game.runner).get("name", ""))})

@@ -57,6 +57,19 @@ const CAMERA := ""
 ## and no switch for it either.
 const BLOOD := true
 
+## The language this game's texts are written in. For each other one it can be played in there's a file game/lang/<code>.po:
+## "godot --headless --path . res://forge/tools/lang.tscn -- --new=de" makes one (docs/ENGINE.md §13.12). Without any, the
+## player isn't asked.
+const LANGUAGE := "en"
+
+## A font for letters the standard one doesn't have, by language ("" for all): {"ja": "res://game/fonts/mine.ttf"}. Without
+## one, the fonts of the player's computer are asked.
+const FONTS := {}
+
+## Other colours for what the engine shows (docs/ENGINE.md §13.13; Palette.STANDARD has the names), for everybody or for one
+## kind of eyes: {"standard": {"goal": "#ff9d00"}, "red_green": {"goal": "#ffd000"}}. palette_test says which look too much alike.
+const COLORS := {}
+
 ## Default movement for every character (each profile can override any key). Remove a key to
 ## keep the engine default. Speeds in m/s, gravity in m/s². Toggles switch parkour moves off
 ## for slower games: slide, wall_kick, mantle, kick (enemy and door kicks), hurdle, reflex. ledge: which edges the player

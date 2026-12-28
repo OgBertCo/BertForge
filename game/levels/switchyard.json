@@ -87,7 +87,7 @@
       "do": "switch:gate",
       "late": 6.0,
       "on": "start",
-      "text": "{key:interact} throws a lever. The gate it works wears the same colour",
+      "text": "{key:interact} throws a lever. The gate it works wears the same sign",
       "time": 12.0
     },
     {

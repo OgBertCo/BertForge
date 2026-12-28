@@ -193,6 +193,8 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Aiming with a controller** | The stick slows and settles over a body and raising your sights turns you to somebody close by; headshots stay up to the player, and shots go where the crosshair is. Four strengths, never on the mouse. Rumble. | `assist_test` |
 | **Save slots** | Three games side by side, each with its own story, campaigns, experience and checkpoint, to copy, rename and empty. Saves survive a crash in the middle of writing, a damaged one falls back on the one before, and the story saves itself if the player wants. | `saves_test` |
 | **Settings and keys** | Six pages in the main menu and in the pause menu: camera and comfort (field of view, shake, bob, HUD and subtitle size), difficulty, controls (speeds, hold or press once), keys and controller buttons, display, sound. Prompts and texts name the key the player has. A game adds its own settings and actions as table rows. | `settings_test` |
+| **Other languages** | The engine speaks English, German, Spanish, French, Brazilian Portuguese and Japanese, and so does the sample. A game gets a language by filling in one file; a tool collects its texts, keeps the files up to date and finds mistakes. | `lang_test` |
+| **Colour-blind players** | No colour is the only sign of anything: keycards, doors, switches, gates and teams wear shapes too, on the map as well. Two more sets of colours, for red-green and blue-yellow colour blindness, measured through those eyes, and a switch for developers to see the game that way. | `palette_test` |
 | **Controller menus** | Every menu works without a mouse: controller, or arrow keys and Enter. Tabs on the bumpers, sliders and lists, letters to pick for text fields, a line that says what the buttons do. New panels get it by themselves. | `menu_test` |
 | **Audio** | Every sound effect and four music styles synthesised in code, music zones, combat music, beat-synced lights. Drop in recordings to replace any sound. | `hazard_test` (music) |
 
@@ -417,6 +419,9 @@ godot --path . res://forge/tools/saves_test.tscn                   # "saves test
 godot --path . res://forge/tools/settings_test.tscn                # "settings test: N checks, 0 failed"
 godot --path . res://forge/tools/menu_test.tscn                    # "menu test: N checks, 0 failed"
 godot --path . res://forge/tools/assist_test.tscn                  # "assist test: N checks, 0 failed"
+godot --path . res://forge/tools/lang_test.tscn                    # "lang test: N checks, 0 failed"
+godot --path . res://forge/tools/palette_test.tscn                 # "palette test: N checks, 0 failed"
+godot --headless --path . res://forge/tools/lang.tscn              # "texts: ..., 0 problems"
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test   # "editor self-test: PASS"
 ```
 
@@ -506,6 +511,8 @@ user how to try it.
 | `--host [--play=<mode, waves or mission>] [--bots=n] [--start-after=<s>]` / `--join=<ip>`, `--port=<n>` | host or join online, on `game/scenes/main_menu.tscn` |
 | `--own-saves` | for scenes of your own that take pictures or test something: the player's saves are left alone (`--autoshot` does that by itself) |
 | `--time-scale=<k>` | run faster or slower |
+| `--lang=<code>`, `--lang=strange` | in this language; in one nobody speaks, which shows and prints every text that can't be translated yet or has no room |
+| `--see-as=<deutan, protan, tritan, grey>`, `--colors=<red_green, blue_yellow>` | the game through a colour-blind player's eyes; with the colours for them |
 | `--cutscene=<id>` with `--sheet[=<s>]`, `--no-cutscenes` | on `game/scenes/cutscene.tscn`: play a scene, or save a contact sheet of it; on missions: start without scenes |
 | `--body=<name> --show=<view>` | on `forge/tools/turnaround.tscn`: photograph a character (`turn`, `poses`, `moods`, `walk`, `game`, `close`, `head`, `lineup`) |
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
@@ -540,10 +547,13 @@ user how to try it.
 | `net_test` (83 checks) | a second copy of the game joins this one: a mission with its enemies, doors, pickups, hits, things thrown, weather and fires, going down and helping up; waves with points and buying; flags; a battle royale alone and in pairs, with the same ring, loot and places on both sides; bots far from both; a guest who loads for a long time; back to the lobby and on to the next |
 | `saves_test` (48 checks) | saves cut off in the middle, damaged and lost ones, files from before there were slots; every slot by itself, copies, emptying; the menu; the story saving itself |
 | `settings_test` (93 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
-| `menu_test` (73 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
+| `menu_test` (79 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; another language or other colours without losing your place; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
 | `assist_test` (65 checks) | what counts as seen, doors that hide a room, enemies coming and going on the map, checkpoints keeping it; rings that give nothing away, words, markers, objectives told where they are, every sample mission's; aim help over a body, flicks to the head, recoil, raising the sights, walls, hands off, none for the mouse, rumble; every part of the difficulty, a game's own levels, changing it after a defeat |
+| `lang_test` (88 checks) | looking texts up, words in another order, several of something, texts sent to somebody with another language; every translation file read and compared with its source; the tool that makes them; switching while the game runs; every menu in a language nobody speaks, with nothing forgotten and room for longer words |
+| `palette_test` (34 checks) | every pair of colours seen side by side, through the eyes each set is for; signs that can't be mistaken for each other; doors, keycards, levers and gates wearing the same one; a change of setting repainting what's there |
+| `lang` | every translation file against the texts there are: what's missing, and what's wrong |
 | editor self-test | painting, storeys, ramps, props, undo / redo, save and reload round trip, elevators, a preview for every brush that never touches the level, copying, turning, moving and saved rooms, connecting switches and drawing routes, areas and music zones, the report, generation |
-| `build_check` (14 checks) | run by an exported game itself (`--check-build`): every table, level, model, script and icon was packed; the menu, a mission, the hub and an arena start without an error |
+| `build_check` (16 checks) | run by an exported game itself (`--check-build`): every table, level, model, script, icon and translation was packed; the menu, a mission, the hub and an arena start without an error |
 | `repo_check` | a game made from the engine can't be pushed to the engine's repository |
 | the `starter` group (`.github/run_checks.sh`) | only in the engine's own repository: a new game can be made from it, can take in a newer engine, and passes these checks itself |
 
@@ -574,6 +584,9 @@ measured on one fast computer only (GeForce RTX 4070).
 - **Controllers are tested with simulated events,** not on real hardware; how the aim help feels in the hand is
   yours to judge, and its numbers are in one table (`AimHelp.LEVELS`). The level editor needs a mouse
   and a keyboard.
+- **The translations were written by an AI** and checked by tools for mistakes of form. No native speaker has read them yet; corrections
+  are welcome, one line in a file in `forge/lang/` or `game/lang/`.
+- **The colours for colour-blind players come out of a calculation** that models their eyes. Nobody they're for has played with them yet.
 - **Editor walk mode** playtests with enemies frozen.
 - **Match modes** are a table inside the engine (`forge/`) rather than game data.
 - **Chibi no Americano bodies are heavier than voxel ones** (22,000 to 33,000 triangles each) and

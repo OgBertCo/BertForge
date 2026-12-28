@@ -161,6 +161,8 @@ passwords and signing keys don't go in there (Godot keeps those in `.godot/`, wh
 *Resources → Filters to export*: `game/*.vox, game/*.json, game/*.txt`. If your game reads another
 kind of file, or you rename `game/`, change that line **in every preset**. In code, read such files
 with `FileAccess` from `res://` and write only to `user://`: a build can't write to its own files.
+Translations (`.po`) are packed without being named. A game in Japanese, Chinese or Thai needs `include_text_server_data` in the project settings
+(it's on), or the build can't break those lines; `--check-build` looks after that.
 
 ---
 
@@ -171,6 +173,8 @@ with `FileAccess` from `res://` and write only to `user://`: a build can't write
       Leaving it at `Bert-Forge` would share a folder with the engine's sample and every other game that did.
 - [ ] **Icon:** `icon.svg`.
 - [ ] **Titles:** `TITLE` and `SUBTITLE` in `game/game_manifest.gd`.
+- [ ] **Languages:** `lang.tscn` finds no problems, and somebody who speaks each language has read it. Without files in
+      `game/lang/` the game is in its own language only (`docs/ENGINE.md` §13.12).
 - [ ] **Sample content** you've replaced is gone (`FORK_WITH_CLAUDE.md` Part 5).
 - [ ] **The menu** shows what players should have. The level editor (**Create**) and **Scenes** are pages in
       `forge/ui/main_menu.gd`. In a build, the editor saves levels to the player's own folder.

@@ -52,6 +52,8 @@ const VERBS := {"cut": 1, "move": 2, "zoom": 2, "look": 1, "shake": 1, "bars": 1
 	"emote": 2, "hold": 2, "drop": 1, "show": 1, "hide": 1, "spawn": 2, "remove": 1, "fade": 1, "flash": 0,
 	"sound": 1, "music": 1, "weather": 1, "wait": 1, "together": 1, "if": 2, "do": 1, "dialogue": 1, "script": 1,
 	"mission": 1, "goto": 1, "end": 0}
+## Which arguments of a step are words somebody reads (LangTexts).
+const TEXT_STEPS := {"say": [2], "caption": [1], "title": [1, 2]}
 ## Shot sizes: how many metres of picture height they show ("close" goes by the head instead), fov.
 const SIZES := {"close": [0.0, 32.0], "medium": [1.15, 34.0], "full": [2.4, 38.0], "wide": [5.2, 44.0]}
 const DEFAULT_FOV := 42.0

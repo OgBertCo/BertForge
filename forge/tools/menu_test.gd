@@ -220,6 +220,19 @@ func _typing(m: Control) -> void:
 
 # ------------------------------------------------------------------ using it
 
+## Other colours build the page again as well, and this row is in the middle of it.
+func _colours(where: String, now: Callable) -> void:
+	nav.pick((now.call() as SettingsView).controls.color_vision)
+	for want: String in ["red_green", "standard"]:
+		await _press("joy:0")
+		await _press("joy:12" if want == "red_green" else "joy:11")
+		await _press("joy:0")
+		await _frames()
+		var row: Control = (now.call() as SettingsView).controls.color_vision
+		check("%s: with other colours you're still on that row (%s)" % [where, Palette.which], Palette.which == want and nav.picked() == row
+			and row.get_global_rect().intersects((now.call() as SettingsView)._scroll.get_global_rect()))
+
+
 func _use() -> void:
 	var m := _menu()
 	await _frames()
@@ -237,7 +250,23 @@ func _use() -> void:
 	var view := m._pages.settings.get_child(0) as SettingsView
 	check("RT turns the page inside", m._nav.current == "settings" and view.page == SettingsTable.pages()[1][0])
 	await _press("jaxis:4+", 0.05)
-	check("LT turns it back, and starts at its top", view.page == "game" and nav.picked() == view.controls.camera_mode)
+	check("LT turns it back, and starts at its top", view.page == "game" and nav.picked() == view.controls[SettingsTable.on_page("game")[0]])
+	if SettingsTable.offered("language"):                    # it comes first, and the whole page is built again in the new one
+		for i in 2:
+			var was_in := Lang.current
+			await _press("joy:0")
+			await _press("joy:12" if i == 0 else "joy:11")
+			await _press("joy:12" if i == 0 else "joy:11")
+			await _press("joy:0")
+			await _frames()
+			view = m._pages.settings.get_child(0)
+			check("%s language can be chosen, and you're still on it (%s)" % [["another", "and the first"][i], Lang.current], Lang.current != was_in and is_instance_valid(nav.picked()) and nav.picked() == view.controls.language)
+		if nav.picked() == view.controls.language:
+			await _press("joy:12")
+	await _colours("the main menu", func() -> SettingsView: return m._pages.settings.get_child(0))
+	view = m._pages.settings.get_child(0)
+	nav.pick(view.controls.camera_mode)
+	await _frames()
 	# a slider
 	await _press("joy:12")
 	var fov := view.controls.fov as HSlider
@@ -324,6 +353,11 @@ func _use() -> void:
 # ------------------------------------------------------------------ the Keys page
 
 func _keys() -> void:
+	var over := SettingsMenu.open("game")
+	await _wait(0.4)                                 # a mouse that has just moved takes over while a list is open
+	await _colours("over a game", func() -> SettingsView: return over.view)
+	over.close()
+	await _mouse()
 	SettingsView.last_page = "keys"
 	var s := SettingsMenu.open()
 	await _frames()

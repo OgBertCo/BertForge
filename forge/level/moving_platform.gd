@@ -39,6 +39,7 @@ var delay := 0.0
 var size := Vector2(2.86, 2.86)
 var stops: Array[Vector3] = [Vector3.ZERO]        # from its place in the level
 var color := Color("#4fd0ff")
+var emblem := ""                # the sign of the wire that works it (Wires.emblem_of)
 var look := {}                  # the theme's row "platform": color, planks
 var level: GridLevel
 var at := 0                     # the stop it's at, or has left
@@ -529,6 +530,8 @@ func _build() -> void:
 	for s: float in [-1.0, 1.0]:
 		Elevator._box(_model, Vector3(w, 0.05, 0.08), Vector3(0, -0.02, s * (d * 0.5 - 0.035)), edge)
 		Elevator._box(_model, Vector3(0.08, 0.05, d), Vector3(s * (w * 0.5 - 0.035), -0.02, 0), edge)
+	if emblem != "":
+		Emblem.plate(_model, emblem, minf(minf(w, d) * 0.22, 0.4), Vector3(0, 0.012, 0), Vector3.UP, color, false)
 	if kind == "moving":
 		Elevator._box(_model, Vector3(w * 0.45, 0.2, d * 0.45), Vector3(0, -THICK - 0.1, 0), Elevator._metal(Color("#2a2d36")))
 		Elevator._box(_model, Vector3(w * 0.28, 0.03, d * 0.28), Vector3(0, -THICK - 0.21, 0), edge)

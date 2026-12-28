@@ -33,6 +33,7 @@ func _build(root: Control) -> void:
 	var seen: Array = range(map.data.floors()).filter(func(f: int) -> bool: return f == floor_ or map.extent(f).has_area())
 	if seen.size() > 1:
 		var row := TabRow.new("Floor")
+		row.most = ROOM.x
 		for f: int in seen:
 			row.add(str(f), map.data.storey_title(f))
 		row.mark(str(floor_))
@@ -47,22 +48,25 @@ func _build(root: Control) -> void:
 	_paper.fit()
 	var foot := UiKit.hbox(16)
 	body.add_child(foot)
-	for k: Array in [["You", MapDraw.ME], ["Goal", MapDraw.GOAL], ["Door", SeenMap.DOOR], ["Stairs", SeenMap.STAIRS], ["Ladder", SeenMap.LADDER], ["Elevator", SeenMap.LIFT], ["Platform", SeenMap.DECK, "\""], ["Switch", SeenMap.SWITCH, ")"],
-			["Zipline", SeenMap.ROPE, Zipline.CHAR], ["Grapple point", SeenMap.ROPE, "hook"]]:
-		if k.size() > 2 and (map.level.grapples.is_empty() if k[2] == "hook" else map.data.find_all(k[2]).is_empty()):
+	for k: Array in [["You", "you", null], ["Goal", "goal", null], ["Door", "", SeenMap.DOOR], ["Stairs", "stairs", SeenMap.STAIRS], ["Ladder", "ladder", SeenMap.LADDER], ["Elevator", "lift", SeenMap.LIFT],
+			["Platform", "platform", SeenMap.DECK, "\""], ["Switch", "switch", SeenMap.SWITCH, ")"], ["Zipline", "rope", null, Zipline.CHAR], ["Grapple point", "hook", null, "hook"]]:
+		if k.size() > 3 and (map.level.grapples.is_empty() if k[3] == "hook" else map.data.find_all(k[3]).is_empty()):
 			continue
 		var pair := UiKit.hbox(5)
-		var dot := ColorRect.new()
-		dot.color = Color(k[1], 1.0)
-		dot.custom_minimum_size = Vector2(12, 12)
+		var dot := Control.new()
+		dot.custom_minimum_size = Vector2(15, 15)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.draw.connect(func() -> void:
+			if k[2] != null:
+				dot.draw_rect(Rect2(Vector2.ZERO, dot.size), Color(k[2], 1.0))
+			MapDraw.symbol(dot, k[1], dot.size * 0.5, 7.0))
 		pair.add_child(dot)
 		pair.add_child(UiKit.label(k[0], 14, UiKit.DIM))
 		foot.add_child(pair)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	foot.add_child(UiKit.button("Close  [%s]" % Keys.label("map" if not Keys.using_pad else "pause"), close))
+	foot.add_child(UiKit.button(Lang.t("Close  [%s]", Keys.label("map" if not Keys.using_pad else "pause")), close))
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -98,6 +102,7 @@ class Paper:
 		var f := panel.floor_
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
 		MapDraw.level(self, m, f, _at)
+		MapDraw.places(self, m, f, _at)
 		if HUD.current:
 			MapDraw.shapes(self, HUD.current.rings, _at, 1.6, Rect2(Vector2.ZERO, size))
 		var font := get_theme_default_font()
@@ -108,7 +113,8 @@ class Paper:
 			if not known or str(a.get("name", "")) == "" or not int(a.get("storey", -1)) in [-1, f]:
 				continue
 			var p := _at * (Vector2(SeenMap.area_rect(a).position) + Vector2(SeenMap.area_rect(a).size) * 0.5)
-			var w := font.get_string_size(str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
+			var name_ := Lang.t(str(a.name))
+			var w := font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x
 			p.x = clampf(p.x - w * 0.5, 4.0, maxf(size.x - w - 4.0, 4.0))
 			var spot := Rect2(p + Vector2(0, 5 - big), Vector2(w, big + 3))
 			for step: float in [0.0, big + 3.0, -big - 3.0, big * 2.0 + 6.0]:          # one name isn't written over another
@@ -117,7 +123,7 @@ class Paper:
 					spot.position.y += step
 					break
 			taken.append(spot)
-			draw_string_outline(font, p + Vector2(0, 5), str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, big, 5, Color(0, 0, 0, 0.85))
-			draw_string(font, p + Vector2(0, 5), str(a.name), HORIZONTAL_ALIGNMENT_LEFT, -1, big, Color(1, 1, 1, 0.85))
+			draw_string_outline(font, p + Vector2(0, 5), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, big, 5, Color(0, 0, 0, 0.85))
+			draw_string(font, p + Vector2(0, 5), name_, HORIZONTAL_ALIGNMENT_LEFT, -1, big, Color(1, 1, 1, 0.85))
 		if is_instance_valid(panel.me):
 			MapDraw.marks(self, m, f, _at, panel.way, panel.me, clampf(_px / 6.0, 1.0, 1.8))

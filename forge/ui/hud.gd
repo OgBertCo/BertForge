@@ -36,6 +36,7 @@ var _sub_t := 0.0
 var _vignette: ColorRect
 var _frost: ColorRect               # cold and heat (§7.15)
 var _needs: NeedsView
+var _cards: Emblem.Cards              # the keycards in their pocket
 var _flash: ColorRect
 var _overlay: Overlay
 var _friends: Friends
@@ -204,6 +205,8 @@ func _label_at(preset: int, pos: Vector2, sz: Vector2, font: int, col: Color) ->
 	l.position = pos
 	l.size = sz
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if preset in [Control.PRESET_TOP_RIGHT, Control.PRESET_BOTTOM_RIGHT]:
+		l.grow_horizontal = Control.GROW_DIRECTION_BEGIN       # longer words go inwards, not off the screen
 	root.add_child(l)
 	return l
 
@@ -228,9 +231,9 @@ func _build_vitals() -> void:
 	root.add_child(_friends)
 	var bars := UiKit.vbox(5)
 	box.add_child(bars)
-	_hp = UiKit.bar(UiKit.DANGER, 260, 16)
+	_hp = UiKit.bar(Palette.of("hp"), 260, 16)
 	bars.add_child(_hp)
-	_armor = UiKit.bar(Color(0.35, 0.6, 1.0), 260, 8)
+	_armor = UiKit.bar(Palette.of("armor"), 260, 8)
 	bars.add_child(_armor)
 	_gauge = UiKit.bar(UiKit.ACCENT, 200, 8)
 	bars.add_child(_gauge)
@@ -243,6 +246,10 @@ func _build_vitals() -> void:
 	_needs.visible = false
 	bars.add_child(_needs)
 	bars.move_child(_needs, 0)
+	_cards = Emblem.Cards.new()
+	bars.add_child(_cards)
+	bars.move_child(_cards, 0)
+	Game.colors_changed.connect(_recolour)
 	_xp = UiKit.label("", 14, UiKit.GOLD)
 	_xp.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	_xp.add_theme_constant_override("outline_size", 4)
@@ -260,6 +267,7 @@ func _build_ammo() -> void:
 	v.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	v.position = Vector2(-300, -120)
 	v.custom_minimum_size = Vector2(280, 0)
+	v.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_END
 	root.add_child(v)
 	_ammo = UiKit.label("", 44, UiKit.TEXT)
@@ -286,10 +294,20 @@ func bind(p: ForgePlayer) -> void:
 	_apply_mode()
 
 
+## Other colours were chosen while this was already up. What's drawn every time asks for them itself.
+func _recolour() -> void:
+	for r: Array in [[_hp, "hp"], [_armor, "armor"], [_gauge, "accent"], [_meter, "warn"]]:
+		((r[0] as ProgressBar).get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Palette.of(r[1])
+	for l: Label in [_xp, _points]:
+		l.add_theme_color_override("font_color", UiKit.GOLD)
+	_loadout.add_theme_color_override("font_color", UiKit.ACCENT)
+	_cards.queue_redraw()
+
+
 ## The level and what this mission has earned so far. It lights up when that grows.
 func experience(level: int, earned: int) -> void:
 	_xp.visible = true
-	_xp.text = "Level %d" % level + ("   +%d" % earned if earned > 0 else "")
+	_xp.text = Lang.t("Level %d", level) + ("   +%d" % earned if earned > 0 else "")
 	if earned > 0:
 		_xp.modulate = Color(2, 2, 1.6)
 		_xp.create_tween().set_ignore_time_scale(true).tween_property(_xp, "modulate", Color(1, 1, 1, 0.8), 0.8)
@@ -392,7 +410,7 @@ func _toast(text: String, color: Color, time: float) -> void:
 
 ## Moves the subtitles up by so many pixels, for something that goes under them.
 func _show_banner(big: String, small: String, color: Color, time: float) -> void:
-	(_banner.get_child(0) as Label).text = big
+	(_banner.get_child(0) as Label).text = Keys.fill(big)
 	(_banner.get_child(0) as Label).add_theme_color_override("font_color", color.lightened(0.25))
 	(_banner.get_child(1) as Label).text = Keys.fill(small)
 	(_banner.get_child(1) as Label).visible = small != ""
@@ -440,7 +458,7 @@ func _boss(who: Node, label: String, ratio: float, color: Color, marks: Array) -
 	var bar: ProgressBar = row.get_node("Bar")
 	bar.value = ratio * 100.0
 	(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = color
-	(row.get_node("Name") as Label).text = label
+	(row.get_node("Name") as Label).text = Lang.t(label)
 	(row.get_node("Name") as Label).add_theme_color_override("font_color", color.lightened(0.3))
 
 
@@ -507,14 +525,13 @@ func _process(delta: float) -> void:
 	_lead.text = ("> " + Keys.fill(Story.lead())) if Story.lead() != "" and mode != "arena" else ""
 	if mode == "hub":
 		var n := Life.needs
-		_hub_info.text = "%s\nMoney  %d\nHunger %d  Energy %d  Mood %d" % [Life.time_string(), Life.money, int(n.hunger), int(n.energy), int(n.mood)]
-		if n.has("thirst"):
-			_hub_info.text = _hub_info.text.replace("  Energy", "  Thirst %d  Energy" % int(n.thirst))
 		var sky := Weather.here(get_tree())
-		if sky:
-			_hub_info.text = _hub_info.text.replace("\nMoney", "   %s\nMoney" % sky.label())
+		var needs := [Lang.t("Hunger %d", int(n.hunger)), Lang.t("Energy %d", int(n.energy)), Lang.t("Mood %d", int(n.mood))]
+		if n.has("thirst"):
+			needs.insert(1, Lang.t("Thirst %d", int(n.thirst)))
+		_hub_info.text = "%s%s\n%s\n%s" % [Life.time_string(), "   " + sky.label() if sky else "", Lang.t("Money  %d", Life.money), "  ".join(PackedStringArray(needs))]
 		if not Life.party.is_empty():
-			_hub_info.text += "\nWith you: " + ", ".join(Life.party.map(Party.name_of))
+			_hub_info.text += "\n" + Lang.t("With you: %s", ", ".join(Life.party.map(func(id: String) -> String: return Lang.t(Party.name_of(id)))))
 	if timer_value >= 0.0:
 		_timer.text = "%d:%02d" % [int(timer_value) / 60, int(timer_value) % 60]
 	else:
@@ -523,6 +540,8 @@ func _process(delta: float) -> void:
 		return
 	var p := player
 	_needs.follow(p, real)
+	_cards.who = p
+	_cards.look()
 	var chill := p.survival.warmth if _needs.visible and p.survival.has("warmth") else 0.0
 	_frost.visible = absf(chill) > 25.0
 	if _frost.visible:
@@ -553,11 +572,11 @@ func _process(delta: float) -> void:
 			_reserve.text = "%d   %d" % [w.reserve_for("l"), w.reserve_for("r")]
 		else:
 			_ammo.text = "%d" % w.mag("r") if int(d.get("mag", 0)) > 0 else ""
-			_reserve.text = "/ %d %s" % [w.reserve_for("r"), d.get("ammo", "")] if int(d.get("mag", 0)) > 0 else ""
-		_loadout.text = w.loadout_name() + ("   RELOADING" if w.reloading() else "")
+			_reserve.text = "/ %d %s" % [w.reserve_for("r"), Lang.c("ammo", str(d.get("ammo", "")))] if int(d.get("mag", 0)) > 0 else ""
+		_loadout.text = w.loadout_name() + ("   " + Lang.t("RELOADING") if w.reloading() else "")
 	_paid = maxf(_paid - real * 2.0, 0.0)
 	_points.visible = BuySpot.open and mode == "mission"
-	_points.text = "%d points" % p.score + ("   " + ", ".join(p.perks.values().map(func(r: Dictionary) -> String: return str(r.get("name", "")))) if not p.perks.is_empty() else "")
+	_points.text = Lang.n("%d point", "%d points", p.score) + ("   " + ", ".join(p.perks.values().map(func(r: Dictionary) -> String: return Lang.t(str(r.get("name", ""))))) if not p.perks.is_empty() else "")
 	_points.modulate = Color.WHITE.lerp(Color(1.6, 1.6, 1.3), _paid)
 	if p.down:
 		_flash.color = Color(0.25, 0.0, 0.02, 0.32)
@@ -604,10 +623,10 @@ class Crosshair:
 				draw_line(d * gap, d * (gap + 9.0), col, 2.0)
 			draw_rect(Rect2(-1, -1, 2, 2), col)
 		if _hit > 0.0:
-			var hc := Color(1, 0.2, 0.2, _hit) if _kill else (Color(1, 0.85, 0.2, _hit) if _head else Color(1, 1, 1, _hit))
-			var s := 10.0 + (1.0 - _hit) * 4.0
+			var hc := Color(Palette.of("hit_kill") if _kill else Palette.of("hit_head") if _head else Color.WHITE, _hit)
+			var s := (14.0 if _kill else 10.0) + (1.0 - _hit) * 4.0
 			for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-				draw_line(d * 5.0, d * s, hc, 2.5)
+				draw_line(d * 5.0, d * s, hc, 4.0 if _kill else 2.5)
 		var ch := p.charge_ratio()
 		if ch > 0.0:
 			draw_rect(Rect2(-40, 26, 80, 6), Color(0, 0, 0, 0.6))
@@ -676,7 +695,7 @@ class AbilitySlots:
 			var st := "x%d" % int(inf.stacks)
 			_text(font, r.end - Vector2(font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 5, 6), st, 16, UiKit.GOLD)
 		if str(inf.get("label", "")) != "":
-			draw_string(font, r.position + Vector2(0, 74), str(inf.label), HORIZONTAL_ALIGNMENT_CENTER, S, 11, UiKit.DIM)
+			draw_string(font, r.position + Vector2(0, 74), Lang.t(str(inf.label)), HORIZONTAL_ALIGNMENT_CENTER, S, 11, UiKit.DIM)
 		_text(font, r.position + Vector2(6, 16), Keys.short("ability_%d" % (i + 1)), 12, Color.WHITE)
 
 	func _text(font: Font, at: Vector2, t: String, px: int, c: Color) -> void:
@@ -731,11 +750,11 @@ class Friends:
 			if c.dead and not c.down:
 				note = "out"
 			elif c.dead:
-				note = "down   %d" % ceili(c.down_t) if c.down_t > 0.0 else "needs help"
+				note = Lang.t("down   %d", ceili(c.down_t)) if c.down_t > 0.0 else Lang.t("needs help")
 			elif c is Companion and (c as Companion).waiting:
 				note = "waiting"
 			elif c is Companion and (c.brain as CompanionBrain).ordered != null:
-				note = "on it"
+				note = Lang.t("on it")
 			var text := c.display_name + ("   " + note if note != "" else "")
 			draw_string_outline(font, Vector2(0, y + 13), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color.BLACK)
 			draw_string(font, Vector2(0, y + 13), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
@@ -758,7 +777,7 @@ class Overlay:
 				arcs.remove_at(i)
 				continue
 			var ang: float = a.a - PI / 2.0
-			draw_arc(c, 120.0, ang - 0.35, ang + 0.35, 16, Color(1, 0.15, 0.15, a.t * 0.8), 8.0)
+			draw_arc(c, 120.0, ang - 0.35, ang + 0.35, 16, Color(Palette.of("hurt"), a.t * 0.8), 8.0)
 		var p := hud.player
 		if p and p.reflex_on:
 			var k := (1.0 - p.reflex_ts) / 0.7

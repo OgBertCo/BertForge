@@ -72,7 +72,11 @@ func _tables() -> void:
 
 
 func _files() -> void:
-	var bad := []
+	var bad := Lang.languages().filter(func(code: String) -> bool: return code != Lang.source() and not load("%s/%s.po" % [Lang.folder(), code]) is Translation)
+	check("every language can be read: %s %s" % [", ".join(PackedStringArray(Lang.languages())), bad], bad.is_empty())
+	if Lang.languages().any(func(code: String) -> bool: return code.get_slice("_", 0) in ["ja", "zh", "th", "lo", "km", "my"]):
+		check("lines without spaces can be broken", ProjectSettings.get_setting("internationalization/locale/include_text_server_data", false) == true)
+	bad = []
 	for id: String in Registry.missions:
 		if LevelData.load_file(str(Registry.missions[id].get("level", ""))) == null:
 			bad.append(id)

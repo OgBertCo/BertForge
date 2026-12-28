@@ -37,9 +37,9 @@ func _build(root: Control) -> void:
 		v.add_child(desc)
 		var tags := []
 		if j.has("type"):
-			tags.append(str(j.type).to_upper())
+			tags.append(Lang.c("job", str(j.type)).to_upper())
 		if j.has("runner"):
-			tags.append("Operator: " + str(Registry.character(j.runner).get("name", j.runner)))
+			tags.append(Lang.t("Operator: %s", Registry.character(j.runner).get("name", j.runner)))
 		if not tags.is_empty():
 			v.add_child(UiKit.label("  ·  ".join(tags), 13, UiKit.ACCENT))
 		var jid: String = id
@@ -47,4 +47,4 @@ func _build(root: Control) -> void:
 			close()
 			Life.take_job(jid)))
 		body.add_child(card)
-	body.add_child(UiKit.button("Close  [%s]" % Keys.label("pause"), close))
+	body.add_child(UiKit.button(Lang.t("Close  [%s]", Keys.label("pause")), close))

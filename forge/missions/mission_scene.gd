@@ -111,7 +111,7 @@ func _set_up() -> void:
 			player.score = int(waves.start)
 	if online:
 		player.brain.set("enabled", begun)
-		hud.wait_text = "" if begun else "Waiting for the others"
+		hud.wait_text = "" if begun else Lang.t("Waiting for the others")
 		_wait = Coop.num("wait")
 	else:
 		_begin()
@@ -353,9 +353,9 @@ func _mind_each_other(real: float) -> void:
 		return
 	hud.wait_text = "" if begun else hud.wait_text
 	if player.down:
-		hud.wait_text = "Hold on: %d" % ceili(player.down_t)
+		hud.wait_text = Lang.t("Hold on: %d", ceili(player.down_t))
 	elif player.dead:
-		hud.wait_text = "You're back when this wave is over" if not waves.is_empty() else ("Back in %d" % ceili(maxf(Coop.num("back") - float(_out.get(local_id, 0.0)), 0.0)) if Coop.num("back") > 0.0 else "")
+		hud.wait_text = Lang.t("You're back when this wave is over") if not waves.is_empty() else (Lang.t("Back in %d", ceili(maxf(Coop.num("back") - float(_out.get(local_id, 0.0)), 0.0))) if Coop.num("back") > 0.0 else "")
 	if guest():
 		return
 	if director.crowd().is_empty() and not (_all().any(func(p: ForgePlayer) -> bool: return p.down) and party.members.any(func(c: Companion) -> bool: return not c.dead)):
@@ -473,11 +473,11 @@ func _waves_end() -> void:
 	var got := _bank()
 	if not from_editor:
 		Campaign.note_wave(_wave_key(), n)
-	var line := "You got to wave %d." % n
+	var line := Lang.t("You got to wave %d.", n)
 	if _best > 0:
-		line += "  Your best before: %d." % _best if n > _best else "  Your best: %d." % _best
+		line += "  " + (Lang.t("Your best before: %d.", _best) if n > _best else Lang.t("Your best: %d.", _best))
 	var b := _end_buttons(false)
-	hud.end_screen("WAVE %d" % n, "%s\n%s%s%s" % [data.meta.get("name", ""), line, _who_did_what(), got], n > _best, b)
+	hud.end_screen(Lang.t("WAVE %d", n), "%s\n%s%s%s" % [Lang.t(data.meta.get("name", "")), line, _who_did_what(), got], n > _best, b)
 
 
 # ------------------------------------------------------------------ the end
@@ -485,7 +485,7 @@ func _waves_end() -> void:
 ## Kills of everybody, if there's more than one.
 func _who_did_what() -> String:
 	if not online:
-		return "\nKills %d" % player.kills
+		return "\n" + Lang.t("Kills %d", player.kills)
 	var out := ""
 	for id: int in entries:
 		out += "\n%s   %d" % [entries[id].name, int(entries[id].kills)]
@@ -526,7 +526,7 @@ func _on_complete() -> void:
 	var got := _bank()
 	Campaign.finished(Game.params, {"time": director.elapsed, "kills": player.kills}, Checkpoint.player_state(player))
 	var last := Campaign.of(Game.params) != "" and Campaign.next(Game.params) == ""
-	_results("CAMPAIGN COMPLETE" if last else "MISSION COMPLETE", "%s\nTime %s   Kills %d%s%s%s%s" % [data.meta.get("name", ""), t, player.kills, _who_did_what() if online else "", ("   Reward %d" % reward) if reward > 0 else "", "\n" + level.stealth.summary() if level.stealth.on else "", got])
+	_results(Lang.t("CAMPAIGN COMPLETE") if last else Lang.t("MISSION COMPLETE"), "%s\n%s%s%s%s%s" % [Lang.t(data.meta.get("name", "")), Lang.t("Time %s   Kills %d", [t, player.kills]), _who_did_what() if online else "", "   " + Lang.t("Reward %d", reward) if reward > 0 else "", "\n" + level.stealth.summary() if level.stealth.on else "", got])
 	get_tree().paused = false
 	player.brain.set("enabled", false)
 	_report(true)
@@ -551,7 +551,7 @@ func _bank() -> String:
 		first = false                 # a level file opened by hand: nobody knows whether you've been here
 	var n := Progress.pay(earned, data.meta, first)
 	var up := Progress.add_xp(player.char_id, n)
-	return "\n+%d experience%s" % [n, "   Level %d!" % Progress.level(player.char_id) if up > 0 else ""]
+	return "\n" + Lang.t("+%d experience", n) + ("   " + Lang.t("Level %d!", Progress.level(player.char_id)) if up > 0 else "")
 
 
 func _on_failed(reason: String) -> void:
@@ -567,7 +567,7 @@ func _on_failed(reason: String) -> void:
 func _failed_screen(reason: String) -> void:
 	var b := _end_buttons(false)
 	if Difficulty.on() and SettingsTable.offered("difficulty") and not guest():
-		b.insert(b.size() - 1, ["Difficulty: %s" % Difficulty.title(), func() -> void:
+		b.insert(b.size() - 1, [Lang.t("Difficulty: %s", Difficulty.title()), func() -> void:
 			SettingsMenu.open("difficulty").closed.connect(_failed_screen.bind(reason))])
 	hud.end_screen("MISSION FAILED", reason, false, b)
 
@@ -585,18 +585,18 @@ func _end_buttons(success: bool) -> Array:
 	if online:
 		return _end_buttons_online(success)
 	if from_editor:
-		b.append(["Back to editor  [F5]", _back_to_editor])
+		b.append([Lang.later("Back to editor  [F5]"), _back_to_editor])
 	if success and Campaign.next(Game.params) != "":
 		var to := Campaign.next(Game.params)
-		b.append(["Next: %s" % Registry.mission(to).get("name", to), func() -> void: Campaign.play(to, Campaign.of(Game.params))])
+		b.append([Lang.t("Next: %s", Registry.mission(to).get("name", to)), func() -> void: Campaign.play(to, Campaign.of(Game.params))])
 	if not success and not checkpoint.is_empty():
-		b.append(["Back to the checkpoint", _to_checkpoint])
+		b.append([Lang.later("Back to the checkpoint"), _to_checkpoint])
 	if not success or not bool(Game.params.get("story", false)):
-		b.append(["Restart mission" if not success and not checkpoint.is_empty() else "Retry", _retry])
+		b.append([Lang.later("Restart mission") if not success and not checkpoint.is_empty() else Lang.later("Retry"), _retry])
 	var ret: String = Game.params.get("return_scene", "")
 	if ret != "":
-		b.append(["Continue", func() -> void: Game.goto(ret, {"returning": true})])
-	b.append(["Main menu", Game.goto_menu])
+		b.append([Lang.later("Continue"), func() -> void: Game.goto(ret, {"returning": true})])
+	b.append([Lang.later("Main menu"), Game.goto_menu])
 	return b
 
 
@@ -606,13 +606,13 @@ func _end_buttons_online(success: bool) -> Array:
 	if hosting():
 		if success and Campaign.next(Game.params) != "":
 			var to := Campaign.next(Game.params)
-			b.append(["Next: %s" % Registry.mission(to).get("name", to), func() -> void:
+			b.append([Lang.t("Next: %s", Registry.mission(to).get("name", to)), func() -> void:
 				Net.start_match(Campaign.params_for(to, Campaign.of(Game.params)).merged({"scene": "mission_scene"}))])
 		if not success and not checkpoint.is_empty():
-			b.append(["Back to the checkpoint", _to_checkpoint])
-		b.append(["Again from the start", _retry])
+			b.append([Lang.later("Back to the checkpoint"), _to_checkpoint])
+		b.append([Lang.later("Again from the start"), _retry])
 		b.append(["Back to the lobby", Net.to_lobby])
-	b.append(["Leave", func() -> void:
+	b.append([Lang.later("Leave"), func() -> void:
 		Net.leave()
 		Game.goto_menu()])
 	return b
@@ -651,10 +651,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("pause") and not director.finished:
 		var extra := []
 		if from_editor:
-			extra.append(["Back to editor", _back_to_editor])
+			extra.append([Lang.later("Back to editor"), _back_to_editor])
 		if not checkpoint.is_empty() and not guest():
-			extra.append(["Back to the checkpoint", _to_checkpoint])
-		extra.append(["Map", _open_map])
+			extra.append([Lang.later("Back to the checkpoint"), _to_checkpoint])
+		extra.append([Lang.later("Map"), _open_map])
 		if player and player.survival.on:
 			extra.append(["What you carry", InventoryUI.open])
 		extra.append(["Quest log", InventoryUI.open.bind("quests")])

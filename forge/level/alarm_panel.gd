@@ -172,7 +172,7 @@ class Hand:
 	func interact_prompt(_who: Node) -> String:
 		if not panel.works():
 			return ""
-		return "Turn off the alarm" if panel._ringing() else "Cut the alarm's wires"
+		return Lang.later("Turn off the alarm") if panel._ringing() else Lang.later("Cut the alarm's wires")
 
 	func interact(_who: Node) -> void:
 		if panel._ringing():

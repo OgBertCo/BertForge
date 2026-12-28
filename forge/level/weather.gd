@@ -278,7 +278,7 @@ func degrees(at: Vector3) -> float:
 
 
 func label() -> String:
-	return str(row(next if next != "" and _blend > 0.5 else kind).get("name", ""))
+	return Lang.t(str(row(next if next != "" and _blend > 0.5 else kind).get("name", "")))
 
 
 func glyph() -> String:

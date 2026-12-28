@@ -21,6 +21,7 @@ var once := false                # thrown once, it stays that way
 var lock := ""                   # the keycard it takes
 var prompt := ""
 var color := Color("#4fd0ff")    # the wire's
+var emblem := ""                 # and its sign (Wires.emblem_of)
 var high := 1.25                 # its middle above the floor
 var on_wall := false
 var level: GridLevel
@@ -74,10 +75,10 @@ func interact_prompt(actor: Node) -> String:
 	if kind == "plate" or kind == "target" or once and is_on():
 		return ""
 	if needs(actor) != "":
-		return "Locked: needs the %s keycard" % lock
+		return Lang.t("Locked: needs the %s keycard", Lang.c("keycard", lock))
 	if prompt != "":
 		return prompt
-	return "Press the button" if kind == "button" else ("Pull the lever back" if is_on() else "Pull the lever")
+	return Lang.later("Press the button") if kind == "button" else Lang.later("Pull the lever back") if is_on() else Lang.later("Pull the lever")
 
 
 func needs(actor: Node) -> String:
@@ -93,7 +94,7 @@ func interact(actor: Node) -> void:
 	_wait = OUT
 	if needs(actor) != "":
 		Sfx.play_at("door_locked", _mid())
-		HUD.toast("It takes the %s keycard" % lock, Door.LOCK_COLORS.get(lock, UiKit.WARN))
+		HUD.toast(Lang.t("It takes the %s keycard", Lang.c("keycard", lock)), Door.LOCK_COLORS.get(lock, UiKit.WARN))
 		return
 	use()
 
@@ -200,6 +201,8 @@ func _build() -> void:
 			var along := i < 2
 			Elevator._box(_arm, Vector3(1.9, 0.02, 0.09) if along else Vector3(0.09, 0.02, 1.9),
 				Vector3(0, 0.105, 0.86 if i == 0 else -0.86) if along else Vector3(0.86 if i == 2 else -0.86, 0.105, 0), _lamp)
+		if emblem != "":
+			Emblem.plate(_arm, emblem, 0.4, Vector3(0, 0.105, 0), Vector3.UP, color, false)
 		return
 	var back := 1.5 if on_wall else 0.12                  # where the wall is, or the front of the post
 	if not on_wall:
@@ -207,6 +210,8 @@ func _build() -> void:
 		Elevator._box(self, Vector3(0.16, high, 0.16), Vector3(0, high * 0.5, 0.04), steel, true)
 		collision_layer = Layers.SNAG
 	var at := Vector3(0, high, back)
+	if emblem != "":
+		Emblem.plate(self, emblem, 0.1, at + Vector3(0, {"lever": 0.48, "button": 0.34}.get(kind, 0.72), -0.02), Vector3.FORWARD)
 	match kind:
 		"lever":
 			Elevator._box(self, Vector3(0.34, 0.62, 0.07), at + Vector3(0, 0, -0.035), steel)

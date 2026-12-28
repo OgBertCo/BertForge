@@ -34,7 +34,7 @@ func _build(root: Control) -> void:
 		sw.color = Color(it.get("color", "#9affb0"))
 		sw.custom_minimum_size = Vector2(18, 18)
 		row.add_child(sw)
-		var nm := UiKit.label("%s  -  %d" % [it.get("name", id), int(it.get("price", 0))], 17)
+		var nm := UiKit.label("%s  -  %d" % [Lang.t(it.get("name", id)), int(it.get("price", 0))], 17)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm.tooltip_text = it.get("desc", "")
 		nm.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -49,15 +49,15 @@ func _build(root: Control) -> void:
 					_refresh()))
 		for n in [1, 3]:
 			var count: int = n
-			row.add_child(UiKit.button("Buy %d" % n, func() -> void:
+			row.add_child(UiKit.button(Lang.t("Buy %d", n), func() -> void:
 				if Life.spend(price * count):
 					Life.add_item(iid, count)
 					Story.emit_event("bought", {"item": iid, "shop": shop_id})
 					_refresh()))
 		_list.add_child(row)
-	body.add_child(UiKit.button("Leave  [%s]" % Keys.label("pause"), close))
+	body.add_child(UiKit.button(Lang.t("Leave  [%s]", Keys.label("pause")), close))
 	_refresh()
 
 
 func _refresh() -> void:
-	_money.text = "Money: %d" % Life.money
+	_money.text = Lang.t("Money: %d", Life.money)

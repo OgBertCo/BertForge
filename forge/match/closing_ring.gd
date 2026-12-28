@@ -6,7 +6,8 @@ extends Node3D
 ## where it is depends on nothing but the time.
 
 const WALL := 150.0                # metres high
-const COLOR := Color("#b45cff")
+static var COLOR: Color:
+	get: return Palette.of("ring")
 
 var stages: Array[Dictionary] = []        # {from, shut, done (seconds), a, ra, b, rb (circles before and after), hurt}
 var now := {}                             # what at() last said

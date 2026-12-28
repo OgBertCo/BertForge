@@ -79,6 +79,7 @@ func _goto(id: String) -> void:
 	var col := Color(n.get("color", "#ff9ad0"))
 	if speaker_node and speaker_node.has_method("speaker_color") and not n.has("color"):
 		col = speaker_node.speaker_color()
+	spk = Lang.t(spk)
 	_name.text = spk
 	_name.add_theme_color_override("font_color", col.lightened(0.2))
 	_portrait.color = col
@@ -102,7 +103,7 @@ func _show_choices() -> void:
 	var choices: Array = (_node.get("choices", []) as Array).filter(func(c: Dictionary) -> bool: return not c.has("if") or DialogueRunner.check(c["if"]))
 	_me.visible = not choices.is_empty()
 	if choices.is_empty():
-		var b := UiKit.button("Continue  [%s]" % Keys.label("jump"), _continue)
+		var b := UiKit.button(Lang.t("Continue  [%s]", Keys.label("jump")), _continue)
 		_choices.add_child(b)
 		return
 	MenuNav.rest(0.3)                  # whoever was hurrying the text along hasn't read them yet

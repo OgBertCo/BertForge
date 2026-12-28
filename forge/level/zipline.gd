@@ -20,6 +20,7 @@ var both := false
 var speed := 13.0
 var high := 2.9
 var color := Color("#ffd24a")
+var emblem := ""                 # the sign of the wire that works it (Wires.emblem_of)
 var level: GridLevel
 var cell := Vector3i.ZERO
 var length := 1.0
@@ -167,7 +168,7 @@ func way_for(feet: Vector3, look: Vector3) -> int:
 func interact_prompt(who: Node) -> String:
 	if to == Vector3.ZERO or not who is ForgePlayer:
 		return ""
-	return "Take the zipline" if _on else "No power"
+	return Lang.later("Take the zipline") if _on else Lang.later("No power")
 
 
 func interact(who: Node) -> void:
@@ -227,6 +228,9 @@ func _post(at: Vector3, inward: Vector3, mat: Material) -> void:
 	Elevator._box(body, Vector3(0.7, 0.08, 0.7), Vector3(0, 0.04, 0), mat)
 	Elevator._box(body, Vector3(0.34, 0.2, 0.26), Vector3(0, high, 0), mat)
 	Elevator._box(body, Vector3(0.36, 0.05, 0.28), Vector3(0, high + 0.13, 0), _lamp())
+	if emblem != "":
+		Emblem.plate(body, emblem, 0.1, Vector3(0, high - 0.45, -0.09), Vector3.FORWARD)
+		Emblem.plate(body, emblem, 0.1, Vector3(0, high - 0.45, 0.09), Vector3.BACK)
 	var stay := Elevator._box(body, Vector3(0.07, 1.1, 0.07), Vector3(0, 0.5, 0.42), mat)
 	stay.rotation.x = -0.75
 

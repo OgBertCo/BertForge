@@ -1,0 +1,2514 @@
+# Deutsch
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: manifest
+msgid "BERT-FORGE Sandbox"
+msgstr "BERT-FORGE Sandbox"
+
+#: manifest
+msgid "Test Facility 7  ·  engine template"
+msgstr "Testanlage 7  ·  Engine-Vorlage"
+
+#: weapon fists
+msgid "Fists"
+msgstr "Fäuste"
+
+#: weapon pistol
+msgid "Sidearm"
+msgstr "Dienstpistole"
+
+#: weapon pistol
+msgid "Twin Sidearms"
+msgstr "Zwei Dienstpistolen"
+
+#: weapon smg
+msgid "Stinger SMG"
+msgstr "Stinger-MP"
+
+#: weapon shotgun
+msgid "Breaker"
+msgstr "Breaker"
+
+#: weapon shotgun
+msgid "Twin Breakers"
+msgstr "Zwei Breaker"
+
+#: weapon rifle
+msgid "Lancer Rifle"
+msgstr "Lancer-Gewehr"
+
+#: weapon rail
+msgid "Rail Lance"
+msgstr "Rail-Lanze"
+
+#: weapon plasma
+msgid "Plasma Caster"
+msgstr "Plasmawerfer"
+
+#: weapon crossbow
+msgid "Bolt Thrower"
+msgstr "Bolzenwerfer"
+
+#: weapon grenade_launcher
+msgid "Thumper"
+msgstr "Thumper"
+
+#: weapon rocket
+msgid "Hammerhead"
+msgstr "Hammerhai"
+
+#: weapon blade
+msgid "Monoblade"
+msgstr "Monoklinge"
+
+#: weapon hammer
+msgid "Pile Driver"
+msgstr "Rammhammer"
+
+#: weapon arc_staff
+msgid "Arc Staff"
+msgstr "Lichtbogenstab"
+
+#: enemy_weapon enemy_pistol
+msgid "Pistol"
+msgstr "Pistole"
+
+#: enemy_weapon enemy_smg
+msgid "SMG"
+msgstr "Maschinenpistole"
+
+#: enemy_weapon enemy_rifle
+msgid "Rifle"
+msgstr "Gewehr"
+
+#: enemy_weapon enemy_shotgun
+msgid "Shotgun"
+msgstr "Schrotflinte"
+
+#: enemy_weapon enemy_marksman
+msgid "Marksman rifle"
+msgstr "Präzisionsgewehr"
+
+#: enemy_weapon enemy_plasma
+msgid "Plasma"
+msgstr "Plasma"
+
+#: enemy_weapon enemy_mortar
+msgid "Mortar"
+msgstr "Mörser"
+
+#: enemy_weapon turret_gun
+msgid "Turret gun"
+msgstr "Geschütz"
+
+#: enemy_weapon enemy_claws
+msgid "Claws"
+msgstr "Klauen"
+
+#: character nova
+msgid "Nova Reyes"
+msgstr "Nova Reyes"
+
+#: character nova
+msgid "Vanguard"
+msgstr "Vorhut"
+
+#: character nova
+msgid "The baseline operator. Twin sidearms from the start, a frag grenade, a burst dash and an incendiary flask (shoot it mid-air for a fireball). Every other operator is tuned against her."
+msgstr "Die Figur, an der alle anderen gemessen werden. Von Anfang an zwei Pistolen, eine Splittergranate, ein Sprint-Stoß und eine Brandflasche (schieß sie in der Luft ab, und sie wird zum Feuerball)."
+
+#: character silas
+msgid "Silas Crane"
+msgstr "Silas Crane"
+
+#: character silas
+msgid "Phantom"
+msgstr "Phantom"
+
+#: character silas
+msgid "Stealth assassin. A monoblade that deflects rounds, throwing knives and a cloak. A little frailer, a little quicker, and can dodge-roll (double-tap a direction)."
+msgstr "Schleichen und Ausschalten. Eine Monoklinge, die Kugeln ablenkt, Wurfmesser und eine Tarnung. Etwas zerbrechlicher, etwas schneller, und mit Ausweichrolle (eine Richtung doppelt antippen)."
+
+#: character pip
+msgid "Pip Thistle"
+msgstr "Pip Thistle"
+
+#: character pip
+msgid "Striker"
+msgstr "Stürmer"
+
+#: character pip
+msgid "Momentum brawler. Tough, with a pile-driver hammer that marks what it hits, a shoulder-charge Bull Rush, a charged jump (hold {key:jump}), a boot that sends people flying, and a ground slam."
+msgstr "Nahkampf mit Schwung. Zäh, mit einem Rammhammer, der markiert, was er trifft, einem Bullenansturm mit der Schulter, einem aufgeladenen Sprung ({key:jump} halten), einem Tritt, der Leute fliegen lässt, und einem Bodenschlag."
+
+#: character juniper
+msgid "Juniper Vale"
+msgstr "Juniper Vale"
+
+#: character juniper
+msgid "Engineer"
+msgstr "Technik"
+
+#: character juniper
+msgid "Anti-machine specialist. +50% against synthetics, an arc staff that seeks targets, an EMP grenade, a deployable turret and barrier, and a haymaker instead of a kick."
+msgstr "Spezialgebiet Maschinen. +50 % gegen Synthetische, ein Lichtbogenstab, der Ziele sucht, eine EMP-Granate, Geschütz und Barriere zum Aufstellen und ein Schwinger statt eines Tritts."
+
+#: character mox  npc mox
+msgid "Mox Okafor"
+msgstr "Mox Okafor"
+
+#: character mox
+msgid "Courier"
+msgstr "Kurier"
+
+#: character mox
+msgid "Delivers anything, anywhere, usually through a window. The quickest feet in the roster: a dash, a dodge-roll, throwing knives and a flask that shouldn't be shaken. Light on armour, so keep moving."
+msgstr "Liefert alles überallhin, meistens durchs Fenster. Die schnellsten Füße im Team: ein Sprint-Stoß, eine Ausweichrolle, Wurfmesser und eine Flasche, die man nicht schütteln sollte. Wenig Rüstung, also bleib in Bewegung."
+
+#: character ida  npc ida
+msgid "Sheriff Ida Quill"
+msgstr "Sheriff Ida Quill"
+
+#: character ida
+msgid "Marshal"
+msgstr "Marshal"
+
+#: character ida
+msgid "The county's one sheriff. Steady hands, a long rifle and a scattergun for conversations up close. Overwatch marks targets, and the barrier is there for people who don't listen."
+msgstr "Der einzige Sheriff im County. Ruhige Hände, ein langes Gewehr und eine Schrotflinte für Gespräche aus der Nähe. Überwachung markiert Ziele, und die Barriere ist für Leute, die nicht zuhören."
+
+#: abilitie second_wind
+msgid "Second Wind"
+msgstr "Zweite Luft"
+
+#: abilitie scavenger
+msgid "Waste Not"
+msgstr "Nichts verkommt"
+
+#: abilitie frag_grenade
+msgid "Frag Grenade"
+msgstr "Splittergranate"
+
+#: abilitie dash
+msgid "Burst Dash"
+msgstr "Sprint-Stoß"
+
+#: abilitie adrenaline
+msgid "Adrenaline"
+msgstr "Adrenalin"
+
+#: abilitie incendiary_flask
+msgid "Incendiary Flask"
+msgstr "Brandflasche"
+
+#: abilitie overwatch
+msgid "Overwatch"
+msgstr "Überwachung"
+
+#: abilitie throwing_knives
+msgid "Throwing Knives"
+msgstr "Wurfmesser"
+
+#: abilitie cloak
+msgid "Cloak"
+msgstr "Tarnung"
+
+#: abilitie kill_streak
+msgid "Kill Streak"
+msgstr "Siegesserie"
+
+#: abilitie blade_ward
+msgid "Blade Ward"
+msgstr "Klingenschutz"
+
+#: abilitie bull_rush
+msgid "Bull Rush"
+msgstr "Bullenansturm"
+
+#: abilitie ground_slam
+msgid "Ground Slam"
+msgstr "Bodenschlag"
+
+#: abilitie bloodrush
+msgid "Bloodrush"
+msgstr "Blutrausch"
+
+#: abilitie instinct
+msgid "Instinct"
+msgstr "Instinkt"
+
+#: abilitie emp_grenade
+msgid "EMP Grenade"
+msgstr "EMP-Granate"
+
+#: abilitie deploy_turret
+msgid "Sentry Kit"
+msgstr "Geschützbausatz"
+
+#: abilitie barrier
+msgid "Barrier"
+msgstr "Barriere"
+
+#: abilitie haymaker
+msgid "Haymaker"
+msgstr "Schwinger"
+
+#: enemie trooper
+msgid "Security Trooper"
+msgstr "Sicherheitseinheit"
+
+#: enemie gunner
+msgid "Skirmisher"
+msgstr "Plänkler"
+
+#: enemie marksman
+msgid "Marksman"
+msgstr "Scharfschütze"
+
+#: enemie brute
+msgid "Brute"
+msgstr "Brocken"
+
+#: enemie skitter
+msgid "Skitter"
+msgstr "Krabbler"
+
+#: enemie warden
+msgid "The Warden"
+msgstr "Der Wächter"
+
+#: enemie warden
+msgid "The Warden, off its leash"
+msgstr "Der Wächter, von der Leine"
+
+#: enemie warden
+msgid "Restraint is a setting. I have found the switch."
+msgstr "Zurückhaltung ist eine Einstellung. Ich habe den Schalter gefunden."
+
+#: enemie warden
+msgid "The Warden, all of it"
+msgstr "Der Wächter, mit allem"
+
+#: enemie warden
+msgid "Units, to me. Nobody leaves."
+msgstr "Einheiten, zu mir. Niemand geht."
+
+#: enemie pumpkeeper
+msgid "The Pumpkeeper"
+msgstr "Der Pumpenwart"
+
+#: enemie pumpkeeper
+msgid "The Pumpkeeper, under pressure"
+msgstr "Der Pumpenwart, unter Druck"
+
+#: enemie pumpkeeper
+msgid "Flow must be maintained. You are a blockage."
+msgstr "Der Durchfluss muss erhalten bleiben. Du bist eine Verstopfung."
+
+#: enemie repo_man
+msgid "Repo Man"
+msgstr "Pfändungsbeamter"
+
+#: enemie repo_shot
+msgid "Repo Man (scattergun)"
+msgstr "Pfändungsbeamter (Schrotflinte)"
+
+#: enemie bruiser
+msgid "Repo Bruiser"
+msgstr "Pfändungsschläger"
+
+#: enemie sentry
+msgid "Sentry Turret"
+msgstr "Wachgeschütz"
+
+#: enemie mortar
+msgid "Mortar Unit"
+msgstr "Mörsereinheit"
+
+#: prop couch
+msgid "Sit and rest an hour"
+msgstr "Eine Stunde sitzen und ausruhen"
+
+#: prop bed
+msgid "Sleep until morning"
+msgstr "Bis zum Morgen schlafen"
+
+#: prop fridge
+msgid "Grab a snack"
+msgstr "Etwas naschen"
+
+#: prop vending_machine  shop vending
+msgid "Vending machine"
+msgstr "Automat"
+
+#: prop job_board
+msgid "Check the job board"
+msgstr "Auftragsbrett ansehen"
+
+#: prop water_tap
+msgid "Drink"
+msgstr "Trinken"
+
+#: item coffee
+msgid "Coffee"
+msgstr "Kaffee"
+
+#: item coffee
+msgid "A jolt. +20 energy."
+msgstr "Macht wach. +20 Energie."
+
+#: item sandwich
+msgid "Sandwich"
+msgstr "Belegtes Brot"
+
+#: item sandwich
+msgid "+25 hunger."
+msgstr "+25 Hunger."
+
+#: item noodles
+msgid "Cup noodles"
+msgstr "Instantnudeln"
+
+#: item noodles
+msgid "Hot and salty. +40 hunger."
+msgstr "Heiß und salzig. +40 Hunger."
+
+#: item energy_drink
+msgid "Overclock Soda"
+msgstr "Overclock-Limo"
+
+#: item energy_drink
+msgid "+35 energy, and your Reflex gauge is 1.5x bigger next mission."
+msgstr "+35 Energie, und deine Reflexanzeige ist in der nächsten Mission 1,5-mal so groß."
+
+#: item energy_drink
+msgid "Reflex gauge x1.5 next mission"
+msgstr "Reflexanzeige x1,5 in der nächsten Mission"
+
+#: item medkit
+msgid "Medkit"
+msgstr "Verbandskasten"
+
+#: item medkit
+msgid "Restores 50 health."
+msgstr "Stellt 50 Gesundheit wieder her."
+
+#: item focus_tonic
+msgid "Focus Tonic"
+msgstr "Konzentrationstonikum"
+
+#: item focus_tonic
+msgid "+20% damage next mission."
+msgstr "+20 % Schaden in der nächsten Mission."
+
+#: item focus_tonic
+msgid "Damage x1.2 next mission"
+msgstr "Schaden x1,2 in der nächsten Mission"
+
+#: item thermos
+msgid "Hot tea"
+msgstr "Heißer Tee"
+
+#: item thermos
+msgid "Warms you up from the inside."
+msgstr "Wärmt von innen."
+
+#: item ration
+msgid "Trail ration"
+msgstr "Wegzehrung"
+
+#: item ration
+msgid "Dry, but it keeps you going. +45 hunger."
+msgstr "Trocken, aber sie hält dich auf den Beinen. +45 Hunger."
+
+#: item bottle
+msgid "Bottle of water"
+msgstr "Flasche Wasser"
+
+#: item bottle
+msgid "Water. +50 thirst."
+msgstr "Wasser. +50 Durst."
+
+#: item flowers
+msgid "Hydroponic flowers"
+msgstr "Blumen aus der Hydroponik"
+
+#: item flowers
+msgid "A gift. Someone might like these."
+msgstr "Ein Geschenk. Vielleicht freut sich jemand darüber."
+
+#: item servo
+msgid "Servo actuator"
+msgstr "Servomotor"
+
+#: item servo
+msgid "Salvaged from a security unit."
+msgstr "Aus einer Sicherheitseinheit ausgebaut."
+
+#: shop commissary
+msgid "Commissary"
+msgstr "Kantine"
+
+#: shop commissary
+msgid "Bram's counter. Cash only, no credit, no refunds."
+msgstr "Brams Theke. Nur Bargeld, kein Anschreiben, keine Rückgabe."
+
+#: npc director  level breach
+msgid "Director Hale"
+msgstr "Hale"
+
+#: npc bram
+msgid "Bram"
+msgstr "Bram"
+
+#: npc osei
+msgid "Dr. Osei"
+msgstr "Dr. Osei"
+
+#: npc tink
+msgid "Tink"
+msgstr "Tink"
+
+#: npc scientist  dialogue breach_researcher
+msgid "Researcher"
+msgstr "Forschungskraft"
+
+#: npc scientist
+msgid "You came for us! Lead the way, I'll keep my head down."
+msgstr "Du bist unseretwegen gekommen! Geh voran, ich ziehe den Kopf ein."
+
+#: npc dot
+msgid "Dot Calloway"
+msgstr "Dot Calloway"
+
+#: npc rooster
+msgid "Rooster Mabry"
+msgstr "Rooster Mabry"
+
+#: npc control  level after_hours  level breach
+msgid "Control"
+msgstr "Zentrale"
+
+#: hints 1
+msgid "Empty. {key:reload} reloads"
+msgstr "Leer. {key:reload} lädt nach"
+
+#: hints 2
+msgid "Out of ammunition. {key:weapon_next} takes the next weapon"
+msgstr "Keine Munition mehr. {key:weapon_next} nimmt die nächste Waffe"
+
+#: hints 3
+msgid "You're badly hurt. Red crosses heal you, and cover costs nothing"
+msgstr "Du bist schwer verletzt. Rote Kreuze heilen dich, und Deckung kostet nichts"
+
+#: hints 4
+msgid "Not sure where to go? {key:bearings} gets your bearings, {key:map} opens the map"
+msgstr "Du weißt nicht, wohin? {key:bearings} hilft dir bei der Richtung, {key:map} öffnet die Karte"
+
+#: hints 5
+msgid "{key:command} sends your companions where you look, or at whom\nHold it to call them back"
+msgstr "{key:command} schickt deine Begleiter dorthin, wohin du siehst, oder auf wen\nHalten ruft sie zurück"
+
+#: hints 6
+msgid "Somebody's down. Go to them and press {key:interact}"
+msgstr "Jemand liegt am Boden. Geh hin und drück {key:interact}"
+
+#: hints 7
+msgid "Walk into a ladder to climb it. {key:jump} lets go"
+msgstr "Lauf gegen eine Leiter, um zu klettern. {key:jump} lässt los"
+
+#: hints 8  level cableway
+msgid "{key:interact} takes hold of the cable. {key:jump} leaps off it, {key:crouch} lets go"
+msgstr "{key:interact} greift das Seil. {key:jump} springt ab, {key:crouch} lässt los"
+
+#: hints 9
+msgid "{key:interact} throws your grapple hook at the ring. {key:jump} lets go of it early"
+msgstr "{key:interact} wirft deinen Enterhaken zum Ring. {key:jump} lässt früher los"
+
+#: hints 10
+msgid "Somebody is noticing you: that's the arc round the middle. Get out of sight, or into the dark, before it fills"
+msgstr "Jemand wird auf dich aufmerksam: Das ist der Bogen um die Mitte. Geh aus dem Blickfeld oder ins Dunkle, bevor er voll ist"
+
+#: hints 11
+msgid "They don't know you're there. {key:interact} takes them down from behind"
+msgstr "Sie wissen nicht, dass du da bist. {key:interact} schaltet sie von hinten aus"
+
+#: hints 12
+msgid "Bodies are found. {key:interact} picks one up, and puts it down again where nobody looks"
+msgstr "Wer am Boden liegt, wird gefunden. {key:interact} hebt einen Körper auf und legt ihn dort ab, wo niemand nachsieht"
+
+#: hints 13
+msgid "The alarm brings everybody. Turn it off at a red panel with {key:interact}, or keep out of sight until it stops"
+msgstr "Der Alarm ruft alle herbei. Stell ihn an einem roten Kasten mit {key:interact} ab, oder bleib versteckt, bis er aufhört"
+
+#: hints 14
+msgid "You're losing warmth: the ring by the snowflake fills up. A fire or a stove brings you round, a roof slows it down"
+msgstr "Du kühlst aus: Der Ring bei der Schneeflocke füllt sich. Ein Feuer oder ein Ofen wärmt dich auf, ein Dach bremst es"
+
+#: hints 15
+msgid "Something to eat would help. {key:inventory} shows what you carry"
+msgstr "Etwas zu essen würde helfen. {key:inventory} zeigt, was du dabeihast"
+
+#: hints 16
+msgid "You need something to drink. {key:inventory} shows what you carry"
+msgstr "Du musst etwas trinken. {key:inventory} zeigt, was du dabeihast"
+
+#: hints 17
+msgid "Look down and swim to dive. {key:jump} takes you up"
+msgstr "Sieh nach unten und schwimm, um zu tauchen. {key:jump} bringt dich hoch"
+
+#: hints 18
+msgid "Watch your breath: {key:jump} takes you up"
+msgstr "Achte auf deinen Atem: {key:jump} bringt dich hoch"
+
+#: companion mox
+msgid "Two for one. I like it."
+msgstr "Zwei zum Preis von einem. Gefällt mir."
+
+#: companion mox
+msgid "You lead, I'll carry the bags."
+msgstr "Du gehst vor, ich trage die Taschen."
+
+#: companion mox
+msgid "Company!"
+msgstr "Besuch!"
+
+#: companion mox
+msgid "They look upset."
+msgstr "Die sehen sauer aus."
+
+#: companion mox
+msgid "Delivery for you!"
+msgstr "Lieferung für Sie!"
+
+#: companion mox
+msgid "Ow. Ow. Okay. Little help?"
+msgstr "Au. Au. Okay. Kleine Hilfe?"
+
+#: companion mox
+msgid "I'm down! It's fine! It isn't fine!"
+msgstr "Ich liege! Alles gut! Gar nichts ist gut!"
+
+#: companion mox
+msgid "Good as new. Nearly."
+msgstr "So gut wie neu. Fast."
+
+#: companion mox
+msgid "Who's counting?"
+msgstr "Wer zählt da schon mit?"
+
+#: companion mox
+msgid "I'll be here."
+msgstr "Ich bin hier."
+
+#: companion mox
+msgid "Fine, I'll count tiles."
+msgstr "Na gut, ich zähle Fliesen."
+
+#: companion mox  companion juniper
+msgid "Coming!"
+msgstr "Komme!"
+
+#: companion mox
+msgid "Right behind you."
+msgstr "Direkt hinter dir."
+
+#: companion mox
+msgid "On my way."
+msgstr "Bin unterwegs."
+
+#: companion mox
+msgid "Over there? Sure."
+msgstr "Da rüber? Klar."
+
+#: companion mox
+msgid "Call if you need a courier."
+msgstr "Ruf an, wenn du einen Kurier brauchst."
+
+#: companion ida
+msgid "I'll cover you."
+msgstr "Ich gebe dir Deckung."
+
+#: companion ida
+msgid "Lead on. I've got your back."
+msgstr "Geh vor. Ich halte dir den Rücken frei."
+
+#: companion ida
+msgid "Hands where I can see them!"
+msgstr "Hände dahin, wo ich sie sehen kann!"
+
+#: companion ida
+msgid "Here we go."
+msgstr "Es geht los."
+
+#: companion ida
+msgid "I'm hit."
+msgstr "Mich hat's erwischt."
+
+#: companion ida
+msgid "Give me a minute."
+msgstr "Gib mir eine Minute."
+
+#: companion ida
+msgid "Back on my feet."
+msgstr "Wieder auf den Beinen."
+
+#: companion ida
+msgid "Takes more than that."
+msgstr "Da braucht es schon mehr."
+
+#: companion ida
+msgid "I'll hold here."
+msgstr "Ich halte hier die Stellung."
+
+#: companion ida
+msgid "Nobody gets past."
+msgstr "Hier kommt keiner durch."
+
+#: companion ida
+msgid "With you."
+msgstr "Bin bei dir."
+
+#: companion ida
+msgid "Moving."
+msgstr "Ich gehe."
+
+#: companion ida
+msgid "I see it."
+msgstr "Ich seh's."
+
+#: companion ida
+msgid "Going."
+msgstr "Schon unterwegs."
+
+#: companion ida
+msgid "Stay out of trouble."
+msgstr "Mach keinen Ärger."
+
+#: companion juniper
+msgid "Oh good, field testing."
+msgstr "Oh gut, ein Feldversuch."
+
+#: companion juniper
+msgid "Testing, testing!"
+msgstr "Test, Test!"
+
+#: companion juniper
+msgid "That one's mine!"
+msgstr "Das da ist meins!"
+
+#: companion juniper
+msgid "Needs a rethink..."
+msgstr "Muss ich noch mal überdenken..."
+
+#: companion juniper
+msgid "Version two."
+msgstr "Version zwei."
+
+#: companion juniper
+msgid "I'll take readings."
+msgstr "Ich mache Messungen."
+
+#: companion juniper  dialogue dot
+msgid "On it."
+msgstr "Schon dabei."
+
+#: companion juniper
+msgid "Back to the bench."
+msgstr "Zurück an die Werkbank."
+
+#: dialogue director
+msgid "You must be the new operator. Welcome to Test Facility 7. We build the systems other people's wars run on, and you're here to break them before anyone else does."
+msgstr "Du musst der Neuzugang sein. Willkommen in Testanlage 7. Wir bauen die Systeme, mit denen andere ihre Kriege führen, und du machst sie kaputt, bevor es jemand anders tut."
+
+#: dialogue director
+msgid "What's the job?"
+msgstr "Worum geht es?"
+
+#: dialogue director
+msgid "Happy to be here, Director."
+msgstr "Freut mich, hier zu sein."
+
+#: dialogue director
+msgid "Do I get paid for this?"
+msgstr "Werde ich dafür bezahlt?"
+
+#: dialogue director
+msgid "Start with a calibration run in the east wing. The job board by the commissary has the details. Come back to me when it's done."
+msgstr "Fang mit einem Kalibrierlauf im Ostflügel an. Am Auftragsbrett bei der Kantine steht alles. Komm danach wieder zu mir."
+
+#: dialogue director
+msgid "Every job pays. Bram at the commissary will happily take it off you again."
+msgstr "Jeder Auftrag wird bezahlt. Bram in der Kantine nimmt es dir gern wieder ab."
+
+#: dialogue director
+msgid "Clean run. The telemetry looks good. You've got your clearance; Sector C has been acting up and I may need you there."
+msgstr "Sauberer Lauf. Die Messwerte sehen gut aus. Du hast deine Freigabe; Sektor C macht Ärger, vielleicht brauche ich dich dort."
+
+#: dialogue director
+msgid "Ready when you are."
+msgstr "Wenn du so weit bist."
+
+#: dialogue director
+msgid "Ask about Sector C."
+msgstr "Nach Sektor C fragen."
+
+#: dialogue director
+msgid "Containment research. Half the security grid there stopped answering an hour ago. Check the board when you're rested."
+msgstr "Forschung unter Verschluss. Die halbe Sicherheitsanlage dort antwortet seit einer Stunde nicht mehr. Sieh aufs Brett, wenn du ausgeruht bist."
+
+#: dialogue director
+msgid "You got them out. All of them. I'll make sure the board knows whose name goes on that report."
+msgstr "Du hast sie rausgeholt. Alle. Ich sorge dafür, dass der Vorstand weiß, wessen Name auf diesen Bericht gehört."
+
+#: dialogue director
+msgid "Keep your gear clean and your reports short, operator."
+msgstr "Halt deine Ausrüstung sauber und deine Berichte kurz."
+
+#: dialogue director
+msgid "Any work going?"
+msgstr "Gibt es Arbeit?"
+
+#: dialogue director
+msgid "Goodbye."
+msgstr "Auf Wiedersehen."
+
+#: dialogue bram
+msgid "Commissary's open. Coffee's hot, noodles are hotter, and the Overclock Soda is legally a beverage."
+msgstr "Die Kantine hat offen. Der Kaffee ist heiß, die Nudeln sind heißer, und die Overclock-Limo gilt rechtlich als Getränk."
+
+#: dialogue bram
+msgid "Let me see what you've got."
+msgstr "Zeig mal, was du hast."
+
+#: dialogue bram
+msgid "How's business?"
+msgstr "Wie läuft das Geschäft?"
+
+#: dialogue bram
+msgid "[Give flowers]"
+msgstr "[Blumen schenken]"
+
+#: dialogue bram
+msgid "Later, Bram."
+msgstr "Bis später, Bram."
+
+#: dialogue bram
+msgid "Operators come in hungry, go out broke. Best business model in the facility."
+msgstr "Sie kommen hungrig rein und gehen pleite raus. Das beste Geschäftsmodell der Anlage."
+
+#: dialogue bram
+msgid "For me? ...They'll look great next to the register. Don't tell anyone I said thanks."
+msgstr "Für mich? ... Die machen sich gut neben der Kasse. Sag keinem, dass ich mich bedankt habe."
+
+#: dialogue osei
+msgid "Dr. Osei, medical. If you're bleeding, sit down. If you're not, I could murder a coffee."
+msgstr "Dr. Osei, Krankenstation. Wenn du blutest, setz dich. Wenn nicht: Für einen Kaffee würde ich töten."
+
+#: dialogue osei
+msgid "Patch me up. (30)"
+msgstr "Flick mich zusammen. (30)"
+
+#: dialogue osei
+msgid "I'll get you that coffee."
+msgstr "Ich hole dir den Kaffee."
+
+#: dialogue osei
+msgid "[Give coffee]"
+msgstr "[Kaffee geben]"
+
+#: dialogue osei
+msgid "How do you like it here?"
+msgstr "Wie gefällt es dir hier?"
+
+#: dialogue osei
+msgid "Bye, doc."
+msgstr "Bis dann, Doc."
+
+#: dialogue osei
+msgid "Good as new. Mostly. Try to get shot less."
+msgstr "So gut wie neu. Größtenteils. Lass dich seltener anschießen."
+
+#: dialogue osei
+msgid "Oh, you absolute legend. I take back half of what I said about operators."
+msgstr "Oh, du bist eine Legende. Ich nehme die Hälfte von dem zurück, was ich über euch gesagt habe."
+
+#: dialogue osei
+msgid "Honestly? The patients are interesting and the coffee is terrible. You're improving one of those."
+msgstr "Ehrlich? Die Verletzten sind interessant und der Kaffee ist furchtbar. Eins davon machst du gerade besser."
+
+#: dialogue osei
+msgid "It's a job. Ask me again when I know you better."
+msgstr "Es ist Arbeit. Frag mich noch mal, wenn wir uns besser kennen."
+
+#: dialogue tink
+msgid "Oh! Hi! Are you an operator? Can I see your gun? No? Okay. Hey, do you ever shoot the security bots? Their servos are SO good."
+msgstr "Oh! Hi! Gehst du auf Einsätze? Darf ich deine Waffe sehen? Nein? Okay. Sag mal, schießt du manchmal auf die Sicherheitsbots? Deren Servos sind SO gut."
+
+#: dialogue tink
+msgid "I could bring you some servos."
+msgstr "Ich könnte dir ein paar Servos bringen."
+
+#: dialogue tink
+msgid "Here are your servos."
+msgstr "Hier sind deine Servos."
+
+#: dialogue tink
+msgid "What are you building?"
+msgstr "Was baust du da?"
+
+#: dialogue tink
+msgid "See you, Tink."
+msgstr "Bis bald, Tink."
+
+#: dialogue tink
+msgid "Three! Bring me three! Security units drop them sometimes. I'll pay. Probably."
+msgstr "Drei! Bring mir drei! Sicherheitseinheiten verlieren manchmal welche. Ich bezahle. Wahrscheinlich."
+
+#: dialogue tink
+msgid "PERFECT. These are perfect. You're my favourite operator. Don't tell the others."
+msgstr "PERFEKT. Die sind perfekt. Dich mag ich am liebsten von allen. Sag es den anderen nicht."
+
+#: dialogue tink
+msgid "A turret. A friendly turret. It only shoots people I don't like, which is currently nobody, so it's very relaxing."
+msgstr "Ein Geschütz. Ein freundliches Geschütz. Es schießt nur auf Leute, die ich nicht mag, also gerade auf niemanden. Sehr entspannend."
+
+#: dialogue mox
+msgid "Ready when you are. I've already stretched. Twice."
+msgstr "Ich bin so weit. Gedehnt habe ich mich schon. Zweimal."
+
+#: dialogue mox
+msgid "Sit this one out."
+msgstr "Setz diesmal aus."
+
+#: dialogue mox
+msgid "Soon."
+msgstr "Bald."
+
+#: dialogue mox
+msgid "Slow day. Nobody wants anything delivered to a place that's on fire, apparently."
+msgstr "Ruhiger Tag. Offenbar will niemand etwas an einen Ort geliefert haben, der brennt."
+
+#: dialogue mox
+msgid "Come with me on the next job."
+msgstr "Komm beim nächsten Auftrag mit."
+
+#: dialogue mox
+msgid "See you around."
+msgstr "Wir sehen uns."
+
+#: dialogue mox
+msgid "Finally! Half the pay, half the bullets. Deal."
+msgstr "Endlich! Halber Lohn, halb so viele Kugeln. Abgemacht."
+
+#: dialogue mox
+msgid "Fine. I'll be here. Being fast at nothing."
+msgstr "Na gut. Ich bin dann hier. Und tue sehr schnell gar nichts."
+
+#: dialogue ida
+msgid "I'm with you. Mind the crossfire and we'll get along."
+msgstr "Ich bin dabei. Achte auf die Schusslinie, dann kommen wir gut aus."
+
+#: dialogue ida
+msgid "I'll handle the next one alone."
+msgstr "Den nächsten mache ich allein."
+
+#: dialogue ida
+msgid "Good."
+msgstr "Gut."
+
+#: dialogue ida
+msgid "Out of my county, out of my jurisdiction. Doesn't mean I've stopped looking."
+msgstr "Außerhalb meines Countys, außerhalb meiner Zuständigkeit. Das heißt nicht, dass ich nicht mehr hinsehe."
+
+#: dialogue ida
+msgid "I could use somebody with a rifle."
+msgstr "Ich könnte jemanden mit einem Gewehr gebrauchen."
+
+#: dialogue ida
+msgid "As you were, Sheriff."
+msgstr "Weitermachen, Sheriff."
+
+#: dialogue ida
+msgid "Then you've got one."
+msgstr "Dann hast du jemanden."
+
+#: dialogue ida
+msgid "Suit yourself. Holler if it goes wrong."
+msgstr "Wie du willst. Ruf, wenn es schiefgeht."
+
+#: dialogue breach_terminal
+msgid "Override Terminal"
+msgstr "Notfallterminal"
+
+#: dialogue breach_terminal
+msgid "SECTOR C OVERRIDE. Uploading will restore the security grid and alert every hostile unit on this floor. Proceed?"
+msgstr "NOTSTEUERUNG SEKTOR C. Die Übertragung stellt die Sicherheitsanlage wieder her und alarmiert jede feindliche Einheit auf dieser Ebene. Fortfahren?"
+
+#: dialogue breach_terminal
+msgid "Upload."
+msgstr "Übertragen."
+
+#: dialogue breach_terminal
+msgid "Not yet."
+msgstr "Noch nicht."
+
+#: dialogue breach_researcher
+msgid "The relay down the east corridor turned the bots against us. If you blow it, the doors on this side unlock."
+msgstr "Das Relais am Ostgang hat die Bots gegen uns aufgehetzt. Wenn du es sprengst, gehen die Türen auf dieser Seite auf."
+
+#: dialogue breach_researcher
+msgid "Stay here. I'll be back for you."
+msgstr "Bleib hier. Ich komme dich holen."
+
+#: dialogue dot
+msgid "Quiet out there. You did that. Refill?"
+msgstr "Ruhig da draußen. Das warst du. Noch eine Tasse?"
+
+#: dialogue dot
+msgid "Please."
+msgstr "Bitte."
+
+#: dialogue dot
+msgid "I should get going."
+msgstr "Ich muss los."
+
+#: dialogue dot
+msgid "Black, no sugar. I pay attention."
+msgstr "Schwarz, kein Zucker. Ich merke mir so was."
+
+#: dialogue dot
+msgid "Later, sweetheart. There are men in my parking lot."
+msgstr "Später, Schätzchen. Auf meinem Parkplatz stehen Männer."
+
+#: dialogue dot
+msgid "Something for the road?"
+msgstr "Etwas für unterwegs?"
+
+#: dialogue dot
+msgid "Cherry. Eat it running."
+msgstr "Kirsche. Iss ihn im Laufen."
+
+#: dialogue rooster
+msgid "I fixed your car while you were busy. It wasn't broken. It is a little bit now."
+msgstr "Ich habe dein Auto repariert, während du beschäftigt warst. Es war nicht kaputt. Jetzt ein bisschen."
+
+#: dialogue rooster
+msgid "I'm not hiding. I'm flanking. From in here."
+msgstr "Ich verstecke mich nicht. Ich falle ihnen in die Flanke. Von hier drin."
+
+#: quest main_01
+msgid "Orientation"
+msgstr "Einweisung"
+
+#: quest main_01
+msgid "Report to Director Hale in the atrium"
+msgstr "Melde dich bei Hale im Atrium"
+
+#: quest main_01
+msgid "Take the Calibration job from the job board"
+msgstr "Nimm den Kalibrierauftrag vom Auftragsbrett"
+
+#: quest main_01
+msgid "Complete the Calibration run"
+msgstr "Beende den Kalibrierlauf"
+
+#: quest main_01
+msgid "Report back to Director Hale"
+msgstr "Berichte Hale"
+
+#: quest main_02  job breach  mission breach
+msgid "Containment Breach"
+msgstr "Ausbruch"
+
+#: quest main_02
+msgid "Take the Containment Breach job"
+msgstr "Nimm den Auftrag zum Ausbruch an"
+
+#: quest main_02
+msgid "Resolve the breach in Sector C"
+msgstr "Bring Sektor C wieder unter Kontrolle"
+
+#: quest main_02
+msgid "Debrief with Director Hale"
+msgstr "Nachbesprechung mit Hale"
+
+#: quest main_03
+msgid "To Be Continued"
+msgstr "Fortsetzung folgt"
+
+#: quest main_03
+msgid "Get some sleep. The story continues in your game."
+msgstr "Schlaf eine Runde. Die Geschichte geht in deinem Spiel weiter."
+
+#: quest side_parts
+msgid "Spare Parts"
+msgstr "Ersatzteile"
+
+#: quest side_parts
+msgid "Salvage servo actuators from security units"
+msgstr "Baue Servomotoren aus Sicherheitseinheiten aus"
+
+#: quest side_parts
+msgid "Bring the servos to Tink"
+msgstr "Bring Tink die Servos"
+
+#: quest side_coffee
+msgid "Coffee Run"
+msgstr "Kaffee holen"
+
+#: quest side_coffee
+msgid "Bring Dr. Osei a coffee"
+msgstr "Bring Dr. Osei einen Kaffee"
+
+#: job calibration  mission calibration  level calibration
+msgid "Calibration Run"
+msgstr "Kalibrierlauf"
+
+#: job calibration
+msgid "Security synthetics in the east test wing have slipped calibration. Put them down, then reach the exit lift."
+msgstr "Synthetische im Osttrakt sind aus der Kalibrierung gelaufen. Schalte sie aus und geh dann zum Aufzug."
+
+#: job breach
+msgid "Sector C is locked down. Recover the red keycard, free the trapped researchers, destroy the rogue relay, upload the override and get everyone out."
+msgstr "Sektor C ist abgeriegelt. Hol die rote Karte, befrei die Eingeschlossenen, zerstöre das abtrünnige Relais, übertrag die Notsteuerung und bring alle raus."
+
+#: job holdout  mission holdout  level holdout
+msgid "Hold the Line"
+msgstr "Stellung halten"
+
+#: job holdout
+msgid "Hold the uplink zone while waves of synthetics try to retake it."
+msgstr "Halte die Zone um die Sendeanlage, während Wellen von Synthetischen sie zurückholen wollen."
+
+#: job waterworks  mission waterworks  level waterworks
+msgid "Waterworks"
+msgstr "Wasserwerk"
+
+#: job waterworks
+msgid "The pump station is flooding the lower levels. Break the feed pumps, find a way into the pump hall and switch off whatever's running it. Bring somebody, and a towel."
+msgstr "Die Pumpstation flutet die unteren Ebenen. Zerstöre die Speisepumpen, finde einen Weg in die Pumpenhalle und schalte ab, was dort das Sagen hat. Nimm jemanden mit, und ein Handtuch."
+
+#: job high_rise  mission high_rise  level high_rise
+msgid "High Rise"
+msgstr "Hochhaus"
+
+#: job high_rise
+msgid "Somebody on the top floor keeps two sets of books. The elevator wants a card for it, and the card is in the basement. Copy the books and bring the bookkeeper out."
+msgstr "Jemand im obersten Stock führt doppelte Bücher. Der Aufzug will dafür eine Karte, und die liegt im Keller. Kopier die Bücher und bring die Person heraus, die sie führt."
+
+#: job contract
+msgid "Freelance Contract"
+msgstr "Freier Auftrag"
+
+#: job contract
+msgid "A fresh contract every time: a generated facility with a random job (sweep, rescue, hack and hold, sabotage). Pay scales with size and difficulty."
+msgstr "Jedes Mal ein neuer Auftrag: eine zufällig gebaute Anlage mit einer zufälligen Aufgabe (säubern, retten, hacken und halten, Sabotage). Der Lohn wächst mit Größe und Schwierigkeit."
+
+#: job range
+msgid "Free Practice"
+msgstr "Freies Üben"
+
+#: job range
+msgid "The firing range: every weapon on the racks, dummies that show damage numbers, a parkour lane."
+msgstr "Der Schießstand: jede Waffe im Regal, Puppen, die den Schaden anzeigen, eine Parkourbahn."
+
+#: mission range  level range
+msgid "Firing Range"
+msgstr "Schießstand"
+
+#: mission range
+msgid "Every weapon, dummies, a parkour lane, wall-kick shafts and a mantle course."
+msgstr "Alle Waffen, Puppen, eine Parkourbahn, Schächte für Wandsprünge und eine Kletterstrecke."
+
+#: mission calibration
+msgid "Short extermination mission with a radio handler."
+msgstr "Kurze Säuberungsmission mit Funkbegleitung."
+
+#: mission breach
+msgid "Every objective type in one mission: keycards, escort, destroy, hack-and-defend, dialogue, a boss and the exit."
+msgstr "Jede Art von Ziel in einer Mission: Karten, Geleit, Zerstören, Hacken und Verteidigen, Gespräche, ein Boss und der Ausgang."
+
+#: mission holdout
+msgid "Survival: hold the zone against waves."
+msgstr "Überleben: Halte die Zone gegen Wellen."
+
+#: mission refinery  level refinery
+msgid "Refinery"
+msgstr "Raffinerie"
+
+#: mission refinery
+msgid "Fire and hazards: oil puddles, gas pipes, steam, shock boxes, traps, burning crates, an elevator and music zones."
+msgstr "Feuer und Gefahren: Öllachen, Gasrohre, Dampf, Stromkästen, Fallen, brennende Kisten, ein Aufzug und Musikzonen."
+
+#: mission waterworks
+msgid "A flooded pump station: wade, swim and dive, climb ladders, fight with a companion at your side, and meet a boss that changes its mind halfway."
+msgstr "Eine überflutete Pumpstation: waten, schwimmen, tauchen, Leitern klettern, zu zweit kämpfen und einen Boss treffen, der es sich auf halbem Weg anders überlegt."
+
+#: mission high_rise
+msgid "Four floors and two elevators: down to the basement for a keycard, up to the locked top floor, and out through the lobby with company."
+msgstr "Vier Stockwerke und zwei Aufzüge: für eine Karte in den Keller, hinauf in den gesperrten obersten Stock und in Begleitung durch die Lobby hinaus."
+
+#: mission switchyard  level switchyard
+msgid "Switchyard"
+msgstr "Rangierwerk"
+
+#: mission switchyard
+msgid "The old lift works, whose floors are long gone: levers and gates, spikes that keep time, platforms over a very long drop, and a main breaker at the end of it."
+msgstr "Das alte Hebewerk, dessen Böden längst fehlen: Hebel und Gitter, Stacheln im Takt, Plattformen über einem sehr tiefen Abgrund und am Ende der Hauptschalter."
+
+#: mission cableway  level cableway
+msgid "Cableway"
+msgstr "Seilbahn"
+
+#: mission cableway
+msgid "An old cable station over a gorge: ride the lines, hook yourself up the ledges, swing where the bridge used to be, and get the winch going for the long way down."
+msgstr "Eine alte Seilbahnstation über einer Schlucht: Fahr an den Seilen, zieh dich an Simsen hoch, schwing dich dorthin, wo früher die Brücke war, und bring die Winde für den langen Weg nach unten in Gang."
+
+#: mission after_hours  level after_hours
+msgid "After Hours"
+msgstr "Nach Feierabend"
+
+#: mission after_hours
+msgid "Sneaking: an office at night, ten guards, four cameras and one ledger. Creep, put out the lights, take them from behind, hide who you leave lying, and be gone before anybody rings the alarm."
+msgstr "Schleichen: ein Büro bei Nacht, zehn Wachen, vier Kameras und ein Kassenbuch. Schleich, lösch das Licht, schalte sie von hinten aus, versteck, wen du liegen lässt, und sei weg, bevor jemand Alarm schlägt."
+
+#: mission whiteout  level whiteout
+msgid "Whiteout"
+msgstr "Schneeblind"
+
+#: mission whiteout
+msgid "A weather station in the snow has gone quiet. Cold, hunger and thirst count here: go from fire to fire, get the beacon going, and walk back out through what it brings down on you."
+msgstr "Eine Wetterstation im Schnee ist verstummt. Kälte, Hunger und Durst zählen hier: Geh von Feuer zu Feuer, bring das Leuchtfeuer in Gang und geh durch alles zurück, was es dir auf den Hals hetzt."
+
+#: mission night_freight  level night_freight
+msgid "Night Freight"
+msgstr "Nachtfracht"
+
+#: mission night_freight
+msgid "The long one: a freight depot in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch."
+msgstr "Die lange: ein Güterbahnhof mit neun Bereichen auf zwei Stockwerken, mit Kontrollpunkten, Kämpfen hinter verschlossenen Türen, einem Boss und einem Zug, den du kriegen musst."
+
+#: mission graveyard_shift  level graveyard_shift
+msgid "Graveyard Shift"
+msgstr "Nachtschicht"
+
+#: mission graveyard_shift
+msgid "Wave after wave, for as long as you last: earn points, spend them on guns, perks and the doors to the next room, and see how far you get. Better with company."
+msgstr "Welle um Welle, so lange du durchhältst: Sammle Punkte, gib sie für Waffen, Vorteile und die Türen zum nächsten Raum aus und sieh, wie weit du kommst. Mit Begleitung geht es besser."
+
+#: mission americano  level americano
+msgid "The Americano"
+msgstr "Der Americano"
+
+#: mission americano
+msgid "A diner, a sunset and a repo crew, in the drawn Chibi no Americano look: ink lines, two flat tones and people who act with their faces."
+msgstr "Ein Diner, ein Sonnenuntergang und ein Pfändungstrupp, im gezeichneten Stil Chibi no Americano: Tuschelinien, zwei flache Töne und Leute, die mit dem Gesicht spielen."
+
+#: campaign facility
+msgid "Facility 7"
+msgstr "Anlage 7"
+
+#: campaign facility
+msgid "One shift that goes wrong: a drill, a breach, a flood, a fire and the last train out. What you carry at the end of a mission is what you start the next one with."
+msgstr "Eine Schicht, in der alles schiefgeht: eine Übung, ein Ausbruch, eine Flut, ein Feuer und der letzte Zug. Was du am Ende einer Mission trägst, hast du am Anfang der nächsten."
+
+#: scene welcome
+msgid "Orientation day"
+msgstr "Der erste Tag"
+
+#: scene welcome
+msgid "TEST FACILITY 7\nResidential atrium, {time}"
+msgstr "TESTANLAGE 7\nWohnatrium, {time}"
+
+#: scene welcome
+msgid "Oh! You're the new operator! Hi! Hi!"
+msgstr "Oh! Du bist der Neuzugang! Hi! Hi!"
+
+#: scene welcome
+msgid "I'm Tink. I build things. Mostly on purpose."
+msgstr "Ich bin Tink. Ich baue Sachen. Meistens mit Absicht."
+
+#: scene welcome
+msgid "Director Hale wants to see you. Office, south-east corner."
+msgstr "Hale will dich sehen. Büro, Ecke Südost."
+
+#: scene welcome
+msgid "Follow the lamps. And don't touch the desk. Everyone touches the desk."
+msgstr "Folge den Lampen. Und fass den Schreibtisch nicht an. Alle fassen den Schreibtisch an."
+
+#: scene warden_online
+msgid "The Warden comes online"
+msgstr "Der Wächter erwacht"
+
+#: scene warden_online
+msgid "Grid's back... wait."
+msgstr "Die Anlage läuft wieder... Moment."
+
+#: scene warden_online
+msgid "Something big just came online on the catwalk."
+msgstr "Auf dem Laufsteg ist gerade etwas Großes angegangen."
+
+#: scene warden_online
+msgid "That's the Warden. Put it down."
+msgstr "Das ist der Wächter. Schalte ihn aus."
+
+#: scene americano_open
+msgid "Last orders"
+msgstr "Letzte Runde"
+
+#: scene americano_open
+msgid "THE AMERICANO\nRoute 9, about an hour of sun left"
+msgstr "THE AMERICANO\nRoute 9, noch etwa eine Stunde Sonne"
+
+#: scene americano_open
+msgid "One americano. Black. That's a dime, and I'll know if it's a button."
+msgstr "Ein Americano. Schwarz. Macht zehn Cent, und ich merke es, wenn es ein Knopf ist."
+
+#: scene americano_open
+msgid "Dot. Dot! Black cars. Suits. The repo crew's back!"
+msgstr "Dot. Dot! Schwarze Autos. Anzüge. Der Pfändungstrupp ist wieder da!"
+
+#: scene americano_open
+msgid "Evening! This diner now belongs to the bank. So does the pie."
+msgstr "Guten Abend! Dieses Diner gehört jetzt der Bank. Der Kuchen auch."
+
+#: scene americano_open
+msgid "Not the pie."
+msgstr "Nicht der Kuchen."
+
+#: scene americano_open
+msgid "Be a dear. And mind the windows."
+msgstr "Sei so lieb. Und denk an die Scheiben."
+
+#: scene bruiser_arrives
+msgid "The big one"
+msgstr "Der Große"
+
+#: scene bruiser_arrives
+msgid "I was told there'd be pie."
+msgstr "Man hat mir Kuchen versprochen."
+
+#: scene bruiser_arrives
+msgid "That is a whole lot of accountant."
+msgstr "Das ist eine ganze Menge Buchhalter."
+
+#: scene americano_end
+msgid "On the house"
+msgstr "Geht aufs Haus"
+
+#: scene americano_end
+msgid "On the house. The coffee, not the windows."
+msgstr "Geht aufs Haus. Der Kaffee, nicht die Scheiben."
+
+#: scene americano_end
+msgid "Did you see me? I was flanking! From in here!"
+msgstr "Hast du mich gesehen? Ich war in ihrer Flanke! Von hier drin!"
+
+#: scene americano_end
+msgid "OPEN ALL NIGHT"
+msgstr "DIE GANZE NACHT OFFEN"
+
+#: upgrade vest
+msgid "Plated vest"
+msgstr "Plattenweste"
+
+#: upgrade vest
+msgid "15 more health a rank."
+msgstr "15 mehr Gesundheit pro Rang."
+
+#: upgrade boots
+msgid "Broken-in boots"
+msgstr "Eingelaufene Stiefel"
+
+#: upgrade boots
+msgid "4% quicker on your feet a rank."
+msgstr "4 % schneller zu Fuß pro Rang."
+
+#: upgrade fists
+msgid "Heavy hands"
+msgstr "Schwere Hände"
+
+#: upgrade fists
+msgid "Melee hits 12% harder a rank, kicks 20%."
+msgstr "Nahkampf trifft pro Rang 12 % härter, Tritte 20 %."
+
+#: upgrade soles
+msgid "Soft soles"
+msgstr "Weiche Sohlen"
+
+#: upgrade soles
+msgid "Your steps carry 30% less far a rank, where anybody is listening."
+msgstr "Deine Schritte sind pro Rang 30 % weniger weit zu hören, wo jemand lauscht."
+
+#: upgrade reload
+msgid "Quick hands"
+msgstr "Flinke Hände"
+
+#: upgrade reload
+msgid "Every gun reloads 10% faster a rank."
+msgstr "Jede Waffe lädt pro Rang 10 % schneller nach."
+
+#: upgrade magazine
+msgid "Long magazines"
+msgstr "Lange Magazine"
+
+#: upgrade magazine
+msgid "A fifth more in every magazine, twice."
+msgstr "Ein Fünftel mehr in jedem Magazin, zweimal."
+
+#: upgrade rounds  perk hot_loads
+msgid "Hot loads"
+msgstr "Scharfe Ladung"
+
+#: upgrade rounds
+msgid "Bullets and shells do 8% more a rank."
+msgstr "Kugeln und Schrot machen pro Rang 8 % mehr Schaden."
+
+#: upgrade silencer
+msgid "Silencer"
+msgstr "Schalldämpfer"
+
+#: upgrade silencer
+msgid "Your guns are heard 40% less far a rank."
+msgstr "Deine Waffen sind pro Rang 40 % weniger weit zu hören."
+
+#: upgrade satchel
+msgid "Deep pockets"
+msgstr "Tiefe Taschen"
+
+#: upgrade satchel
+msgid "Start with half as much ammunition again, twice."
+msgstr "Du beginnst mit der Hälfte mehr Munition, zweimal."
+
+#: upgrade focus
+msgid "Clear head"
+msgstr "Klarer Kopf"
+
+#: upgrade focus
+msgid "The gauge behind Reflex Time and abilities holds 20 more a rank."
+msgstr "Die Anzeige für Reflexzeit und Fähigkeiten fasst pro Rang 20 mehr."
+
+#: upgrade haste
+msgid "Practice"
+msgstr "Übung"
+
+#: upgrade haste
+msgid "Abilities are back 10% sooner a rank."
+msgstr "Fähigkeiten sind pro Rang 10 % früher wieder da."
+
+#: upgrade roll
+msgid "Dodge roll"
+msgstr "Ausweichrolle"
+
+#: upgrade roll
+msgid "Tap a direction twice to roll out of the way."
+msgstr "Tippe eine Richtung zweimal an, um zur Seite zu rollen."
+
+#: upgrade hook
+msgid "Barbed hook"
+msgstr "Widerhaken"
+
+#: upgrade hook
+msgid "Your grapple hook bites into anything: walls, ceilings, and whoever is standing there. It has a key of its own."
+msgstr "Dein Enterhaken greift überall: an Wänden, Decken und an jedem, der dort steht. Er hat eine eigene Taste."
+
+#: upgrade scavenger
+msgid "Waste not"
+msgstr "Nichts verkommt"
+
+#: upgrade scavenger
+msgid "Everyone you put down leaves you a few rounds for the gun in your hand."
+msgstr "Jeder, den du ausschaltest, lässt dir ein paar Schuss für die Waffe in deiner Hand."
+
+#: upgrade second_wind  perk second_wind  game/abilities/second_wind.gd:14
+msgid "Second wind"
+msgstr "Zweite Luft"
+
+#: upgrade second_wind
+msgid "The hit that would have killed you leaves you standing with a third of your health. Once a mission."
+msgstr "Der Treffer, der dich getötet hätte, lässt dich mit einem Drittel deiner Gesundheit stehen. Einmal pro Mission."
+
+#: perk thick_skin
+msgid "Thick skin"
+msgstr "Dickes Fell"
+
+#: perk thick_skin
+msgid "60 more health"
+msgstr "60 mehr Gesundheit"
+
+#: perk fast_hands
+msgid "Fast hands"
+msgstr "Schnelle Hände"
+
+#: perk fast_hands
+msgid "reload in little more than half the time"
+msgstr "Nachladen in kaum mehr als der halben Zeit"
+
+#: perk long_stride
+msgid "Long stride"
+msgstr "Lange Schritte"
+
+#: perk long_stride
+msgid "12% quicker on your feet"
+msgstr "12 % schneller zu Fuß"
+
+#: perk hot_loads
+msgid "a quarter more damage from everything you hold"
+msgstr "ein Viertel mehr Schaden mit allem, was du hältst"
+
+#: perk second_wind
+msgid "the hit that would have dropped you doesn't, once"
+msgstr "der Treffer, der dich umgeworfen hätte, tut es nicht, einmal"
+
+#: beside the rounds you have left
+msgctxt "ammo"
+msgid "bullets"
+msgstr "Schuss"
+
+#: beside the rounds you have left
+msgctxt "ammo"
+msgid "shells"
+msgstr "Schrot"
+
+#: beside the rounds you have left
+msgctxt "ammo"
+msgid "cells"
+msgstr "Zellen"
+
+#: beside the rounds you have left
+msgctxt "ammo"
+msgid "rockets"
+msgstr "Raketen"
+
+#: kind of job
+msgctxt "job"
+msgid "extermination"
+msgstr "Säuberung"
+
+#: kind of job
+msgctxt "job"
+msgid "multi-objective"
+msgstr "mehrere Ziele"
+
+#: kind of job
+msgctxt "job"
+msgid "survival"
+msgstr "Überleben"
+
+#: kind of job
+msgctxt "job"
+msgid "sabotage"
+msgstr "Sabotage"
+
+#: kind of job
+msgctxt "job"
+msgid "infiltration"
+msgstr "Einbruch"
+
+#: kind of job
+msgctxt "job"
+msgid "procedural"
+msgstr "Zufall"
+
+#: kind of job
+msgctxt "job"
+msgid "practice"
+msgstr "Übung"
+
+#: group of upgrades
+msgid "Body"
+msgstr "Körper"
+
+#: group of upgrades
+msgid "Guns"
+msgstr "Waffen"
+
+#: group of upgrades
+msgid "One of a kind"
+msgstr "Einzigartig"
+
+#: game/abilities/instinct.gd:30
+msgid "Instinct: you can sense enemies behind walls"
+msgstr "Instinkt: Du spürst Gegner hinter Wänden"
+
+#: level after_hours
+msgid "Car Park"
+msgstr "Parkplatz"
+
+#: level after_hours
+msgid "{key:crouch} creeps: nobody hears you, and they take longer to see you. The eye below shows how well lit you are"
+msgstr "{key:crouch} schleicht: Niemand hört dich, und sie brauchen länger, um dich zu sehen. Das Auge unten zeigt, wie hell du beleuchtet bist"
+
+#: level after_hours
+msgid "{key:throw} throws a pebble. They go to see what it was"
+msgstr "{key:throw} wirft einen Stein. Sie sehen nach, was das war"
+
+#: level after_hours
+msgid "Take the ledger from the records vault"
+msgstr "Hol das Kassenbuch aus dem Archivtresor"
+
+#: level after_hours
+msgid "Get to the car"
+msgstr "Geh zum Auto"
+
+#: level after_hours
+msgid "Nobody sees you"
+msgstr "Niemand sieht dich"
+
+#: level after_hours
+msgid "Find the tape in the server room"
+msgstr "Finde das Band im Serverraum"
+
+#: level after_hours
+msgid "Cut the cameras"
+msgstr "Schalte die Kameras aus"
+
+#: level after_hours
+msgid "The auditors come on Monday, and the ledger will be gone by then. So it goes tonight, with you."
+msgstr "Am Montag kommt die Prüfung, und bis dahin ist das Kassenbuch weg. Also verschwindet es heute Nacht, mit dir."
+
+#: level after_hours
+msgid "There are ten of them in there and one of you. I'd rather they never knew."
+msgstr "Da drin sind zehn, und du bist allein. Am liebsten wäre mir, sie merken es nie."
+
+#: level after_hours
+msgid "You're in. The cameras run from the guard room, down the hall on the right. There's a lever."
+msgstr "Du bist drin. Die Kameras laufen über den Wachraum, den Flur rechts hinunter. Dort ist ein Hebel."
+
+#: level after_hours
+msgid "Every screen just went dark. Somebody will blame the wiring."
+msgstr "Alle Bildschirme sind gerade schwarz geworden. Irgendwer wird es auf die Kabel schieben."
+
+#: level after_hours
+msgid "The vault is at the end. The director keeps the card in the corner office, and keeps the office dark."
+msgstr "Der Tresor ist ganz hinten. Die Karte liegt im Eckbüro der Leitung, und dort bleibt das Licht aus."
+
+#: level after_hours
+msgid "That's the alarm. The night shift is on its way. Get out of sight, or get to the panel."
+msgstr "Das ist der Alarm. Die Nachtschicht ist unterwegs. Versteck dich oder geh zum Kasten."
+
+#: level after_hours
+msgid "They've switched it off. They won't have forgotten."
+msgstr "Sie haben ihn abgestellt. Vergessen haben sie es bestimmt nicht."
+
+#: level after_hours
+msgid "That's it. There's a cable from the terrace down to the car park. Mind the last step."
+msgstr "Das war's. Von der Terrasse führt ein Seil hinunter zum Parkplatz. Achtung, letzte Stufe."
+
+#: level americano
+msgid "Clear the repo crew off the lot"
+msgstr "Jag den Pfändungstrupp vom Parkplatz"
+
+#: level americano
+msgid "Hold the diner"
+msgstr "Verteidige das Diner"
+
+#: level americano
+msgid "Show the big one out"
+msgstr "Bring den Großen zur Tür"
+
+#: level americano
+msgid "Finish your coffee"
+msgstr "Trink deinen Kaffee aus"
+
+#: level americano
+msgid "Dot"
+msgstr "Dot"
+
+#: level americano
+msgid "Four of them, by the cars. There's a scattergun in the back room, behind the flour."
+msgstr "Vier Stück, bei den Autos. Im Hinterzimmer steht eine Schrotflinte, hinter dem Mehl."
+
+#: level americano
+msgid "Rooster"
+msgstr "Rooster"
+
+#: level americano
+msgid "More headlights! Coming up the road, both ways!"
+msgstr "Noch mehr Scheinwerfer! Sie kommen die Straße hoch, von beiden Seiten!"
+
+#: level arena_foundry
+msgid "Foundry"
+msgstr "Gießerei"
+
+#: level arena_harrow_vale
+msgid "Market Cross"
+msgstr "Marktkreuz"
+
+#: level arena_harrow_vale
+msgid "The Depot"
+msgstr "Das Depot"
+
+#: level arena_harrow_vale
+msgid "The Clay Pit"
+msgstr "Die Lehmgrube"
+
+#: level arena_harrow_vale
+msgid "The Mere"
+msgstr "Der See"
+
+#: level arena_harrow_vale
+msgid "Hill Farm"
+msgstr "Berghof"
+
+#: level arena_harrow_vale
+msgid "Old Station"
+msgstr "Alter Bahnhof"
+
+#: level arena_harrow_vale
+msgid "Brickworks"
+msgstr "Ziegelei"
+
+#: level arena_harrow_vale
+msgid "Mill Row"
+msgstr "Mühlenzeile"
+
+#: level arena_harrow_vale
+msgid "The Old Fort"
+msgstr "Die alte Festung"
+
+#: level arena_harrow_vale
+msgid "The Chapel"
+msgstr "Die Kapelle"
+
+#: level arena_harrow_vale
+msgid "Harrow Vale"
+msgstr "Harrow Vale"
+
+#: level arena_larkmoor
+msgid "Larkmoor"
+msgstr "Larkmoor"
+
+#: level arena_larkmoor
+msgid "Windle Airfield"
+msgstr "Flugplatz Windle"
+
+#: level arena_larkmoor
+msgid "Garrow Keep"
+msgstr "Burg Garrow"
+
+#: level arena_larkmoor
+msgid "Heron Quay"
+msgstr "Heron-Kai"
+
+#: level arena_larkmoor
+msgid "Ashby Hall"
+msgstr "Ashby Hall"
+
+#: level arena_larkmoor
+msgid "The Breakers"
+msgstr "Der Schrottplatz"
+
+#: level arena_larkmoor
+msgid "Upper Sallow"
+msgstr "Ober-Sallow"
+
+#: level arena_larkmoor
+msgid "Nether Sallow"
+msgstr "Nieder-Sallow"
+
+#: level arena_larkmoor
+msgid "The Orchard"
+msgstr "Der Obstgarten"
+
+#: level arena_larkmoor
+msgid "Tinker's Camp"
+msgstr "Kesselflickerlager"
+
+#: level arena_larkmoor
+msgid "Slate Pit"
+msgstr "Schiefergrube"
+
+#: level arena_larkmoor
+msgid "Beacon Hill"
+msgstr "Leuchtfeuerhügel"
+
+#: level arena_tarrow_reach
+msgid "Tarrow"
+msgstr "Tarrow"
+
+#: level arena_tarrow_reach
+msgid "Eastgate"
+msgstr "Osttor"
+
+#: level arena_tarrow_reach
+msgid "Longstrip"
+msgstr "Langbahn"
+
+#: level arena_tarrow_reach
+msgid "The Citadel"
+msgstr "Die Zitadelle"
+
+#: level arena_tarrow_reach
+msgid "Reedwater"
+msgstr "Reedwater"
+
+#: level arena_tarrow_reach
+msgid "Tarrow Power"
+msgstr "Kraftwerk Tarrow"
+
+#: level arena_tarrow_reach
+msgid "Summerfield"
+msgstr "Summerfield"
+
+#: level arena_tarrow_reach
+msgid "The Boneyard"
+msgstr "Der Flugzeugfriedhof"
+
+#: level arena_tarrow_reach
+msgid "Millet"
+msgstr "Millet"
+
+#: level arena_tarrow_reach
+msgid "Copperhill"
+msgstr "Kupferberg"
+
+#: level arena_tarrow_reach
+msgid "Southwell"
+msgstr "Southwell"
+
+#: level arena_tarrow_reach
+msgid "The Olive Rows"
+msgstr "Die Olivenreihen"
+
+#: level arena_tarrow_reach
+msgid "Drover's Camp"
+msgstr "Viehtreiberlager"
+
+#: level arena_tarrow_reach
+msgid "The Wells"
+msgstr "Die Brunnen"
+
+#: level arena_tarrow_reach
+msgid "Red Pit"
+msgstr "Rote Grube"
+
+#: level arena_tarrow_reach
+msgid "The Kilns"
+msgstr "Die Brennöfen"
+
+#: level arena_tarrow_reach
+msgid "Freight Yard"
+msgstr "Güterbahnhof"
+
+#: level arena_tarrow_reach
+msgid "Halfway Halt"
+msgstr "Halbweg"
+
+#: level arena_tarrow_reach
+msgid "Fort Amber"
+msgstr "Fort Amber"
+
+#: level arena_tarrow_reach
+msgid "Barley Farm"
+msgstr "Gerstenhof"
+
+#: level arena_tarrow_reach
+msgid "Weaver's Row"
+msgstr "Webergasse"
+
+#: level arena_tarrow_reach
+msgid "Signal Hill"
+msgstr "Signalhügel"
+
+#: level arena_tarrow_reach
+msgid "The Shrine"
+msgstr "Der Schrein"
+
+#: level arena_tarrow_reach
+msgid "Tarrow Reach"
+msgstr "Tarrow Reach"
+
+#: level arena_twin_yards
+msgid "Twin Yards"
+msgstr "Zwillingshöfe"
+
+#: level breach
+msgid "Find the red keycard and open Containment"
+msgstr "Finde die rote Karte und öffne den Sperrbereich"
+
+#: level breach
+msgid "Clear the lobby (optional)"
+msgstr "Räum die Lobby (freiwillig)"
+
+#: level breach
+msgid "Find the trapped researchers"
+msgstr "Finde die Eingeschlossenen"
+
+#: level breach
+msgid "Destroy the rogue relay"
+msgstr "Zerstöre das abtrünnige Relais"
+
+#: level breach
+msgid "Upload the override and defend the terminal"
+msgstr "Übertrag die Notsteuerung und verteidige das Terminal"
+
+#: level breach
+msgid "Defeat the Warden"
+msgstr "Besiege den Wächter"
+
+#: level breach
+msgid "Escort the researchers to the evac lift"
+msgstr "Bring die Forschungsleute zum Rettungsaufzug"
+
+#: level breach
+msgid "Dr. Imani"
+msgstr "Dr. Imani"
+
+#: level breach
+msgid "Dr. Petrov"
+msgstr "Dr. Petrov"
+
+#: level breach
+msgid "Sector C, operator. Containment's sealed and the red keycard is somewhere in the lobby offices."
+msgstr "Sektor C. Der Sperrbereich ist dicht, und die rote Karte liegt irgendwo in den Büros an der Lobby."
+
+#: level breach
+msgid "Researchers are trapped inside. Bring them home."
+msgstr "Da drin sind Leute eingeschlossen. Bring sie nach Hause."
+
+#: level breach
+msgid "Containment's open. The relay down the east corridor is what turned the grid."
+msgstr "Der Sperrbereich ist offen. Das Relais am Ostgang hat die Anlage umgedreht."
+
+#: level breach
+msgid "Relay's scrap. Override terminal is in the server hall: upload it and hold."
+msgstr "Das Relais ist Schrott. Das Notfallterminal steht im Serverraum: Starte die Übertragung und halte durch."
+
+#: level breach
+msgid "Stay close to it, the upload pauses when you wander off."
+msgstr "Bleib dicht dran, sonst hält die Übertragung an."
+
+#: level breach
+msgid "Upload running. Here they come."
+msgstr "Die Übertragung läuft. Da kommen sie."
+
+#: level breach
+msgid "Clear. Free the researchers and get them to the evac lift."
+msgstr "Sauber. Befrei die Leute und bring sie zum Rettungsaufzug."
+
+#: level breach
+msgid "Good sightlines up there. Watch the glass."
+msgstr "Gute Sicht da oben. Achtung, Glas."
+
+#: level cableway
+msgid "Upper Station"
+msgstr "Bergstation"
+
+#: level cableway
+msgid "The Pylon"
+msgstr "Der Pfeiler"
+
+#: level cableway
+msgid "Far Bank"
+msgstr "Das andere Ufer"
+
+#: level cableway
+msgid "Winch House"
+msgstr "Windenhaus"
+
+#: level cableway
+msgid "Valley Station"
+msgstr "Talstation"
+
+#: level cableway
+msgid "Look at the ring over the ledge and press {key:interact}: your hook takes you up"
+msgstr "Sieh zum Ring über dem Sims und drück {key:interact}: Dein Haken zieht dich hoch"
+
+#: level cableway
+msgid "The arm is out. Hook on to it over the gap with {key:interact}, and let go on the far side with {key:jump}"
+msgstr "Der Ausleger ist draußen. Häng dich über dem Abgrund mit {key:interact} an und lass drüben mit {key:jump} los"
+
+#: level cableway
+msgid "Get the winch running"
+msgstr "Bring die Winde in Gang"
+
+#: level cableway
+msgid "Ride down to the valley station and leave"
+msgstr "Fahr hinunter zur Talstation und verschwinde"
+
+#: level cableway
+msgid "Find the old survey"
+msgstr "Finde die alte Vermessung"
+
+#: level cableway
+msgid "The cableway. Nobody has ridden it in thirty years, and somebody wants it running by tonight."
+msgstr "Die Seilbahn. Seit dreißig Jahren ist niemand damit gefahren, und jemand will, dass sie heute Abend läuft."
+
+#: level cableway
+msgid "The winch house is on the other side. There was a bridge."
+msgstr "Das Windenhaus ist auf der anderen Seite. Früher gab es eine Brücke."
+
+#: level cableway
+msgid "Somebody got there first. Mind the edge. Or help them mind it."
+msgstr "Jemand war schneller. Achte auf die Kante. Oder hilf ihnen, darauf zu achten."
+
+#: level cableway
+msgid "That's the crane arm. It won't lift anything any more, but it'll hold you."
+msgstr "Das ist der Ausleger. Heben wird er nichts mehr, aber dich hält er."
+
+#: level cableway
+msgid "Listen to that. It's running!"
+msgstr "Hör dir das an. Sie läuft!"
+
+#: level cableway
+msgid "The long cable goes all the way down to the valley. So did they, just now. Feet first, then."
+msgstr "Das lange Seil geht bis ganz ins Tal. Und sie gerade auch. Also dann, Füße voran."
+
+#: level calibration
+msgid "{key:move} to walk, and look around"
+msgstr "{key:move} zum Gehen, und sieh dich um"
+
+#: level calibration
+msgid "{key:interact} opens doors"
+msgstr "{key:interact} öffnet Türen"
+
+#: level calibration
+msgid "{key:fire} shoots, {key:aim} takes aim"
+msgstr "{key:fire} schießt, {key:aim} zielt"
+
+#: level calibration
+msgid "{key:crouch} behind a low wall keeps your head down"
+msgstr "{key:crouch} hinter einer niedrigen Mauer hält deinen Kopf unten"
+
+#: level calibration
+msgid "Hold {key:sprint} to run. {key:crouch} while you're running slides"
+msgstr "{key:sprint} halten zum Rennen. {key:crouch} beim Rennen rutscht"
+
+#: level calibration
+msgid "Jump at something chest-high to climb over it"
+msgstr "Spring gegen etwas Brusthohes, um hinüberzuklettern"
+
+#: level calibration
+msgid "Put down the uncalibrated units"
+msgstr "Schalte die unkalibrierten Einheiten aus"
+
+#: level calibration
+msgid "Take the lift out"
+msgstr "Fahr mit dem Aufzug hinaus"
+
+#: level calibration
+msgid "East wing, operator. Three rooms, a handful of units off their leash."
+msgstr "Ostflügel. Drei Räume, eine Handvoll Einheiten außer Rand und Band."
+
+#: level calibration
+msgid "Shots will wake the next room over, not the whole wing. Use that."
+msgstr "Schüsse wecken den Raum nebenan, nicht den ganzen Flügel. Nutz das."
+
+#: level calibration
+msgid "Two left. Don't get sloppy."
+msgstr "Noch zwei. Nicht nachlässig werden."
+
+#: level calibration
+msgid "Wing's quiet. Lift's at the far end."
+msgstr "Der Flügel ist ruhig. Der Aufzug ist am anderen Ende."
+
+#: level calibration
+msgid "Glass breaks. So do they."
+msgstr "Glas geht kaputt. Sie auch."
+
+#: level graveyard_shift
+msgid "Open the workshop"
+msgstr "Öffne die Werkstatt"
+
+#: level graveyard_shift
+msgid "Open the pump room"
+msgstr "Öffne den Pumpenraum"
+
+#: level graveyard_shift
+msgid "Open the yard"
+msgstr "Öffne den Hof"
+
+#: level graveyard_shift
+msgid "Open the cold store"
+msgstr "Öffne das Kühllager"
+
+#: level graveyard_shift
+msgid "Everybody else has gone home. You have the depot, a sidearm, and whatever the walls are selling."
+msgstr "Alle anderen sind nach Hause gegangen. Du hast das Depot, eine Pistole und was immer die Wände verkaufen."
+
+#: level graveyard_shift
+msgid "Every hit pays. Spend it on a gun, or on a door: one room is a bad place to run in circles."
+msgstr "Jeder Treffer bringt etwas ein. Gib es für eine Waffe aus oder für eine Tür: In einem einzigen Raum läuft es sich schlecht im Kreis."
+
+#: level graveyard_shift
+msgid "Something big just walked past the gatehouse."
+msgstr "Gerade ist etwas Großes am Pförtnerhaus vorbeigelaufen."
+
+#: level graveyard_shift
+msgid "Five waves. They're sending more. I'd be flattered."
+msgstr "Fünf Wellen. Sie schicken mehr. Ich würde mich geschmeichelt fühlen."
+
+#: level graveyard_shift
+msgid "Ten. I've stopped telling people what you're doing out there. Nobody believes me."
+msgstr "Zehn. Ich erzähle niemandem mehr, was du da draußen treibst. Mir glaubt keiner."
+
+#: level graveyard_shift
+msgid "The yard's open. Mind the sky, it's cold."
+msgstr "Der Hof ist offen. Vorsicht, da ist Himmel, es ist kalt."
+
+#: level high_rise
+msgid "{key:interact} calls an elevator. Inside, {key:interact} again picks the floor"
+msgstr "{key:interact} ruft einen Aufzug. Drinnen wählt noch mal {key:interact} das Stockwerk"
+
+#: level high_rise
+msgid "Take an elevator down to the boiler room"
+msgstr "Fahr mit einem Aufzug hinunter in den Heizungskeller"
+
+#: level high_rise
+msgid "Find the red card, and use it in the elevator"
+msgstr "Finde die rote Karte und benutze sie im Aufzug"
+
+#: level high_rise
+msgid "Copy the books on the director's floor"
+msgstr "Kopier die Bücher auf der Chefetage"
+
+#: level high_rise
+msgid "Bring the bookkeeper down to the street"
+msgstr "Bring Wendell hinunter auf die Straße"
+
+#: level high_rise
+msgid "Wendell"
+msgstr "Wendell"
+
+#: level high_rise
+msgid "Four floors, and somebody on the top one keeps two sets of books. The elevator won't go there without a card."
+msgstr "Vier Stockwerke, und ganz oben führt jemand doppelte Bücher. Ohne Karte fährt der Aufzug da nicht hin."
+
+#: level high_rise
+msgid "The caretaker has one. Start in the basement."
+msgstr "Der Hausmeister hat eine. Fang im Keller an."
+
+#: level high_rise
+msgid "Boiler room. The caretaker's store is on the north side."
+msgstr "Heizungskeller. Der Abstellraum vom Hausmeister ist auf der Nordseite."
+
+#: level high_rise
+msgid "That's the top floor open. Whoever's with you: get in with them, it'll wait."
+msgstr "Der oberste Stock ist frei. Wer immer bei dir ist: Steigt zusammen ein, der Aufzug wartet."
+
+#: level high_rise
+msgid "They've seen it. Watch the elevator doors, they'll come up the same way you did."
+msgstr "Sie haben es gesehen. Behalt die Aufzugtüren im Auge, sie kommen denselben Weg wie du."
+
+#: level high_rise
+msgid "Got them. Wendell keeps them, and Wendell's still up there. Take the elevator down together."
+msgstr "Wir haben sie. Wendell führt sie, und Wendell ist noch da oben. Fahrt zusammen hinunter."
+
+#: level high_rise
+msgid "Boiler room"
+msgstr "Heizungskeller"
+
+#: level high_rise
+msgid "Director's floor"
+msgstr "Chefetage"
+
+#: level holdout
+msgid "Hold the uplink zone"
+msgstr "Halte die Zone um die Sendeanlage"
+
+#: level holdout
+msgid "Survive until extraction"
+msgstr "Überlebe bis zur Abholung"
+
+#: level holdout
+msgid "Uplink's in the middle. Stand in the ring and keep them out of it."
+msgstr "Die Anlage steht in der Mitte. Stell dich in den Ring und halt sie draußen."
+
+#: level holdout
+msgid "Uplink secured. Nice work."
+msgstr "Anlage gesichert. Gut gemacht."
+
+#: level hub
+msgid "Residential Atrium"
+msgstr "Wohnatrium"
+
+#: level hub
+msgid "Training plan"
+msgstr "Trainingsplan"
+
+#: level night_freight
+msgid "Loading Hall"
+msgstr "Ladehalle"
+
+#: level night_freight
+msgid "Power House"
+msgstr "Kraftzentrale"
+
+#: level night_freight
+msgid "Upstairs"
+msgstr "Obergeschoss"
+
+#: level night_freight
+msgid "The Sidings"
+msgstr "Die Abstellgleise"
+
+#: level night_freight
+msgid "Platform Two"
+msgstr "Gleis zwei"
+
+#: level night_freight
+msgid "Get into the Cold Store"
+msgstr "Geh ins Kühllager"
+
+#: level night_freight
+msgid "Find the dispatcher's tapes"
+msgstr "Finde die Bänder der Leitstelle"
+
+#: level night_freight
+msgid "Shut down the generators"
+msgstr "Schalte die Generatoren ab"
+
+#: level night_freight
+msgid "Find a way up to the offices"
+msgstr "Finde einen Weg hinauf zu den Büros"
+
+#: level night_freight
+msgid "Pull the shipping manifest"
+msgstr "Hol die Frachtliste"
+
+#: level night_freight
+msgid "Get past the Warden"
+msgstr "Komm am Wächter vorbei"
+
+#: level night_freight
+msgid "Catch the freight on Platform Two"
+msgstr "Nimm den Güterzug auf Gleis zwei"
+
+#: level night_freight
+msgid "The depot went quiet at midnight. Freight's still moving through it, so somebody's running the place."
+msgstr "Das Depot ist seit Mitternacht still. Die Fracht läuft aber weiter, also hat dort jemand das Sagen."
+
+#: level night_freight
+msgid "In by the yard, out by the train. Everything between is yours."
+msgstr "Durch den Hof hinein, mit dem Zug hinaus. Alles dazwischen gehört dir."
+
+#: level night_freight
+msgid "Loading hall. The Cold Store's on a red lock: the foreman keeps the card upstairs."
+msgstr "Ladehalle. Das Kühllager hat ein rotes Schloss: Die Karte liegt oben bei der Aufsicht."
+
+#: level night_freight
+msgid "That's the card, and that's the alarm. Company below."
+msgstr "Das ist die Karte, und das ist der Alarm. Unten kommt Besuch."
+
+#: level night_freight
+msgid "The doors just shut behind you. Keep moving, you'll freeze or worse."
+msgstr "Die Türen sind hinter dir zugefallen. Bleib in Bewegung, sonst erfrierst du, oder schlimmer."
+
+#: level night_freight
+msgid "Locks are off. West door, Power House."
+msgstr "Die Schlösser sind offen. Westtür, Kraftzentrale."
+
+#: level night_freight
+msgid "Three generators run the upstairs shutters. Any order you like."
+msgstr "Drei Generatoren versorgen die Rollläden oben. Reihenfolge egal."
+
+#: level night_freight
+msgid "Lights out. The stairs are round the back: south through the workshops, then the sorting floor."
+msgstr "Licht aus. Die Treppe ist hinten herum: nach Süden durch die Werkstätten, dann die Sortierhalle."
+
+#: level night_freight
+msgid "They've spilled oil all over that floor. It burns."
+msgstr "Die haben überall Öl verschüttet. Es brennt."
+
+#: level night_freight
+msgid "Long lanes, and someone with a scope at the end of them. The blue card's in the far corner."
+msgstr "Lange Gassen, und am Ende jemand mit Zielfernrohr. Die blaue Karte liegt in der hintersten Ecke."
+
+#: level night_freight
+msgid "They heard that. The stairs are back across the floor, north side."
+msgstr "Das haben sie gehört. Die Treppe ist auf der anderen Seite der Halle, im Norden."
+
+#: level night_freight
+msgid "Desks, glass and long corridors. The records terminal is in the server room at the back."
+msgstr "Schreibtische, Glas und lange Flure. Das Archivterminal steht hinten im Serverraum."
+
+#: level night_freight
+msgid "Copying. Stay by it, and mind both doors."
+msgstr "Es kopiert. Bleib dabei und achte auf beide Türen."
+
+#: level night_freight
+msgid "Got it. That unlocked the bridge to the sidings."
+msgstr "Geschafft. Damit ist die Brücke zu den Abstellgleisen offen."
+
+#: level night_freight
+msgid "Something big is parked between those wagons."
+msgstr "Zwischen den Waggons steht etwas Großes."
+
+#: level night_freight
+msgid "It's down. Your train's on Platform Two, go north."
+msgstr "Es liegt. Dein Zug steht auf Gleis zwei, geh nach Norden."
+
+#: level range
+msgid "Free practice  ({key:pause} to leave)"
+msgstr "Freies Üben  ({key:pause} zum Gehen)"
+
+#: level range
+msgid "Range is hot. Racks on the left, dummies on the right, parkour lane out back."
+msgstr "Der Schießstand ist offen. Regale links, Puppen rechts, die Parkourbahn hinten draußen."
+
+#: level range
+msgid "Try a slide-jump off the ramp, then kick between the shaft walls and mantle onto the roof."
+msgstr "Rutsch von der Rampe und spring, stoß dich zwischen den Schachtwänden ab und zieh dich aufs Dach."
+
+#: level refinery
+msgid "Clear the refinery floor"
+msgstr "Säubere die Raffineriehalle"
+
+#: level refinery
+msgid "Take the elevator up to the control room exit"
+msgstr "Fahr mit dem Aufzug hinauf zum Ausgang im Kontrollraum"
+
+#: level refinery
+msgid "Refinery floor. Oil on the ground, gas in the pipes, power in the boxes."
+msgstr "Raffineriehalle. Öl auf dem Boden, Gas in den Rohren, Strom in den Kästen."
+
+#: level refinery
+msgid "Shoot the oil when they're standing in it. Shoot the pipes when they're bunched up."
+msgstr "Schieß aufs Öl, wenn sie darin stehen. Schieß auf die Rohre, wenn sie dicht beieinander sind."
+
+#: level refinery
+msgid "Service corridor is trapped. Watch for the red tripwires."
+msgstr "Im Wartungsgang sind Fallen. Achte auf die roten Stolperdrähte."
+
+#: level refinery
+msgid "Floor's clear. Elevator's at the end of the corridor."
+msgstr "Die Halle ist sauber. Der Aufzug ist am Ende des Gangs."
+
+#: level switchyard
+msgid "Gatehouse"
+msgstr "Pförtnerhaus"
+
+#: level switchyard
+msgid "The First Drop"
+msgstr "Der erste Abgrund"
+
+#: level switchyard
+msgid "Press Hall"
+msgstr "Pressenhalle"
+
+#: level switchyard
+msgid "The Chasm"
+msgstr "Die Kluft"
+
+#: level switchyard
+msgid "Control Gallery"
+msgstr "Kontrollgalerie"
+
+#: level switchyard
+msgid "Loading Bay"
+msgstr "Laderampe"
+
+#: level switchyard
+msgid "{key:interact} throws a lever. The gate it works wears the same sign"
+msgstr "{key:interact} legt einen Hebel um. Das Gitter dazu trägt dasselbe Zeichen"
+
+#: level switchyard
+msgid "{key:jump} across. You catch an edge by yourself; if you miss it, you start again from where you last stood"
+msgstr "{key:jump} hinüber. An einer Kante hältst du dich von allein fest; verfehlst du sie, fängst du dort an, wo du zuletzt gestanden hast"
+
+#: level switchyard
+msgid "The button opens the gate for a few seconds only"
+msgstr "Der Knopf öffnet das Gitter nur für ein paar Sekunden"
+
+#: level switchyard
+msgid "Shoot the target in the middle and the bridge comes for you. It doesn't wait long, and the planks don't hold anybody"
+msgstr "Schieß auf das Ziel in der Mitte, und die Brücke kommt zu dir. Sie wartet nicht lange, und die Planken tragen niemanden"
+
+#: level switchyard
+msgid "Throw the main breaker"
+msgstr "Leg den Hauptschalter um"
+
+#: level switchyard
+msgid "Leave through the loading bay"
+msgstr "Geh über die Laderampe hinaus"
+
+#: level switchyard
+msgid "Find the old plans"
+msgstr "Finde die alten Pläne"
+
+#: level switchyard
+msgid "The old lift works. No power, and hardly any floor left either."
+msgstr "Das alte Hebewerk. Kein Strom und kaum noch Boden."
+
+#: level switchyard
+msgid "The main breaker is up in the control gallery, at the far end. Mind the drop."
+msgstr "Der Hauptschalter ist oben in der Kontrollgalerie, ganz hinten. Achte auf den Abgrund."
+
+#: level switchyard
+msgid "See? Some of it still works."
+msgstr "Siehst du? Manches geht noch."
+
+#: level switchyard
+msgid "There's a bridge, and it's on their side. Of course it is. That target out there used to call it."
+msgstr "Es gibt eine Brücke, und sie ist auf deren Seite. Natürlich. Das Ziel da draußen hat sie früher gerufen."
+
+#: level switchyard
+msgid "And there was light. The elevator behind you is running again."
+msgstr "Und es ward Licht. Der Aufzug hinter dir läuft wieder."
+
+#: level switchyard
+msgid "It wakes the guards up as well. Down, and south to the loading bay."
+msgstr "Die Wachen weckt es auch. Runter, und nach Süden zur Laderampe."
+
+#: level waterworks
+msgid "Intake"
+msgstr "Einlauf"
+
+#: level waterworks
+msgid "Settling Basin"
+msgstr "Absetzbecken"
+
+#: level waterworks
+msgid "Filter Gallery"
+msgstr "Filtergalerie"
+
+#: level waterworks
+msgid "Pump Hall"
+msgstr "Pumpenhalle"
+
+#: level waterworks
+msgid "The Outfall"
+msgstr "Der Auslauf"
+
+#: level waterworks
+msgid "The light water you can wade, the dark water you swim. {key:jump} takes you up, {key:crouch} down"
+msgstr "Durch helles Wasser watest du, im dunklen schwimmst du. {key:jump} bringt dich hoch, {key:crouch} hinunter"
+
+#: level waterworks
+msgid "Look down and swim under the wall. Mind your breath"
+msgstr "Sieh nach unten und schwimm unter der Wand durch. Achte auf deinen Atem"
+
+#: level waterworks
+msgid "Shut down the two feed pumps"
+msgstr "Schalte die zwei Speisepumpen ab"
+
+#: level waterworks
+msgid "Find a way into the pump hall"
+msgstr "Finde einen Weg in die Pumpenhalle"
+
+#: level waterworks
+msgid "Stop the Pumpkeeper"
+msgstr "Halte den Pumpenwart auf"
+
+#: level waterworks
+msgid "Leave by the outfall"
+msgstr "Geh durch den Auslauf hinaus"
+
+#: level waterworks
+msgid "The pump station's taking on water, and something down there likes it that way."
+msgstr "Die Pumpstation läuft voll, und irgendetwas da unten will das so."
+
+#: level waterworks
+msgid "Two pumps feed it: one out in the basin, one up in the filter gallery. Break them both."
+msgstr "Zwei Pumpen speisen sie: eine draußen im Becken, eine oben in der Filtergalerie. Mach beide kaputt."
+
+#: level waterworks
+msgid "Most of the security units can't swim. I'd remember that if I were you."
+msgstr "Die meisten Sicherheitseinheiten können nicht schwimmen. Das würde ich mir an deiner Stelle merken."
+
+#: level waterworks
+msgid "Gallery. The pump's at the far end, and they've noticed."
+msgstr "Galerie. Die Pumpe ist am anderen Ende, und sie haben dich bemerkt."
+
+#: level waterworks
+msgid "Both down. The pump hall's door is welded shut, but the old culvert runs right under it."
+msgstr "Beide aus. Die Tür zur Pumpenhalle ist zugeschweißt, aber der alte Kanal führt genau darunter durch."
+
+#: level waterworks
+msgid "It's the flooded shaft at the east end of the gallery. Take a breath first."
+msgstr "Es ist der überflutete Schacht am Ostende der Galerie. Hol erst Luft."
+
+#: level waterworks
+msgid "That's the keeper. It was a maintenance unit once."
+msgstr "Das ist der Wart. Früher war er eine Wartungseinheit."
+
+#: level waterworks
+msgid "It's calling for help. Keep moving!"
+msgstr "Er ruft Hilfe. Bleib in Bewegung!"
+
+#: level waterworks
+msgid "Water's going down. Out through the north door, and down the ladder."
+msgstr "Das Wasser sinkt. Raus durch die Nordtür und die Leiter hinunter."
+
+#: level whiteout
+msgid "Trailhead Cabin"
+msgstr "Hütte am Wegbeginn"
+
+#: level whiteout
+msgid "The Slope"
+msgstr "Der Hang"
+
+#: level whiteout
+msgid "The Pass"
+msgstr "Der Pass"
+
+#: level whiteout
+msgid "Weather Station"
+msgstr "Wetterstation"
+
+#: level whiteout
+msgid "Observation Deck"
+msgstr "Aussichtsplattform"
+
+#: level whiteout
+msgid "The Flats"
+msgstr "Die Ebene"
+
+#: level whiteout
+msgid "Landing Pad"
+msgstr "Landeplatz"
+
+#: level whiteout
+msgid "It's far below zero out there. The dial over your health says how cold it is where you stand, and its ring how cold you are"
+msgstr "Draußen ist es weit unter null. Die Anzeige über deiner Gesundheit sagt, wie kalt es bei dir ist, und ihr Ring, wie kalt dir ist"
+
+#: level whiteout
+msgid "You won't see far in this. Go from lamp to lamp, and warm up at the hut on the way"
+msgstr "Weit siehst du hier nicht. Geh von Lampe zu Lampe und wärm dich unterwegs in der Hütte auf"
+
+#: level whiteout
+msgid "Get the station's beacon going"
+msgstr "Bring das Leuchtfeuer der Station in Gang"
+
+#: level whiteout
+msgid "Follow the lamps to the landing pad"
+msgstr "Folge den Lampen zum Landeplatz"
+
+#: level whiteout
+msgid "Find the observer's log"
+msgstr "Finde das Stationstagebuch"
+
+#: level whiteout
+msgid "The station up there stopped talking two days ago. Somebody's sitting on it, and they've let the beacon go out."
+msgstr "Die Station da oben schweigt seit zwei Tagen. Jemand hat sie besetzt und das Leuchtfeuer ausgehen lassen."
+
+#: level whiteout
+msgid "Eat something, drink something, and don't stand about in the open. The cold is worse than they are."
+msgstr "Iss etwas, trink etwas, und steh nicht im Freien herum. Die Kälte ist schlimmer als die."
+
+#: level whiteout
+msgid "See the smoke? They have a fire going, halfway up. I'd want one too."
+msgstr "Siehst du den Rauch? Auf halber Höhe haben sie ein Feuer. Ich hätte auch gern eins."
+
+#: level whiteout
+msgid "That's the station. The beacon is worked from the deck upstairs."
+msgstr "Das ist die Station. Das Leuchtfeuer bedient man oben von der Plattform."
+
+#: level whiteout
+msgid "I can see you from here! So can the weather, by the look of it. That front is coming in fast."
+msgstr "Ich kann dich von hier sehen! Das Wetter offenbar auch. Die Front kommt schnell näher."
+
+#: level whiteout
+msgid "I can't land up there in that. Come down to the pad, past the hut. Follow the lamps."
+msgstr "Bei dem Wetter kann ich da oben nicht landen. Komm zum Landeplatz, an der Hütte vorbei. Folge den Lampen."
+
+#: level whiteout
+msgid "There you are. Get in, there's tea."
+msgstr "Da bist du ja. Steig ein, es gibt Tee."

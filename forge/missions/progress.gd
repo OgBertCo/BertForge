@@ -161,23 +161,30 @@ static func _each(v: Variant, i: int) -> int:
 	return int((v as Array)[mini(i, (v as Array).size() - 1)]) if v is Array else int(v)
 
 
+## True if nothing but points or money is missing for the next rank.
+static func only_short(who: String, id: String) -> bool:
+	var u: Dictionary = Registry.upgrades.get(id, {})
+	var have := rank(who, id)
+	return offered(who).has(id) and have < ranks_of(id) and level(who) >= int(u.get("level", 1)) and ([u.needs] if u.get("needs", []) is String else u.get("needs", [])).all(func(n: String) -> bool: return rank(who, n) > 0)
+
+
 ## Why the next rank can't be had yet, "" if it can.
 static func refusal(who: String, id: String) -> String:
 	var u: Dictionary = Registry.upgrades.get(id, {})
 	var have := rank(who, id)
 	if u.is_empty() or not offered(who).has(id):
-		return "Not for %s" % Registry.character(who).get("name", who)
+		return Lang.t("Not for %s", Registry.character(who).get("name", who))
 	if have >= ranks_of(id):
-		return "You have all of it"
+		return Lang.t("You have all of it")
 	if level(who) < int(u.get("level", 1)):
-		return "From level %d" % int(u.level)
+		return Lang.t("From level %d", int(u.level))
 	for n: String in ([u.needs] if u.get("needs", []) is String else u.get("needs", [])):
 		if rank(who, n) < 1:
-			return "First: %s" % Registry.upgrades.get(n, {}).get("name", n)
+			return Lang.t("First: %s", Registry.upgrades.get(n, {}).get("name", n))
 	if points(who) < cost(id, have):
-		return "Takes %d point%s" % [cost(id, have), "" if cost(id, have) == 1 else "s"]
+		return Lang.n("Takes %d point", "Takes %d points", cost(id, have))
 	if Life.money < price(id, have):
-		return "Costs %d" % price(id, have)
+		return Lang.t("Costs %d", price(id, have))
 	return ""
 
 

@@ -213,18 +213,21 @@ func words() -> Array:
 	if g.is_empty():
 		for o: ObjectiveBase in director.objectives:
 			if o.active and not o.optional:
-				return [o.text, "nobody could tell you where. Look around" if o.def.get("guide", "") == "none" else ""]
+				return [o.text, Lang.t("nobody could tell you where. Look around") if o.def.get("guide", "") == "none" else ""]
 		return ["", ""]
 	var here := player.global_position
 	var to: Vector3 = _shown_at(g) - here
 	var parts := []
 	var flat := Vector2(to.x, to.z).length()
 	if flat > 4.0:
-		parts.append(WINDS[posmod(roundi(atan2(to.x, -to.z) / (TAU / 8.0)), 8)])
+		parts.append(Lang.t(WINDS[posmod(roundi(atan2(to.x, -to.z) / (TAU / 8.0)), 8)]))
 	var up := LevelData.world_to_cell(g.pos).z - LevelData.world_to_cell(here).z
 	if up != 0:
-		parts.append("%s floor%s %s" % [["one", "two", "three"][absi(up) - 1] if absi(up) <= 3 else str(absi(up)), "" if absi(up) == 1 else "s", "up" if up > 0 else "down"])
-	parts.append("%d m" % roundi(flat) if g.exact else ("very close" if flat < 15.0 else ("not far" if flat < 40.0 else ("some way off" if flat < 90.0 else "a long way off"))))
+		if absi(up) == 1:
+			parts.append(Lang.t("one floor up") if up > 0 else Lang.t("one floor down"))
+		else:
+			parts.append(Lang.n("%d floor up", "%d floors up", up) if up > 0 else Lang.n("%d floor down", "%d floors down", -up))
+	parts.append("%d m" % roundi(flat) if g.exact else Lang.t("very close") if flat < 15.0 else Lang.t("not far") if flat < 40.0 else Lang.t("some way off") if flat < 90.0 else Lang.t("a long way off"))
 	return [(g.objective as ObjectiveBase).text, ", ".join(PackedStringArray(parts))]
 
 

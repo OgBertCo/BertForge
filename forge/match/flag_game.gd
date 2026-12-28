@@ -18,7 +18,7 @@ func setup(s: ArenaMatch) -> void:
 	scene = s
 	for t in 2:
 		var home := FlagStand.home_in(s.level, t)
-		var node := FlagStand.cloth(FlagStand.COLORS[t])
+		var node := FlagStand.cloth(FlagStand.COLORS[t], t)
 		s.add_child(node)
 		node.global_position = home
 		flags.append({"home": home, "at": home, "how": "home", "by": -1, "left": 0.0, "node": node})
@@ -124,7 +124,6 @@ func hear(t: int, what: String, by: int, at: Vector3) -> void:
 	var f := flags[t]
 	var mine := scene.my_team() == t
 	var who: String = scene.entries[by].name if scene.entries.has(by) else ""
-	var side := "Your" if mine else "Their"
 	f.by = by if what == "carried" else -1
 	f.at = at
 	f.left = LIE
@@ -134,19 +133,19 @@ func hear(t: int, what: String, by: int, at: Vector3) -> void:
 			if by == scene.local_id:
 				HUD.banner("You have their flag", "Bring it to your own", FlagStand.COLORS[t])
 			else:
-				HUD.toast("%s has %s flag" % [who, side.to_lower()], UiKit.DANGER if mine else UiKit.OK)
+				HUD.toast(Lang.t("%s has your flag", who) if mine else Lang.t("%s has their flag", who), UiKit.DANGER if mine else UiKit.OK)
 			Sfx.play("flag_lost" if mine else "flag_taken", -2.0, 0.0)
 		"lying":
-			HUD.toast("%s flag is on the ground" % side, UiKit.WARN)
+			HUD.toast(Lang.later("Your flag is on the ground") if mine else Lang.later("Their flag is on the ground"), UiKit.WARN)
 		"home":
-			HUD.toast("%s flag is back home" % side, UiKit.OK if mine else UiKit.TEXT)
+			HUD.toast(Lang.later("Your flag is back home") if mine else Lang.later("Their flag is back home"), UiKit.OK if mine else UiKit.TEXT)
 			Sfx.play("beep", -4.0, 0.0)
 		"captured":
 			caps[1 - t] += 1
 			var ours := not mine
 			if scene.entries.has(by):
 				scene.entries[by]["caps"] = int(scene.entries[by].get("caps", 0)) + 1
-			HUD.banner("%s team scores" % ["Red", "Blue"][1 - t], who, FlagStand.COLORS[1 - t])
+			HUD.banner(Lang.later("Blue team scores") if t == 0 else Lang.later("Red team scores"), who, FlagStand.COLORS[1 - t])
 			Sfx.play("flag_home" if ours else "flag_lost", 0.0, 0.0)
 
 
@@ -161,12 +160,12 @@ func words() -> String:
 	var out := []
 	for t: int in [me, 1 - me]:
 		var f := flags[t]
-		var it := "at home"
+		var it := Lang.t("at home")
 		if f.how == "carried":
-			it = "with you" if f.by == scene.local_id else "with %s" % scene.entries.get(f.by, {}).get("name", "somebody")
+			it = Lang.t("with you") if f.by == scene.local_id else Lang.t("with %s", scene.entries.get(f.by, {}).get("name", Lang.later("somebody")))
 		elif f.how == "lying":
-			it = "on the ground, %d" % ceili(f.left)
-		out.append("%s flag: %s" % ["Your" if t == me else "Their", it])
+			it = Lang.t("on the ground, %d", ceili(f.left))
+		out.append(Lang.t("Your flag: %s", it) if t == me else Lang.t("Their flag: %s", it))
 	return "      ".join(PackedStringArray(out))
 
 
@@ -177,11 +176,11 @@ func _show() -> void:
 	for t in 2:
 		var f := flags[t]
 		if f.how == "carried" and f.by == scene.local_id:
-			out.append({"pos": flags[1 - t].home + Vector3.UP * 1.6, "color": FlagStand.COLORS[1 - t], "shape": "spot", "text": "Home"})
+			out.append({"pos": flags[1 - t].home + Vector3.UP * 1.6, "color": FlagStand.COLORS[1 - t], "shape": "spot", "text": Lang.c("flag", "Home")})
 			continue
 		if f.how == "home" and flags[1 - t].how == "carried" and flags[1 - t].by == scene.local_id:
 			continue                      # that's "Home" already
-		out.append({"pos": (f.at as Vector3) + Vector3.UP * (2.5 if f.how == "carried" else 1.7), "color": FlagStand.COLORS[t], "shape": "flag",
+		out.append({"pos": (f.at as Vector3) + Vector3.UP * (2.5 if f.how == "carried" else 1.7), "color": FlagStand.COLORS[t], "shape": "flag", "sign": Emblem.TEAMS[t],
 			"text": "" if f.how == "home" else ("%d" % ceili(f.left) if f.how == "lying" else str(scene.entries.get(f.by, {}).get("name", "")))})
 	scene.hud.marks = out
 

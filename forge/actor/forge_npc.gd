@@ -80,7 +80,7 @@ func _ready() -> void:
 		root.add_child(BodyUtil.placeholder(Color(def.get("color", "#d0a0e0")), 1.75))
 	var label := Label3D.new()
 	_name_tag = label
-	label.text = def.get("name", "")
+	label.text = str(def.get("name", ""))
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.position.y = 2.15
 	label.pixel_size = 0.004
@@ -337,14 +337,14 @@ func interact_prompt(actor: Node) -> String:
 	if dead:
 		return ""
 	if escort and not following and not arrived_exit:
-		return "Free %s" % def.get("name", "hostage")
+		return Lang.t("Free %s", def.get("name", "Hostage"))
 	if escort and following:
-		return "Tell %s to wait" % def.get("name", "them")
+		return Lang.t("Tell %s to wait", def.get("name", "Stranger"))
 	var dlg: String = opts.get("dialogue", def.get("dialogue", ""))
 	if dlg != "":
-		return "Talk to %s" % def.get("name", "")
+		return Lang.t("Talk to %s", def.get("name", ""))
 	if companion != "":
-		return "Ask %s to %s" % [def.get("name", ""), "stay here" if Party.has(companion) else "come along"]
+		return Lang.t("Ask %s to stay here", def.get("name", "")) if Party.has(companion) else Lang.t("Ask %s to come along", def.get("name", ""))
 	return ""
 
 
@@ -360,10 +360,10 @@ func interact(actor: Node) -> void:
 			if fd != "":
 				DialogueRunner.start(fd, self)
 			else:
-				bark(opts.get("freed_line", def.get("freed_line", "Thank you! I'll stay close.")))
+				bark(opts.get("freed_line", def.get("freed_line", Lang.later("Thank you! I'll stay close."))))
 		elif following:
 			following = false
-			bark("Okay, I'll wait here.")
+			bark(Lang.later("Okay, I'll wait here."))
 		return
 	var dlg: String = opts.get("dialogue", def.get("dialogue", ""))
 	if dlg != "":
@@ -383,7 +383,7 @@ func interact(actor: Node) -> void:
 func bark(text: String) -> void:
 	_talk_t = 2.0
 	Sfx.play_at("talk", global_position + Vector3.UP * 1.6)
-	Sfx.subtitle_requested.emit("%s: %s" % [def.get("name", ""), text], 3.0)
+	Sfx.subtitle_requested.emit(Lang.t("%s: %s", [def.get("name", ""), text]), 3.0)
 
 
 func facing() -> float:

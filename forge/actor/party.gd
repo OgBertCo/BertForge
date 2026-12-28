@@ -93,11 +93,11 @@ func leave(id: String) -> void:
 static func recruit(id: String) -> void:
 	if Progress.in_story and not Life.party.has(id):
 		if Life.party.size() >= Registry.companion_max:
-			HUD.toast("%d can come along at a time" % Registry.companion_max, UiKit.WARN)
+			HUD.toast(Lang.n("%d can come along at a time", "%d can come along at a time", Registry.companion_max), UiKit.WARN)
 			return
 		Life.party.append(id)
 	if current == null:
-		HUD.toast("%s will come along" % name_of(id), UiKit.OK)
+		HUD.toast(Lang.t("%s will come along", name_of(id)), UiKit.OK)
 		return
 	var npc: ForgeNPC = null
 	for n: ForgeNPC in current.get_tree().get_nodes_in_group("npc"):
@@ -115,7 +115,7 @@ static func dismiss(id: String) -> void:
 	if current:
 		current.leave(id)
 	else:
-		HUD.toast("%s stays here" % name_of(id), UiKit.TEXT)
+		HUD.toast(Lang.t("%s stays here", name_of(id)), UiKit.TEXT)
 
 
 static func has(id: String) -> bool:
