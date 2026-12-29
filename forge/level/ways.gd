@@ -25,11 +25,11 @@ static func gates(d: LevelData) -> Dictionary:
 			var e := Zipline.end_of(c, o)
 			out[[c, e]] = o
 			out[[e, c]] = o
-	var all := (d.meta.get("props", []) as Array).filter(func(p: Dictionary) -> bool: return p.has("grapple"))
-	var gated := all.filter(func(p: Dictionary) -> bool: return p.has("on"))
+	var points := (d.meta.get("props", []) as Array).filter(func(p: Dictionary) -> bool: return p.has("grapple"))
+	var gated := points.filter(func(p: Dictionary) -> bool: return p.has("on"))
 	if gated.is_empty():
 		return out
-	var free := GrapplePoint.ways(d, all.filter(func(p: Dictionary) -> bool: return not p.has("on")))
+	var free := GrapplePoint.ways(d, points.filter(func(p: Dictionary) -> bool: return not p.has("on")))
 	for p: Dictionary in gated:
 		var its := GrapplePoint.ways(d, [p])
 		for a: Vector3i in its:

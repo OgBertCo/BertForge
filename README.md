@@ -4,7 +4,7 @@
 
 **A Godot 4 foundation for voxel and cartoon action games: first-person boomer shooters, third-person action,
 and everything between.** Movement, gunplay, melee, abilities, enemy AI, hazards, missions,
-story, cutscenes and life-sim systems, procedural levels, co-op, endless waves, matches with bots, a battle royale, and a 3D
+story, cutscenes and life-sim systems, procedural levels, co-op, endless waves, matches with bots, a battle royale, vehicles, and a 3D
 level editor, all driven by data tables so a new game is mostly a matter of filling in rows.
 
 It ships with a small neutral sample game, *Test Facility 7*, so every system has something to
@@ -15,10 +15,10 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 | | | |
 |---|---|---|
 | ![Main menu with the operator preview](docs/images/menu.jpg) | ![Third-person hub with life-sim HUD](docs/images/hub.jpg) | ![Arena match against bots](docs/images/arena.jpg) |
-| Main menu, six playable characters in three art styles | Third-person hub: shop, NPCs, needs, day clock | Arena vs bots, free-for-all / teams / duel |
+| Main menu, seven playable characters in three art styles | Third-person hub: shop, NPCs, needs, day clock | Arena vs bots, free-for-all / teams / duel |
 | ![Level editor with a ramp shown under the cursor before it's placed](docs/images/editor.jpg) | ![Fire spreading across oil and crates](docs/images/hazards.jpg) | ![The Americano, a level drawn in ink and flat colour](docs/images/americano.jpg) |
 | 3D level editor that shows what you're about to place | Systemic hazards: oil, fire, gas, shock, traps | Chibi no Americano: ink lines, flat colour, faces that act |
-| ![Six Chibi no Americano characters side by side](docs/images/americano_cast.jpg) | ![A cutscene close-up with subtitles](docs/images/cutscene.jpg) | ![Holding a drawn tommy gun outside the diner](docs/images/americano_fp.jpg) |
+| ![Seven Chibi no Americano characters side by side](docs/images/americano_cast.jpg) | ![A cutscene close-up with subtitles](docs/images/cutscene.jpg) | ![Holding a drawn tommy gun outside the diner](docs/images/americano_fp.jpg) |
 | The sample cast, built from recipes in a data table | In-engine cutscenes from a list of steps | Guns drawn in the style, in first person |
 | ![Climbing out of a basin onto an island with a pump](docs/images/waterworks.jpg) | ![A boss leaping, with a red ring on the floor where it will land](docs/images/boss.jpg) | ![The screen where points are spent](docs/images/upgrades.jpg) |
 | Water to wade, swim and dive in | Bosses with phases, and attacks you can see coming | Experience and upgrades between missions |
@@ -36,6 +36,10 @@ run on. You can play it today, then reshape it into your own game by hand or wit
 | A battle royale for 16, 30 or 50, with a bot in every empty place | From the airship to wherever you like | The ring closes in until one is left |
 | ![Fifty people hanging under a red airship over a wide dry country](docs/images/royale_fifty.jpg) | ![A square kilometre of fields, towns and a lake from above](docs/images/tarrow_reach.jpg) | ![The map, with more than twenty named places, a river, the next circle and the airship's way](docs/images/royale_map.jpg) |
 | Fifty of them on one airship | A square kilometre to land on | Every place has a name |
+| ![Two people in a red open sports car with white stripes, drawn in ink and flat colour](docs/images/vehicles.jpg) | ![Drawn cabins below a snowy mountain, a road up to it, and a lake](docs/images/halcyon_ridge.jpg) | ![Guns and first aid on the grass, each gun with a letter over it, and five places at the lower edge of the screen](docs/images/item_bar.jpg) |
+| Three vehicles, in both art styles | Hills, biomes and roads, or a whole map made to order | Five places on the item bar, guns in tiers |
+| ![Bert, a red oni with a white beard and black glasses, drinking from a gourd in the diner](docs/images/gourd.jpg) | ![Bert breathing a cloud of drawn fire across the diner](docs/images/fire_breath.jpg) | ![The same diner after five cups: bent, doubled and warm at the edges](docs/images/drunk.jpg) |
+| Bert, who fights better the more he drinks | Abilities are small scripts and a row of numbers | What five cups do to the picture, as far as the player's settings let them |
 
 ---
 
@@ -104,7 +108,7 @@ hand, basic Godot and GDScript help.
 | **Missions → Procedural contract** | A freshly generated facility (1 to 4 storeys) with a random job. Pick a template, size and seed. |
 | **Story → New game** | The third-person hub: talk to NPCs, shop, eat, sleep, take jobs from the board, follow the main quest into first-person missions and back. |
 | **Missions → Graveyard Shift** | Wave after wave in a depot at night. Hits and kills pay points, and points buy guns, ammunition, perks and the way into the next room. How far do you get? Bring a companion, or friends from the Multiplayer tab. |
-| **Multiplayer → Battle royale** | Jump from an airship with nothing in your hands, find a gun before somebody finds you, and stay inside the ring; alone or in pairs. Three maps: **Harrow Vale** (330 metres across, 16 fighters, about four minutes), **Larkmoor** (660 metres, 30) and **Tarrow Reach** (a square kilometre, 50, up to nine minutes). |
+| **Multiplayer → Battle royale** | Jump from an airship with nothing in your hands, find a gun before somebody finds you, choose what to carry in five places, and stay inside the ring; alone or in pairs. Four maps: **Harrow Vale** (330 metres across, 16 fighters, about four minutes), **Larkmoor** (660 metres, 30), **Tarrow Reach** (a square kilometre, 50, up to nine minutes) and **Halcyon Ridge** (the same size, drawn in ink: a lake, a forest, a desert and a base on a mountain). Or press **New map** and have one made: how many it's for, which art style, how hilly, what country. |
 | **Multiplayer** | Capture the Flag, free-for-all, team deathmatch or duel against bots; or host / join over a LAN or the internet (direct IP), and play those, the waves or a whole mission with others. |
 | **Scenes** | Every cutscene in the game, ready to watch again without touching your save. |
 | **Save slot** (the button beside Quit) | Three games side by side, to play, copy, rename or empty. |
@@ -113,8 +117,8 @@ hand, basic Godot and GDScript help.
 Pick an operator on the right of the menu first. **Nova** is the all-rounder; **Silas** is a
 stealthy blade user; **Pip** is a hammer brawler; **Juniper** is an engineer with a turret and a
 barrier; **Mox** is a quick courier with throwing knives; **Ida** is a sheriff with a rifle and a
-barrier. The first four are voxel models, the last two are Chibi no Americano, and they can share a
-level.
+barrier; **Bert** is an oni with a gourd, who hits harder the more he drinks and sees less and less straight. The first
+four are voxel models, the last three are Chibi no Americano, and they can share a level.
 
 ### Controls
 
@@ -131,6 +135,8 @@ level.
 | Finding your way | T gets your bearings, M opens the map |
 | Abilities | 1 to 5 |
 | Weapons | Mouse wheel; Q cycles the left-hand gun (Q + 1-5 picks one) |
+| Item bar (battle royale) | Mouse wheel; fire uses a bandage, medkit or shield; E swaps with what lies there, G puts down |
+| Vehicles | E in and out, WASD, Space handbrake, F horn, V view; passengers shoot |
 | Camera | V first / third person, B swap shoulder |
 | Menus | Esc pause, Tab scoreboard, J quest log, I inventory; mouse, or arrow keys and Enter |
 | Debug | F3 fps, F7 / F8 slow / fast time, F12 screenshot |
@@ -157,7 +163,7 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Cameras** | First person, an over-the-shoulder third person with collision push-in, a V toggle, and a slower exploration controller for hubs. Set per game, per character or per level. | manual |
 | **Weapons** | Hitscan from the camera (spread, bloom, recoil, pierce), projectiles (rockets that can be shot down, bouncing grenades, homing, plasma, bolts), dual wielding with separate magazines, magazine and shell reloads, first-person viewmodels. | `gameplay_test` |
 | **Melee** | Combos, charged finishers, blocking, quick melee, cleave, marks. | `gameplay_test` |
-| **Abilities** | Five slots per character: cooldowns, active timers, toggles, passives, charges, and hooks into kills, hits, damage taken, lethal hits, jumps and kicks. Seventeen sample abilities, each with an icon in pixel art and in ink. | `gameplay_test` |
+| **Abilities** | Five slots per character: cooldowns, active timers, toggles, passives, charges, and hooks into kills, hits, damage taken, lethal hits, jumps and kicks. Twenty-two sample abilities, each with an icon in pixel art and in ink. | `gameplay_test` |
 | **Enemies and AI** | Reaction times by rank (minions slowest, bosses about as quick as a good player), sight cones, hearing that travels by room, chase to last seen, burst fire, marksman lasers, melee rushers, turrets, mortars that lob, bosses with health bars, armour, headshots, ragdolls, loot, optional elevator riding. | `gameplay_test`, `hazard_test` |
 | **Boss fights** | Bosses with phases: as their health goes down they change name, colour, weapon, speed and attacks, call for help and hide behind it. Six special moves with a warning on the ground (slam, charge, leap, barrage, volley, summon) that any enemy can have, and a hook for your own. | `fights_test` |
 | **Companions** | Any playable character can come along and fight: brought by a level, or asked in the story. They keep up, climb and swim, take orders, go down and get helped back up. | `fights_test` |
@@ -177,13 +183,15 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Long levels** | Named areas whose enemies wait until you arrive, fights behind locked doors, checkpoints that remember the whole level, campaigns that carry your weapons along and save progress, and a report that measures a mission's route, rough play time and empty stretches. | `longlevel_test` |
 | **Big levels** | Up to a square kilometre, seen from end to end: drawn in pieces, with simpler models far away, things on the ground that rest until somebody is near, and the plan of the level while it loads. | `longlevel_test`, `royale_test` |
 | **Procedural levels** | Seeded facilities on 1 to 4 storeys joined by ramps and elevators, in five sizes up to six linked sections, four mission templates, keycard locks, hazards. Output is validated and uses the same format as hand-made levels. | `procgen_test` |
+| **Hills, and maps made to order** | Mountains, valleys, roads and biomes under any level out in the open; houses, lakes and roads get level ground by themselves. And a whole map for 16, 30 or 50 in a second or two: choose the art style, how hilly it is and what country, from the menu, the editor or the command line. | `land_test` |
+| **Vehicles** | A motorcycle, a sports car and a diesel truck in both art styles: seats for passengers who shoot, slides, jumps over hilltops, damage, fire, horns. Bots and companions drive and ride along. A new one is a row and a model. | `vehicle_test`, `net_test` |
 | **Missions** | Staged objectives (exterminate, boss, escort, defend / hack, hold a zone, unlock, destroy, collect, reach, survive, talk, interact, custom events), enemy waves, response squads, radio dialogue on events, triggers and timers. | `systems_test` |
 | **Story** | Flags, main and side quests advanced by game events, data-driven dialogue trees with conditions and actions. | `systems_test` |
 | **Cutscenes** | Scenes as a list of steps, played with the real level and characters: cuts and camera moves, shots framed on people, walking, poses, moods, spoken lines with subtitles, fades, sound, choices and story actions. Triggered by story events, dialogue or missions, or placed with camera and actor marks in the editor. Skippable, replayable, and checked for mistakes. | `cutscene_test` |
 | **Life-sim** | Money, shops, inventory, needs (hunger, energy, mood), a day / night clock, sleep, relationships with tiers, buffs that carry into the next mission, a job board that launches missions, save and load. | `systems_test` |
 | **Endless waves** | An objective that turns any level into a game of survival: waves that grow, bosses, points for hits and kills, and buying points for guns, ammunition, first aid, perks and doors. Whoever falls is down first, and a friend or companion can help them up. Every number is a row. | `waves_test` |
 | **Matches** | Capture the Flag, free-for-all, team deathmatch and duel; bots with three skill levels who guard, steal, escort and give chase; scoreboard and respawns. | `match_test`, `gameplay_test` |
-| **Battle royale** | Sixteen, thirty or fifty, people or bots, one by one or in pairs: a jump from an airship with a canopy, loot that lies somewhere else every time, a ring that closes in stage by stage, the map with the next circle on it, watching the others when you're out; bots who land, loot, fight, flee from the ring and help each other up. Bots far from everybody's eyes are played by numbers, and are real again before anybody could see them: that's how one computer manages fifty. | `royale_test`, `net_test` |
+| **Battle royale** | Sixteen, thirty or fifty, people or bots, one by one or in pairs: a jump from an airship with a canopy, loot that lies somewhere else every time, an item bar with five places, guns in the tiers B, A and S and a couple that are one of a kind, bandages, medkits and shields that take their time, a ring that closes in stage by stage, the map with the next circle on it, watching the others when you're out; bots who land, loot, fight, drive, flee from the ring and help each other up. Bots far from everybody's eyes are played by numbers, and are real again before anybody could see them: that's how one computer manages fifty. | `royale_test`, `net_test` |
 | **Playing together** | One player hosts, the others join by address: a lobby, matches, waves, and any mission for up to four, with the same enemies, doors, objectives and checkpoints for everybody. Levels from the host's editor are sent along. | `net_test`, two copies of the game on one computer |
 | **Level editor** | 3D view of the real geometry and models, a see-through 3D preview of whatever you're about to place, copy, move, turn and mirror whole parts of a level, a library of saved rooms, two clicks to connect a switch and a line of clicks for a platform's route or a zipline's end, a categorised palette with 3D thumbnails, search, favourites, facing arrows and a compass for everything that faces a way, an inspector, objective / wave / radio editors, validation, undo / redo, one-click procedural generation, F5 playtest and back. | editor self-test |
 | **Voxel art** | MagicaVoxel `.vox` loading and writing, rigged characters split into parts from one model, two character rigs (realistic and big-head chibi), models painted from code, a model viewer and contact sheets. | manual (contact sheets) |
@@ -192,7 +200,7 @@ automated check (see [Tests](#tests-and-the-test-harness)) or a manual launch.
 | **Difficulty** | Easy to Brutal for missions, or seven sliders: damage, enemy health, aim, reactions, how fast they notice you, wave sizes, ammunition. Changeable in the middle of a mission and after a defeat; a game can bring its own levels. | `assist_test` |
 | **Aiming with a controller** | The stick slows and settles over a body and raising your sights turns you to somebody close by; headshots stay up to the player, and shots go where the crosshair is. Four strengths, never on the mouse. Rumble. | `assist_test` |
 | **Save slots** | Three games side by side, each with its own story, campaigns, experience and checkpoint, to copy, rename and empty. Saves survive a crash in the middle of writing, a damaged one falls back on the one before, and the story saves itself if the player wants. | `saves_test` |
-| **Settings and keys** | Six pages in the main menu and in the pause menu: camera and comfort (field of view, shake, bob, HUD and subtitle size), difficulty, controls (speeds, hold or press once), keys and controller buttons, display, sound. Prompts and texts name the key the player has. A game adds its own settings and actions as table rows. | `settings_test` |
+| **Settings and keys** | Six pages in the main menu and in the pause menu: camera and comfort (field of view, shake, bob, drunken view, HUD and subtitle size), difficulty, controls (speeds, hold or press once), keys and controller buttons, display, sound. Prompts and texts name the key the player has. A game adds its own settings and actions as table rows. | `settings_test` |
 | **Other languages** | The engine speaks English, German, Spanish, French, Brazilian Portuguese and Japanese, and so does the sample. A game gets a language by filling in one file; a tool collects its texts, keeps the files up to date and finds mistakes. | `lang_test` |
 | **Colour-blind players** | No colour is the only sign of anything: keycards, doors, switches, gates and teams wear shapes too, on the map as well. Two more sets of colours, for red-green and blue-yellow colour blindness, measured through those eyes, and a switch for developers to see the game that way. | `palette_test` |
 | **Controller menus** | Every menu works without a mouse: controller, or arrow keys and Enter. Tabs on the bumpers, sliders and lists, letters to pick for text fields, a line that says what the buttons do. New panels get it by themselves. | `menu_test` |
@@ -347,7 +355,7 @@ The same systems cover a wide range of games. These are the knobs that move it b
 |---|---|---|---|
 | **Boomer shooter** | the sample as is | hitscan arsenal, rockets, wall kicks, Reflex Time, arenas | story |
 | **Arena shooter** | the Multiplayer tab, `arena_foundry` and `arena_twin_yards` | bots, team modes, Capture the Flag, jump pads, pickups with respawn | missions, life-sim |
-| **Battle royale** | `arena_harrow_vale` and `_harrow_vale()` in `game/tools/gen_levels.gd`; for a big one a list of places for `vale()` in `game/tools/gen_places.gd` | `ROYALE`: the loot, the ring; one big level full of places with names | missions, wall kicks |
+| **Battle royale** | a map made to order (`forge/tools/new_map.tscn`), or `arena_harrow_vale` and `_harrow_vale()` in `game/tools/gen_levels.gd` | `ROYALE`: the item bar, tiers, loot, vehicles, the ring; one big level full of places with names; a few guns that are one of a kind | missions, wall kicks |
 | **Horde survival** | `graveyard_shift` level | the `waves` objective, buying points, perks (`game/defs/waves.gd`), doors to open, companions, co-op | story |
 | **Co-op missions** | any sample mission, hosted from the Multiplayer tab | wide rooms, two ways in, enemies in groups, `COOP` numbers | cutscenes, sneaking |
 | **Third-person action adventure** | `CAMERA = "tp"`, the hub | melee combos, charged finishers, dodge roll, story quests, cutscenes | hitscan, wall kicks |
@@ -414,6 +422,8 @@ godot --path . res://forge/tools/weather_test.tscn                 # "weather te
 godot --path . res://forge/tools/waves_test.tscn                   # "waves test: N checks, 0 failed"
 godot --path . res://forge/tools/match_test.tscn                   # "match test: N checks, 0 failed"
 godot --path . res://forge/tools/royale_test.tscn                  # "royale test: N checks, 0 failed"
+godot --path . res://forge/tools/land_test.tscn                    # "land test: N checks, 0 failed"
+godot --path . res://forge/tools/vehicle_test.tscn                 # "vehicle test: N checks, 0 failed"
 godot --path . res://forge/tools/net_test.tscn                     # "net test: N checks, 0 failed" (starts a second copy of the game by itself)
 godot --path . res://forge/tools/saves_test.tscn                   # "saves test: N checks, 0 failed"
 godot --path . res://forge/tools/settings_test.tscn                # "settings test: N checks, 0 failed"
@@ -518,7 +528,7 @@ user how to try it.
 | `--only=<guns> --runner=<id> --level=<path>`, `--close` | on `forge/tools/gun_sheet.tscn`: photograph guns at the hip and aimed, or just the hands on them |
 | `--level=<id or path>`, `--procgen=<template> --size=<s> --seed=<n>`, `--min-seconds=<n>` | on `forge/tools/level_report.tscn` (headless): how long a mission is and where nothing happens; with the last one it fails if it's shorter |
 | `--editor-test`, `--top`, `--brush=<id>`, `--hover=x,y`, `--near=<m>`, `--rot=<n>`, `--storey=<n>`, `--box=x,y,x2,y2` with `--lift` or `--paste`, `--turn=<n>`, `--select=x,y` with `--connect` or `--route`, `--select-prop=<n>` | editor self-test and screenshot helpers |
-| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, wide, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `platform_test` (wires, switches, platforms, routes, lifts, reach, crumbling, falls, jumps, others, mission; likewise), `rope_test` (zipline, slopes, pull, swing, free, foes, friends, reach, mission; likewise), `stealth_test` (plain, notice, dark, noise, takedown, bodies, camera, alarm, rounds, mission; likewise), `weather_test` (kinds, turns, out, storm, fire, needs, food, looks, mission; likewise), `waves_test` (lineup, shop, points, game, recover, down, sample; likewise), `match_test` (modes, flag, places, bots, sample; likewise), `royale_test` (rules, ring, drop, loot, hurt, out, pairs, bots, far, numbers, many, sample; likewise), `net_test` (mission, waves, flags, loading, far, royale; likewise), `saves_test` (files, slots, menu, story), `settings_test` (tables, file, sound, display, play, screen), `menu_test` (reach, use, keys, play, talk) or `assist_test` (map, guide, aim, difficulty) |
+| `--only=<section>` | run one section of `gameplay_test` (movement, weapons, abilities, drink, sounds, enemies, reactions, blood), `cutscene_test` (play, cameras), `longlevel_test` (areas, checkpoints, campaigns, report, wide, faces, walk), `fights_test` (moves, phases, companions), `progress_test` (upgrades, pay, screen, hints), `terrain_test` (ladders, elevators, riders, tower, water, flooded, mission; several with commas), `platform_test` (wires, switches, platforms, routes, lifts, reach, crumbling, falls, jumps, others, mission; likewise), `rope_test` (zipline, slopes, pull, swing, free, foes, friends, reach, mission; likewise), `stealth_test` (plain, notice, dark, noise, takedown, bodies, camera, alarm, rounds, mission; likewise), `weather_test` (kinds, turns, out, storm, fire, needs, food, looks, mission; likewise), `waves_test` (lineup, shop, points, game, recover, down, sample; likewise), `match_test` (modes, flag, places, bots, sample; likewise), `royale_test` (rules, ring, drop, loot, hurt, out, pairs, bots, far, numbers, many, wheels, sample, and bar, aid, tiers, special, walls; likewise), `land_test` (shape, looks, walk, wilds, ways, new; likewise), `vehicle_test` (seats, drive, land, hurt, keep, maps, view, sample, bots, friends; likewise), `net_test` (mission, waves, flags, loading, far, royale, ride; likewise), `saves_test` (files, slots, menu, story), `settings_test` (tables, file, sound, display, play, screen), `menu_test` (reach, use, keys, play, talk) or `assist_test` (map, guide, aim, difficulty) |
 
 ---
 
@@ -526,14 +536,14 @@ user how to try it.
 
 | Check | What it covers |
 |---|---|
-| `check_scripts` | every script compiles, and no static function hides behind one that scripts have themselves |
-| `procgen_test` | 448 generated levels in five sizes on 1 to 4 storeys validate, with every objective reachable and every keycard before its door |
-| `hazard_test` (27 checks) | oil, fire spread, burning, gas, shock, traps, elevators and enemies riding them, synth music, rockets, doors that never trap anyone and locked ones that hold, Bull Rush |
-| `gameplay_test` (79 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, a clear view when aiming every gun, shotgun, projectiles, melee combo, blocking, ragdolls, all 17 abilities, every enemy type finding and hurting a target, reaction times by rank, blood and switching it off, team rules |
+| `check_scripts` | every script compiles without a warning, and no static function hides behind one that scripts have themselves |
+| `procgen_test` | 448 generated levels in five sizes on 1 to 4 storeys validate, with every objective reachable, every keycard before its door and no surface laid twice |
+| `hazard_test` (29 checks) | oil, fire spread, burning, gas, shock, traps, elevators and enemies riding them, synth music, rockets, doors that never trap anyone, locked ones that hold and shut ones that sleep, Bull Rush |
+| `gameplay_test` (116 checks) | movement and every parkour move, Reflex Time, hitscan, dual wield, headshots, reloads, a clear view when aiming every gun, shotgun, projectiles, melee combo, blocking, ragdolls, all 22 abilities, what being drunk does, who hears what from how far, every enemy type finding and hurting a target, reaction times by rank, blood and switching it off, team rules |
 | `systems_test` (44 checks) | a cross-reference audit of every data table, quests, dialogue trees, life-sim rules, the shop, save / load, a mission with all 11 objective types completed in order, mission failure |
 | `cutscene_test` (59 checks) | every scene's steps, marks, actors and moods; every scene played through with no camera going through a wall; opening a level from black; cameras, walking, talking, choices, skipping, replays and handing control back, in the hub and in first person |
-| `americano_test` (40 checks) | every body, prop and gun recipe builds; heights, soles, arms and grips; first-person hands closing on every gun; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off, and blood showing on it |
-| `longlevel_test` (79 checks) | areas and sealed doors, sleeping enemies, checkpoints put back piece by piece, campaigns, the level report; wide levels: their ground without holes or doubles, what rests far away, the picture while they load; four long missions walked from start to finish, one of them again from a checkpoint |
+| `americano_test` (46 checks) | every body, prop and gun recipe builds; heights, soles, arms and grips; first-person hands closing on every gun; moods, talking, planted feet, arm swing; hair at 60, 144 and 240 fps; ragdolls; the drawn look switching on and off, and blood showing on it |
+| `longlevel_test` (107 checks) | areas and sealed doors, sleeping enemies, checkpoints put back piece by piece, campaigns, the level report; wide levels: their ground without holes or doubles, what rests far away, the picture while they load; no two surfaces in the same place, in any level of the game; four long missions walked from start to finish, one of them again from a checkpoint |
 | `fights_test` (54 checks) | every special move's warning, reach and damage, calling them off, boss phases one by one and what they change, guards; companions following, fighting, taking orders, going down and getting up, joining and leaving |
 | `progress_test` (61 checks) | experience and levels, every kind of upgrade and what it does to a running game, points, both books and saving, the screen; tutorial prompts by event and situation, what makes them go, what's remembered |
 | `terrain_test` (123 checks) | climbing up, down and off, wading, swimming, diving, breath, currents, water that hurts, climbing out; who drowns; enemies, companions and bots finding their way over ladders and round or through water; elevators: doors, floors, locks, calls, blocked doors, checkpoints, and everybody who rides them; the waterworks and the high rise to the exit |
@@ -543,12 +553,14 @@ user how to try it.
 | `weather_test` (116 checks) | every kind of weather there is and what it does to people, enemies, fire and noise, but only under open sky; going from one to the next, by a list, a switch, a place or a story; lightning and its warning; fires put out and lit again; cold, heat, hunger and thirst step by step, on every setting; what's remembered; the sample's mission in the snow, from the first fire to the landing pad |
 | `waves_test` (47 checks) | who comes in which wave, and tougher; every kind of buying point; points; perks; health coming back; going down, being helped up, and the end when nobody stands; the sample's level, every buying point of it within reach |
 | `match_test` (31 checks) | what each mode is about, which levels suit it; taking, dropping, returning and bringing home a flag; flags without stands; bots that guard, steal and score; a whole match on the sample's level |
-| `royale_test` (111 checks) | the rules and what's wrong with them; a ring that is the same for everybody, and always ends somewhere people can stand; hanging, falling, gliding and landing; loot, and what somebody leaves; health lost outside; places, watching the others, the end; pairs; a whole one played by bots; who is real and who is numbers, their fights, loot and mates, a whole match of them; fifty at once; every place of the sample's three maps within reach |
-| `net_test` (83 checks) | a second copy of the game joins this one: a mission with its enemies, doors, pickups, hits, things thrown, weather and fires, going down and helping up; waves with points and buying; flags; a battle royale alone and in pairs, with the same ring, loot and places on both sides; bots far from both; a guest who loads for a long time; back to the lobby and on to the next |
+| `royale_test` (183 checks) | the rules and what's wrong with them; a ring that is the same for everybody, and always ends somewhere people can stand; hanging, falling, gliding and landing; loot, and what somebody leaves; the item bar, swapping, healing and calling it off; tiers; what each gun of its kind does; nobody left standing in a wall; health lost outside; places, watching the others, the end; pairs; a whole one played by bots; who is real and who is numbers, their fights, loot and mates, a whole match of them; fifty at once; mates in one car; every place of the sample's four maps within reach |
+| `land_test` (54 checks) | hills and level ground under houses, lakes and roads; who walks up what, and where it's a cliff; grounds, trees and the map; maps made to order, the same for the same number, in both styles, every place of them within reach; the panel that makes them |
+| `vehicle_test` (79 checks) | getting in and out, who sits where, driving, steering, sliding and braking, hills and water; people run over, shots, fire, wrecks, checkpoints; first and third person; where vehicles are left on a map; the sample's three; bots who drive round a wall, seen and unseen; companions |
+| `net_test` (95 checks) | a second copy of the game joins this one: a mission with its enemies, doors, pickups, hits, things thrown, weather and fires, going down and helping up; waves with points and buying; flags; a battle royale alone and in pairs, with the same ring, loot and places on both sides; two in one car; bots far from both; a guest who loads for a long time; back to the lobby and on to the next |
 | `saves_test` (48 checks) | saves cut off in the middle, damaged and lost ones, files from before there were slots; every slot by itself, copies, emptying; the menu; the story saving itself |
 | `settings_test` (93 checks) | every setting and action row; saving, loading and repairing the settings file; what each setting does to a running game; rebound keys, the wheel, mouse buttons and controller input sent as real events; hold and press once; the settings screen and key capture |
-| `menu_test` (79 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; another language or other colours without losing your place; the arrow keys; the mouse taking over; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
-| `assist_test` (65 checks) | what counts as seen, doors that hide a room, enemies coming and going on the map, checkpoints keeping it; rings that give nothing away, words, markers, objectives told where they are, every sample mission's; aim help over a body, flicks to the head, recoil, raising the sights, walls, hands off, none for the mouse, rumble; every part of the difficulty, a game's own levels, changing it after a defeat |
+| `menu_test` (84 checks) | every control of every menu reached with a controller; sliders, lists, tabs, text fields, key boxes; another language or other colours without losing your place; the arrow keys; the mouse taking over; the buttons of an end screen in sight however much it says; nothing pressed in a menu reaching the game; end screens and choices that can't be clicked away by accident |
+| `assist_test` (66 checks) | what counts as seen, doors that hide a room, enemies coming and going on the map, checkpoints keeping it; rings that give nothing away, words, markers, objectives told where they are, every sample mission's; aim help over a body, flicks to the head, recoil, raising the sights, walls, hands off, none for the mouse, rumble; every part of the difficulty, a game's own levels, changing it after a defeat |
 | `lang_test` (88 checks) | looking texts up, words in another order, several of something, texts sent to somebody with another language; every translation file read and compared with its source; the tool that makes them; switching while the game runs; every menu in a language nobody speaks, with nothing forgotten and room for longer words |
 | `palette_test` (34 checks) | every pair of colours seen side by side, through the eyes each set is for; signs that can't be mistaken for each other; doors, keycards, levers and gates wearing the same one; a change of setting repainting what's there |
 | `lang` | every translation file against the texts there are: what's missing, and what's wrong |
@@ -569,7 +581,8 @@ on every change.
 
 **Works, lightly tested:** cameras, the third-person combat camera, bot behaviour
 in long matches, the sample story beyond its first quest, and online play. The battle royale has been played through many
-times by bots, but hardly by people: how long it takes and how hard it is are numbers to try out (`ROYALE`). The large maps were
+times by bots, but hardly by people: how long it takes and how hard it is are numbers to try out (`ROYALE`), and so are how the
+vehicles handle (`game/defs/vehicles.gd`) and how strong the special guns are. The large maps were
 measured on one fast computer only (GeForce RTX 4070).
 
 **Known limits:**
@@ -607,7 +620,7 @@ forge/                engine
   core/               registry, game state, saves, combat rules, sound and music synth, effects, blood
   editor/             level editor, palette catalogue, previews, validation
   enemies/            enemy AI
-  level/              level format, mesher, doors, hazards, elevators, ladders, water, sneaking, procedural generator
+  level/              level format, mesher, doors, hazards, elevators, ladders, water, sneaking, vehicles, hills, procedural generator, maps made to order
   match/  net/        match modes, Capture the Flag, battle royale, bots, ENet networking
   missions/           mission director, objective types, checkpoints, experience and upgrades, tutorial prompts
   story/  life/       quests, dialogue, cutscenes, life-sim

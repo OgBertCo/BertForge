@@ -23,6 +23,7 @@ const MOODS := {
 	"tired": {"open": 0.42, "tilt": -0.10, "up": -0.002, "smile": -0.2},
 	"asleep": {"open": 0.0, "smile": 0.1},
 	"bored": {"open": 0.55, "smile": -0.1, "look": [0.7, 0.1]},
+	"tipsy": {"open": 0.66, "blush": 0.9, "smile": 0.7, "wide": 0.2, "skew": 0.14, "tilt": -0.22, "up": 0.006, "quirk": 0.010},
 }
 const FACE_KEYS := ["open", "arc", "up", "tilt", "quirk", "blush", "mouth", "smile", "wide", "skew", "lx", "ly"]
 const BONES := AmericanoBody.BONES
@@ -37,7 +38,6 @@ var info := {}                     # what AmericanoBody.model returned
 var _face_now := {}
 var _blink_t := 2.0
 var _blink := 0.0
-var _head_mesh: MeshInstance3D
 var _hair := Vector3.ZERO          # spring state, world space: where the hair has trailed to
 var _hair_v := Vector3.ZERO
 var _cloth := Vector3.ZERO
@@ -140,8 +140,11 @@ static func material(inf: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("eye", Vector4(f.eye_x, f.eye_y, f.eye_w, f.eye_h))
 	m.set_shader_parameter("brow", Vector4(f.brow_len, f.brow_thick, f.brow_gap, float(f.brow_tilt)))
 	m.set_shader_parameter("mouth", Vector4(f.mouth_x, f.mouth_y, f.mouth_w, f.mouth_thick))
-	for k in ["lash", "blush", "stubble", "freckles"]:
+	for k in ["lash", "blush", "stubble", "freckles", "lid"]:
 		m.set_shader_parameter(k, float(f[k]))
+	for k in ["iris", "brow_color"]:
+		if str(f[k]) != "":
+			m.set_shader_parameter(k, Color(str(f[k])))
 	_materials[key] = m
 	return m
 
@@ -178,7 +181,7 @@ func head_box() -> AABB:
 	return AABB(b.position - (info.pivots.head as Vector3), b.size)
 
 
-func _process(delta: float) -> void:
+func animate(delta: float) -> void:
 	super(delta)
 	if parts.is_empty() or skeleton == null:
 		return
@@ -222,7 +225,7 @@ func _level_feet() -> void:
 # ------------------------------------------------------------------ face
 
 func _animate_face(delta: float) -> void:
-	var m: Dictionary = MOODS.get(mood if mood != "" or not (combat or aiming or aim_both) else "determined", {})
+	var m: Dictionary = MOODS.get(mood if mood != "" else "tipsy" if tipsy > 0.3 else "determined" if combat or aiming or aim_both else "", {})
 	if dead:
 		m = {"open": 0.0, "smile": -0.3}
 	elif _flinch > 0.15:

@@ -76,9 +76,9 @@ static func read_again() -> void:
 # ------------------------------------------------------------------ levels
 
 ## Experience it takes to get from a level to the next.
-static func step(level: int) -> int:
+static func step(at_level: int) -> int:
 	var r := rules()
-	return int(r.first) + int(r.more) * (level - 1)
+	return int(r.first) + int(r.more) * (at_level - 1)
 
 
 static func level(who: String) -> int:

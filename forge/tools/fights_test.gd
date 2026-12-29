@@ -47,8 +47,8 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 func frames(n: int) -> void:
@@ -65,8 +65,8 @@ func until(sec: float, so: Callable) -> bool:
 	return so.call()
 
 
-func _saw(name: String) -> bool:
-	return events.any(func(e: Array) -> bool: return e[0] == name)
+func _saw(what: String) -> bool:
+	return events.any(func(e: Array) -> bool: return e[0] == what)
 
 
 func _stage(meta := {}) -> void:

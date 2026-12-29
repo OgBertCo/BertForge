@@ -23,6 +23,9 @@ var _face: Label
 var _ammo: Label
 var _reserve: Label
 var _loadout: Label
+var _ammo_box: Control
+var _belt: BeltView
+var _wheels: VehicleView
 var _slots: AbilitySlots
 var _cross: Crosshair
 var _prompt: Label
@@ -34,6 +37,7 @@ var _toasts: VBoxContainer
 var _subtitle: Label
 var _sub_t := 0.0
 var _vignette: ColorRect
+var _haze: ColorRect                # a few drinks too many (§4.15)
 var _frost: ColorRect               # cold and heat (§7.15)
 var _needs: NeedsView
 var _cards: Emblem.Cards              # the keycards in their pocket
@@ -77,6 +81,11 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiKit.theme()
 	add_child(root)
+	_haze = _full_rect(Color.WHITE)               # under everything else: the numbers stay easy to read
+	var swim := ShaderMaterial.new()
+	swim.shader = preload("res://forge/shaders/tipsy.gdshader")
+	_haze.material = swim
+	_haze.visible = false
 	_frost = _full_rect(Color.WHITE)
 	var ice := ShaderMaterial.new()
 	ice.shader = preload("res://forge/shaders/frost.gdshader")
@@ -270,6 +279,16 @@ func _build_ammo() -> void:
 	v.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	v.alignment = BoxContainer.ALIGNMENT_END
 	root.add_child(v)
+	_ammo_box = v
+	_belt = BeltView.new()
+	_belt.hud = self
+	_belt.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_belt.visible = false
+	root.add_child(_belt)
+	_wheels = VehicleView.new()
+	_wheels.hud = self
+	_wheels.visible = false
+	root.add_child(_wheels)
 	_ammo = UiKit.label("", 44, UiKit.TEXT)
 	_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(_ammo)
@@ -279,6 +298,9 @@ func _build_ammo() -> void:
 	_loadout = UiKit.label("", 17, UiKit.ACCENT)
 	_loadout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(_loadout)
+	for l: Label in [_ammo, _reserve, _loadout]:
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		l.add_theme_constant_override("outline_size", 5)
 
 
 func bind(p: ForgePlayer) -> void:
@@ -324,12 +346,26 @@ func _apply_mode() -> void:
 	var combat := mode != "hub"
 	for n in [_hp, _armor, _gauge, _ammo, _reserve, _loadout, _slots, _cross, _portrait]:
 		(n as CanvasItem).visible = combat and player != null and watching == null
+	_show_belt()
 	if player and not player.profile.has("meter"):
 		_meter.visible = false
 	elif not combat:
 		_meter.visible = false
 	_hub_info.visible = mode == "hub"
 	_show_map()
+
+
+## The item bar, for whoever has one; the rounds go above it.
+func _show_belt() -> void:
+	var b: Belt = player.weapons.belt if is_instance_valid(player) and player.weapons else null
+	_belt.visible = b != null and mode != "hub" and watching == null
+	if b == null:
+		return
+	var w := BeltView.wide(b.slots.size())
+	_belt.position = root.size + Vector2(-20 - w, -88)
+	_belt.size = Vector2(w, 70)
+	_ammo_box.offset_top = -216.0
+	_ammo_box.offset_bottom = -96.0
 
 
 ## Gives the HUD something to draw a map from. `w`: the mission's Wayfinder, null in an arena.
@@ -346,6 +382,9 @@ func _show_map() -> void:
 	_minimap.visible = mode != "hub" and player != null and kind != "off"
 	if map:
 		map.whole = kind == "whole" or mode == "arena"
+		if kind != "off" and is_instance_valid(map.level) and map.level.wide():        # painting a big one takes a while: now, not on the way
+			for f in map.data.floors():
+				map.picture(f)
 	_toasts.position.y = 240.0 if _minimap.visible else 20.0
 
 
@@ -376,10 +415,10 @@ static func subtitle_line(text: String, time := 3.0) -> void:
 		current.subtitle(text, time)
 
 
-## Shows / updates a boss bar. ratio < 0 removes it. `marks`: where on it something happens (a boss's phases).
-static func boss(who: Node, label: String, ratio: float, color := UiKit.DANGER, marks := []) -> void:
+## Shows / updates a boss bar. ratio < 0 removes it. `ticks`: where on it something happens (a boss's phases).
+static func boss(who: Node, label: String, ratio: float, color := UiKit.DANGER, ticks := []) -> void:
 	if current:
-		current._boss(who, label, ratio, color, marks)
+		current._boss(who, label, ratio, color, ticks)
 
 
 static func set_objectives(lines: Array) -> void:
@@ -427,7 +466,7 @@ func subtitle(text: String, time := 3.0) -> void:
 	_sub_t = time
 
 
-func _boss(who: Node, label: String, ratio: float, color: Color, marks: Array) -> void:
+func _boss(who: Node, label: String, ratio: float, color: Color, ticks: Array) -> void:
 	var key := who.get_instance_id() if who else 0
 	if ratio < 0.0:
 		if _boss_rows.has(key):
@@ -442,7 +481,7 @@ func _boss(who: Node, label: String, ratio: float, color: Color, marks: Array) -
 		var b := UiKit.bar(color, 520, 14)
 		b.name = "Bar"
 		v.add_child(b)
-		for m: float in marks:
+		for m: float in ticks:
 			var tick := ColorRect.new()
 			tick.color = Color(1, 1, 1, 0.75)
 			tick.anchor_left = m
@@ -477,7 +516,8 @@ func _set_objectives(lines: Array) -> void:
 
 # ------------------------------------------------------------------ end screen
 
-func end_screen(title_text: String, sub: String, success: bool, buttons: Array) -> void:
+## `table`: something to show under the words. However much there is to say, the buttons stay in sight.
+func end_screen(title_text: String, sub: String, success: bool, buttons: Array, table: Control = null) -> void:
 	if _end:
 		_end.queue_free()
 	ended = title_text
@@ -497,9 +537,17 @@ func end_screen(title_text: String, sub: String, success: bool, buttons: Array) 
 	var v := UiKit.vbox(10)
 	p.add_child(v)
 	v.add_child(UiKit.label(title_text, 40, UiKit.OK if success else UiKit.DANGER))
-	var s := UiKit.label(sub, 18, UiKit.TEXT)
-	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(s)
+	var told := UiKit.vbox(10)
+	told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if sub != "":
+		var s := UiKit.label(sub, 18, UiKit.TEXT)
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		told.add_child(s)
+	if table:
+		told.add_child(table)
+	var scroll := FitScroll.new(p)
+	scroll.add_child(told)
+	v.add_child(scroll)
 	for b in buttons:
 		v.add_child(UiKit.button(str(b[0]), b[1]))
 	MenuNav.add(_end, false, 0.7)      # not right under a thumb that's still jumping
@@ -540,6 +588,10 @@ func _process(delta: float) -> void:
 		return
 	var p := player
 	_needs.follow(p, real)
+	var drives := p.ride.drives()
+	_ammo_box.visible = not drives and (not p.ride.on or p.ride.shoots())
+	_wheels.follow(real, (96.0 if _belt.visible else 20.0) + (0.0 if drives else 124.0))
+	_cross.modulate.a = 0.0 if drives else 1.0
 	_cards.who = p
 	_cards.look()
 	var chill := p.survival.warmth if _needs.visible and p.survival.has("warmth") else 0.0
@@ -549,6 +601,9 @@ func _process(delta: float) -> void:
 		ice.set_shader_parameter("cold", clampf((-chill - 25.0) / 75.0, 0.0, 1.0))
 		ice.set_shader_parameter("heat", clampf((chill - 25.0) / 75.0, 0.0, 1.0))
 		ice.set_shader_parameter("size", _frost.size)
+	_haze.visible = p.tipsy.seen > 0.005
+	if _haze.visible:
+		p.tipsy.show_on(_haze.material as ShaderMaterial)
 	_hp.value = 100.0 * p.hp / p.max_hp
 	_armor.value = p.armor
 	_armor.visible = p.armor > 0.0 and mode != "hub" and watching == null
@@ -564,9 +619,15 @@ func _process(delta: float) -> void:
 	var w := p.weapons
 	if w:
 		var d := w.wr()
+		if w.belt or _belt.visible:
+			_show_belt()
+			_belt.queue_redraw()
 		if w.is_melee():
 			_ammo.text = ""
 			_reserve.text = ""
+		elif w.is_aid() and w.belt:
+			_ammo.text = "x%d" % int(w.belt.count.get(w.right, 0))
+			_reserve.text = Keys.fill(Lang.t("{key:fire} to use  ·  %s s", String.num(float(Belt.aid(w.right).get("time", 4.0)), 1)))
 		elif w.left != "":
 			_ammo.text = "%d | %d" % [w.mag("l"), w.mag("r")]
 			_reserve.text = "%d   %d" % [w.reserve_for("l"), w.reserve_for("r")]
@@ -574,6 +635,7 @@ func _process(delta: float) -> void:
 			_ammo.text = "%d" % w.mag("r") if int(d.get("mag", 0)) > 0 else ""
 			_reserve.text = "/ %d %s" % [w.reserve_for("r"), Lang.c("ammo", str(d.get("ammo", "")))] if int(d.get("mag", 0)) > 0 else ""
 		_loadout.text = w.loadout_name() + ("   " + Lang.t("RELOADING") if w.reloading() else "")
+		_loadout.add_theme_color_override("font_color", Tiers.color(Tiers.of(w.right)).lightened(0.2) if Tiers.of(w.right) != "" else UiKit.ACCENT)
 	_paid = maxf(_paid - real * 2.0, 0.0)
 	_points.visible = BuySpot.open and mode == "mission"
 	_points.text = Lang.n("%d point", "%d points", p.score) + ("   " + ", ".join(p.perks.values().map(func(r: Dictionary) -> String: return Lang.t(str(r.get("name", ""))))) if not p.perks.is_empty() else "")
@@ -611,7 +673,7 @@ class Crosshair:
 		_hit = maxf(_hit - 0.04, 0.0)
 		var col := Color(Color(str(Game.settings.crosshair)), 0.9)
 		var gap := 6.0
-		var melee := p.weapons and p.weapons.is_melee()
+		var melee := p.weapons and (p.weapons.is_melee() or p.weapons.is_aid())
 		if p.weapons and not melee:
 			var sp := p.weapons.spread_now(p.weapons.wr())
 			gap = 4.0 + sp * 3.2
@@ -631,6 +693,16 @@ class Crosshair:
 		if ch > 0.0:
 			draw_rect(Rect2(-40, 26, 80, 6), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(-40, 26, 80 * ch, 6), UiKit.GOLD)
+		if p.weapons and p.weapons.belt and p.weapons.belt.what != "":
+			var b := p.weapons.belt
+			var r := Rect2(-90, 44, 180, 10)
+			draw_rect(r.grow(3), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(r.position, Vector2(r.size.x * b.done(), r.size.y)), Palette.of("hp" if float(Belt.aid(b.what).get("hp", 0.0)) > 0.0 else "armor"))
+			var font := get_theme_default_font()
+			var t := "%s   %s" % [Lang.t(str(p.weapons.wr().get("name", ""))), String.num(maxf(b.left, 0.0), 1)]
+			var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_string_outline(font, Vector2(-tw * 0.5, 38), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.85))
+			draw_string(font, Vector2(-tw * 0.5, 38), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 		if p.weapons and p.weapons.melee.phase == "charging":
 			var mc: float = p.weapons.melee.charge
 			draw_rect(Rect2(-40, 34, 80, 6), Color(0, 0, 0, 0.6))
@@ -663,7 +735,7 @@ class AbilitySlots:
 		var id: String = p.kit.slots[i].row.get("key", "")
 		var row: Dictionary = Registry.ability(id)
 		var col := Color(row.get("color", "#3de0ff"))
-		var ready: bool = inf.get("ready", false)
+		var is_ready: bool = inf.get("ready", false)
 		var fill: float = clampf(inf.get("fill", 1.0), 0.0, 1.0)
 		var passive: bool = inf.get("passive", false)
 		AbilityIcon.card(self, r, col, drawn)
@@ -671,7 +743,7 @@ class AbilitySlots:
 		var at := r.grow(-5 if drawn else -6)
 		if icon == null:
 			var glyph: String = row.get("glyph", str(inf.get("name", "?")).substr(0, 2))
-			draw_string(font, r.position + Vector2(0, 40), glyph, HORIZONTAL_ALIGNMENT_CENTER, S, 22, AbilityIcon.INK if drawn else Color(col, 1.0 if ready else 0.5))
+			draw_string(font, r.position + Vector2(0, 40), glyph, HORIZONTAL_ALIGNMENT_CENTER, S, 22, AbilityIcon.INK if drawn else Color(col, 1.0 if is_ready else 0.5))
 		elif passive and fill < 1.0:
 			# pale until it's ready, and the colour rises up it as it charges
 			draw_texture_rect(icon, at, false, Color(0.6, 0.6, 0.65, 0.35))
@@ -679,7 +751,7 @@ class AbilitySlots:
 			draw_texture_rect_region(icon, Rect2(at.position + Vector2(0, at.size.y * (1.0 - fill)), Vector2(at.size.x, at.size.y * fill)),
 				Rect2(0, ts.y * (1.0 - fill), ts.x, ts.y * fill))
 		else:
-			draw_texture_rect(icon, at, false, Color(1, 1, 1, 1.0 if ready or passive else 0.6))
+			draw_texture_rect(icon, at, false, Color(1, 1, 1, 1.0 if is_ready or passive else 0.6))
 		if fill < 1.0 and not passive:
 			_sweep(r.grow(-2), 1.0 - fill, Color(AbilityIcon.INK, 0.62) if drawn else Color(0, 0, 0, 0.62))
 			var left := float(inf.get("cooldown", 0.0))
@@ -689,7 +761,7 @@ class AbilitySlots:
 				_text(font, r.get_center() + Vector2(-tw * 0.5, 9), txt, 24, Color.WHITE)
 		if inf.get("on", false) or inf.get("active", false):
 			_frame(r.grow(2), UiKit.ACCENT if not drawn else col, 4)
-		elif passive and ready and not drawn:
+		elif passive and is_ready and not drawn:
 			_frame(r, UiKit.GOLD, 2)
 		if int(inf.get("stacks", 0)) > 0:
 			var st := "x%d" % int(inf.stacks)

@@ -13,6 +13,9 @@ const ARM_SCALE := 0.8
 const ARM_THICK := 0.18          # forearm depth (m) the first-person arms are normalised to
 ## Which way a drawn arm leaves the hand: down, back and out to its own side.
 const ELBOW := {"r": Vector3(0.34, -0.55, 0.76), "l": Vector3(-0.40, -0.60, 0.69)}
+## And where the elbow of one that hits is, seen from the eyes (a left one's x is the other way round): at rest, for a
+## hook, for an uppercut.
+const SWING_FROM := {"": Vector3(0.36, -0.60, 0.04), "hook": Vector3(0.62, -0.30, -0.14), "uppercut": Vector3(0.30, -0.80, -0.22)}
 
 var handler: WeaponHandler
 var player: ForgePlayer
@@ -30,6 +33,7 @@ var guns := {}
 var aim_at := {}                # "r" / "l" -> where the grip goes to put the sights on the crosshair
 var _arms := {}                 # {"r": Mesh, "l": Mesh, "hand_r": Vector3, "hand_l": Vector3}
 var _hold_l := Vector3.INF        # where on the gun a drawn left hand has hold, INF = it goes its own way
+var _sleeves := {}                # "r" / "l" -> {node, wrist, down, scale} of a drawn arm that hits: its sleeve follows the elbow
 var _arm_scale := Vector3.ONE * ARM_SCALE
 var _kick := {"r": 0.0, "l": 0.0}
 var _sway := Vector2.ZERO
@@ -109,11 +113,15 @@ func rebuild() -> void:
 	guns.clear()
 	aim_at.clear()
 	muzzles.clear()
+	_sleeves.clear()
 	_hold_l = Vector3.INF
 	var r_key := handler.right
 	var l_key := handler.left
-	var rd := handler.def_of(r_key)
+	var rd := handler.def_of(r_key) if handler.item.is_empty() else handler.item
 	_build_hand("r", rd)
+	if not handler.item.is_empty():
+		_build_arm("l")
+		return
 	if l_key != "":
 		_build_hand("l", handler.def_of(l_key))
 	elif _arms.has("hand_color") and guns.has("r") and rd.get("type", "") != "melee" and rd.get("no_support", false) != true:
@@ -188,7 +196,15 @@ func _build_drawn_arm(h: String, hold: Dictionary, gun: Transform3D) -> void:
 	fore.mesh = a.fore
 	fore.transform = a.fore_at
 	arm.add_child(fore)
-	for p: Array in [[arm, a.ink], [fore, a.fore_ink]]:
+	var parts := [[arm, a.ink], [fore, a.fore_ink]]
+	if a.has("upper"):
+		var upper := MeshInstance3D.new()
+		upper.name = "Upper"
+		upper.mesh = a.upper
+		fore.add_child(upper)
+		parts.append([upper, a.upper_ink])
+		_sleeves[h] = {"node": fore, "wrist": a.wrist, "down": a.down, "scale": a.scale}
+	for p: Array in parts:
 		_make_vm(p[0], true)
 		var ink := MeshInstance3D.new()
 		ink.name = "Ink"
@@ -232,8 +248,8 @@ func on_shot(h: String, kick: float) -> void:
 		Fx.muzzle_flash(muzzles[h], col, 0.22, true, Layers.R_VIEWMODEL)
 
 
-func melee_anim(name: String, step: int, length: float) -> void:
-	_anim = {"name": name, "t": 0.0, "len": maxf(length, 0.05), "step": step}
+func melee_anim(move: String, step: int, length: float) -> void:
+	_anim = {"name": move, "t": 0.0, "len": maxf(length, 0.05), "step": step}
 	_charge = 0.0
 
 
@@ -264,7 +280,7 @@ func drop_mag(h: String) -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.15, 0.15, 0.17)
 	m.metallic = 0.6
-	mi.material_override = m
+	mi.material_override = Fx.keep(m)
 	rb.add_child(mi)
 	player.get_tree().current_scene.add_child(rb)
 	rb.global_position = (guns[h] as Node3D).global_position + Vector3.DOWN * 0.1
@@ -334,17 +350,17 @@ func update(real: float) -> void:
 
 func _process(delta: float) -> void:
 	var cam := player.cam
-	var show := visible_fp and cam != null and not player.dead and player.camera_mode == "fp"
-	_rect.visible = show
+	var shown := visible_fp and cam != null and not player.dead and player.camera_mode == "fp"
+	_rect.visible = shown
 	for h in anchors:
-		(anchors[h] as Node3D).visible = show
+		(anchors[h] as Node3D).visible = shown
 	if cam == null:
 		return
 	global_transform = cam.global_transform
 	_vcam.global_transform = cam.global_transform
 	_vcam.fov = lerpf(VM_FOV, 56.0, handler.ads_t)
 	_sync_env()
-	if not show:
+	if not shown:
 		return
 	var d := handler.wr()
 	var ads := handler.ads_t
@@ -362,9 +378,18 @@ func _process(delta: float) -> void:
 		var pos: Vector3
 		var rot := Vector3.ZERO
 		var side := 1.0 if h == "r" else -1.0
-		if melee:
+		if not handler.item.is_empty():                 # up to the mouth, head back, and down again
+			var u := 1.0 - handler.holding / maxf(handler.item_len, 0.05)
+			var up := smoothstep(0.0, 0.30, u) * (1.0 - smoothstep(0.82, 1.0, u))
+			var tip := smoothstep(0.22, 0.48, u) * (1.0 - smoothstep(0.74, 0.92, u))
+			pos = Vector3(0.24, -0.42, -0.44).lerp(Vector3(0.10, -0.17, -0.36), up).lerp(Vector3(0.02, -0.125 + sin(u * 38.0) * 0.003, -0.31), tip) if h == "r" else Vector3(-0.32, -0.46, -0.36)
+			rot = Vector3(0.10 + 1.75 * tip, 0.0, 0.12 * up * (1.0 - tip)) if h == "r" else Vector3.ZERO
+		elif melee:
 			pos = Vector3(0.17 * side, -0.2, -0.36)
 			rot = Vector3(0.35, 0.15 * side, 0.0)
+			if _sleeves.has(h) and not guns.has(h):            # a drawn fist, far enough off to see that it's one
+				pos = Vector3(0.185 * side, -0.185, -0.45)
+				rot = Vector3(0.38, 0.12 * side, 0.0)
 			if h == "r" and guns.has("r") and not handler._quick and handler.holding <= 0.0:
 				pos = Vector3(0.24, -0.36, -0.5)              # a held blade / hammer sits lower and further out
 				rot = Vector3(0.15, 0.1, -0.1)
@@ -414,8 +439,13 @@ func _process(delta: float) -> void:
 				rot += Vector3(-0.3 * s, 0.0, 0.55 * s * side)
 			if handler.hands[h].pump > 0.0:
 				pos.z += 0.05
+			if h == "r" and handler.belt and handler.belt.what != "":       # what they're using comes up in front of them
+				var u := handler.belt.done()
+				var up := smoothstep(0.0, 0.08, u)
+				pos += Vector3(-0.13, 0.05 + sin(Time.get_ticks_msec() * 0.009) * 0.012, 0.03) * up
+				rot += Vector3(0.25, 0.5, sin(Time.get_ticks_msec() * 0.006) * 0.08) * up
 		var together: bool = h == "r" or key == "" and _hold_l != Vector3.INF and not melee
-		if h == "l" and melee and _hold_l != Vector3.INF:
+		if h == "l" and melee and _hold_l != Vector3.INF and handler.item.is_empty():
 			pos -= Basis.from_euler(rot) * _hold_l          # it's a hand on its own for the moment
 		if h == "r":
 			gun_pos = pos
@@ -431,6 +461,32 @@ func _process(delta: float) -> void:
 			rot += Vector3(-0.35, 0.55 * lean, 0.15 * lean)
 		a.position = a.position.lerp(pos, minf(delta * (24.0 if a.position.y > -0.45 or not player.hands_busy() else 10.0), 1.0))
 		a.rotation = a.rotation.lerp(rot, minf(delta * 20.0, 1.0))
+		if _sleeves.has(h):
+			_follow_elbow(a, _sleeves[h], side)
+
+
+## The sleeve of an arm that hits runs from the wrist to where the elbow is, however the hand is turned.
+func _follow_elbow(a: Node3D, s: Dictionary, side: float) -> void:
+	if not is_instance_valid(s.node):
+		return
+	var from: Vector3 = SWING_FROM[""]
+	if _anim.t < 1.0:
+		var what := "hook" if str(_anim.name).begins_with("hook") else str(_anim.name)
+		if SWING_FROM.has(what) and (side > 0.0) == (_anim.name != "hook_l"):
+			from = from.lerp(SWING_FROM[what], sin(float(_anim.t) * PI))
+	from.x *= side
+	var wrist := a.transform * (s.wrist as Vector3)
+	var way := (from - wrist).normalized()
+	var turn := a.basis.orthonormalized().inverse() * Basis(Quaternion(Vector3.DOWN, -way)) * Basis.from_scale(s.scale)
+	(s.node as Node3D).transform = Transform3D(turn, (s.wrist as Vector3) - turn * (s.down as Vector3))
+
+
+## How far the head goes down with a blow, in radians.
+func nod() -> float:
+	if _anim.t >= 1.0 or _anim.name != "headbutt":
+		return 0.0
+	var u: float = _anim.t
+	return (-0.10 * sin(minf(u / 0.3, 1.0) * PI * 0.5) if u < 0.3 else lerpf(-0.10, 0.24, smoothstep(0.3, 0.45, u)) * (1.0 - smoothstep(0.55, 1.0, u))) * float(Game.settings.shake)
 
 
 var _mpos := Vector3.ZERO
@@ -445,22 +501,36 @@ func _melee_offsets(h: String, pos: Vector3, rot: Vector3) -> void:
 		return
 	var u: float = _anim.t
 	var k := sin(u * PI)
-	var name: String = _anim.name
+	var move: String = _anim.name
 	var side := 1.0 if h == "r" else -1.0
-	var lead := "l" if name in ["jab", "hook_l", "backhand"] else "r"
+	var lead := "l" if move in ["jab", "hook_l", "backhand"] else "r"
 	if _charge > 0.0 and h == "r":
 		_mpos += Vector3(0.05, 0.05, 0.18) * _charge
 		_mrot += Vector3(-0.4, 0.3, 0.0) * _charge
 		return
-	match name:
+	match move:
 		"jab", "cross":
 			if h == lead:
 				_mpos += Vector3(-0.1 * side, 0.06, -0.32) * k
-				_mrot += Vector3(-0.2, 0.0, 0.0) * k
+				_mrot += Vector3(-0.2, 0.0, 0.25 * side) * k          # the thumb turns in on the way
 		"hook", "hook_l":
 			if h == lead:
 				_mpos += Vector3(-0.22 * side, 0.08, -0.22) * k
-				_mrot += Vector3(0.0, 1.0 * side, -0.6 * side) * k
+				# a drawn fist stays upright, or its knuckles turn away from what they hit
+				_mrot += (Vector3(0.0, 0.75 * side, 0.12 * side) if _sleeves.has(h) else Vector3(0.0, 1.0 * side, -0.6 * side)) * k
+		"flail", "flail_l":                 # a wide one from nowhere, which goes on well past the mark and takes the shoulder along
+			if (h == "r") == (move == "flail"):
+				var a := smoothstep(0.0, 1.0, u)
+				_mpos += Vector3(lerpf(0.26, -0.40, a) * side, 0.10 * k, -0.24 * k) * minf(k * 1.6, 1.0)
+				_mrot += Vector3(0.0, lerpf(-0.5, 1.1, a) * side, (0.35 if _sleeves.has(h) else -0.6) * side) * minf(k * 1.6, 1.0)
+			else:
+				_mpos += Vector3(0.10 * side, -0.05, 0.10) * k
+		"palms":                            # both at once, from the hip
+			_mpos += Vector3(-0.085 * side, 0.05 * k - 0.10 * (1.0 - u) * k, -0.34 * k)
+			_mrot += Vector3(-0.35, 0.10 * side, 0.30 * side) * k
+		"headbutt":                         # arms wide, forehead first (nod)
+			_mpos += Vector3(0.12 * side, -0.10, 0.10) * k
+			_mrot += Vector3(0.2, -0.3 * side, 0.0) * k
 		"grab":                             # an arm round the neck, the other comes down on it
 			k = sin(minf(u * 1.5, 1.0) * PI * 0.5) * (1.0 - smoothstep(0.75, 1.0, u))
 			_mpos += (Vector3(-0.1, 0.12 - 0.16 * smoothstep(0.35, 0.6, u), -0.2) if h == "r" else Vector3(0.12, 0.09, -0.24)) * k

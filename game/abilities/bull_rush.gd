@@ -18,7 +18,7 @@ func use() -> void:
 	player.momentum = true
 	player.sliding = false
 	Sfx.play_at("dash", player.global_position, 3.0)
-	Game.shake(0.2)
+	Game.shake(0.2, player)
 
 
 func tick(_real: float) -> void:
@@ -42,8 +42,8 @@ func tick(_real: float) -> void:
 			"launch": _dir * 14.0 + Vector3.UP * 6.0, "stun": 0.9})
 		player.report_hit(e, r)
 		Sfx.play_at("slam", (e as Node3D).global_position, 2.0)
-		Game.hitstop(0.05)
-		Game.shake(0.35)
+		Game.hitstop(0.05, player)
+		Game.shake(0.35, player)
 
 
 func damage_taken_mult() -> float:

@@ -138,7 +138,7 @@ func _ready() -> void:
 	add_to_group("enemy")
 	add_to_group("combatant")
 	collision_layer = Layers.ACTOR
-	collision_mask = Layers.WORLD | Layers.ACTOR | Layers.BARRIER | Layers.PLAYER
+	collision_mask = Layers.WORLD | Layers.ACTOR | Layers.BARRIER | Layers.PLAYER | Layers.VEHICLE
 	if opts.has("role"):
 		var rd: Dictionary = Registry.enemy(opts.role)
 		if not rd.is_empty():
@@ -761,12 +761,12 @@ func _chase(delta: float) -> void:
 		_laser.visible = false
 		return
 	var seeing := target != null and is_instance_valid(target) and _sight_t <= 0.12 and _can_see_cached()
-	var ready := _ready_for(seeing, delta)
+	var is_ready := _ready_for(seeing, delta)
 	var speed := _spd()
-	if ready and _pick_move():
+	if is_ready and _pick_move():
 		return
 	if bool(def.get("melee", false)):
-		_melee_behaviour(delta, speed, seeing, ready)
+		_melee_behaviour(delta, speed, seeing, is_ready)
 		return
 	if seeing:
 		var tp := target.global_position
@@ -787,7 +787,7 @@ func _chase(delta: float) -> void:
 				side += (global_position - tp).normalized() * speed * 0.4
 			velocity.x = move_toward(velocity.x, side.x, 20.0 * delta)
 			velocity.z = move_toward(velocity.z, side.z, 20.0 * delta)
-			if ready and _facing_target() > 0.9:
+			if is_ready and _facing_target() > 0.9:
 				_shoot_logic(delta)
 			else:
 				_laser.visible = false
@@ -839,7 +839,7 @@ func _go_home(delta: float) -> void:
 			state = "idle"
 
 
-func _melee_behaviour(delta: float, speed: float, seeing: bool, ready: bool) -> void:
+func _melee_behaviour(delta: float, speed: float, seeing: bool, is_ready: bool) -> void:
 	if target == null or not is_instance_valid(target):          # told, and hasn't seen anybody yet
 		_go_look(speed, delta)
 		return
@@ -857,7 +857,7 @@ func _melee_behaviour(delta: float, speed: float, seeing: bool, ready: bool) -> 
 		_face(tp, delta, 10.0)
 		_stand(delta)
 		return
-	if d <= reach and _cool <= 0.0 and ready:
+	if d <= reach and _cool <= 0.0 and is_ready:
 		_melee_t = float(def.get("windup", 0.35))
 		_face(tp, delta, 30.0)
 		if body_model:
@@ -981,7 +981,7 @@ func _fire_once() -> void:
 
 ## What a shot looks and sounds like. `ends`: where its bullets went.
 func show_shot(muzzle: Vector3, ends: PackedVector3Array) -> void:
-	Sfx.play_at(weapon.get("sound", "pistol"), muzzle, -2.0, 80.0)
+	Sfx.shot(weapon.get("sound", "pistol"), muzzle, muzzle.direction_to(ends[0]) if not ends.is_empty() else -global_basis.z, float(weapon.get("range", 60.0)), -2.0)
 	if is_instance_valid(_muzzle):
 		Fx.muzzle_flash(_muzzle, Color(weapon.get("flash", "#ffb060")), 0.2, true)
 	for end in ends:
@@ -1657,7 +1657,7 @@ func show_phase(n: int, quietly := false) -> void:
 		body_model.flash()
 		body_model.stance = "raise"
 	Sfx.play_at("enemy_alert", eye(), 4.0)
-	Game.shake(0.4)
+	Game.shake(0.4, global_position, 30.0)
 	_shove(float(p.get("shove", 5.0)))
 	if p.has("say"):
 		DialogueRunner.radio(str((Registry.enemies.get(kind, def) as Dictionary).get("name", kind)), str(p.say))
@@ -1731,7 +1731,7 @@ func _show_bubble(yes: bool) -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = Color(0.6, 0.85, 1.0, 0.22)
 	m.rim_enabled = true
-	_bubble.material_override = m
+	_bubble.material_override = Fx.keep(m)
 	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bubble.position.y = float(def.get("height", 1.8)) * 0.5
 	add_child(_bubble)

@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## window hurdles, mantling, charged jump and dodge roll flags), Reflex Time, damage, interaction,
 ## and first / third-person presentation. Driven by an ActorBrain, so bots use it too.
 
+@warning_ignore("unused_signal")     # the weapon handler says it
 signal fired(pos: Vector3)
 signal died(who: ForgePlayer, killer: Node)
 signal hit_confirmed(headshot: bool, killed: bool)
@@ -51,6 +52,9 @@ const CATCH := 0.25              # an edge is caught if it's no higher than this
 const CATCH_HIGH := 2.3          # and that much if it's a platform's
 const GRUDGE := 6.0              # seconds after a hit in which a fall counts for whoever dealt it
 const CRAWL := 1.3               # m/s, on the floor
+const SKIPS := 4                 # whoever goes on for so many steps between two turns (light) moves only at every other one of them
+const ABILITIES: Array[String] = ["ability_1", "ability_2", "ability_3", "ability_4", "ability_5"]
+const HURDLE_SIDE := LevelData.CELL * 0.5 - RADIUS - 0.15      # how far from the middle of a window they can go through it
 
 # --- identity
 var char_id := ""
@@ -86,6 +90,11 @@ var hp := 100.0
 var damage_scale := 1.0          # scales all damage this body deals to others (bot difficulty)
 var bot_scale := 1.0             # and once more what it does to a bot
 var away := false                # a bot nobody can see: played by numbers, without a body (FarPlay)
+var light := 0                   # a bot that isn't close to anybody: so many steps it goes on as it was between two turns of its own (FarPlay)
+var _idle := 0                   # how many of them are left
+var _owed := 0                   # and how many of them it hasn't moved for yet
+var _fell := 0.0                 # seconds of falling it has had in them already
+var _rest := 0.0                 # seconds of steps without a turn
 var armor := 0.0
 var keys := {}
 var gauge := 100.0
@@ -122,11 +131,16 @@ var kick_bonus := 0
 var wall_n := Vector3.ZERO
 var wall_v := Vector3.ZERO
 var wall_t := 0.0
+var _stood := Vector3.INF          # where they last stood with nothing wrong (_out_of_walls)
+var _walled := 0
+var _wall_look := randf() * 0.25
 var idle_t := 0.0
 var coyote_t := 0.0
 var jump_buffer := 0.0
 var rolling := false
 var roll_t := 0.0
+var _roll_speed := 9.2
+var _roll_len := 0.38
 var roll_dir := Vector3.ZERO
 var iframe_t := 0.0
 var stun_t := 0.0
@@ -146,7 +160,6 @@ var _tap_dir := Vector2.ZERO
 var _tap_time := 0
 var _prev_move := Vector2.ZERO
 var _was_floor := true
-var _fall_speed := 0.0
 var _air_t := 0.0
 var _carried := Vector3.ZERO     # how fast the floor they last stood on was moving
 var _left_y := 0.0               # and how high it was
@@ -187,8 +200,10 @@ var swim := Swimmer.new(self)
 var zip := ZipGlide.new(self)
 var grapple := Grapple.new(self)
 var dive := SkyDive.new(self)
+var ride := Riding.new(self)
 var carry := BodyCarry.new(self)
 var survival := Survival.new(self)
+var tipsy := Tipsy.new(self)       # how drunk they are, and what that does (§4.15)
 var tp_cam: TPCamera
 var level: GridLevel
 
@@ -414,6 +429,14 @@ func _physics_process(delta: float) -> void:
 	if puppet:
 		_puppet_update(delta)
 		return
+	if _idle > 0 and not dead and not mantling and not hurdling:      # on as they were: looking about and deciding can wait
+		_go_on(delta)
+		return
+	delta += _rest
+	_rest = 0.0
+	_idle = 0
+	var fell := _fell
+	_fell = 0.0
 	var real := delta / maxf(Game.world_time_scale(), 0.01)
 	brain.think(input, real)
 	if dead:
@@ -434,15 +457,17 @@ func _physics_process(delta: float) -> void:
 	wading.tick(real)
 	survival.tick(real)
 	var sky := level.weather if wading.level and level.weather and level.weather.on else null
-	if dive.tick(delta, real) or grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
+	if ride.tick(delta, real) or dive.tick(delta, real) or grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
 		_held_up(delta, real)
+		if swim.active:
+			_idle = light
 		return
 	carry.tick(real)
 	aiming = input.is_held("aim") and weapons.can_aim() and not rolling and carry.rag == null
 	_update_sprint(real)
 	_update_reflex(real)
 	var boost := reflex_move_boost()
-	var dir := _wish_dir()
+	var dir := tipsy.wander(_wish_dir())
 	_maybe_start_slide()
 	_update_crouch(real)
 	_detect_dodge(real)
@@ -467,7 +492,7 @@ func _physics_process(delta: float) -> void:
 		_toss(real)
 	_contextual_jump(real)
 	if not on_floor:
-		velocity.y -= gravity * delta
+		velocity.y -= gravity * (delta - fell)
 		_air_t += real
 	else:
 		_air_t = 0.0
@@ -483,15 +508,36 @@ func _physics_process(delta: float) -> void:
 	elif ledges != "none" and not is_on_floor() and velocity.y < 1.0 and _wish_dir() != Vector3.ZERO:
 		_catch_ledge()
 	_landing(pre_vel)
+	_out_of_walls(real)
 	_update_camera(real)
 	_footsteps(real)
 	weapons.update(_weapon_delta(delta), real)
 	if is_local:
 		_update_interact()
 	_update_body_model(real)
+	_idle = 0 if sliding or rolling or mantling or hurdling else light
 
 
-## The rest of a frame on a ladder, a zipline or a rope, or swimming, where they move by themselves.
+## A step between two turns: nothing but moving, and falling (light).
+func _go_on(delta: float) -> void:
+	_idle -= 1
+	_rest += delta
+	_owed += 1
+	if light >= SKIPS and _owed < 2 and _idle > 0:
+		return
+	if not is_on_floor() and not swim.active:
+		velocity.y -= gravity * delta * _owed
+		_fell += delta * _owed
+	var pre_vel := velocity
+	velocity *= _owed
+	move_and_slide()
+	velocity /= _owed
+	_owed = 0
+	if is_on_floor() != _was_floor and not swim.active:
+		_landing(pre_vel)
+
+
+## The rest of a frame on a ladder, a zipline or a rope, swimming or in a vehicle, where they move by themselves.
 func _held_up(delta: float, real: float) -> void:
 	carry.drop()
 	aiming = input.is_held("aim") and weapons.can_aim() and not hands_busy()
@@ -499,7 +545,7 @@ func _held_up(delta: float, real: float) -> void:
 	_update_reflex(real)
 	_update_crouch(real, false)
 	kit.tick(real)
-	if not hands_busy():
+	if not hands_busy() and ride.on == null:
 		_ability_input()
 	_air_t = 0.0
 	coyote_t = 0.0
@@ -515,9 +561,9 @@ func hangs() -> bool:
 	return zip.on != null or grapple.holds
 
 
-## Holding on to a ladder, under water, in the air under a canopy, or carrying somebody: no weapons, no abilities.
+## Holding on to a ladder, under water, in the air under a canopy, carrying somebody, or at the wheel: no weapons, no abilities.
 func hands_busy() -> bool:
-	return climb.on != null or swim.under or carry.rag != null or dive.how != SkyDive.NONE
+	return climb.on != null or swim.under or carry.rag != null or dive.how != SkyDive.NONE or ride.on != null and not ride.shoots()
 
 
 func _apply_look() -> void:
@@ -599,15 +645,25 @@ func _maybe_start_slide() -> void:
 
 
 func _update_crouch(real: float, may := true) -> void:
+	if ride.on:                               # their head is where their seat has it
+		crouch_amt = 0.0
+		_stands(ride.tall(), 0.1)
+		return
 	var want := 1.0 if may and (input.is_held("crouch") or sliding) else 0.0
 	if want < crouch_amt and _ceiling_blocked():
 		want = crouch_amt
 	var rate := 12.0 if sliding else 7.0
 	crouch_amt = move_toward(crouch_amt, want, rate * real)
-	var h := lerpf(HEIGHT, HEIGHT_CROUCH, crouch_amt)
-	capsule.height = h
-	shape.position.y = h * 0.5
+	_stands(lerpf(HEIGHT, HEIGHT_CROUCH, crouch_amt))
 	head.position.y = lerpf(HEAD_STAND, HEAD_CROUCH, crouch_amt) - (0.14 if sliding else 0.0)
+
+
+## How tall they are for everything that runs into them. Told only when it changes: the shape is built anew every time.
+func _stands(h: float, above := 0.0) -> void:
+	if not is_equal_approx(capsule.height, h):
+		capsule.height = h
+	if not is_equal_approx(shape.position.y, h * 0.5 + above):
+		shape.position.y = h * 0.5 + above
 
 
 func _ceiling_blocked() -> bool:
@@ -667,21 +723,28 @@ func _detect_dodge(real: float) -> void:
 	var d := Vector2(signf(m.x) if absf(m.x) > absf(m.y) else 0.0, signf(m.y) if absf(m.y) >= absf(m.x) else 0.0)
 	var now := Time.get_ticks_msec()
 	if d == _tap_dir and now - _tap_time < 260 and is_on_floor() and not rolling and not sliding:
-		rolling = true
-		roll_t = 0.38
-		iframe_t = maxf(iframe_t, 0.38)
-		roll_dir = (global_basis * Vector3(d.x, 0, d.y)).normalized()
-		Sfx.play_at("dash", global_position, -2.0)
+		start_roll((global_basis * Vector3(d.x, 0, d.y)).normalized())
 		_tap_time = 0
 	else:
 		_tap_dir = d
 		_tap_time = now
 
 
+## Over the ground in a ball, for `sec` seconds; nothing hurts for the first `safe` of them.
+func start_roll(way: Vector3, sec := 0.38, speed := 9.2, safe := 0.38) -> void:
+	rolling = true
+	roll_t = sec
+	_roll_len = sec
+	roll_dir = way
+	_roll_speed = speed
+	iframe_t = maxf(iframe_t, safe)
+	Sfx.play_at("dash", global_position, -2.0)
+
+
 func _update_roll(real: float, boost: float) -> void:
 	roll_t -= real
-	velocity.x = roll_dir.x * 9.2 * boost
-	velocity.z = roll_dir.z * 9.2 * boost
+	velocity.x = roll_dir.x * _roll_speed * boost
+	velocity.z = roll_dir.z * _roll_speed * boost
 	crouch_amt = 0.8
 	if roll_t <= 0.0:
 		rolling = false
@@ -691,7 +754,7 @@ func _update_roll(real: float, boost: float) -> void:
 
 func _ability_input() -> void:
 	for i in 5:
-		var b := "ability_%d" % (i + 1)
+		var b := ABILITIES[i]
 		if input.just_pressed(b):
 			if input.is_held("pair") and weapons:
 				weapons.pair_slot(i + 1)
@@ -759,7 +822,7 @@ func _release_charge() -> void:
 	momentum = true
 	kick_bonus = 3
 	Sfx.play_at("kick", global_position, -2.0)
-	Game.shake(0.2 + k * 0.3)
+	Game.shake(0.2 + k * 0.3, self)
 
 
 func charge_ratio() -> float:
@@ -804,8 +867,8 @@ func _try_enemy_kick() -> bool:
 		velocity.y = jump_velocity * 1.05
 		momentum = true
 		kicks += 1
-		Game.hitstop(0.06)
-		Game.shake(0.45)
+		Game.hitstop(0.06, self)
+		Game.shake(0.45, self)
 		Sfx.play_at("kick", me, 4.0)
 		return true
 	return false
@@ -843,14 +906,56 @@ func _try_window() -> bool:
 		return false
 	if sill_rel < 0.45 or sill_rel > 1.7:
 		return false
+	# straight across it, whichever way they came: in a corner of the room there's a wall beside it
+	var across := w.global_basis.z * signf((w.global_position - global_position).dot(w.global_basis.z))
+	var along := w.global_basis.x
+	var side := clampf((global_position - w.global_position).dot(along), -HURDLE_SIDE, HURDLE_SIDE)
+	var over := w.global_position + along * side
+	over.y = global_position.y
+	var to := _room_at(over + across * 2.0)
+	if to == Vector3.INF:
+		return false
 	w.shatter(_facing())
-	var fwd := _facing()
-	var to := w.global_position - global_position
-	to.y = 0
-	_start_scripted(global_position, global_position + fwd * (to.length() + 0.1) + Vector3.UP * (sill_rel + 0.5),
-		global_position + fwd * (to.length() + 2.0), 0.45)
+	_start_scripted(global_position, over + across * 0.1 + Vector3.UP * (sill_rel + 0.5), to, 0.45)
 	hurdling = true
 	return true
+
+
+## Somewhere they can stand, there or half a step beside it. INF: it's taken, or in a wall.
+func _room_at(at: Vector3) -> Vector3:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var body := CapsuleShape3D.new()
+	body.radius = RADIUS - 0.05
+	body.height = HEIGHT - 0.2
+	q.shape = body
+	q.collision_mask = Layers.WORLD | Layers.VEHICLE
+	q.exclude = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	for i in 9:
+		var p := at + (Vector3(0.4, 0, 0).rotated(Vector3.UP, (i - 1) * TAU / 8.0) if i > 0 else Vector3.ZERO)
+		q.transform.origin = p + Vector3.UP * (HEIGHT * 0.5 + 0.08)
+		if not (level and level.in_wall(p)) and space.intersect_shape(q, 1).is_empty():
+			return p
+	return Vector3.INF
+
+
+## Nobody stays inside a wall, however they got there: back to where they last stood.
+func _out_of_walls(real: float) -> void:
+	_wall_look -= real
+	if _wall_look > 0.0 or level == null:
+		return
+	_wall_look = 0.25
+	if not level.in_wall(global_position):
+		_walled = 0
+		if is_on_floor():
+			_stood = global_position
+		return
+	_walled += 1
+	if _walled < 2:
+		return
+	_walled = 0
+	velocity = Vector3.ZERO
+	global_position = (_stood if _stood != Vector3.INF and _stood.distance_to(global_position) < 12.0 and not level.in_wall(_stood) else level.nearest_floor(global_position)) + Vector3.UP * 0.05
 
 
 func _try_wall_kick() -> bool:
@@ -881,7 +986,7 @@ func _try_wall_kick() -> bool:
 	velocity.y = jump_velocity * 0.95
 	var side := signf(global_basis.x.dot(n))
 	_roll_kick = 0.12 * side
-	Game.shake(0.15)
+	Game.shake(0.15, self)
 	Sfx.play_at("kick", global_position, -2.0)
 	momentum = true
 	kicks += 1
@@ -929,10 +1034,10 @@ func _try_mantle(pre_vel: Vector3) -> void:
 		return
 	var face_d := (hit_lo.position as Vector3).distance_to(feet + Vector3.UP * 1.0)
 	var probe := feet + fwd * (face_d + 0.6)
-	var down := Combat.ray(space, probe + Vector3.UP * (MANTLE_REACH + 0.2), probe, [self], Layers.WORLD)
-	if down.is_empty() or (down.normal as Vector3).y < 0.7:
+	var below := Combat.ray(space, probe + Vector3.UP * (MANTLE_REACH + 0.2), probe, [self], Layers.WORLD)
+	if below.is_empty() or (below.normal as Vector3).y < 0.7:
 		return
-	var ledge: Vector3 = down.position
+	var ledge: Vector3 = below.position
 	if ledge.y - feet.y < 0.6:
 		return
 	if level and not level.is_ledge_floor(ledge):
@@ -942,7 +1047,10 @@ func _try_mantle(pre_vel: Vector3) -> void:
 	if not Combat.ray(space, feet + Vector3.UP * 1.7, Vector3(feet.x, ledge.y + 1.7, feet.z), [self], Layers.WORLD).is_empty():
 		return
 	var lip := Vector3(feet.x, ledge.y + 0.05, feet.z) + fwd * maxf(face_d - RADIUS - 0.05, 0.0)
-	_start_scripted(feet, lip, ledge + fwd * 0.45 + Vector3.UP * 0.05, MANTLE_TIME)
+	var to := _room_at(ledge + fwd * 0.45 + Vector3.UP * 0.05)
+	if to == Vector3.INF:
+		return
+	_start_scripted(feet, lip, to, MANTLE_TIME)
 	mantling = true
 	Sfx.play_at("land", global_position, -4.0)
 
@@ -955,11 +1063,11 @@ func _catch_ledge() -> void:
 	var space := get_world_3d().direct_space_state
 	for ahead: float in [RADIUS + 0.2, RADIUS + 0.5]:
 		var p := feet + fwd * ahead
-		var down := Combat.ray(space, p + Vector3.UP * 1.5, p + Vector3.UP * 0.05, [self], Layers.WORLD)
-		if down.is_empty() or (down.normal as Vector3).y < 0.7:
+		var below := Combat.ray(space, p + Vector3.UP * 1.5, p + Vector3.UP * 0.05, [self], Layers.WORLD)
+		if below.is_empty() or (below.normal as Vector3).y < 0.7:
 			continue
-		var ledge: Vector3 = down.position
-		var deck := down.collider as MovingPlatform
+		var ledge: Vector3 = below.position
+		var deck := below.collider as MovingPlatform
 		if ledge.y > _left_y + (CATCH_HIGH if deck or ledges == "all" else CATCH):
 			continue
 		if deck == null and level and not level.is_ledge_floor(ledge):
@@ -969,7 +1077,12 @@ func _catch_ledge() -> void:
 			continue
 		var face := Combat.ray(space, Vector3(feet.x, ledge.y - 0.1, feet.z), Vector3(p.x, ledge.y - 0.1, p.z), [self], Layers.WORLD)
 		var gap := (face.position as Vector3).distance_to(Vector3(feet.x, ledge.y - 0.1, feet.z)) if not face.is_empty() else ahead
-		_start_scripted(feet, Vector3(feet.x, ledge.y + 0.05, feet.z) + fwd * maxf(gap - RADIUS - 0.05, 0.0), Vector3(feet.x, ledge.y + 0.05, feet.z) + fwd * (gap + 0.4), 0.2 + 0.2 * (ledge.y - feet.y))
+		var to := Vector3(feet.x, ledge.y + 0.05, feet.z) + fwd * (gap + 0.4)
+		if deck == null:
+			to = _room_at(to)
+			if to == Vector3.INF:
+				continue
+		_start_scripted(feet, Vector3(feet.x, ledge.y + 0.05, feet.z) + fwd * maxf(gap - RADIUS - 0.05, 0.0), to, 0.2 + 0.2 * (ledge.y - feet.y))
 		_hold = deck
 		_hold_at = deck.place() if deck else Vector3.ZERO
 		mantling = true
@@ -1025,7 +1138,7 @@ func _landing(pre_vel: Vector3) -> void:
 			if level:
 				level.stealth.step(self, 1.5)
 		if pre_vel.y < -14.0 and level:
-			Game.shake(0.25)
+			Game.shake(0.25, self)
 		var fall := -pre_vel.y
 		if fall > 22.0 and not bool(level.data.meta.get("no_fall_damage", false) if level else false):
 			take_damage({"amount": (fall - 22.0) * 4.0, "kind": "fall", "point": global_position, "dir": Vector3.DOWN})
@@ -1108,10 +1221,13 @@ func _weapon_delta(delta: float) -> float:
 
 func _update_camera(real: float) -> void:
 	var target_roll := 0.0
-	if sliding:
+	if ride.on:
+		target_roll = ride.tilt()
+	elif sliding:
 		target_roll = 0.05
 	elif hspeed() > 2.0:
 		target_roll = -input.move.x * 0.012
+	target_roll += tipsy.roll()
 	_roll_kick = move_toward(_roll_kick, 0.0, real * 0.6)
 	cam_roll = lerpf(cam_roll, target_roll + _roll_kick, minf(real * 10.0, 1.0))
 	var ads := weapons.ads_t if weapons else 0.0
@@ -1127,6 +1243,7 @@ func _update_camera(real: float) -> void:
 	if cam:
 		cam.position = Vector3(0, bob, 0) + sh
 		cam.rotation.z = cam_roll
+		cam.rotation.x = -weapons.viewmodel.nod() if weapons and weapons.viewmodel else 0.0
 		var fov_base := float(Game.settings.fov)
 		var zoom: float = weapons.ads_fov() if weapons else ADS_FOV
 		cam.fov = lerpf(fov_base, zoom, ads) + (6.0 if sliding else _rush()) * (1.0 - ads)
@@ -1137,7 +1254,7 @@ func _update_camera(real: float) -> void:
 
 ## A little wider the faster they fly along a line.
 func _rush() -> float:
-	_rushing = lerpf(_rushing, clampf((velocity.length() - 8.0) * 0.9, 0.0, 7.0) if hangs() or dive.how != SkyDive.NONE else 0.0, 0.08)
+	_rushing = lerpf(_rushing, clampf((velocity.length() - 8.0) * (0.45 if ride.on else 0.9), 0.0, 11.0 if ride.on else 7.0) if hangs() or ride.on or dive.how != SkyDive.NONE else 0.0, 0.08)
 	return _rushing
 
 
@@ -1162,14 +1279,36 @@ func _update_body_model(real: float) -> void:
 		want = atan2(-local.x, -local.z)
 	_body_yaw = lerp_angle(_body_yaw, want, minf(real * 12.0, 1.0))
 	body_model.rotation.y = PI + _body_yaw
+	body_model.tipsy = tipsy.seen
+	body_model.rotation.z = tipsy.lean() if not ride.on and climb.on == null and not swim.active else 0.0
+	if not puppet:
+		body_model.drinks = weapons != null and not weapons.item.is_empty()
+	_tuck()
 	if climb.on:
 		climb.pose(body_model)
+	if ride.on:
+		ride.pose(body_model)
 	if body_model.parts.has("head"):
 		var hp_node: Node3D = body_model.parts.head
 		hp_node.rotation.x = lerpf(hp_node.rotation.x, -pitch * 0.5, 0.3)
 
 
+## Head over heels the way they roll, round the middle of the ball they make.
+func _tuck() -> void:
+	body_model.position = Vector3.ZERO
+	if not rolling:
+		if body_model.stance == "ball":
+			body_model.stance = ""
+		return
+	body_model.stance = "ball"
+	var done := 1.0 - clampf(roll_t / _roll_len, 0.0, 1.0)
+	var over := Basis(Vector3.UP.cross(global_basis.inverse() * roll_dir).normalized(), done * TAU * maxf(1.0, roundf(_roll_len / 0.45)))
+	var mid := Vector3.UP * 0.5
+	body_model.transform = Transform3D(over * Basis(Vector3.UP, body_model.rotation.y), mid - over * mid)
+
+
 func _update_status(real: float) -> void:
+	tipsy.tick(real)
 	iframe_t = maxf(iframe_t - real, 0.0)
 	stun_t = maxf(stun_t - real, 0.0)
 	slow_t = maxf(slow_t - real, 0.0)
@@ -1222,11 +1361,18 @@ func _update_interact() -> void:
 			interact_pressed.emit()
 			carry.drop()
 		return
+	if ride.on:                               # out of it again, once the key has been let go
+		focus = null
+		focus_prompt = ""
+		if input.just_pressed("interact"):
+			interact_pressed.emit()
+			ride.leave()
+		return
 	for n in get_tree().get_nodes_in_group("interactable"):
 		var n3 := n as Node3D
 		if n3 == null or not n3.is_visible_in_tree():
 			continue
-		var p := n3.global_position + Vector3.UP * 0.9
+		var p: Vector3 = (n3.interact_at(self) if n3 is Vehicle else n3.global_position) + Vector3.UP * 0.9
 		var d := from.distance_to(p)
 		if d > 2.6:
 			continue
@@ -1245,6 +1391,10 @@ func _update_interact() -> void:
 		best = zip.offer()
 		if best == null:
 			best = line
+	if weapons and weapons.belt and is_local:                  # with a full bar: this for that
+		var find := weapons.belt.offer()
+		if find and (best == null or fwd.dot((find.global_position + Vector3.UP * 0.5 - from).normalized()) > 0.5):
+			best = find
 	focus = best
 	focus_prompt = best.interact_prompt(self) if best else ""
 	if input.just_pressed("interact"):
@@ -1259,7 +1409,9 @@ func _update_interact() -> void:
 
 ## What the level belongs to another machine for is asked of that one (§16.2).
 func _use(n: Node) -> void:
-	if PlayScene.here and PlayScene.here.asks_host(n):
+	if n is Pickup:                      # that's between them and their bar; the host hears that it's gone
+		n.interact(self)
+	elif PlayScene.here and PlayScene.here.asks_host(n):
 		PlayScene.here.ask_use(n)
 	else:
 		n.interact(self)
@@ -1292,6 +1444,8 @@ func is_combatant() -> bool:
 
 
 func aim_point() -> Vector3:
+	if ride.on:
+		return global_position + Vector3.UP * 0.85
 	return global_position + Vector3.UP * (1.2 if crouch_amt < 0.5 else 0.8)
 
 
@@ -1324,6 +1478,8 @@ func take_damage(info: Dictionary) -> Dictionary:
 	if src != null and src != self and is_instance_valid(src) and not Combat.hostile(src, self):
 		return {}
 	var amt := float(info.get("amount", 0.0)) * damage_taken_mult()
+	if ride.on and ride.covered() and info.get("kind", "") in ["blast", "fire", "melee", "kick"]:
+		amt *= 0.35
 	var from: Vector3 = info.get("point", global_position) - (info.get("dir", Vector3.ZERO) as Vector3) * 3.0
 	if src is Node3D and is_instance_valid(src):
 		from = (src as Node3D).global_position
@@ -1417,16 +1573,33 @@ func set_away(off: bool) -> void:
 		return
 	away = off
 	if off:
-		stand_still()
+		if ride.on == null:                # in a vehicle they stay in it (FarPlay)
+			stand_still()
 		iframe_t = 0.0                     # nothing counts down from here on: they'd never be hurt again
 	visible = not off
 	process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
-	if not off and weapons and weapons.stale:
-		weapons._refresh_models()
+	if not off:
+		if ride.on == null:
+			settle()
+		if weapons and weapons.stale:
+			weapons._refresh_models()
+
+
+## They've been put somewhere by numbers: onto the floor that is there, and out of whatever they'd be standing in.
+func settle() -> void:
+	if level == null or not is_inside_tree():
+		return
+	var at := global_position
+	var hit := Combat.ray(get_world_3d().direct_space_state, at + Vector3.UP * 1.4, at + Vector3.DOWN * 1.2, [self], Layers.WORLD)
+	if not hit.is_empty():
+		at.y = (hit.position as Vector3).y
+	var free := _room_at(at + Vector3.UP * 0.05)
+	global_position = free if free != Vector3.INF else level.nearest_floor(at) + Vector3.UP * 0.05
 
 
 ## Out of whatever they were doing: they've been put somewhere.
 func stand_still() -> void:
+	ride.leave()
 	velocity = Vector3.ZERO
 	mantling = false
 	hurdling = false
@@ -1527,6 +1700,7 @@ func helped(by: ForgePlayer) -> void:
 
 
 func show_up() -> void:
+	tipsy.sober()
 	dead = false
 	down = false
 	collision_layer = Layers.PLAYER
@@ -1600,6 +1774,7 @@ func die(killer: Node = null) -> void:
 	sliding = false
 	charging = false
 	climb.on = null
+	ride.leave()
 	zip.let_go(velocity)
 	grapple.let_go()
 	dive.stop()
@@ -1635,6 +1810,8 @@ func _dead_update(delta: float, real: float) -> void:
 
 ## Brings the body back (arena respawn, mission retry).
 func respawn(pos: Vector3, face := 0.0) -> void:
+	tipsy.sober()
+	ride.leave()
 	dead = false
 	down = false
 	hp = max_hp
@@ -1665,7 +1842,8 @@ func respawn(pos: Vector3, face := 0.0) -> void:
 
 # ------------------------------------------------------------------ pickups
 
-func give_pickup(kind: String, id: String, amount: float) -> bool:
+## `rounds`: what's left in a gun that somebody has put down, -1 in a new one.
+func give_pickup(kind: String, id: String, amount: float, rounds := -1) -> bool:
 	match kind:
 		"health":
 			return heal(amount, amount >= 100.0)
@@ -1680,11 +1858,18 @@ func give_pickup(kind: String, id: String, amount: float) -> bool:
 			keys[id] = true
 			return true
 		"weapon":
-			return weapons.give(id, true)
+			if not weapons.give(id, true, rounds):
+				return false
+			var row := weapons.def_of(id)
+			if is_local and weapons.belt and row.has("desc") and weapons.owned.has(id):
+				HUD.banner(Lang.t(str(row.name)), Lang.t(str(row.desc)), Tiers.color(Tiers.of(id)), 4.5)
+			return true
 		"collectible":
 			Story.emit_event("collect", {"id": id})
 			return true
 		"item":
+			if weapons.belt and Belt.is_aid(id):
+				return weapons.belt.take(id, int(amount))
 			var fx: Dictionary = Registry.item(id).get("effects", {})
 			if amount <= 1.0 and survival.wants(fx):          # eaten on the spot
 				Life.apply_item(id)
@@ -1777,6 +1962,15 @@ func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
 		else:
 			FireSystem.extinguish(self)
 	dive.show(flags >> 9 & 3)
+	tipsy.level = (flags >> 12 & 3) / 3.0
+	if bool(flags & 32768) and not rolling and Vector2(vel.x, vel.z).length() > 1.0:
+		roll_t = _roll_len
+		roll_dir = Vector3(vel.x, 0, vel.z).normalized()
+	rolling = bool(flags & 32768)
+	if body_model:
+		body_model.drinks = bool(flags & 16384)
+	if weapons:
+		weapons.copy_drink(bool(flags & 16384))
 	if puppet and visible == bool(flags & 2048):         # the host plays them by numbers: nobody is near
 		visible = not visible
 	if downs:
@@ -1802,11 +1996,19 @@ func _show_state(what: int) -> void:
 func _puppet_update(delta: float) -> void:
 	global_transform = global_transform.interpolate_with(_net_target, minf(delta * 15.0, 1.0))
 	head.rotation.x = pitch
+	roll_t = maxf(roll_t - delta, 0.0)
+	tipsy.tick(delta)
+	if ride.on and is_instance_valid(ride.on):
+		yaw = _net_target.basis.get_euler().y
+		rotation = Vector3(0, yaw, 0)
+		ride.carry()
+	else:
+		ride.on = null
 	_update_body_model(delta)
 
 
 func net_flags() -> int:
-	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9) | (int(away) << 11)
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9) | (int(away) << 11) | (roundi(tipsy.level * 3.0) << 12) | (int(weapons != null and not weapons.item.is_empty()) << 14) | (int(rolling) << 15)
 
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character

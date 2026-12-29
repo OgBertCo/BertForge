@@ -6,7 +6,7 @@ extends RefCounted
 ## A colour is a lit tone, a shade tone (left out: worked out) and how much it glows.
 ## Parts, the second item always being the colour:
 ##   ["box", c, [x, y, z], [half x, half y, half z], {yaw, pitch, roll, bevel}]
-##   ["pillow", c, at, half, {yaw, pitch, roll, sq}]          a box gone soft; sq 2 = an egg
+##   ["pillow", c, at, half, {yaw, pitch, roll, sq, sides, rows}]     a box gone soft; sq 2 = an egg. Fewer sides and rows for what there's a lot of
 ##   ["loft", c, [[y, rx, rz, cx, cz, squareness], ...], {at, yaw, pitch, roll, cap0, cap1, sides, ink}]
 ##   ["tube", c, [[x, y, z], ...], radius or [radius, ...], {cap0, cap1, ink}]
 ##   ["line", c, [[x, y, z], ...], [normal], width]           a drawn line; c "" = ink
@@ -107,7 +107,7 @@ static func _parts(s: AmericanoSculpt, r: Dictionary, parts: Array, off: Vector3
 			"box":
 				s.box(_v(p[2]), _v(p[3]), float(o.get("bevel", 0.02)), _turn(o))
 			"pillow":
-				s.blob(_v(p[2]), _v(p[3]), {"sq": float(o.get("sq", 4.0)), "sides": 18, "rows": 10, "turn": _turn(o)})
+				s.blob(_v(p[2]), _v(p[3]), {"sq": float(o.get("sq", 4.0)), "sides": int(o.get("sides", 18)), "rows": int(o.get("rows", 10)), "turn": _turn(o)})
 			"loft":
 				s.xform = Transform3D(_turn(o), off + _v(o.get("at", [0, 0, 0])))
 				s.loft(p[2], o)

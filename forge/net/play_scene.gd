@@ -211,7 +211,7 @@ func tell_owner(id: int, method: StringName, args: Array) -> void:
 
 
 const PERSONAL := [&"_hit", &"_touch", &"_fire", &"_help"]
-const ROUND := [&"_state", &"_rope", &"_fx_shot", &"_thrown", &"_built", &"_report_death"]
+const ROUND := [&"_state", &"_rope", &"_fx_shot", &"_thrown", &"_built", &"_report_death", &"_wheels", &"_horn"]
 
 
 @rpc("any_peer", "reliable")
@@ -299,6 +299,7 @@ func on_peer_left(id: int) -> void:
 
 func _send_states() -> void:
 	_states += 1
+	_send_vehicles()
 	for id: int in entries:
 		var n := body_of(id)
 		if n == null or n.puppet or n.away and (id + _states) % 8 != 0:        # nobody sees them: now and then will do
@@ -308,6 +309,58 @@ func _send_states() -> void:
 			tell(&"_state", args)
 		else:
 			ask(&"_pass_quick", [&"_state", args])
+
+
+## The vehicles that move on this machine: the one its player drives, and at the host everybody else's.
+func _send_vehicles() -> void:
+	for v in level.vehicles:
+		if not is_instance_valid(v) or not v.runs_here() or not v.is_physics_processing() or v.away and (_states + v.get_index()) % 8 != 0:
+			continue
+		var args := [ref_of(v), v.global_transform, v.velocity, v._turn]
+		if Net.is_host():
+			tell(&"_wheels", args)
+		else:
+			ask(&"_pass_quick", [&"_wheels", args])
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _wheels(t: Variant, at: Transform3D, vel: Vector3, turn: float) -> void:
+	var v := deref(t) as Vehicle
+	if v:
+		v.net_move(at, vel, turn)
+
+
+@rpc("any_peer", "reliable")
+func _horn(t: Variant) -> void:
+	var v := deref(t) as Vehicle
+	if v:
+		v.sound_horn()
+
+
+## A guest's player has got out: they're out of it already, over there.
+@rpc("any_peer", "reliable")
+func _gets_out(t: Variant) -> void:
+	var v := deref(t) as Vehicle
+	var who := body_at(_from())
+	if Net.is_host() and v and who and who.ride.on == v:
+		who.ride.leave()
+
+
+## They'd like to drive, now that nobody does.
+@rpc("any_peer", "reliable")
+func _shifts(t: Variant) -> void:
+	var v := deref(t) as Vehicle
+	var who := body_at(_from())
+	if Net.is_host() and v and who and who.ride.on == v and v.driver() == null:
+		v.put_in(0, who)
+
+
+## What a guest has done to the vehicle it drives, by driving.
+@rpc("any_peer", "reliable")
+func _wears(t: Variant, amount: float) -> void:
+	var v := deref(t) as Vehicle
+	if Net.is_host() and v and v.driver() == body_at(_from()):
+		v._suffer(minf(amount, 400.0), null)
 
 
 @rpc("any_peer", "unreliable_ordered")
@@ -404,7 +457,7 @@ func _killed(t: Variant) -> void:
 func ref_of(n: Node) -> Variant:
 	if n.has_meta("key"):
 		return str(n.get_meta("key"))
-	var id := id_of(n)
+	var id: Variant = id_of(n)
 	return id if id != -1 else null
 
 
@@ -737,7 +790,7 @@ func local_shot(p: ForgePlayer, from: Vector3, dir: Vector3, key: String) -> voi
 @rpc("any_peer", "unreliable")
 func _fx_shot(id: int, from: Vector3, dir: Vector3, key: String) -> void:
 	var w: Dictionary = Registry.weapon(key)
-	Sfx.play_at(w.get("sound", "pistol"), from, -2.0, 90.0)
+	Sfx.shot(w.get("sound", "pistol"), from, dir, float(w.get("range", 100.0)), -2.0)
 	var who := body_of(id)
 	if who and who.puppet:
 		who.fired.emit(from)          # companions and the response squad take notice
@@ -777,6 +830,11 @@ func _built(what: String, a: Array) -> void:
 	match what:
 		"puddle":
 			FireSystem.make_puddle(self, a[0], a[1], a[2], a[3])
+		"flames":
+			var who := body_of(int(a[0]))
+			if who:
+				Fx.flames(who.head, a[1], a[2], a[3])
+				Sfx.play_at("flame", who.head.global_position, 3.0)
 		"wall":
 			var w := ShieldWall.new()
 			w.copy = true

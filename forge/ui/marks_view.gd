@@ -9,6 +9,7 @@ const TOP := 90.0                   # room for the score
 const BOTTOM := 170.0               # and for what's in your hands
 
 var hud: HUD
+var _through: Array = []             # seen through a wall, by a gun that does that
 
 
 func _init() -> void:
@@ -17,7 +18,11 @@ func _init() -> void:
 
 
 func _process(_delta: float) -> void:
-	var on := not hud.marks.is_empty() and is_instance_valid(hud.player) and not Cutscene.active()
+	_through = []
+	if is_instance_valid(hud.player) and hud.player.weapons and not hud.player.dead:
+		for n: Node3D in hud.player.weapons.seen_through():
+			_through.append({"pos": n.global_position + Vector3.UP * 1.1, "color": Palette.of("foe"), "shape": "foe"})
+	var on := not (hud.marks.is_empty() and _through.is_empty()) and is_instance_valid(hud.player) and not Cutscene.active()
 	if on or visible:
 		queue_redraw()
 	visible = on
@@ -29,7 +34,7 @@ func _draw() -> void:
 		return
 	var box := Rect2(EDGE, TOP, size.x - EDGE * 2.0, size.y - TOP - BOTTOM)
 	var font := get_theme_default_font()
-	for m: Dictionary in hud.marks:
+	for m: Dictionary in hud.marks + _through:
 		var at: Vector3 = m.pos
 		if absf(cam.to_local(at).z) < 0.05:             # exactly beside us: there's no such place on a picture
 			at += cam.global_basis.z * 0.1
@@ -71,6 +76,11 @@ static func sign_at(on: CanvasItem, shape: String, p: Vector2, c: Color, k: floa
 			on.draw_circle(p, 6.2 * k, c)
 			on.draw_rect(Rect2(p - Vector2(1.1, 4) * k, Vector2(2.2, 8) * k), Color(1, 1, 1, c.a))
 			on.draw_rect(Rect2(p - Vector2(4, 1.1) * k, Vector2(8, 2.2) * k), Color(1, 1, 1, c.a))
+		"foe":
+			var t := PackedVector2Array([p + Vector2(0, -7) * k, p + Vector2(6, 5) * k, p + Vector2(-6, 5) * k])
+			on.draw_colored_polygon(t, c)
+			t.append(t[0])
+			on.draw_polyline(t, dark, 1.4 * k, true)
 		_:
 			on.draw_circle(p, 4.6 * k, dark)
 			on.draw_circle(p, 3.4 * k, c)

@@ -35,8 +35,8 @@ func _ready() -> void:
 		get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 func secs(t: float) -> void:
@@ -48,8 +48,8 @@ func frames(n: int) -> void:
 		await get_tree().physics_frame
 
 
-func _saw(name: String) -> bool:
-	return events.any(func(e: Array) -> bool: return e[0] == name)
+func _saw(what: String) -> bool:
+	return events.any(func(e: Array) -> bool: return e[0] == what)
 
 
 # ================================================================== data audit
@@ -544,38 +544,38 @@ func _mission() -> void:
 	await frames(2)
 	check("mission radio plays its start lines", subs[0] > 0)
 	var finished_in_order := true
-	var log := []
+	var heard := []
 	# 0 exterminate
 	Combat.apply(foe, {"amount": 9999.0, "point": foe.global_position + Vector3.UP})
-	await _stage(dir, 1, log)
+	await _stage(dir, 1, heard)
 	# 1 talk
 	Story.emit_event("talked", {"npc": "director"})
-	await _stage(dir, 2, log)
+	await _stage(dir, 2, heard)
 	# 2 interact: use the spot like a player
 	for n in level.entities.get_children():
 		if n is InteractSpot:
 			(n as InteractSpot).interact(p)
-	await _stage(dir, 3, log)
+	await _stage(dir, 3, heard)
 	# 3 collect: walk onto the collectible
 	p.global_position = LevelData.cell_center(4, 9, 0) + Vector3.UP * 0.05
-	await _stage(dir, 4, log, 1.0)
+	await _stage(dir, 4, heard, 1.0)
 	# 4 unlock: a red keycard carrier walks up to the red door
 	p.keys["red"] = true
 	p.global_position = LevelData.cell_center(11, 5, 0) + Vector3(-1.5, 0.05, 0)   # 1.5 m from the door
-	await _stage(dir, 5, log, 1.0)
+	await _stage(dir, 5, heard, 1.0)
 	# 5 destroy
 	for t in get_tree().get_nodes_in_group("destroy_target"):
 		Combat.apply(t, {"amount": 99999.0, "point": (t as Node3D).global_position})
-	await _stage(dir, 6, log)
+	await _stage(dir, 6, heard)
 	# 6 hack: use the terminal, the upload runs
 	for t in get_tree().get_nodes_in_group("terminal"):
 		(t as Terminal).interact(p)
-	await _stage(dir, 7, log, 2.0)
+	await _stage(dir, 7, heard, 2.0)
 	# 7 hold: stand in the zone
 	p.global_position = LevelData.cell_center(17, 9, 0) + Vector3.UP * 0.05
-	await _stage(dir, 8, log, 2.0)
+	await _stage(dir, 8, heard, 2.0)
 	# 8 survive
-	await _stage(dir, 9, log, 2.0)
+	await _stage(dir, 9, heard, 2.0)
 	# 9 escort: free the researcher, bring them to the exit
 	var npc: ForgeNPC = null
 	for n in get_tree().get_nodes_in_group("escort"):
@@ -584,18 +584,18 @@ func _mission() -> void:
 		npc.interact(p)
 		await frames(2)
 		npc.global_position = LevelData.cell_center(19, 5, 0) + Vector3(0.8, 0.05, 0)
-	await _stage(dir, 10, log, 1.0)
+	await _stage(dir, 10, heard, 1.0)
 	# 10 reach the exit
 	p.global_position = LevelData.cell_center(19, 5, 0) + Vector3.UP * 0.05
 	for i in 60:
 		await frames(1)
 		if done[0]:
 			break
-	for i in log.size():
-		if not log[i][1]:
+	for i in heard.size():
+		if not heard[i][1]:
 			finished_in_order = false
-			print("   mission: stage %d (%s) didn't complete" % [log[i][0], types[log[i][0]]])
-	check("every objective type completes in order: " + ", ".join(types), finished_in_order and log.size() == 10)
+			print("   mission: stage %d (%s) didn't complete" % [heard[i][0], types[heard[i][0]]])
+	check("every objective type completes in order: " + ", ".join(types), finished_in_order and heard.size() == 10)
 	check("finishing the last stage completes the mission", done[0] and dir.finished)
 	check("radio entries fire on objective events (sets a flag)", Story.get_flag("radio_saw_destroy") == true)
 	dir.queue_free()
@@ -604,12 +604,12 @@ func _mission() -> void:
 
 
 ## Waits (up to `limit` s) for the director to reach `stage`, logging whether it did.
-func _stage(dir: MissionDirector, stage: int, log: Array, limit := 0.5) -> void:
+func _stage(dir: MissionDirector, stage: int, heard: Array, limit := 0.5) -> void:
 	var t := 0.0
 	while dir.stage < stage and t < limit + 1.0:
 		await frames(6)
 		t += 6.0 / 120.0
-	log.append([stage - 1, dir.stage >= stage])
+	heard.append([stage - 1, dir.stage >= stage])
 
 
 ## An escort who dies fails the mission with a reason.

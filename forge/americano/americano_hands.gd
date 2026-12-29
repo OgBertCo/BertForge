@@ -19,6 +19,7 @@ const KINDS := ["grip", "post", "under", "cup", "bar", "fist"]
 const FINGER := 0.0128             # how thick a finger is, to its middle
 const REACH := 1.55                # sleeves are drawn out so the elbow is never in the picture
 const SLIM := 0.62                 # and forearms slimmed, or they'd hide the gun
+const FIST_ROLL := 0.30            # radians a fist at rest is turned, thumb up
 
 static var _cache := {}
 
@@ -76,30 +77,119 @@ func _build(id: String, side: String, hold: Dictionary, gun: Transform3D, elbow:
 	var to := gun * Transform3D(turn, Vector3.ZERO)
 	to.origin = place(hold, gun)
 	if kind == "fist":
-		to = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
+		to = Transform3D(Basis(Vector3.BACK, -FIST_ROLL), Vector3.ZERO)
 	if side == "l":
 		to = Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) * to if kind == "fist" else to * Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO)
 	_s.xform = to
 	var e := (to.basis.inverse() * elbow).normalized()
 	var palm: Vector3
+	var wrist: Vector3
 	match kind:
 		"under":
 			palm = _under()
 		"cup":
 			palm = _cup()
+		"fist":
+			wrist = _fist()
 		_:
 			palm = _round(kind == "grip")
-			if kind == "fist":
-				# nothing in it: the palm fills the hollow the fingers curl round
-				_s.blob(Vector3(0, 0.001 * _k, 0), Vector3(_hx + _f * 1.5, 0.0515 * _k, _hz + _f * 1.5), {"sq": 2.6, "sides": 18, "rows": 10})
-	# the wrist
-	var wrist := palm + e * 0.066 * _k
-	_s.tube([palm + e * 0.008 * _k, palm + e * 0.036 * _k, wrist + e * 0.02 * _k], [[0.031 * _k, 0.025 * _k], [0.0265 * _k, 0.0245 * _k], [0.0255 * _k, 0.025 * _k]], {"sides": 16, "sub": 4})
+	if kind != "fist":
+		wrist = palm + e * 0.066 * _k
+		_s.tube([palm + e * 0.008 * _k, palm + e * 0.036 * _k, wrist + e * 0.02 * _k], [[0.031 * _k, 0.025 * _k], [0.0265 * _k, 0.0245 * _k], [0.0255 * _k, 0.025 * _k]], {"sides": 16, "sub": 4})
 	# the sleeve hangs straight down on the body: elbow at the top, wrist at the bottom
 	var down: Vector3 = parts["wrist_" + side]
-	var fore := Basis(Quaternion(Vector3.DOWN, -elbow)) * Basis.from_scale(Vector3(SLIM * size, SLIM * REACH * size, SLIM * size))
-	return {"mesh": _s.mesh(false), "ink": _s.ink_mesh(false), "fore": parts["fore_" + side], "fore_ink": parts["fore_ink_" + side],
-		"fore_at": Transform3D(fore, to * wrist - fore * down)}
+	var long := 1.12 if kind == "fist" else REACH
+	var scale := Vector3(SLIM * size, SLIM * long * size, SLIM * size) * (Vector3(1.12, 1.0, 1.12) if kind == "fist" else Vector3.ONE)
+	var fore := Basis(Quaternion(Vector3.DOWN, -elbow)) * Basis.from_scale(scale)
+	var out := {"mesh": _s.mesh(false), "ink": _s.ink_mesh(false), "fore": parts["fore_" + side], "fore_ink": parts["fore_ink_" + side],
+		"fore_at": Transform3D(fore, to * wrist - fore * down), "wrist": to * wrist, "down": down, "scale": scale}
+	if kind == "fist" or kind == "bar":        # these swing about: their sleeve goes on up the arm, and nobody sees where it's cut
+		var more := _upper(parts["fore_" + side], down, parts.ink_color)
+		out["upper"] = more.mesh(false)
+		out["upper_ink"] = more.ink_mesh(false)
+		out["fore"] = _below(parts["fore_" + side], down.y * 0.45)
+		out["fore_ink"] = _below(parts["fore_ink_" + side], down.y * 0.45)
+	return out
+
+
+## What's below `y` of a mesh.
+static func _below(m: ArrayMesh, y: float) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var all: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	for t in range(0, all.size(), 3):
+		if v[all[t]].y < y and v[all[t + 1]].y < y and v[all[t + 2]].y < y:
+			kept.append_array(all.slice(t, t + 3))
+	if kept.is_empty():
+		return m
+	a[Mesh.ARRAY_INDEX] = kept
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if a[Mesh.ARRAY_CUSTOM0] != null else 0)
+	return out
+
+
+## The rest of a sleeve, from the middle of the forearm on, in its own colours. In the space of the forearm.
+static func _upper(fore: ArrayMesh, down: Vector3, ink: Color) -> AmericanoSculpt:
+	var s := AmericanoSculpt.new()
+	s.ink_color = ink
+	var a := fore.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var sh: PackedByteArray = a[Mesh.ARRAY_CUSTOM0]
+	var box := AABB(down * 0.5, Vector3.ZERO)
+	var votes := {}
+	for i in v.size():
+		if v[i].y > down.y * 0.62 and v[i].y < down.y * 0.30:
+			box = box.expand(v[i])
+			var key := c[i].to_html(false)
+			votes[key] = [int(votes.get(key, [0, 0])[0]) + 1, i]
+	var best := 0
+	var most := 0
+	for key: String in votes:
+		if int(votes[key][0]) > most:
+			most = int(votes[key][0])
+			best = int(votes[key][1])
+	s.paint(Color(c[best], 1.0), Color8(sh[best * 4], sh[best * 4 + 1], sh[best * 4 + 2]))
+	var mid := box.get_center()
+	var rx := maxf(box.size.x * 0.5, 0.03)
+	var rz := maxf(box.size.z * 0.5, 0.03)
+	var from := down.y * 0.60
+	s.loft([[from, rx * 0.90, rz * 0.90, mid.x, mid.z], [from * 0.72, rx * 1.05, rz * 1.05, mid.x, mid.z], [0.0, rx * 1.16, rz * 1.16, mid.x, mid.z], [0.5, rx * 1.35, rz * 1.35, mid.x, mid.z], [1.6, rx * 1.6, rz * 1.6, mid.x, mid.z]], {"sides": 20, "sub": 3, "cap0": "flat", "cap1": "flat"})
+	return s
+
+
+## A closed fist, knuckles forward (-z) and the back of the hand on top: a right one, with its thumb on the left. Returns
+## where the wrist ends.
+func _fist() -> Vector3:
+	var k := _k * 1.06
+	# the back of the hand, narrower towards the wrist
+	_slab(k)
+	# four fingers: over the knuckle, down the front and back in under the palm
+	var x := [-0.0310, -0.0105, 0.0100, 0.0295]
+	var up := [0.0185, 0.0220, 0.0195, 0.0130]
+	var far := [-0.0370, -0.0410, -0.0380, -0.0320]
+	var fat := [1.0, 1.04, 1.0, 0.88]
+	for i in 4:
+		var r: float = 0.0126 * k * fat[i]
+		var at := Vector3(x[i], up[i], far[i])
+		_s.tube([Vector3(at.x * 0.93, at.y - 0.001, at.z + 0.032) * k, at * k, Vector3(at.x * 1.01, -0.004, at.z - 0.0105) * k, Vector3(at.x, -0.0235, at.z - 0.0035) * k, Vector3(at.x * 0.98, -0.0270, at.z + 0.021) * k, Vector3(at.x * 0.96, -0.0180, at.z + 0.034) * k],
+			[r * 0.70, r * 1.18, r * 1.04, r * 1.06, r * 0.98, r * 0.80], {"sides": 13, "sub": 5, "dome": 0.8})
+	# the thumb: along the side, and its last joint across the first two fingers
+	_s.tube([Vector3(-0.0220, -0.0080, 0.0420) * k, Vector3(-0.0420, -0.0120, 0.0140) * k, Vector3(-0.0500, -0.0180, -0.0180) * k, Vector3(-0.0370, -0.0250, -0.0540) * k, Vector3(-0.0100, -0.0290, -0.0620) * k],
+		[0.0150 * k, 0.0185 * k, 0.0158 * k, 0.0145 * k, 0.0118 * k], {"sides": 14, "sub": 6, "dome": 0.85})
+	# and what's between it and the first finger
+	_s.ink = 0.0
+	_s.blob(Vector3(-0.0330, -0.0060, -0.0120) * k, Vector3(0.0125, 0.0165, 0.0330) * k, {"sq": 2.2, "sides": 14, "rows": 9})
+	_s.ink = 1.0
+	# the wrist
+	var wrist := Vector3(0, -0.002, 0.066) * k
+	_s.tube([Vector3(0, 0, 0.020) * k, Vector3(0, -0.001, 0.046) * k, wrist, wrist + Vector3(0, 0, 0.024) * k], [[0.0300 * k, 0.0220 * k], [0.0242 * k, 0.0208 * k], [0.0236 * k, 0.0214 * k], [0.0200 * k, 0.0190 * k]], {"sides": 16, "sub": 4})
+	return wrist
+
+
+func _slab(k: float) -> void:
+	_s.blob(Vector3(0.0, -0.001, -0.002) * k, Vector3(0.0415, 0.0235, 0.0390) * k, {"sq": 2.8, "sides": 22, "rows": 12})
 
 
 ## A point on the thing being held, `out` metres off its surface: 0 degrees in front, 90 on the right.

@@ -80,11 +80,11 @@ var storeys: Array = []         # Array of Array[String] rows
 var meta := {}                  # sidecar
 
 
-static func blank(w: int, h: int, floors := 1, fill := ".") -> LevelData:
+static func blank(w: int, h: int, storeys_ := 1, fill := ".") -> LevelData:
 	var d := LevelData.new()
 	d.width = w
 	d.height = h
-	for f in floors:
+	for f in storeys_:
 		var rows: Array = []
 		for y in h:
 			var row := ""
@@ -298,13 +298,22 @@ func set_rot(x: int, y: int, f: int, r: int) -> void:
 		meta.rots[key(f, x, y)] = r
 
 
+## The hills of the level that's being played (§10.16), null on level ground. GridLevel sees to it.
+static var land: Land
+
+
+## How much higher everything is at this place for the land it stands on.
+static func rise(x: float, z: float) -> float:
+	return land.at(x, z) if land else 0.0
+
+
 ## World position of a cell centre at floor level (§10.1).
 static func cell_center(x: int, y: int, f: int) -> Vector3:
-	return Vector3((x + 0.5) * CELL, f * STOREY, (y + 0.5) * CELL)
+	return Vector3((x + 0.5) * CELL, f * STOREY + (land.mid(x, y) if land else 0.0), (y + 0.5) * CELL)
 
 
 static func world_to_cell(p: Vector3) -> Vector3i:
-	return Vector3i(floori(p.x / CELL), floori(p.z / CELL), maxi(floori((p.y + 0.6) / STOREY), 0))
+	return Vector3i(floori(p.x / CELL), floori(p.z / CELL), maxi(floori((p.y - (land.at(p.x, p.z) if land else 0.0) + 0.6) / STOREY), 0))
 
 
 ## Whose floor plan somebody there wants to see: the storey they're on, or, on a roof or in the air, the next one below.
@@ -439,8 +448,10 @@ func blocks(x: int, y: int, f: int) -> bool:
 func in_the_way(a: Vector3, b: Vector3) -> String:
 	var n := maxi(ceili(a.distance_to(b) / 0.3), 1)
 	var was := a
+	was.y -= rise(a.x, a.z)
 	for i in n + 1:
 		var p := a.lerp(b, float(i) / n)
+		p.y -= rise(p.x, p.z)
 		var x := floori(p.x / CELL)
 		var y := floori(p.z / CELL)
 		var f := floori(p.y / STOREY)

@@ -16,7 +16,6 @@ var _dist := 3.5
 var _spin := true
 var _drag := false
 var _info: Label
-var _anim := ""
 var _moods: Control
 var _open := {"bodies": true, "characters": true, "sculpts": false, "weapons": false, "props": false}
 const TITLES := {"bodies": "Chibi no Americano", "sculpts": "Chibi no Americano props"}

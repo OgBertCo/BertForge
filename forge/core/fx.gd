@@ -10,6 +10,7 @@ static var _splat_tex: Array[Texture2D] = []
 static var _cube: BoxMesh
 static var _drop: SphereMesh
 static var _stars := {}
+static var _kept := {}
 
 
 static func _mat(color: Color, glow := 2.0) -> StandardMaterial3D:
@@ -29,6 +30,77 @@ static func _mat(color: Color, glow := 2.0) -> StandardMaterial3D:
 	return m
 
 
+## For every material that comes and goes with what it's on. Godot throws a shader away with the last material that has it and
+## builds it again for the next one, which takes 6 ms: at every shot, every puff of dust. One of each kind stays, so none does.
+## Call it once the material is set up; it gives it back.
+static func keep(m: StandardMaterial3D) -> StandardMaterial3D:
+	var kind := [m.shading_mode, m.transparency, m.blend_mode, m.cull_mode, m.billboard_mode, m.billboard_keep_scale, m.vertex_color_use_as_albedo,
+		m.vertex_color_is_srgb, m.emission_enabled, m.grow, m.rim_enabled, m.distance_fade_mode, m.no_depth_test, m.albedo_texture != null]
+	if not _kept.has(kind):
+		_kept[kind] = m
+		m.get_rid()                      # only this makes its shader: one that's never asked for has none to share
+	return m
+
+
+## The kinds every fight needs, made while a level loads and not at the first shot.
+static func warm() -> void:
+	_fading(Color.WHITE, 3.0)
+	_flash_mat(Color.WHITE)
+	_burst_mat(Color.WHITE, 0.0)
+	_burst_mat(Color.WHITE, 1.0)
+	_flame_mat()
+	if AmericanoLook.active:
+		_drop_mat(Color.WHITE)
+
+
+## One of its own that can be faded out.
+static func _fading(color: Color, glow: float) -> StandardMaterial3D:
+	var m := _mat(color, glow).duplicate() as StandardMaterial3D
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return keep(m)
+
+
+static func _flash_mat(color: Color) -> StandardMaterial3D:
+	var m: StandardMaterial3D
+	if AmericanoLook.active:
+		m = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.billboard_keep_scale = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	else:
+		m = _mat(color, 4.0).duplicate() as StandardMaterial3D
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return keep(m)
+
+
+static func _burst_mat(color: Color, energy: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	if energy > 0.0:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = energy
+	return keep(m)
+
+
+## A flat colour with an ink line round it.
+static func _drop_mat(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var ink := StandardMaterial3D.new()
+	ink.albedo_color = Color("#1d1216")
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.cull_mode = BaseMaterial3D.CULL_FRONT
+	ink.grow = true
+	ink.grow_amount = 0.11
+	m.next_pass = keep(ink)
+	return keep(m)
+
+
 static func _scene(n: Node) -> Node:
 	if n == null or not n.is_inside_tree():
 		return null
@@ -42,12 +114,11 @@ static func tracer(world: Node, from: Vector3, to: Vector3, color := Color(1, 0.
 		return
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	var len := from.distance_to(to)
-	bm.size = Vector3(width, width, len)
+	var metres := from.distance_to(to)
+	bm.size = Vector3(width, width, metres)
 	mi.mesh = bm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := _mat(color, 3.0).duplicate() as StandardMaterial3D
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var m := _fading(color, 3.0)
 	mi.material_override = m
 	root.add_child(mi)
 	mi.global_position = (from + to) * 0.5
@@ -67,23 +138,14 @@ static func muzzle_flash(parent: Node3D, color := Color(1, 0.75, 0.35), size := 
 	if parent == null or not parent.is_inside_tree():
 		return
 	var mi := MeshInstance3D.new()
-	var m: StandardMaterial3D
 	if AmericanoLook.active:
 		mi.mesh = _star(color)
 		mi.scale = Vector3.ONE * size
-		m = StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.vertex_color_use_as_albedo = true
-		m.vertex_color_is_srgb = true
-		m.billboard_keep_scale = true
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	else:
 		var q := QuadMesh.new()
 		q.size = Vector2(size, size)
 		mi.mesh = q
-		m = _mat(color, 4.0).duplicate() as StandardMaterial3D
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var m := _flash_mat(color)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.layers = layer
@@ -150,13 +212,7 @@ static func burst(world: Node, pos: Vector3, normal: Vector3, color: Color, amou
 	p.gravity = Vector3(0, -gravity, 0)
 	p.damping_min = 1.0
 	p.damping_max = 3.0
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	if energy > 0.0:
-		m.emission_enabled = true
-		m.emission = color
-		m.emission_energy_multiplier = energy
-	p.material_override = m
+	p.material_override = _burst_mat(color, energy)
 	root.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -205,17 +261,7 @@ static func droplets(world: Node, pos: Vector3, dir: Vector3, color: Color, amou
 	shrink.add_point(Vector2(0.7, 0.9))
 	shrink.add_point(Vector2(1.0, 0.0))
 	p.scale_amount_curve = shrink
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var ink := StandardMaterial3D.new()
-	ink.albedo_color = Color("#1d1216")
-	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ink.cull_mode = BaseMaterial3D.CULL_FRONT
-	ink.grow = true
-	ink.grow_amount = 0.11
-	m.next_pass = ink
-	p.material_override = m
+	p.material_override = _drop_mat(color)
 	root.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -251,8 +297,7 @@ static func explosion(world: Node, pos: Vector3, radius := 5.0) -> void:
 	sm.radial_segments = 8
 	sm.rings = 4
 	ball.mesh = sm
-	var m := _mat(Color(1.0, 0.7, 0.3, 0.9), 4.0).duplicate() as StandardMaterial3D
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var m := _fading(Color(1.0, 0.7, 0.3, 0.9), 4.0)
 	ball.material_override = m
 	root.add_child(ball)
 	ball.global_position = pos
@@ -261,6 +306,91 @@ static func explosion(world: Node, pos: Vector3, radius := 5.0) -> void:
 	tb.parallel().tween_property(m, "albedo_color:a", 0.0, 0.3)
 	tb.tween_callback(ball.queue_free)
 	_scorch(world, pos, radius)
+
+
+static var _flame_mats := {}                # drawn or not -> material
+
+## In voxel levels it glows and fades out, in drawn ones it's flat colour with ink round it and closes up at the end.
+static func _flame_mat() -> StandardMaterial3D:
+	var drawn := AmericanoLook.active
+	if not _flame_mats.has(drawn):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if drawn:
+			var ink := StandardMaterial3D.new()
+			ink.albedo_color = Color("#5a1a14")
+			ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			ink.cull_mode = BaseMaterial3D.CULL_FRONT
+			ink.grow = true
+			ink.grow_amount = 0.05
+			m.next_pass = keep(ink)
+		else:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA            # not right in the eyes of whoever breathes it
+			m.distance_fade_min_distance = 0.5
+			m.distance_fade_max_distance = 1.6
+		_flame_mats[drawn] = keep(m)
+	return _flame_mats[drawn]
+
+
+## A tongue of flame, `reach` metres long and out along -z of `from` (somebody's head, a nozzle) for `sec` seconds: only to look at.
+static func flames(from: Node3D, reach: float, sec: float, at := Vector3.ZERO) -> void:
+	if from == null or not from.is_inside_tree():
+		return
+	var p := CPUParticles3D.new()
+	var puff: PrimitiveMesh
+	if AmericanoLook.active:
+		var ball := SphereMesh.new()
+		ball.radius = 0.5
+		ball.height = 1.0
+		ball.radial_segments = 10
+		ball.rings = 5
+		puff = ball
+	else:
+		puff = BoxMesh.new()
+	p.mesh = puff
+	p.amount = 260
+	p.lifetime = 0.42
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.05
+	p.direction = Vector3.FORWARD
+	p.spread = 12.0
+	p.gravity = Vector3(0, 2.5, 0)
+	p.initial_velocity_min = reach * 1.7
+	p.initial_velocity_max = reach * 3.2
+	p.damping_min = reach * 1.2
+	p.damping_max = reach * 2.2
+	p.scale_amount_min = 0.18
+	p.scale_amount_max = 0.56
+	var grows := Curve.new()
+	grows.add_point(Vector2(0.0, 0.22))
+	grows.add_point(Vector2(0.5, 0.85))
+	grows.add_point(Vector2(1.0, 0.0 if AmericanoLook.active else 0.5))
+	p.scale_amount_curve = grows
+	p.angle_max = 180.0
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.10, 0.32, 0.65, 1.0])
+	g.colors = PackedColorArray([Color("#fff0a8"), Color("#ffc638"), Color("#ff7a18"), Color("#d8341a", 0.9), Color("#4a1a18", 0.0)])
+	p.color_ramp = g
+	p.material_override = _flame_mat()
+	from.add_child(p)
+	p.position = at
+	p.restart()
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.55, 0.2)
+	light.omni_range = reach * 1.3
+	light.light_energy = 1.8
+	p.add_child(light)
+	light.position = Vector3(0, 0, -reach * 0.4)
+	var tw := p.create_tween()
+	tw.tween_interval(sec)
+	tw.tween_callback(func() -> void: p.emitting = false)
+	tw.tween_property(light, "light_energy", 0.0, 0.3)
+	tw.tween_interval(p.lifetime)
+	tw.tween_callback(p.queue_free)
 
 
 ## A ring that expands along the floor (ground slams, shockwaves).
@@ -275,8 +405,7 @@ static func ring(world: Node, pos: Vector3, radius: float, color: Color, time :=
 	tm.rings = 24
 	tm.ring_segments = 6
 	mi.mesh = tm
-	var m := _mat(Color(color, 0.85), 3.0).duplicate() as StandardMaterial3D
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var m := _fading(Color(color, 0.85), 3.0)
 	mi.material_override = m
 	root.add_child(mi)
 	mi.global_position = pos + Vector3.UP * 0.1

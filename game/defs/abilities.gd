@@ -46,4 +46,15 @@ const ABILITIES := {
 		"script": "res://game/abilities/barrier.gd"},
 	"haymaker": {"name": "Haymaker", "glyph": "HM", "color": "#ffc94a", "passive": true,
 		"script": "res://game/abilities/haymaker.gd"},
+	# Bert (Drunken Master). "drink": how much drunker it makes him, 0 to 1 (§4.15); "model" is what he drinks from
+	"gourd": {"name": "Gourd", "glyph": "GO", "color": "#e8973f", "cooldown": 1.0, "active": 1.1, "drink": 0.2, "heal": 8.0,
+		"model": "gourd", "script": "res://game/abilities/gourd.gd"},
+	"stagger_step": {"name": "Stagger Step", "glyph": "ST", "color": "#8fd0c0", "cooldown": 5.0, "charges": 2, "counter": 1.5,
+		"script": "res://game/abilities/stagger_step.gd"},
+	"fire_breath": {"name": "Fire Breath", "glyph": "FB", "color": "#ff7a20", "cooldown": 7.0, "active": 0.5, "damage": 24.0,
+		"script": "res://game/abilities/fire_breath.gd"},
+	"tumble": {"name": "Barrel Roll", "glyph": "BR", "color": "#e0b060", "cooldown": 7.0, "active": 0.55, "damage": 32.0,
+		"script": "res://game/abilities/tumble.gd"},
+	"drunken_fist": {"name": "Drunken Fist", "glyph": "DF", "color": "#e5483a", "passive": true, "per_cup": 0.2, "numb": 0.05,
+		"script": "res://game/abilities/drunken_fist.gd"},
 }

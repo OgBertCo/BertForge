@@ -84,7 +84,7 @@ static func placeholder(color := Color(0.6, 0.6, 0.65), height := 1.8) -> MeshIn
 ## file; else a plain box.
 static func weapon_model(w: Dictionary, voxel := 0.012, drawn := AmericanoLook.active) -> Node3D:
 	var sculpt := "gun_" + str(w.get("model", w.get("key", "")))
-	if drawn and AmericanoProp.has(sculpt):
+	if (drawn or not FileAccess.file_exists(Registry.vox("weapons", w.get("model", w.get("key", ""))))) and AmericanoProp.has(sculpt):
 		var g := AmericanoProp.make(sculpt)
 		g.scale = Vector3.ONE * voxel / 0.012
 		return g

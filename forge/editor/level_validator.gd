@@ -29,6 +29,8 @@ static func check(d: LevelData) -> Array:
 	var out: Array = []
 	if not str(d.meta.get("map", "seen")) in ["seen", "whole", "off"]:
 		out.append(_w("\"map\" is \"seen\", \"whole\" or \"off\".", Vector3i(-1, -1, -1)))
+	for t: String in Land.problems(d) + DriveMap.problems(d):
+		out.append(_w(t, Vector3i(-1, -1, -1)))
 	var mode := d.mode()
 	var starts := d.find_all("S")
 	if not mode in ["arena", "room"] and starts.is_empty():

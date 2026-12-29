@@ -66,7 +66,7 @@ func _sync() -> void:
 				if typeof(options[i][0]) == typeof(v) and options[i][0] == v and (c as OptionButton).selected != i:
 					(c as OptionButton).select(i)
 		elif c is HSlider:
-			(c as HSlider).set_value_no_signal(SettingsTable.percent(float(v)) if str(r.get("kind", "")) == "volume" else float(v))
+			(c as HSlider).set_value_no_signal(float(SettingsTable.percent(float(v))) if str(r.get("kind", "")) == "volume" else float(v))
 			(c.get_meta("shown") as Label).text = SettingsTable.text(r, v)
 
 
@@ -184,7 +184,7 @@ func _control(id: String, r: Dictionary, row: HBoxContainer) -> Control:
 	s.min_value = 0.0 if loud else float(r.min)
 	s.max_value = 100.0 if loud else float(r.max)
 	s.step = 1.0 if loud else float(r.get("step", 0.01))
-	s.value = SettingsTable.percent(float(v)) if loud else float(v)
+	s.value = float(SettingsTable.percent(float(v))) if loud else float(v)
 	s.custom_minimum_size = Vector2(230, 20)
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(s)

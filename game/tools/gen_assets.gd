@@ -6,6 +6,7 @@ extends SceneTree
 
 const GenCharacters := preload("res://game/tools/gen_characters.gd")
 const GenItems := preload("res://game/tools/gen_items.gd")
+const GenVehicles := preload("res://game/tools/gen_vehicles.gd")
 
 
 func _init() -> void:
@@ -19,5 +20,7 @@ func _init() -> void:
 		GenItems.weapons("res://game/assets/vox/weapons")
 	if only == "" or only == "props":
 		GenItems.props("res://game/assets/vox/props")
+	if only == "" or only == "vehicles":
+		GenVehicles.save_all("res://game/assets/vox/props")
 	print("done")
 	quit()

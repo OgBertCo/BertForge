@@ -118,8 +118,8 @@ func _parse_args() -> void:
 			args[s] = true
 
 
-func flag(name: String) -> bool:
-	return args.has(name)
+func flag(what: String) -> bool:
+	return args.has(what)
 
 
 # ------------------------------------------------------------------ settings
@@ -278,7 +278,10 @@ func set_reflex_scale(v: float) -> void:
 
 
 ## Freezes the world for `sec` real seconds at time scale 0.06 (§5).
-func hitstop(sec := 0.06) -> void:
+## The world holds its breath for a moment. `who` did it: only what you do yourself stops your picture.
+func hitstop(sec := 0.06, who: Node = null) -> void:
+	if who and who.get("is_local") != true:
+		return
 	_hitstop_until = maxi(_hitstop_until, Time.get_ticks_msec() + int(sec * 1000.0))
 	_apply_time_scale()
 
@@ -294,7 +297,14 @@ func _apply_time_scale() -> void:
 	Engine.time_scale = maxf(ts, 0.01)
 
 
-func shake(amount: float) -> void:
+## Shakes the picture and the controller. `from`: whoever did it, or where it happened. What you do yourself you feel in full, anything
+## else less the further away it is, and nothing beyond `reach` metres.
+func shake(amount: float, from: Variant = null, reach := 25.0) -> void:
+	if from is Vector3 or (from is Node3D and (from as Node3D).get("is_local") != true):
+		var at: Vector3 = from if from is Vector3 else (from as Node3D).global_position
+		amount *= clampf(1.0 - (Sfx.from_ears(at) - 3.0) / maxf(reach - 3.0, 0.1), 0.0, 1.0)
+		if amount < 0.02:
+			return
 	Rumble.play(amount * 0.9, amount * 0.5, 0.1 + amount * 0.25)
 	shake_amount = clampf(maxf(shake_amount, amount * float(settings.shake)), 0.0, 1.5)
 

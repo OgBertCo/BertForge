@@ -1,7 +1,7 @@
 extends RefCounted
 ## Playable characters (BERT-FORGE §8.1). Two are drawn in the realistic neon style
 ## (realistic.rig.json, 36 x 66 x 20 voxels at 0.03 m), two in the big-head chibi style
-## (chibi.rig.json, 34 x 64 x 22 voxels at 0.031 m) and two in Chibi no Americano (bodies.gd, no
+## (chibi.rig.json, 34 x 64 x 22 voxels at 0.031 m) and three in Chibi no Americano (bodies.gd, no
 ## voxels at all). Voxel models: game/tools/gen_assets.gd.
 
 const PROFILES := {
@@ -58,6 +58,15 @@ const PROFILES := {
 		"signature": "rifle", "start_weapons": ["fists", "rifle", "shotgun"], "start_weapon": "rifle",
 		"abilities": ["overwatch", "dash", "barrier", "instinct", ""],
 	},
+	"bert": {
+		"name": "Bert", "role": "Drunken Master", "style": "americano", "color": "#e5483a",
+		"body": "bert",
+		"desc": "An old oni with a gourd that never runs dry. Every drink makes his fists hit harder and the room spin faster. He staggers out of the way, rolls through people like a barrel, and what he can't punch he breathes fire on.",
+		"gauge": 100.0, "hp": 130.0, "armor": 0.95, "speed": 1.04, "melee": 1.3, "kick": 30.0,
+		"fists": "drunken_fist",
+		"signature": "fists", "start_weapons": ["fists", "shotgun"], "start_weapon": "fists",
+		"abilities": ["gourd", "stagger_step", "fire_breath", "tumble", "drunken_fist"],
+	},
 }
 
-const ORDER := ["nova", "silas", "pip", "juniper", "mox", "ida"]
+const ORDER := ["nova", "silas", "pip", "juniper", "mox", "ida", "bert"]

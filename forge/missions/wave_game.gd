@@ -166,9 +166,9 @@ static func line_up(rules_: Dictionary, n: int, players := 1) -> Array:
 				break
 		out.append({"kind": str(got.kind), "hp": health})
 	if boss:
-		var id := str(bosses[(n / every - 1) % bosses.size()])
+		var who := str(bosses[(n / every - 1) % bosses.size()])
 		var again := (n / every - 1) / bosses.size()             # the second time round they've been practising
-		out.insert(out.size() / 3, {"kind": id, "hp": (1.0 + 0.35 * again) * (1.0 + 0.4 * maxi(players - 1, 0))})
+		out.insert(out.size() / 3, {"kind": who, "hp": (1.0 + 0.35 * again) * (1.0 + 0.4 * maxi(players - 1, 0))})
 	return out
 
 
@@ -229,13 +229,13 @@ func _keep_after_them(up: Array, real: float) -> void:
 		var goal := _nearest(e.global_position)
 		if e.state != "chase":
 			e.alert_to(goal)
-		var id := e.get_instance_id()
+		var key := e.get_instance_id()
 		if e.boss or e.global_position.distance_to(goal) < LOST and level().reachable(e.global_position, goal):
-			_far.erase(id)
+			_far.erase(key)
 			continue
-		_far[id] = float(_far.get(id, 0.0)) + real
-		if _far[id] > LOST_FOR:
-			_far.erase(id)
+		_far[key] = float(_far.get(key, 0.0)) + real
+		if _far[key] > LOST_FOR:
+			_far.erase(key)
 			var at := spot()
 			if at != Vector3.INF:
 				e.global_position = at + Vector3.UP * 0.1

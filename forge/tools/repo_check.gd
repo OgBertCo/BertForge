@@ -50,10 +50,10 @@ static func push_urls() -> Dictionary:
 	if OS.execute("git", ["-C", root, "remote"], text) != 0:
 		return out
 	for remote: String in str(text[0]).split("\n", false):
-		var name := remote.strip_edges()
+		var called := remote.strip_edges()
 		var u := []
-		OS.execute("git", ["-C", root, "remote", "get-url", "--push", "--all", name], u)
-		out[name] = Array(str(u[0]).strip_edges().split("\n", false)).map(func(s: String) -> String: return s.strip_edges())
+		OS.execute("git", ["-C", root, "remote", "get-url", "--push", "--all", called], u)
+		out[called] = Array(str(u[0]).strip_edges().split("\n", false)).map(func(s: String) -> String: return s.strip_edges())
 	return out
 
 

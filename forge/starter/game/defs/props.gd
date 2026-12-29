@@ -3,7 +3,7 @@ extends RefCounted
 ## or a recipe in sculpts.gd. "hp": 0 can't be broken. "cover": enemies hide behind it.
 ## Somewhere to get warm (§7.15): "warm": {"range": 5, "degrees": 45}, and "fire": {"lit": true, "y": 0.3, "smoke": true} if it burns.
 
-const GROUPS := ["Furniture", "Storage"]
+const GROUPS := ["Vehicles", "Furniture", "Storage"]
 
 const PROPS := {
 	"crate": {"name": "Crate", "group": "Storage", "hp": 70.0, "color": "#a0804a", "cover": true},

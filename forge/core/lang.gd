@@ -80,18 +80,18 @@ static func use(which: String) -> void:
 
 
 static func _show(code: String, files := true) -> void:
-	for t in _on:
-		TranslationServer.remove_translation(t)
+	for table in _on:
+		TranslationServer.remove_translation(table)
 	_on.clear()
 	current = code
 	for dir: String in [folder(), ENGINE] if files else []:         # the first that knows a text has it: the game goes before the engine
 		var p := "%s/%s.po" % [dir, code]
 		if ResourceLoader.exists(p):
-			var t: Translation = load(p)
-			if t:
-				t.locale = code
-				_on.append(t)
-				TranslationServer.add_translation(t)
+			var table: Translation = load(p)
+			if table:
+				table.locale = code
+				_on.append(table)
+				TranslationServer.add_translation(table)
 	_set_font(code)
 	TranslationServer.set_locale(code)
 
@@ -110,10 +110,10 @@ static func pause(on: bool) -> void:
 
 
 ## For tests: a translation made on the spot.
-static func use_table(t: Translation) -> void:
-	_show(t.locale, false)
-	_on.append(t)
-	TranslationServer.add_translation(t)
+static func use_table(table: Translation) -> void:
+	_show(table.locale, false)
+	_on.append(table)
+	TranslationServer.add_translation(table)
 
 
 ## A font for letters the standard one doesn't have: the manifest's FONTS {"ja": "res://game/fonts/x.ttf", "": "for all of them"}.
@@ -212,7 +212,10 @@ static func _unpack(text: String) -> String:
 			var args := []
 			for i in range(head, p.size()):
 				var a := p[i].substr(1)
-				args.append(int(a) if p[i].begins_with("i") else float(a) if p[i].begins_with("f") else a)
+				match p[i].left(1):
+					"i": args.append(int(a))
+					"f": args.append(float(a))
+					_: args.append(a)
 			match p[0]:
 				"t": said = t(p[1], args)
 				"c": said = c(p[1], p[2])

@@ -100,17 +100,17 @@ func setup(lv: GridLevel, p: Node3D, hud: HUD, done: Array = []) -> void:
 
 ## The sidecar's rows and those of its trigger cells, each with an id.
 static func of_level(d: LevelData) -> Array:
-	var name := str(d.meta.get("id", d.path.get_file().get_basename()))
+	var level_id := str(d.meta.get("id", d.path.get_file().get_basename()))
 	var out := []
 	var i := 0
 	for r: Dictionary in d.meta.get("hints", []):
-		out.append(({"id": "%s#%d" % [name, i]} as Dictionary).merged(r, true))
+		out.append(({"id": "%s#%d" % [level_id, i]} as Dictionary).merged(r, true))
 		i += 1
 	for k: String in d.meta.get("opts", {}):
 		var o: Dictionary = d.meta.opts[k]
 		if str(o.get("hint", "")) != "":
 			var c := LevelData.parse_key(k)
-			var r := {"id": "%s@%s" % [name, k], "text": o.hint, "on": "trigger:" + str(o.get("trigger", "t_%d_%d_%d" % [c.z, c.x, c.y]))}
+			var r := {"id": "%s@%s" % [level_id, k], "text": o.hint, "on": "trigger:" + str(o.get("trigger", "t_%d_%d_%d" % [c.z, c.x, c.y]))}
 			if str(o.get("hint_do", "")) != "":
 				r["do"] = o.hint_do
 			out.append(r)
@@ -191,22 +191,22 @@ func _physics_process(delta: float) -> void:
 		_events.clear()
 		return
 	var real := delta / maxf(Game.world_time_scale(), 0.01)
-	var did := _watch(real)
-	did.merge(_events)
+	var done := _watch(real)
+	done.merge(_events)
 	_events = {}
 	_look_t -= real
 	for h: Dictionary in rows:
 		if h.state == "over":
 			continue
 		var r: Dictionary = h.row
-		if h.state == "" and r.has("on") and did.has(str(r.on)):
+		if h.state == "" and r.has("on") and done.has(str(r.on)):
 			h.state = "due"
 		if h.state == "due" and h != now:
 			h.late -= real
 		# a level's prompt is about something here and now; a general one is about knowing how
 		if h.state == "due" or not h.sidecar:
-			for d: String in did:
-				h.did[d] = float(h.did.get(d, 0.0)) + float(did[d])
+			for d: String in done:
+				h.did[d] = float(h.did.get(d, 0.0)) + float(done[d])
 			if _has_done(h):
 				_finish(h, h == now)
 	if not now.is_empty():

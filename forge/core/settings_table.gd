@@ -35,6 +35,8 @@ const ROWS := {
 		"hint": "How much explosions and hits rock the camera."},
 	"bob": {"page": "game", "name": "View bob", "kind": "slider", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.05, "show": "%",
 		"hint": "How much the view and your hands sway as you run."},
+	"tipsy_view": {"page": "game", "name": "Drunken view", "kind": "slider", "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.05, "show": "%", "needs": "drinks",
+		"hint": "How much the picture swims and doubles after a few drinks. At 0 only its colours change."},
 	"crosshair": {"page": "game", "name": "Crosshair", "kind": "choice", "default": "#ffffff",
 		"options": [["#ffffff", "White"], ["#5af08a", "Green"], ["#3de0ff", "Cyan"], ["#ffe14a", "Yellow"], ["#ff6ad5", "Pink"]],
 		"hint": "The colour of the crosshair."},
@@ -169,10 +171,10 @@ static func _build() -> Dictionary:
 	var extra: Dictionary = g.get("SETTINGS", {})
 	for id: String in extra:
 		out[id] = (extra[id] as Dictionary).duplicate(true)
-	var defaults: Dictionary = g.get("DEFAULTS", {})
-	for id: String in defaults:
+	var given: Dictionary = g.get("DEFAULTS", {})
+	for id: String in given:
 		if out.has(id):
-			out[id]["default"] = clean(out[id], defaults[id])
+			out[id]["default"] = clean(out[id], given[id])
 		else:
 			push_warning("Settings: DEFAULTS names '%s', which is no setting" % id)
 	if Difficulty.on():          # its parts start where it does
@@ -241,6 +243,7 @@ static func offered(id: String) -> bool:
 		"blood": return Registry.blood
 		"story": return FileAccess.file_exists(Registry.path("hub_level"))
 		"survival": return Survival.offered()
+		"drinks": return Registry.abilities.values().any(func(a: Dictionary) -> bool: return a.has("drink"))
 		"languages": return Lang.languages().size() > 1
 		"reflex": return Registry.movement.get("reflex", true) != false
 	return true

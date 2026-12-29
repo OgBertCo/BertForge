@@ -240,7 +240,7 @@ func box(at: Vector3, half: Vector3, bevel := 0.02, turn := Basis()) -> void:
 ## the back. wrap: the columns run all the way round (a hair cap, a cape). opts.pole: the first row
 ## is a single point (the crown of the head). opts.ink: rows of 0..1, how much of the outline each
 ## point of the outer side gets (all of it, back included, when left out).
-func sheet(outer: Array, inner: Array, wrap := false, opts := {}) -> void:
+func sheet(outer: Array, inner: Array, closed := false, opts := {}) -> void:
 	var rows_n := outer.size()
 	var cols: int = outer[0].size()
 	var verts := PackedVector3Array()
@@ -248,7 +248,7 @@ func sheet(outer: Array, inner: Array, wrap := false, opts := {}) -> void:
 		for row: PackedVector3Array in g:
 			verts.append_array(row)
 	var off := rows_n * cols
-	var span := cols if wrap else cols - 1
+	var span := cols if closed else cols - 1
 	var front := PackedInt32Array()
 	var rest := PackedInt32Array()
 	for r in rows_n - 1:
@@ -263,7 +263,7 @@ func sheet(outer: Array, inner: Array, wrap := false, opts := {}) -> void:
 		_quad(rims, last + k, last + k2, off + last + k2, off + last + k)
 		if not opts.has("pole"):
 			_quad(rims, k2, k, off + k, off + k2)
-	if not wrap:
+	if not closed:
 		for r in rows_n - 1:
 			var a := r * cols
 			var b := (r + 1) * cols

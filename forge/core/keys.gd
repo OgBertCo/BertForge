@@ -43,6 +43,7 @@ const ACTIONS := {
 	"ability_5": {"name": "Ability 5", "group": "ability", "keys": [KEY_5]},
 	"interact": {"name": "Use, talk, open", "group": "other", "keys": [KEY_E, "joy:3"]},
 	"throw": {"name": "Throw a pebble, to be heard", "group": "other", "keys": [KEY_H], "in": ["mission"]},
+	"drop": {"name": "Put down what's in your hand", "group": "other", "keys": [KEY_G], "in": ["arena"]},
 	"command": {"name": "Companions: go there (hold: come back)", "group": "other", "keys": [KEY_G], "in": ["mission"], "needs": "companions"},
 	"toggle_view": {"name": "First / third person", "group": "other", "keys": [KEY_V]},
 	"swap_shoulder": {"name": "Swap shoulder", "group": "other", "keys": [KEY_B]},
@@ -237,8 +238,8 @@ static func in_slot(id: String, slot: int) -> String:
 	return list[i] if i < list.size() else ""
 
 
-static func _column(id: String, pad: bool) -> Array:
-	return codes(id).filter(func(c: String) -> bool: return is_pad(c) == pad)
+static func _column(id: String, on_pad: bool) -> Array:
+	return codes(id).filter(func(c: String) -> bool: return is_pad(c) == on_pad)
 
 
 static func is_fixed(id: String, slot: int) -> bool:
@@ -274,8 +275,8 @@ static func bind(id: String, slot: int, code: String) -> Array:
 		(_binds[o] as Array).erase(code)
 		_apply(o)
 	var mine := _column(id, false)
-	var pad := _column(id, true)
-	var list := pad if slot == PAD_SLOT else mine
+	var on_pad := _column(id, true)
+	var list := on_pad if slot == PAD_SLOT else mine
 	var i := 0 if slot == PAD_SLOT else slot
 	var was: String = list[i] if i < list.size() else ""
 	if list.has(code) and was != code:          # it was in the other box: they swap
@@ -284,7 +285,7 @@ static func bind(id: String, slot: int, code: String) -> Array:
 		list[i] = code
 	else:
 		list.append(code)
-	_binds[id] = _tidy(mine) + _tidy(pad)
+	_binds[id] = _tidy(mine) + _tidy(on_pad)
 	_apply(id)
 	return lost
 
@@ -369,8 +370,8 @@ static func load_from(cf: ConfigFile) -> void:
 ## The name of the key the player has for an action, on what they are playing with now: "E", "Space",
 ## "Left mouse", "RB". An action without one there gives its other one.
 static func label(id: String) -> String:
-	for pad: bool in [using_pad, not using_pad]:
-		var list := _column(id, pad)
+	for on_pad: bool in [using_pad, not using_pad]:
+		var list := _column(id, on_pad)
 		if not list.is_empty():
 			return code_label(list[0])
 	return Lang.t("no key")
@@ -378,8 +379,8 @@ static func label(id: String) -> String:
 
 ## The same, for tight corners: "LMB".
 static func short(id: String) -> String:
-	for pad: bool in [using_pad, not using_pad]:
-		var list := _column(id, pad)
+	for on_pad: bool in [using_pad, not using_pad]:
+		var list := _column(id, on_pad)
 		if not list.is_empty():
 			var l := _printed(list[0])
 			return Lang.c("key, short", SHORT[l]) if SHORT.has(l) else code_label(list[0])

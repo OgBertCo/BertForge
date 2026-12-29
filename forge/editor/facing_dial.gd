@@ -23,8 +23,8 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var fs := 10
 	for i in 4:
-		var a := i * PI / 2.0
-		var dir := Vector2(sin(a), -cos(a))
+		var way := i * PI / 2.0
+		var dir := Vector2(sin(way), -cos(way))
 		var t: String = ["N", "E", "S", "W"][i]
 		var ts := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		draw_string(font, c + dir * (r - 7.0) - Vector2(ts.x * 0.5, -ts.y * 0.3), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,

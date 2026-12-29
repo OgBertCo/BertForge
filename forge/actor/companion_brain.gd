@@ -26,7 +26,7 @@ func think(input: ActorInput, real: float) -> void:
 		ordered = null
 	repath_every = 0.4
 	super(input, real)
-	if c.dead or not enabled:
+	if c.dead or not enabled or c.ride.on:
 		return
 	_help_up(c, real)
 	_keep_loaded(c)
@@ -105,6 +105,8 @@ func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
 ## Onto the platform the player stands on, if it can be reached from here, and there they stay with them.
 func _straight(p: ForgePlayer) -> Vector3:
 	var c := p as Companion
+	if driver.want:                      # and into the vehicle they're at the wheel of
+		return driver.last_steps(p)
 	if c.waiting or ordered != null or not is_instance_valid(c.leader) or c.level == null or not c.level.drops and MovingPlatform.under(c.leader) == null:
 		return Vector3.INF
 	return MovingPlatform.place_beside(c, c.leader)

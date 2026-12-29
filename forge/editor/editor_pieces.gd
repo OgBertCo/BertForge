@@ -530,7 +530,7 @@ func self_test() -> bool:
 	var check := func(what: String, ok: bool) -> void:
 		if not ok:
 			wrong.append(what)
-	var all := func(d: LevelData) -> String: return d.to_text() + JSON.stringify(d.meta, "", true)
+	var all := func(lv: LevelData) -> String: return lv.to_text() + JSON.stringify(lv.meta, "", true)
 	var foe := Registry.char_for("enemy", TestKit.enemy())
 	var prop: String = Registry.props.keys()[0]
 	# a room on two storeys with one of everything that has to be turned
@@ -582,15 +582,15 @@ func self_test() -> bool:
 	check.call("the other hand", LevelPiece.mirrored(p).ch(2, 3, 0) == foe and LevelPiece.mirrored(p).rot(2, 3, 0) == 1 and str(LevelPiece.mirrored(p).opts(1, 1, 0).doors) == "se")
 	# with the editor: copy, look, drop, undo
 	var press := func(k: Key, ctrl := false, shift := false) -> void:
-		var e := InputEventKey.new()
-		e.pressed = true
-		e.physical_keycode = k
-		e.ctrl_pressed = ctrl
-		e.shift_pressed = shift
+		var ev := InputEventKey.new()
+		ev.pressed = true
+		ev.physical_keycode = k
+		ev.ctrl_pressed = ctrl
+		ev.shift_pressed = shift
 		if placing() and not ctrl:
-			_input(e)
+			_input(ev)
 		else:
-			ed._key(e)
+			ed._key(ev)
 	ed.load_data(d.duplicate_data(), "")
 	ed.set_storey(0)
 	ed.set_tool("select")
@@ -694,9 +694,9 @@ func self_test() -> bool:
 			var yard := LevelData.blank(q.width + 4, q.height + 4)
 			yard.set_ch(1, 1, 0, "S")          # just inside its walls
 			LevelPiece.place(yard, q, Vector3i(2, 2, 0))
-			var reach := LevelValidator._flood(yard, Vector3i(1, 1, 0))
+			var reached := LevelValidator._flood(yard, Vector3i(1, 1, 0))
 			var floors := {}
-			for c: Vector3i in reach:
+			for c: Vector3i in reached:
 				if q.inside(c.x - 2, c.y - 2, c.z) and Ladder.stands(q, c - Vector3i(2, 2, 0)):
 					floors[c.z] = true
 			var stands := range(q.floors()).filter(func(f: int) -> bool: return range(q.width * q.height).any(func(i: int) -> bool: return Ladder.stands(q, Vector3i(i % q.width, i / q.width, f))))

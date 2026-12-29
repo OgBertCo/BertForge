@@ -17,7 +17,7 @@ func tick(_real: float) -> void:
 
 func _toggle(v: bool) -> void:
 	on = v
-	Sfx.play("cloak", -2.0)
+	Sfx.by(player, "cloak", -2.0)
 	if player.body_model:
 		player.body_model.set_fade(0.7 if v else 0.0)
 	if player.weapons and player.weapons.viewmodel:

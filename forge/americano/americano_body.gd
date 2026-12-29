@@ -6,7 +6,8 @@ extends RefCounted
 ##   build   how it's proportioned: height, head, shoulders, girth, legs, hands, feet (all 1.0)
 ##   colors  name -> "#lit" or ["#lit", "#shade"]; pick shades by hand for anything big
 ##   face    see FACE below
-##   hair    {color, edge [[degrees, height]...], volume, top, locks [...], lines}
+##   hair    {color, edge [[degrees, height]...], volume, top, locks [...], lines}; with "from", a ring round a bald crown
+##   ears    {kind "pointed", length, lift, back, inner} instead of ordinary ones
 ##   wear    [[piece, {options}], ...] from the inside out; pieces are the wear_ functions below
 ##   ink, sway, arm_out, moods   optional
 ## Angles go round the body in degrees: 0 = front, 90 = its own left, 180 = back. Heights on the head
@@ -22,6 +23,7 @@ const FACE := {
 	"brow_len": 0.068, "brow_thick": 0.0125, "brow_gap": 0.026, "brow_tilt": 0.05,
 	"mouth_x": -0.004, "mouth_y": -0.108, "mouth_w": 0.021, "mouth_thick": 0.0054,
 	"lash": 0.0, "blush": 0.0, "stubble": 0.0, "freckles": 0.0,
+	"iris": "", "lid": 0.0, "brow_color": "",          # coloured eyes, heavy lids (0 to 0.8), bushy brows
 }
 
 ## The head's outline from chin to crown: [height, half width, half depth, 0, forward, squareness].
@@ -63,6 +65,8 @@ var arm_x := 0.205
 var elbow := 0.905
 var wrist := 0.700
 var leg_x := 0.088
+var arm_w := 1.0                   # how thick the upper arm is, and the forearm
+var fore_w := 1.0
 
 
 ## The finished model for a recipe, built once: {mesh, ink, pivots, sockets, boxes, face, ink_color}.
@@ -94,7 +98,9 @@ func sculpt(r: Dictionary) -> Dictionary:
 			push_warning("Chibi no Americano: there's nothing to wear called '%s'" % w[0])
 	_hands()
 	var hair: Dictionary = r.get("hair", {})
-	if not hair.is_empty():
+	if hair.has("from"):
+		_mane(hair)
+	elif not hair.is_empty():
 		_hair(hair)
 	var boxes := {}
 	var raw := s.bone_boxes()
@@ -152,11 +158,13 @@ func _measure() -> void:
 	shoulder = waist + 0.365 * hgt * float(b.get("torso", 1.0))
 	neck = shoulder + 0.085 * hgt
 	head_c = Vector3(0, neck + 0.266 * hs * hgt, 0.006)
-	arm_x = 0.158 * sh + 0.045 * gi
+	arm_w = float(b.get("arm_width", 1.0))
+	fore_w = float(b.get("fore_width", arm_w))
+	arm_x = 0.158 * sh + 0.045 * gi + 0.030 * (maxf(arm_w, fore_w) - 1.0) * hgt
 	var arm := 0.455 * hgt * float(b.get("arms", 1.0))
 	elbow = shoulder - arm * 0.53
 	wrist = shoulder - arm
-	leg_x = 0.076 * hgt + 0.022 * gi
+	leg_x = (0.076 * hgt + 0.022 * gi) * float(b.get("stance", 1.0))
 	pivots = {"torso": Vector3(0, waist, 0), "head": Vector3(0, neck, 0)}
 	for sd in [["r", -1.0], ["l", 1.0]]:
 		var k: String = sd[0]
@@ -341,9 +349,13 @@ func _head() -> void:
 	s.face_at = head_c
 	s.loft(head_rings(), {"sides": 52, "sub": 4, "dome": 0.15})
 	s.face_at = Vector3.INF
+	var ears: Dictionary = recipe.get("ears", {})
 	for x: float in [-1.0, 1.0]:
 		var at := head_c + Vector3(x * 0.226, -0.045, -0.012) * k
 		pen("skin")
+		if str(ears.get("kind", "")) == "pointed":
+			_pointed_ear(x, ears, k)
+			continue
 		s.blob(at, Vector3(0.030, 0.052, 0.040) * k, {"turn": Basis(Vector3.UP, x * -0.35)})
 		s.paint(s.shade, s.shade)
 		s.ink = 0.0
@@ -354,6 +366,34 @@ func _head() -> void:
 	s.loft([[shoulder + 0.02 * hgt, 0.062 * hgt, 0.060 * hgt], [neck + 0.03 * hgt, 0.050 * hgt, 0.050 * hgt]], {"sides": 16})
 
 
+## A long ear that ends in a point: a flat leaf standing out from the head, with a darker one lying in it.
+func _pointed_ear(x: float, o: Dictionary, k: float) -> void:
+	var l := float(o.get("length", 0.24))
+	var lift := float(o.get("lift", 0.09))
+	var back := float(o.get("back", 0.07))
+	var root := head_c + Vector3(x * 0.190, -0.020, -0.012) * k
+	var at := func(t: float, down := 0.0, front := 0.0) -> Vector3:
+		return root + Vector3(x * l * 1.12 * t, lift * t * t + down, -back * t + front) * k
+	s.tube([at.call(0.0, -0.006), at.call(0.34, -0.012), at.call(0.68, -0.002), at.call(1.0, 0.018)], [[0.066 * k, 0.034 * k], [0.082 * k, 0.027 * k], [0.050 * k, 0.018 * k], [0.007 * k, 0.006 * k]],
+		{"sides": 22, "sub": 6, "up": Vector3(0, 0, 1), "dome": 0.4})
+	if o.has("inner"):
+		pen(o.inner, 0.0)
+	else:
+		s.paint(s.shade, s.shade)
+		s.ink = 0.0
+	s.tube([at.call(0.20, -0.020, 0.018), at.call(0.42, -0.018, 0.016), at.call(0.70, -0.004, 0.011), at.call(0.90, 0.008, 0.007)], [[0.030 * k, 0.012 * k], [0.054 * k, 0.014 * k], [0.032 * k, 0.010 * k], [0.005 * k, 0.004 * k]],
+		{"sides": 18, "sub": 5, "up": Vector3(0, 0, 1), "dome": 0.4})
+	if (recipe.get("hair", {}) as Dictionary).has("from"):        # where it comes out of the hair: ink, or there would be no line there
+		var ring := []
+		var n := []
+		var t := (0.224 + float(recipe.hair.get("volume", 0.034)) + 0.006 - 0.190) / (l * 1.12)
+		for i in 24:
+			var a := TAU * i / 24.0
+			ring.append(at.call(t, -0.011 + sin(a) * 0.082, cos(a) * 0.031))
+			n.append(Vector3(x, 0, 0))
+		s.cord(ring, n, 0.0072 * k, true)
+
+
 # ================================================================== arms and hands
 
 func _arm_rings(top: float, bottom: float, r_out: float, end := 1.0, puff := 0.0) -> Array:
@@ -362,7 +402,9 @@ func _arm_rings(top: float, bottom: float, r_out: float, end := 1.0, puff := 0.0
 		var t := i / 8.0
 		var y := lerpf(top, bottom, t)
 		var u := clampf(inverse_lerp(shoulder, wrist, y), 0.0, 1.0)
-		var r := lerpf(0.060, 0.043, smoothstep(0.0, 1.0, u)) * (gi * 0.6 + hgt * 0.4) + r_out
+		var r := lerpf(0.060 * arm_w, 0.043 * fore_w, smoothstep(0.0, 1.0, u)) * (gi * 0.6 + hgt * 0.4) + r_out
+		if fore_w > arm_w:                     # a forearm like a club: thickest below the elbow, and in again at the wrist
+			r += 0.016 * (fore_w - arm_w) * sin(PI * clampf((u - 0.35) / 0.75, 0.0, 1.0)) * hgt
 		r *= lerpf(1.0, end, smoothstep(0.35, 1.0, t))
 		r += puff * sin(PI * clampf(t * 1.15, 0.0, 1.0)) * hgt
 		rings.push_front([y, r, r * 1.02, 0.0, 0.0, 2.1])
@@ -401,7 +443,7 @@ func _hands() -> void:
 		var at := Vector3(arm_x * x, wrist, 0)
 		var pt := func(ix: float, y: float, z: float) -> Vector3: return at + Vector3(-x * ix, y, z) * k     # ix > 0 = towards the body
 		pen(c)
-		s.loft(_shift([[wrist - 0.02 * k, 0.034 * k, 0.038 * k], [wrist + 0.05 * hgt, 0.040 * hgt, 0.041 * hgt]], arm_x * x), {"sides": 14})
+		s.loft(_shift([[wrist - 0.02 * k, 0.034 * k, 0.038 * k], [wrist + 0.05 * hgt, 0.040 * hgt * fore_w, 0.041 * hgt * fore_w]], arm_x * x), {"sides": 14})
 		s.blob(pt.call(-0.002, -0.050, 0.0), Vector3(0.034, 0.056, 0.050) * k, {"sq": 2.5, "sides": 16})
 		s.ink = 0.55
 		for i in 4:
@@ -453,7 +495,7 @@ func wear_shirt(o: Dictionary) -> void:
 		if o.has("cuff_color"):
 			var cw := float(o.get("cuff", 0.035)) * hgt
 			for sd in ["r", "l"]:
-				bind("forearm_" + sd) if sl > 0.62 else bind("arm_" + sd)
+				bind(("forearm_" if sl > 0.62 else "arm_") + sd)
 				pen(o.cuff_color, 1.0, 0.0, 0.006)
 				s.loft(_cut("sleeve_" + sd, end - 0.006 * hgt, end + cw, 0.007 * hgt, 2), {"cap0": "flat", "cap1": "flat", "hem": 0.01, "sides": 20})
 	if sl < 0.98:
@@ -697,7 +739,7 @@ func wear_jacket(o: Dictionary) -> void:
 		_sleeves("jsleeve", c, end, float(o.get("sleeve_width", 0.024)) * hgt, float(o.get("sleeve_end", 1.05)), float(o.get("puff", 0.0)))
 		if o.has("cuff_color"):
 			for sd in ["r", "l"]:
-				bind("forearm_" + sd) if sl > 0.62 else bind("arm_" + sd)
+				bind(("forearm_" if sl > 0.62 else "arm_") + sd)
 				pen(o.cuff_color, 1.0, 0.0, 0.006)
 				s.loft(_cut("jsleeve_" + sd, end - 0.006 * hgt, end + float(o.get("cuff", 0.04)) * hgt, 0.008 * hgt, 2), {"cap0": "flat", "cap1": "flat", "hem": 0.012, "sides": 22})
 	bind("torso")
@@ -1054,7 +1096,66 @@ func wear_hat(o: Dictionary) -> void:
 	s.xform = Transform3D.IDENTITY
 
 
-## glasses: kind ("round", "goggles", "shades"), color, lens_color, up (metres above the eyes), out
+## horns: color, at [degrees, height on the head], length, width, out (how far they lean apart), front (forwards), curve (inwards at the tip)
+func wear_horns(o: Dictionary) -> void:
+	var k := hs * hgt
+	bind("head")
+	var at: Array = o.get("at", [38, 0.140])
+	var l := float(o.get("length", 0.24))
+	var w := float(o.get("width", 0.050))
+	for x: float in [-1.0, 1.0]:
+		var q := on("head", x * float(at[0]), head_c.y + float(at[1]) * k)
+		var root: Vector3 = q.p
+		var dir := Vector3(x * float(o.get("out", 0.22)), 1.0, float(o.get("front", 0.0))).normalized()
+		var bend := Vector3(-x * float(o.get("curve", 0.03)), 0, 0) * k
+		var side := dir.cross(q.n).normalized()
+		# the seam where it stands on the skull, in ink: its outline would drown there
+		var seam := []
+		var seam_n := []
+		for i in 24:
+			var a := TAU * i / 24.0
+			var p := root + (side * cos(a) + dir * sin(a) * 0.9) * w * 1.04 * k
+			p = head_c + (p - head_c).normalized() * (root - head_c).length()
+			var on_it := on("head", rad_to_deg(atan2(p.x, p.z - head_c.z)), p.y)
+			seam.append((on_it.p as Vector3) if p.y < head_c.y + 0.19 * k else p)
+			seam_n.append(on_it.n)
+		s.cord(seam, seam_n, 0.0068 * k, true)
+		pen(o.get("color", "horn"))
+		s.tube([root - (q.n as Vector3) * 0.055 * k, root + dir * l * 0.18 * k, root + dir * l * 0.58 * k + bend * 0.2, root + dir * l * k + bend],
+			[w * k, w * 0.96 * k, w * 0.55 * k, w * 0.09 * k], {"sides": 24, "sub": 6, "dome": 0.6})
+
+
+## tusks: two teeth that stand up from the lower lip. color, apart (from the middle), size, y (above the mouth)
+func wear_tusks(o: Dictionary) -> void:
+	var k := hs * hgt
+	var f: Dictionary = recipe.get("face", {})
+	var size := float(o.get("size", 1.0))
+	bind("head")
+	for x: float in [-1.0, 1.0]:
+		var y := float(f.get("mouth_y", FACE.mouth_y)) + float(o.get("y", 0.0))
+		var deg := x * rad_to_deg(asin(clampf(float(o.get("apart", 0.060)) / 0.215, -1.0, 1.0)))
+		pen(o.get("color", "#f7f1e6"), 1.0, 0.0, 0.006)
+		var a := on("head", deg, head_c.y + (y - 0.004) * k, 0.002 * k)
+		var b := on("head", deg, head_c.y + (y + 0.034 * size) * k, 0.010 * k)
+		s.tube([a.p, (a.p as Vector3).lerp(b.p, 0.5) + (a.n as Vector3) * 0.004 * k, b.p], [[0.0165 * size * k, 0.012 * k], [0.0130 * size * k, 0.010 * k], [0.0035 * k, 0.0035 * k]], {"sides": 14, "sub": 4, "up": a.n, "dome": 0.5})
+
+
+## strays: a few last hairs, one stroke of ink each. hairs [[degrees, height on the head, length, lean], ...], width
+func wear_strays(o: Dictionary) -> void:
+	var k := hs * hgt
+	bind("head")
+	for h: Array in o.get("hairs", []):
+		var y := head_c.y + float(h[1]) * k
+		var a: Vector3 = on("head", float(h[0]), y).p
+		var out := (a - head_c).normalized()
+		var side := Vector3(float(h[3]), 0, 0)
+		s.paint(s.ink_color, s.ink_color)
+		s.ink = 0.0
+		var l := float(h[2]) * k
+		s.tube([a - out * 0.01 * k, a + out * l * 0.55 + side * l * 0.15, a + out * l * 0.9 + side * l], [0.0058 * k, 0.0052 * k, 0.0030 * k], {"sides": 7, "sub": 5})
+
+
+## glasses: kind ("round", "square", "goggles", "shades"), color, lens_color, up (metres above the eyes), out, size [half width, half height] of square ones
 func wear_glasses(o: Dictionary) -> void:
 	var k := hs * hgt
 	var f: Dictionary = recipe.get("face", {})
@@ -1062,7 +1163,7 @@ func wear_glasses(o: Dictionary) -> void:
 	bind("head")
 	var y := head_c.y + (float(f.get("eye_y", FACE.eye_y)) + float(o.get("up", 0.0))) * k
 	var ex := float(f.get("eye_x", FACE.eye_x))
-	var r := {"round": 0.056, "goggles": 0.070, "shades": 0.060}[kind] as float
+	var r := {"round": 0.056, "goggles": 0.070, "shades": 0.060, "square": 0.060}[kind] as float
 	var skin := "hair" if skins.has("hair") and float(o.get("up", 0.0)) > 0.10 else "head"
 	for x: float in [-1.0, 1.0]:
 		var q := on(skin, x * rad_to_deg(asin(clampf(ex / 0.215, -1.0, 1.0))), y, ((0.012 if kind != "goggles" else 0.030) + float(o.get("out", 0.0))) * k)
@@ -1081,6 +1182,15 @@ func wear_glasses(o: Dictionary) -> void:
 			s.loft([[0.014 * k, r * 0.76 * k, r * 0.68 * k], [0.027 * k, r * 0.72 * k, r * 0.64 * k]], {"cap0": "flat", "cap1": "round", "dome": 0.12, "sides": 22})
 			s.xform = Transform3D.IDENTITY
 			continue
+		if kind == "square":                   # a heavy bar along the top, a thin wire round the rest
+			var sz: Array = o.get("size", [0.066, 0.052])
+			var place := func(u: float, v: float) -> Vector3: return (q.p as Vector3) + b * (Vector3(u * float(sz[0]), v * float(sz[1]), 0) * k)
+			pen(o.get("color", "frame"), 0.6)
+			s.tube([place.call(-1.0, 0.98), place.call(-1.04, 0.2), place.call(-0.94, -0.74), place.call(-0.62, -1.0), place.call(0.62, -1.0), place.call(0.94, -0.74), place.call(1.04, 0.2), place.call(1.0, 0.98)],
+				0.0052 * k, {"sides": 8, "sub": 4})
+			s.tube([place.call(-1.10, 0.92), place.call(-0.6, 1.0), place.call(0.6, 1.0), place.call(1.10, 0.92)], [[0.0150 * k, 0.0100 * k], [0.0165 * k, 0.0110 * k], [0.0165 * k, 0.0110 * k], [0.0150 * k, 0.0100 * k]],
+				{"sides": 14, "sub": 4, "up": q.n, "dome": 0.3})
+			continue
 		pen(o.get("color", "frame"), 0.35)
 		var ring := []
 		for i in 21:
@@ -1090,7 +1200,21 @@ func wear_glasses(o: Dictionary) -> void:
 	pen(o.get("color", "frame"), 0.35)
 	var l: Vector3 = on(skin, -12, y, 0.018 * k).p
 	var m: Vector3 = on(skin, 12, y, 0.018 * k).p
-	if kind != "goggles":
+	if kind == "square":
+		var sz: Array = o.get("size", [0.066, 0.052])
+		var high := y + float(sz[1]) * 0.78 * k
+		var to_nose := rad_to_deg(asin(clampf((ex - float(sz[0]) * 0.92) / 0.215, -1.0, 1.0)))
+		pen(o.get("color", "frame"), 0.6)
+		var far := (0.016 + float(o.get("out", 0.0))) * k
+		s.tube([on(skin, -to_nose - 3.0, high, far).p, (on(skin, 0, high, far).p as Vector3) + Vector3(0, 0.010 * k, 0), on(skin, to_nose + 3.0, high, far).p], [[0.0130 * k, 0.0090 * k], [0.0095 * k, 0.0080 * k], [0.0130 * k, 0.0090 * k]],
+			{"sides": 10, "up": Vector3(0, 0, 1)})
+		for x: float in [-1.0, 1.0]:
+			var from := rad_to_deg(asin(clampf((ex + float(sz[0]) * 0.92) / 0.222, -1.0, 1.0)))
+			var p := []
+			for i in 5:
+				p.append(on("head", x * lerpf(from, 96.0, i / 4.0), lerpf(high, y + 0.006 * k, i / 4.0), lerpf(far, 0.012 * k, i / 4.0)).p)
+			s.tube(p, [[0.0125 * k, 0.0070 * k], [0.0100 * k, 0.0060 * k], [0.0085 * k, 0.0060 * k], [0.0080 * k, 0.0060 * k], [0.0080 * k, 0.0060 * k]], {"sides": 9, "up": Vector3.RIGHT})
+	elif kind != "goggles":
 		s.tube([l, (l + m) * 0.5 + Vector3(0, 0.006, 0.004) * k, m], 0.0065 * k, {"sides": 7})
 		for x: float in [-1.0, 1.0]:
 			var p := []
@@ -1290,8 +1414,8 @@ func _hair(h: Dictionary) -> void:
 		if p is Dictionary:
 			var at: Array = p.at
 			var sz: Array = p.size
-			var tr: Array = p.get("turn", [0, 0, 0])
-			var turn := Basis.from_euler(Vector3(tr[0], tr[1], tr[2]) * (PI / 180.0))
+			var degrees: Array = p.get("turn", [0, 0, 0])
+			var turn := Basis.from_euler(Vector3(degrees[0], degrees[1], degrees[2]) * (PI / 180.0))
 			var mid := head_c + Vector3(at[0], at[1], at[2]) * k
 			var half := Vector3(sz[0], sz[1], sz[2]) * k
 			s.blob(mid, half, {"sides": 30, "rows": 14, "turn": turn})
@@ -1313,6 +1437,106 @@ func _hair(h: Dictionary) -> void:
 		s.blob(q.p, Vector3(r, r * 0.92, r), {"sides": 24, "rows": 10})
 	for b: Dictionary in h.get("braids", []):
 		_braid(b, c)
+	for l: Dictionary in h.get("locks", []):
+		_lock(l, c)
+
+
+## Hair round a bald crown, and the beard it runs into: one ring from "from" (its upper edge, [[degrees, height]...] like "edge")
+## down to "edge". Below the jaw it hangs free: "bulge" is how far the beard stands out, "taper" how much it closes in towards the tip.
+## "locks" and "puffs" work as in any hair.
+func _mane(h: Dictionary) -> void:
+	var k := hs * hgt
+	var c: Variant = h.get("color", "hair")
+	bind("head")
+	var vol := float(h.get("volume", 0.034)) * k
+	var by := func(a: Array, b: Array) -> bool: return a[0] < b[0]
+	var from: Array = (h.from as Array).duplicate()
+	var edge: Array = (h.edge as Array).duplicate()
+	from.sort_custom(by)
+	edge.sort_custom(by)
+	var angles: Array = range(0, 360, 5).map(func(d: int) -> float: return float(d))
+	for e: Array in from + edge:
+		angles = angles.filter(func(a: float) -> bool: return absf(a - float(e[0])) > 1.2)
+		angles.append(float(e[0]))
+	angles.sort()
+	var bulge := float(h.get("bulge", 0.03)) * k
+	var taper := float(h.get("taper", 0.25))
+	var jaw := head_c.y - 0.140 * k
+	var sway := float(h.get("sway", 0.6))
+	s.swing = func(p: Vector3) -> Vector2: return Vector2(pow(clampf((jaw - p.y) / (0.45 * k), 0.0, 1.0), 1.3) * sway, 0)
+	# where it lies for locks: the head with this much hair on it, hanging straight down from the jaw
+	var rings := []
+	for r: Array in head_rings(vol).filter(func(q: Array) -> bool: return float(q[0]) > jaw):
+		rings.append(r)
+	var low: Array = rings[0].duplicate()
+	low[0] = head_c.y - 0.62 * k
+	rings.push_front(low)
+	skins["hair"] = AmericanoSculpt.fill_rings(rings, 4)
+	const ROWS: Array[float] = [0.0, 0.03, 0.07, 0.12, 0.18, 0.26, 0.36, 0.48, 0.60, 0.71, 0.81, 0.89, 0.95, 1.0]
+	var outer := []
+	var inner := []
+	var inks := []
+	var cord := []
+	var cord_n := []
+	for i in ROWS.size():
+		var t: float = ROWS[i]
+		var a := PackedVector3Array()
+		var b := PackedVector3Array()
+		var ink := PackedFloat32Array()
+		for deg: float in angles:
+			var y0 := head_c.y + float(_edge(from, deg)[0]) * k
+			var e1 := _edge(edge, deg)
+			var y := lerpf(y0, head_c.y + float(e1[0]) * k, t)
+			var q := on("head", deg, maxf(y, jaw))
+			var down := maxf(jaw - y, 0.0)
+			var u := clampf((y0 - y) / (0.050 * k), 0.0, 1.0)
+			var lift := sqrt(1.0 - (1.0 - u) * (1.0 - u))
+			var flat := Vector3(q.n.x, 0, q.n.z).normalized()
+			var p: Vector3 = (q.p as Vector3) + (q.n as Vector3).lerp(flat, clampf(down / (0.05 * k), 0.0, 1.0)) * vol * lift - (q.n as Vector3) * 0.004 * k * (1.0 - lift)
+			p.y = y
+			# below the jaw: out over the chest, then in towards the tip
+			var far := clampf(down / (0.42 * k), 0.0, 1.0)
+			p += flat * (bulge * sin(PI * minf(far * 1.15, 1.0)) + float(e1[1]) * k * pow(t, 4.0))
+			p.x *= 1.0 - taper * far * far
+			p.z -= taper * far * far * 0.18 * k * maxf(flat.z, 0.0)
+			a.append(p)
+			b.append(p - flat * lerpf(0.016, 0.040, lift) * k)
+			ink.append(smoothstep(0.0, 0.020 * k, y0 - y))
+			if i == 0:
+				cord.append(p + (q.n as Vector3) * 0.004 * k)
+				cord_n.append(q.n)
+		outer.append(a)
+		inner.append(b)
+		inks.append(ink)
+	pen(c)
+	s.sheet(outer, inner, true, {"ink": inks})
+	s.cord(cord, cord_n, 0.0072 * k, true)
+	# ink running up from the notches, as in any other hair
+	if h.get("lines", true) != false:
+		for i in edge.size():
+			var e: Array = edge[i]
+			var deep := minf(float(e[1]) - float(edge[(i - 1 + edge.size()) % edge.size()][1]), float(e[1]) - float(edge[(i + 1) % edge.size()][1]))
+			if deep < 0.030:
+				continue
+			var p := []
+			var n := []
+			for q in 13:
+				var u := q / 12.0
+				var at := _on_sheet(outer, angles, float(e[0]) + (6.0 if i % 2 == 0 else -5.0) * u * u, lerpf(1.0, 1.0 - clampf(0.20 + deep * 1.8, 0.2, 0.5), u), ROWS)
+				p.append((at.p as Vector3) + (at.n as Vector3) * 0.002 * k)
+				n.append(at.n)
+			s.stroke(p, n, 0.0140 * k, Color(0, 0, 0, 0), true, true)
+	for st: Dictionary in h.get("strokes", []):       # and wherever the recipe wants some: {path [[degrees, 0 (upper edge) to 1 (lower)]...], width}
+		var p := []
+		var n := []
+		var path: Array = st.path
+		for q in 13:
+			var f := q / 12.0 * (path.size() - 1)
+			var j := mini(int(f), path.size() - 2)
+			var at := _on_sheet(outer, angles, lerpf(path[j][0], path[j + 1][0], f - j), lerpf(path[j][1], path[j + 1][1], f - j), ROWS)
+			p.append((at.p as Vector3) + (at.n as Vector3) * 0.002 * k)
+			n.append(at.n)
+		s.stroke(p, n, float(st.get("width", 0.012)) * k)
 	for l: Dictionary in h.get("locks", []):
 		_lock(l, c)
 
@@ -1355,7 +1579,7 @@ static func _rim_distance(rim: Array, j: int, rel: float) -> float:
 
 
 ## A point on the hair as it was built, and which way it faces: an angle, and 0 (crown) to 1 (edge).
-static func _on_sheet(rows: Array, angles: Array, deg: float, t: float) -> Dictionary:
+static func _on_sheet(rows: Array, angles: Array, deg: float, t: float, steps: Array = HAIR_ROWS) -> Dictionary:
 	var n := angles.size()
 	deg = fposmod(deg, 360.0)
 	var j := n - 1
@@ -1368,9 +1592,9 @@ static func _on_sheet(rows: Array, angles: Array, deg: float, t: float) -> Dicti
 	var wide := fposmod(float(angles[j2]) - float(angles[j]), 360.0)
 	var fx := clampf(fposmod(deg - float(angles[j]), 360.0) / maxf(wide, 0.001), 0.0, 1.0)
 	var i0 := 1
-	while i0 < rows.size() - 2 and HAIR_ROWS[i0 + 1] <= t:
+	while i0 < rows.size() - 2 and float(steps[i0 + 1]) <= t:
 		i0 += 1
-	var fy := clampf(inverse_lerp(HAIR_ROWS[i0], HAIR_ROWS[i0 + 1], t), 0.0, 1.0)
+	var fy := clampf(inverse_lerp(float(steps[i0]), float(steps[i0 + 1]), t), 0.0, 1.0)
 	var a: Vector3 = rows[i0][j]
 	var b: Vector3 = rows[i0][j2]
 	var c: Vector3 = rows[i0 + 1][j]
@@ -1419,7 +1643,8 @@ func _lock(l: Dictionary, c: Variant) -> void:
 	var w := float(sz[0]) * k
 	var t := float(sz[1]) * k
 	var tip := float(l.get("tip", 0.12))
-	s.tube([a, a.lerp(mid, 0.6), mid.lerp(b, 0.35), b], [[w * 0.72, t * 0.9], [w, t], [w * 0.86, t * 0.9], [w * tip, t * tip]], {"up": l.up if l.has("up") else q.n, "sides": 24, "sub": 5, "dome": 0.5})
+	var wide: Array = l.get("widths", [0.72, 1.0, 0.86])          # at the root, a third and two thirds of the way
+	s.tube([a, a.lerp(mid, 0.6), mid.lerp(b, 0.35), b], [[w * float(wide[0]), t * 0.9], [w * float(wide[1]), t], [w * float(wide[2]), t * 0.9], [w * tip, t * tip]], {"up": (Vector3(l.up[0], l.up[1], l.up[2]) if l.up is Array else l.up) if l.has("up") else q.n, "sides": 24, "sub": 5, "dome": 0.5})
 
 
 ## The two forearms as plain meshes turning at the elbow, for the first-person view: fore_ is the arm

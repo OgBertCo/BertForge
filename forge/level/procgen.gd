@@ -50,17 +50,17 @@ static var _rng: RandomNumberGenerator
 
 
 ## A validated level. Tries a few nearby seeds if one comes out broken.
-static func generate(template: String, seed: int, size := "medium", opts := {}) -> LevelData:
+static func generate(template: String, seed_: int, size := "medium", opts := {}) -> LevelData:
 	if template == "" or template == "random" or not templates().has(template):
-		template = templates().keys()[posmod(seed, templates().size())]
+		template = templates().keys()[posmod(seed_, templates().size())]
 	if not SIZES.has(size):
 		size = "medium"
 	var d: LevelData = null
 	for attempt in 12:
-		d = _build(template, seed + attempt * 7919, size, opts)
+		d = _build(template, seed_ + attempt * 7919, size, opts)
 		if problems(d).is_empty():
 			break
-	d.meta.procgen = {"template": template, "seed": seed, "size": size, "storeys": d.floors()}
+	d.meta.procgen = {"template": template, "seed": seed_, "size": size, "storeys": d.floors()}
 	return d
 
 
@@ -108,9 +108,9 @@ static func _fitted(template: String) -> Dictionary:
 	return tp
 
 
-static func _build(template: String, seed: int, size: String, opts: Dictionary) -> LevelData:
+static func _build(template: String, seed_: int, size: String, opts: Dictionary) -> LevelData:
 	_rng = RandomNumberGenerator.new()
-	_rng.seed = seed
+	_rng.seed = seed_
 	var tp := _fitted(template)
 	var dim: Vector2i = SIZES[size]
 	var storeys := clampi(int(opts.get("storeys", 1)), 1, MAX_STOREYS)
@@ -413,7 +413,7 @@ static func _build(template: String, seed: int, size: String, opts: Dictionary) 
 	var themes := []
 	for f in storeys:
 		themes.append(tp.theme)
-	d.meta = {"name": Lang.later("%s #%d", [tp.name, posmod(seed, 10000)]), "id": "procgen_%s" % template, "mode": "mission",
+	d.meta = {"name": Lang.later("%s #%d", [tp.name, posmod(seed_, 10000)]), "id": "procgen_%s" % template, "mode": "mission",
 		"themes": themes, "reward": reward + difficulty * 200, "objectives": objectives, "radio": radio,
 		"waves": waves, "sequential": false, "music": "synth:tension", "combat_music": "synth:combat",
 		"opts": d.meta.get("opts", {}), "rots": d.meta.get("rots", {})}

@@ -46,9 +46,9 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
-	print(("PASS  " if ok else "FAIL  ") + name)
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
+	print(("PASS  " if ok else "FAIL  ") + what)
 
 
 func frames(n: int) -> void:
@@ -234,14 +234,14 @@ func _game() -> void:
 	await _stage({"until": 2, "start": 0, "cleared": 50}, [], {"radio": [{"on": "wave:2", "lines": [["Control", "Two."]]}]})
 	var w := _waves()
 	check("a little time first", w.wave == 0 and Lang.t(w.progress_text()).contains("wave 1 is coming"))
-	check("then they come", await until(3.0, func() -> bool: return w.wave == 1 and _foes().size() == w.line_up(w.rules, 1).size() and w.coming.is_empty()))
+	check("then they come", await until(3.0, func() -> bool: return w.wave == 1 and _foes().size() == WaveGame.line_up(w.rules, 1).size() and w.coming.is_empty()))
 	await secs(0.4)
 	check("they come out where you can be reached, and after you", _foes().all(func(e: Enemy) -> bool: return e.global_position.x < 21.0 and e.state == "chase"))
 	check("the last ones are on the map", w.spots().size() == _foes().size())
 	for e: Enemy in _foes():
 		e.take_damage({"amount": 99999.0, "source": player})
 	check("a wave is over, and pays", await until(2.0, func() -> bool: return w.pause > 0.0) and player.score >= 50)
-	check("then the next, bigger", await until(4.0, func() -> bool: return w.wave == 2 and w.coming.is_empty()) and _foes().size() > w.line_up(w.rules, 1).size())
+	check("then the next, bigger", await until(4.0, func() -> bool: return w.wave == 2 and w.coming.is_empty()) and _foes().size() > WaveGame.line_up(w.rules, 1).size())
 	for e: Enemy in _foes():
 		e.take_damage({"amount": 99999.0, "source": player})
 	check("after the last it's won", await until(4.0, func() -> bool: return scene.director.finished))

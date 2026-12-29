@@ -45,17 +45,17 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
-	print(("PASS  " if ok else "FAIL  ") + name)
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
+	print(("PASS  " if ok else "FAIL  ") + what)
 
 
 ## For what is only there when there's a picture.
-func seen(name: String, ok: bool) -> void:
+func seen(what: String, ok: bool) -> void:
 	if Game.no_screen:
-		print("SKIP  %s: nothing is drawn here" % name)
+		print("SKIP  %s: nothing is drawn here" % what)
 	else:
-		check(name, ok)
+		check(what, ok)
 
 
 func secs(t: float) -> void:
@@ -327,8 +327,8 @@ func _fire() -> void:
 	var props := Registry.props
 	Registry.props = props.duplicate()
 	Registry.props["test_fire"] = {"name": "Fire", "collide": false, "color": "#806040", "warm": {"range": 5.0, "degrees": 45.0}, "fire": {"lit": true, "smoke": true}}
-	var spot := func(c: Vector2i, more := {}) -> Dictionary:
-		return ({"prop": "test_fire", "pos": [c.x * 3.0 + 1.5, 0.0, c.y * 3.0 + 1.5]} as Dictionary).merged(more)
+	var spot := func(cell: Vector2i, more := {}) -> Dictionary:
+		return ({"prop": "test_fire", "pos": [cell.x * 3.0 + 1.5, 0.0, cell.y * 3.0 + 1.5]} as Dictionary).merged(more)
 	await _stage({"weather": {"kind": "clear", "degrees": -10, "inside": 0}, "survival": true, "props": [spot.call(Vector2i(5, 4)), spot.call(Vector2i(13, 4)), spot.call(Vector2i(2, 5), {"lit": false})]})
 	var a: Prop = level.placed["prop:0"]
 	var b: Prop = level.placed["prop:1"]

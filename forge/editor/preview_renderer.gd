@@ -173,6 +173,8 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 				root.add_child(n)
 			else:
 				root.add_child(_marker(entry, thumb))
+		"vehicle":
+			root.add_child(Vehicle.build_model(str(m.get("vehicle", ""))))
 		"hook":
 			root.add_child(GrapplePoint.stand_in({"grapple": m.get("hook", "pull")}))
 		"watch":

@@ -76,11 +76,11 @@ func _arc(cam: Camera3D, at: Vector3, amount: float) -> void:
 	var a := atan2(to.x, -to.z) - PI / 2.0
 	var mid := size * 0.5
 	var col := CALM.lerp(UiKit.GOLD, clampf(amount * 2.0, 0.0, 1.0)).lerp(UiKit.DANGER, clampf(amount * 2.0 - 1.0, 0.0, 1.0))
-	var show := clampf(amount * 5.0, 0.0, 1.0)
-	draw_arc(mid, RING, a - WIDE, a + WIDE, 20, Color(0, 0, 0, 0.45 * show), 9.0, true)
-	draw_arc(mid, RING, a - WIDE * amount, a + WIDE * amount, 20, Color(col, 0.95 * show), 5.0, true)
+	var shown := clampf(amount * 5.0, 0.0, 1.0)
+	draw_arc(mid, RING, a - WIDE, a + WIDE, 20, Color(0, 0, 0, 0.45 * shown), 9.0, true)
+	draw_arc(mid, RING, a - WIDE * amount, a + WIDE * amount, 20, Color(col, 0.95 * shown), 5.0, true)
 	var out := Vector2.from_angle(a)
-	draw_colored_polygon(PackedVector2Array([mid + out * (RING + 15.0), mid + out * (RING + 7.0) + out.orthogonal() * 6.0, mid + out * (RING + 7.0) - out.orthogonal() * 6.0]), Color(col, 0.9 * show))
+	draw_colored_polygon(PackedVector2Array([mid + out * (RING + 15.0), mid + out * (RING + 7.0) + out.orthogonal() * 6.0, mid + out * (RING + 7.0) - out.orthogonal() * 6.0]), Color(col, 0.9 * shown))
 
 
 ## Over the heads of those the player can see for themselves.
@@ -88,8 +88,8 @@ func _marks(cam: Camera3D) -> void:
 	var font := get_theme_default_font()
 	for e: Enemy in get_tree().get_nodes_in_group("enemy"):
 		var bang := float(_bangs.get(e.get_instance_id(), 0.0)) - _t
-		var sign := "!" if bang > 0.0 else ("?" if e.state == "curious" or e.state == "search" and _st.on else "")
-		if sign == "" or not e.is_alive():
+		var mark := "!" if bang > 0.0 else ("?" if e.state == "curious" or e.state == "search" and _st.on else "")
+		if mark == "" or not e.is_alive():
 			continue
 		var head := e.eye() + Vector3.UP * 0.62
 		var d := head.distance_to(cam.global_position)
@@ -99,9 +99,9 @@ func _marks(cam: Camera3D) -> void:
 		var fade := clampf((NEAR - d) / 8.0, 0.0, 1.0) * (clampf(bang * 3.0, 0.0, 1.0) if bang > 0.0 else 1.0)
 		var px := int(lerpf(30.0, 18.0, d / NEAR) * (1.0 + 0.5 * maxf(bang - 1.15, 0.0) * 4.0))
 		var col := UiKit.DANGER if bang > 0.0 else UiKit.GOLD
-		var w := font.get_string_size(sign, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string_outline(font, at - Vector2(w * 0.5, 0), sign, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, 0.85 * fade))
-		draw_string(font, at - Vector2(w * 0.5, 0), sign, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(col, fade))
+		var w := font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string_outline(font, at - Vector2(w * 0.5, 0), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, 0.85 * fade))
+		draw_string(font, at - Vector2(w * 0.5, 0), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(col, fade))
 
 
 func _in_sight(cam: Camera3D, e: Enemy) -> bool:

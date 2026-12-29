@@ -18,12 +18,12 @@ func _ready() -> void:
 			var long := ProcGen.SECTIONS.has(size)
 			for storeys in ([1, 2] if long else [1, 2, 3, 4]):
 				for s in (maxi(count / 2, 1) if long else count):
-					var seed: int = int(s) * 131 + int(storeys) * 17 + 7
-					var d := ProcGen.generate(tpl, seed, size, {"storeys": storeys, "difficulty": s % 3, "hazards": 0.4})
+					var seed_: int = int(s) * 131 + int(storeys) * 17 + 7
+					var d := ProcGen.generate(tpl, seed_, size, {"storeys": storeys, "difficulty": s % 3, "hazards": 0.4})
 					total += 1
 					if d.floors() != storeys:
 						bad += 1
-						print("FAIL %s %s %d storeys seed %d: got %d storeys" % [tpl, size, storeys, seed, d.floors()])
+						print("FAIL %s %s %d storeys seed %d: got %d storeys" % [tpl, size, storeys, seed_, d.floors()])
 						continue
 					for f in d.floors():
 						for y in d.height:
@@ -40,9 +40,14 @@ func _ready() -> void:
 							errs.append({"text": "the route misses an area"})
 						var w: Array = walks.get(size, [INF, 0.0])
 						walks[size] = [minf(w[0], rep.metres), maxf(w[1], rep.metres)]
+					if s == 0:
+						var m := LevelMesher.new(d)
+						m.build()
+						if not m.doubled().is_empty():
+							errs.append({"text": "two surfaces in the same place: %s" % [m.doubled()[0]]})
 					if not errs.is_empty():
 						bad += 1
-						print("FAIL %s %s %d storeys seed %d: %s" % [tpl, size, storeys, seed, errs[0].text])
+						print("FAIL %s %s %d storeys seed %d: %s" % [tpl, size, storeys, seed_, errs[0].text])
 	for size: String in walks:
 		print("   %s: %d to %d m from start to finish" % [size, walks[size][0], walks[size][1]])
 	print("procgen: %d levels, %d with problems, %d ramp cells, %d elevator columns, %.1f ms each" % [total, bad, ramps, shafts, float(Time.get_ticks_msec() - t0) / total])

@@ -10706,6 +10706,177 @@
       ],
       "prop": "tree",
       "yaw": 285.0
+    },
+    {
+      "pos": [
+        517.5,
+        0.0,
+        238.5
+      ],
+      "prop": "sports_car",
+      "yaw": 7.0
+    },
+    {
+      "pos": [
+        310.5,
+        0.0,
+        928.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 85.0
+    },
+    {
+      "pos": [
+        460.5,
+        0.0,
+        433.5
+      ],
+      "prop": "diesel_truck",
+      "yaw": 173.0
+    },
+    {
+      "pos": [
+        880.5,
+        0.0,
+        58.5
+      ],
+      "prop": "diesel_truck",
+      "yaw": 94.0
+    },
+    {
+      "pos": [
+        877.5,
+        0.0,
+        499.5
+      ],
+      "prop": "sports_car",
+      "yaw": 1.0
+    },
+    {
+      "pos": [
+        121.5,
+        0.0,
+        877.5
+      ],
+      "prop": "diesel_truck",
+      "yaw": 98.0
+    },
+    {
+      "pos": [
+        37.5,
+        0.0,
+        526.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 8.0
+    },
+    {
+      "pos": [
+        505.5,
+        0.0,
+        880.5
+      ],
+      "prop": "diesel_truck",
+      "yaw": -3.0
+    },
+    {
+      "pos": [
+        556.5,
+        0.0,
+        52.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 84.0
+    },
+    {
+      "pos": [
+        937.5,
+        0.0,
+        277.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 3.0
+    },
+    {
+      "pos": [
+        421.5,
+        0.0,
+        703.5
+      ],
+      "prop": "sports_car",
+      "yaw": 88.0
+    },
+    {
+      "pos": [
+        67.5,
+        0.0,
+        889.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 186.0
+    },
+    {
+      "pos": [
+        682.5,
+        0.0,
+        31.5
+      ],
+      "prop": "sports_car",
+      "yaw": 85.0
+    },
+    {
+      "pos": [
+        532.5,
+        0.0,
+        523.5
+      ],
+      "prop": "diesel_truck",
+      "yaw": 94.0
+    },
+    {
+      "pos": [
+        949.5,
+        0.0,
+        691.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 95.0
+    },
+    {
+      "pos": [
+        694.5,
+        0.0,
+        211.5
+      ],
+      "prop": "diesel_truck",
+      "yaw": 267.0
+    },
+    {
+      "pos": [
+        949.5,
+        0.0,
+        172.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 3.0
+    },
+    {
+      "pos": [
+        40.5,
+        0.0,
+        61.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 175.0
+    },
+    {
+      "pos": [
+        778.5,
+        0.0,
+        313.5
+      ],
+      "prop": "sports_car",
+      "yaw": 4.0
     }
   ],
   "reflex": false,

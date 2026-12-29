@@ -115,13 +115,13 @@ static func face_paint(w: VoxWriter, x: int, y: int, c: int, proud := false) -> 
 
 
 ## Speckles darker / lighter shades over every voxel of colour c (woven, worn look).
-static func weave(w: VoxWriter, c: int, dark: int, light: int, density := 0.16, seed := 0) -> void:
+static func weave(w: VoxWriter, c: int, dark: int, light: int, density := 0.16, seed_ := 0) -> void:
 	for z in w.size.z:
 		for y in w.size.y:
 			for x in w.size.x:
 				if w.at(x, y, z) != c:
 					continue
-				var h := VoxWriter.hash3(x + seed, y * 3 + seed, z * 7)
+				var h := VoxWriter.hash3(x + seed_, y * 3 + seed_, z * 7)
 				if h < density * 0.5:
 					w.put(x, y, z, dark)
 				elif h > 1.0 - density * 0.5:
@@ -189,9 +189,9 @@ static func _r_legs(w: VoxWriter, s: Dictionary) -> void:
 		sym(w, 10, 11, 6, 10, 25, 13, cd)
 		sym(w, 10, 11, 13, 13, 25, 13, coat)              # front panels, split in the middle
 		if s.has("trim"):
-			var tr := w.col(s.trim, 1.2, 0.4)
-			sym(w, 13, 11, 13, 13, 25, 13, tr)            # neon lining at the split
-			sym(w, 10, 11, 6, 17, 11, 13, tr)
+			var trim := w.col(s.trim, 1.2, 0.4)
+			sym(w, 13, 11, 13, 13, 25, 13, trim)            # neon lining at the split
+			sym(w, 10, 11, 6, 17, 11, 13, trim)
 
 
 static func _r_torso(w: VoxWriter, s: Dictionary) -> void:
@@ -225,13 +225,13 @@ static func _r_torso(w: VoxWriter, s: Dictionary) -> void:
 				w.put(21, y, 14, bl)
 			w.box(10, 26, 5, 25, 27, 14, bd)              # ribbed hem
 			if s.has("trim"):
-				var tr := w.col(s.trim, 1.3, 0.4)
+				var trim := w.col(s.trim, 1.3, 0.4)
 				for y in range(26, 47):
-					w.put(14, y, 14, tr)
-					w.put(21, y, 14, tr)
-				w.box(10, 27, 14, 13, 27, 14, tr)
-				w.box(22, 27, 14, 25, 27, 14, tr)
-				w.box(11, 44, 5, 24, 44, 5, tr)            # a stripe across the back
+					w.put(14, y, 14, trim)
+					w.put(21, y, 14, trim)
+				w.box(10, 27, 14, 13, 27, 14, trim)
+				w.box(22, 27, 14, 25, 27, 14, trim)
+				w.box(11, 44, 5, 24, 44, 5, trim)            # a stripe across the back
 		"coat":
 			w.box(10, 26, 5, 25, 47, 14, base)
 			w.erase_box(16, 26, 14, 19, 47, 14)
@@ -240,17 +240,17 @@ static func _r_torso(w: VoxWriter, s: Dictionary) -> void:
 				w.put(19, y, 13, shirt)
 				w.put(17, y, 13, shirt)
 				w.put(18, y, 13, shirt)
-			var tr := w.col(s.get("trim", "#ff4fa3"), 1.2, 0.4)
+			var trim := w.col(s.get("trim", "#ff4fa3"), 1.2, 0.4)
 			for y in range(26, 47):
-				w.put(15, y, 14, tr)
-				w.put(20, y, 14, tr)
+				w.put(15, y, 14, trim)
+				w.put(20, y, 14, trim)
 			w.box(10, 33, 5, 25, 33, 14, bd)              # belt line
 			w.box(17, 33, 14, 18, 33, 14, w.col("#c0c4cc", 0.0, 0.3, 0.9))
 			if s.get("collar", false):
 				w.box(12, 46, 4, 23, 51, 6, base)          # the high collar standing up behind the head
 				w.box(11, 46, 6, 12, 50, 12, base)
 				w.box(23, 46, 6, 24, 50, 12, base)
-				w.box(12, 51, 4, 23, 51, 6, tr)
+				w.box(12, 51, 4, 23, 51, 6, trim)
 		"suit":
 			for y in range(37, 48):
 				var hw := int((y - 36) * 0.45) + 1
@@ -304,9 +304,9 @@ static func _r_arms(w: VoxWriter, s: Dictionary) -> void:
 		sym(w, 6, 22, 8, 9, 23, 11, skin)
 		sym(w, 7, 22, 12, 9, 22, 12, skin)
 	if s.has("trim") and s.get("top", "") == "jacket":
-		var tr := w.col(s.trim, 1.2, 0.4)
-		sym(w, 5, 28, 12, 9, 28, 12, tr)                  # glowing cuffs
-		sym(w, 5, 40, 7, 5, 44, 7, tr)
+		var trim := w.col(s.trim, 1.2, 0.4)
+		sym(w, 5, 28, 12, 9, 28, 12, trim)                  # glowing cuffs
+		sym(w, 5, 40, 7, 5, 44, 7, trim)
 	if s.has("trim") and s.get("top", "") == "coat":
 		var tr2 := w.col(s.trim, 1.2, 0.4)
 		sym(w, 5, 27, 7, 9, 27, 12, tr2)

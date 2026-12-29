@@ -98,7 +98,7 @@ question notes what it changes, so you can explain why you're asking.
 6. **Games or films it should *feel* like** (pace and mood only; nothing is copied).
 7. **Single player, multiplayer, or both?**
 8. **Start clean, or from the sample?** Clean (recommended): one character, two guns, two enemies and one level, and
-   everything else is yours. From the sample: thirteen weapons, six characters, a hub, an arena and a story to
+   everything else is yours. From the sample: thirteen weapons, seven characters, a hub, an arena and a story to
    reshape; good for a game that wants most of that. → Part 3, step 1.
 9. **Where should the project live?** A GitHub repository of its own under the user's account (which name?
    private is the safe default, and can be made public later), or only on this computer for now.
@@ -158,7 +158,8 @@ question notes what it changes, so you can explain why you're asking.
    → `weather` in themes and levels, `WEATHER`.
 2. **Surfaces:** which existing patterns fit (§9.6), which new ones are needed (wood planks, moss
    stone, hull plating, sandstone...)?
-   Or the whole level drawn in the Chibi no Americano look?
+   Or the whole level drawn in the Chibi no Americano look? **Ask this for every new map**, and for every game with big ones: don't choose for the user.
+   Out in the open: flat, hills or mountains, and which country (meadow, forest, heath, desert, snow, a lake; §10.16)?
 3. **Props:** the 20–40 objects that make each place readable; which are breakable, burnable,
    cover, lights, usable (beds, shops, terminals)?
 4. **Level structure:** hand-built missions, generated contracts, a hub, an open-ish district,
@@ -181,9 +182,11 @@ question notes what it changes, so you can explain why you're asking.
 4. **Objective types** missions need beyond the built-ins (§7.4).
    **Cold, hunger, thirst:** none (the default), in a few levels, or everywhere? They're gentle by the engine's numbers; should they kill?
    → `SURVIVAL`, level `survival` (§7.15).
-5. **Multiplayer:** matches (free-for-all, teams, duel, Capture the Flag, battle royale, new ones) with bots, missions together, endless waves? (§16, §7.14) Or none?
+5. **Vehicles?** None, or which: the sample has a motorcycle, a sports car and a truck in both art styles (§4.14). Only on big maps, or in missions too?
+6. **Multiplayer:** matches (free-for-all, teams, duel, Capture the Flag, battle royale, new ones) with bots, missions together, endless waves? (§16, §7.14) Or none?
    For how many? Do players go down and get helped up, or is a hit too many the end? → `COOP`, `game/defs/waves.gd`.
-6. **Cutscenes:** none, a few short ones (arrivals, bosses, endings), or story-heavy? Who talks, and
+   A battle royale: how many places on the item bar, which tiers of guns, what special guns, which things to heal with (§6.12, §16.5)?
+7. **Cutscenes:** none, a few short ones (arrivals, bosses, endings), or story-heavy? Who talks, and
    should lines wait for a key? (§15.1)
 
 ### Round 8: Presentation
@@ -284,6 +287,8 @@ enemies (`"model": "<name>"`).
    `ORDER`, ammo cap in `MAX_RESERVE`.
 4. Magic as weapons: a staff or wand is a `projectile` row (colour, homing, splash via `radius` /
    `blast`); a spell that isn't a projectile is an ability.
+5. A gun that is one of a kind, for battle royales: a row with `"like"` the gun it comes from, `"tier": "sss"`, a `desc`, and one idea nothing
+   else has (`leech`, `shove`, `chain`, `pull`, `sees`, or a new one). Better numbers alone are what tiers are for (§16.5).
 
 ### 4.3 An enemy
 1. Row in `game/defs/enemies.gd` (§7.1): `group` sets its editor folder; `material` sets what it
@@ -305,7 +310,9 @@ enemies (`"model": "<name>"`).
    projectiles (`frag_grenade.gd`), movement (`dash.gd`), buffs (`adrenaline.gd`), toggles that
    drain the gauge (`cloak.gd`), passives (`bloodrush.gd`), area attacks (`ground_slam.gd`),
    deployables (`deploy_turret.gd`, `barrier.gd`), kick replacements (`haymaker.gd`), liquid and
-   fire (`incendiary_flask.gd`).
+   fire (`incendiary_flask.gd`), something to drink (`gourd.gd`), a cone (`fire_breath.gd`).
+   Bots use it too: sounds of the hands through `Sfx.by(player, key)`, never `Sfx.play()`, and
+   `Game.shake(0.3, player)`, or the player hears and feels everybody's (§8.3).
 3. Double jump: `on_jump_pressed()` returning true when airborne with a charge left, setting
    `player.velocity.y`. Glide: `tick()` capping fall speed while Jump is held. Wall run: `tick()`
    checking `player.is_on_wall()` and holding `velocity.y`.
@@ -321,6 +328,8 @@ enemies (`"model": "<name>"`).
    `.vox`), optionally a grid char in `PROP_FOR`.
 4. Drawn levels: `"look": "americano"` on the theme, and props as recipes in `game/defs/sculpts.gd`
    with a `props.gd` row of the same name (§9.7). Copy the `roadside` theme to start.
+5. A vehicle: a row in `game/defs/vehicles.gd` (§4.14), copied from the nearest of the three, with a `.vox` or a sculpt by its name and one more for a wheel, front towards +z.
+   Measure the model first: seats, wheels and hull are metres in it. Drive it on `arena_halcyon_ridge`, with somebody in every seat, in both views.
 
 ### 4.6 Levels
 - **Editor:** main menu → Create → Level editor. Paint, place props, set objectives and radio
@@ -398,7 +407,10 @@ where to go, and give the bots a `goal_for`. Missions and waves need nothing ext
 - **An arena for flags** (`"modes": ["ctf", "tdm"]`): the same for both sides, so draw one half and turn it. 25 to 40 cells between the flags, three
   ways across that see little of each other, a flag room with two doors at least, starts (`R`, `B`) near the flag but not on it, health and
   ammunition on the longer ways. `_twin_yards()` in `game/tools/gen_levels.gd` does that.
-- **A level for a battle royale** (`"modes": ["royale", "royale_pairs"]`, §16.5): 80 to 120 cells a side. Start with eight to ten places that look different
+- **A map for a battle royale, quickly:** ask which art style (voxels or Chibi no Americano), how many it's for, how hilly and what country, then have it made (§10.17):
+  `godot --headless --path . res://forge/tools/new_map.tscn -- --name="Windmere" --players=50 --style=americano --relief=mountains --biomes=meadow,forest,snow`.
+  Look at it from above, try other numbers for `--seed` until the user likes one, and go on with it in the editor, or by naming its mountains, lakes and places yourself as `_halcyon_ridge()` in `game/tools/gen_levels.gd` does.
+- **A level for a battle royale** by hand (`"modes": ["royale", "royale_pairs"]`, §16.5): 80 to 120 cells a side. Start with eight to ten places that look different
   from the air and have names (`areas`): a market, a mill, a hill, a lake with something good on its island. Then houses along the ways between them, so that nobody walks 60 metres
   without cover or something to find. `O` cells for loot, about seven for every fighter, most of them indoors; `rich` ones where it's hard to get to. Trees and rocks go at the corners of cells,
   where the paths don't run. Let bots play it a few times and see where nobody goes:
@@ -580,7 +592,7 @@ Only for a game that was started with `--sample`, or before there was a clean st
 
 | Sample | Files |
 |---|---|
-| Operators Nova, Silas, Pip, Juniper, Mox, Ida | `game/defs/characters.gd` rows, `game/defs/bodies.gd`, `game/assets/vox/characters/{nova,silas,pip,juniper}.vox`, specs in `gen_characters.gd` |
+| Operators Nova, Silas, Pip, Juniper, Mox, Ida, Bert | `game/defs/characters.gd` rows, `game/defs/bodies.gd`, `game/assets/vox/characters/{nova,silas,pip,juniper}.vox`, specs in `gen_characters.gd` |
 | NPCs | `game/defs/npcs.gd`, `{director,osei,bram,tink}.vox` |
 | Enemies | `game/defs/enemies.gd`, `{trooper,brute,skitter}.vox`, `props/turret.vox` |
 | Weapons | `game/defs/weapons.gd`, `game/assets/vox/weapons/*` |

@@ -29,10 +29,10 @@ func plan(level: GridLevel, rows: Array, seed_: int, start := 0.0) -> void:
 	mid[-1] = _spot(level, rng)
 	for i in range(r.size() - 2, 0, -1):
 		var slack: float = maxf(float(r[i]) - float(r[i + 1]), 0.0)
-		var at := mid[i + 1] + Vector2.from_angle(rng.randf() * TAU) * slack * sqrt(rng.randf()) * 0.9
+		var next_mid := mid[i + 1] + Vector2.from_angle(rng.randf() * TAU) * slack * sqrt(rng.randf()) * 0.9
 		var rim := minf(float(r[i]) * 0.7, minf(size.x, size.y) * 0.5)
-		at = at.clamp(Vector2.ONE * rim, size - Vector2.ONE * rim)       # as little of it as may be outside the level
-		mid[i] = mid[i + 1] + (at - mid[i + 1]).limit_length(slack)
+		next_mid = next_mid.clamp(Vector2.ONE * rim, size - Vector2.ONE * rim)       # as little of it as may be outside the level
+		mid[i] = mid[i + 1] + (next_mid - mid[i + 1]).limit_length(slack)
 	mid[0] = size * 0.5
 	stages.clear()
 	var t := start
@@ -57,9 +57,9 @@ static func _spot(level: GridLevel, rng: RandomNumberGenerator) -> Vector2:
 		var f := d.street()
 		if not level.walkable(c.x, c.y, f) or (i < 150 and d.ch(c.x, c.y, f) != ","):
 			continue
-		var at := LevelData.cell_center(c.x, c.y, f)
-		if home == Vector3.INF or level.reachable(at, home):
-			return Vector2(at.x, at.z)
+		var pos := LevelData.cell_center(c.x, c.y, f)
+		if home == Vector3.INF or level.reachable(pos, home):
+			return Vector2(pos.x, pos.z)
 	return best
 
 

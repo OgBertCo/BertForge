@@ -270,7 +270,7 @@ func inspect(i: int, box: VBoxContainer) -> void:
 	var nm := LineEdit.new()
 	nm.text = str(m.get("name", ""))
 	nm.custom_minimum_size.x = 170
-	var set_name := func(t: String) -> void:
+	var rename := func(t: String) -> void:
 		var s := t.strip_edges().replace(" ", "_")
 		if s == "" or s == str(m.get("name", "")):
 			return
@@ -282,8 +282,8 @@ func inspect(i: int, box: VBoxContainer) -> void:
 		m["name"] = s
 		nm.text = s
 		ed.mark_dirty(false)
-	nm.text_submitted.connect(set_name)
-	nm.focus_exited.connect(func() -> void: set_name.call(nm.text))
+	nm.text_submitted.connect(rename)
+	nm.focus_exited.connect(func() -> void: rename.call(nm.text))
 	g.add_child(nm)
 	var num := func(label: String, v: float, lo: float, hi: float, step: float, cb: Callable) -> void:
 		g.add_child(UiKit.label(label, 14))

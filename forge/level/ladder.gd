@@ -31,7 +31,7 @@ func _init(d: LevelData, c: Vector3i) -> void:
 	cell = c
 	while d.ch(c.x, c.y, c.z + storeys) == "|" and c.z + storeys < d.floors():
 		storeys += 1
-	top = (c.z + storeys) * H
+	top = LevelData.cell_center(c.x, c.y, c.z + storeys).y
 	var best: Array = []
 	for s: Vector2i in WaterMap.FACING:
 		var up := Vector3i(c.x + s.x, c.y + s.y, c.z + storeys)

@@ -172,17 +172,17 @@ func _warm(real: float, k: float) -> void:
 		warmth = clampf(warmth + rate * real, -100.0, 100.0)
 
 
-func _tell(what: String, stage: int, there: bool) -> void:
+func _tell(what: String, how_bad: int, there: bool) -> void:
 	if not there:
-		stage = 0
+		how_bad = 0
 	var was: int = _stage[what]
-	if stage == was:
+	if how_bad == was:
 		return
-	_stage[what] = stage
-	changed.emit(what, stage)
-	if p.is_local and absi(stage) > absi(was):
-		HUD.toast(str(SAYS.get(what + str(stage), "")), UiKit.DANGER if absi(stage) > 1 else UiKit.WARN, 3.5)
-	Story.emit_event("need", {"what": what, "stage": stage})
+	_stage[what] = how_bad
+	changed.emit(what, how_bad)
+	if p.is_local and absi(how_bad) > absi(was):
+		HUD.toast(str(SAYS.get(what + str(how_bad), "")), UiKit.DANGER if absi(how_bad) > 1 else UiKit.WARN, 3.5)
+	Story.emit_event("need", {"what": what, "stage": how_bad})
 
 
 func stage(what: String) -> int:

@@ -8,6 +8,61 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.21.0
+
+- **An item bar for battle royales** (`docs/ENGINE.md` §6.12). Five places, gone through with the wheel, for guns and for what heals: whoever finds a sixth thing has to choose. G puts something down, interact swaps it for what lies there.
+- **Healing and shields to carry:** bandages, medkits, shield cells and shield packs go on the bar and are used when it suits. Each takes its own fixed time, and then all of it works at once.
+- **Guns in tiers** (§16.5): B, A and S, by letter and by colour. And guns that are one of a kind, SSS, two in a whole level: one gives shield back, one throws you through the air, one drags people together, one's lightning jumps on, one sees through walls.
+- **Vehicles** (§4.14): a motorcycle, a sports car and a diesel truck, each as voxels and drawn, on every battle royale map and wherever a level puts one. Passengers shoot; bots and companions drive and ride along, online too. The menu says how many there are.
+- **Hills, roads and biomes** (§10.16): `"land"` in a level gives it mountains, valleys, roads, and meadows, forest, heath, desert, sand and snow. Houses, lakes and roads get level ground by themselves.
+- **Maps made to order** (§10.17): *New map* in the menu, in the editor, or `forge/tools/new_map.tscn`. It asks for how many, **in which art style**, how hilly and what country, and shows a picture first.
+- **Halcyon Ridge,** a fourth battle royale map: drawn in Chibi no Americano, a square kilometre for 50, with a lake, a forest, a desert, a heath and a base on a snowy mountain.
+- **Drawn fists** are new: hands with a thumb and four fingers that close, and arms that move as one.
+- **Bert,** a new character in Chibi no Americano: an oni who fights like a drunken monk. His gourd holds five cups, and each makes his fists hit a fifth harder; he staggers out of the way, rolls people over like a barrel and breathes fire.
+- **Being drunk** (§4.15), for any ability, item or place that likes: the picture swims and doubles, walking and aiming go astray, and faces show it. The setting *Drunken view* turns the swimming down or off.
+- **More for drawn bodies** (§9.7): horns, tusks, pointed ears, coloured eyes with heavy lids, bushy brows, a bald head with a ring of hair that runs into a beard, square glasses, stray hairs, thick arms.
+- **A way of boxing of one's own** (§6.7): `"fists"` in a character's row, with new moves (`flail`, `palms`, `headbutt`). A dodge roll goes head over heels in third person.
+- **Fixed: fights all over the map were heard as if they were beside you.** Other people's reloading, empty guns and abilities had no place at all, so that every bot in the level was heard at full volume, and their hits shook the picture. Everything has its place now and fades
+  with distance; a fight nobody could hit you from isn't heard, a shot that comes close to you is (§13.2).
+- A part of a level can have houses in another theme (`"walls"`, §10.4), and a weapon can be a variation of another one (`"like"`, §6.1).
+- **Fixed: bots got stuck in walls,** and players could be pushed into them. Whoever climbs through a window, is thrown or gets out of something ends up in free space, bots go round corners instead of into them, and one that is in a wall all the same is put
+  beside it.
+- **Fixed: beds could be slept in during a match.** Beds, shops and the like are only props there, unless their row says `"match": true` (§16.3).
+- **Fixed: floors, ceilings and roofs that flickered.** Where a window stood over another one, a floor over a wall, or a roof over a door, two surfaces lay in exactly the same place and took turns to be seen. It was in nearly
+  every level with more than one storey, and most of all in the battle royales. Every place has one surface now (`docs/ENGINE.md` §10.6), and `longlevel_test` and `procgen_test` look for doubles in all levels.
+- **Fixed: after a match with many players there was no way out.** The list of results pushed the buttons off the bottom of the window. The buttons of an end screen are always in sight now, and whatever is above them scrolls if it has to.
+- **Fixed: Esc did nothing once a match was over.** It opens the menu there as well.
+- **Results and the scoreboard (Tab) are a table:** the columns line up, your own row stands out, and with more than 17 players there are two or three blocks side by side, so that all fifty can be seen at once.
+- The floor of a room goes on right up to its windows, and so does the ground outside; until now there was a strip of wall lying in front of each. Ledges of windows upstairs have a front edge.
+- **Fixed: every shot, puff of dust and tracer held the game up for 6 to 12 ms,** in every mode. Godot threw the shader of an effect away with its last material and built it anew for the next one. `Fx.keep()` holds on to one of each kind (§6.9).
+- **Fixed: big levels stood still for a moment** when the minimap first showed a storey (0.2 s), when a wall was blown up (1 to 2 s), and when a bot first thought of driving. The first and the last are done while the level loads, and a broken wall only changes the
+  ways and the map where it was.
+- **Fixed: a battle royale slowed right down where many met,** on Halcyon Ridge above all round the lake, where one sees far and everybody swims. With some 25 bots about, the ring closing on the lake went from 20 pictures a second to 50 or 60 on the same
+  computer. The bots closest to a player look about and decide at every step as before; the more there are, the less often the others do, in the water and in the air too, and they move as smoothly as ever (`FarPlay.FULL`, `HALVES`, §16.5).
+  Shut doors sleep until somebody comes near, bodies far from the camera move their limbs 15 to 45 times a second, and a body's shape isn't built anew at every step any more.
+- **How vehicles steer** (§4.14): all the way over is as tight as the tyres hold at that speed. The key brings it in within a fifth of a second instead of at once, and letting go straightens it in a tenth instead of four. The motorcycle holds better in a bend
+  than the others, a stick is finer round the middle, the camera goes along with the vehicle without leaning and shaking with its driver, and from the seat of a motorcycle the picture tilts into the bend.
+- **Fixed: thousands of errors about "too many instances using shader instance variables"** when Halcyon Ridge, or a map as full as that, was open in the level editor. Every tree, rock and piece of wall took a place in a buffer that has 16,384 of them, and while the editor drew the
+  map anew it needed twice as many. What only stands there takes none any more (`Still`, §9.9): the map needs 460 places in play instead of 6,600, and 500 instead of 8,761 in the editor.
+- **Fixed: a vehicle whose speed or heading was no number any more** (from a mistake in a row or a script) stopped the whole game for good. It's put back to where it last was right, with a line in the log.
+- **Fixed: triangles without a surface** in the ground at the corners of some banks.
+- In the level editor the trees of a big drawn map are no longer black dots from high up.
+- **Fixed: some 130 warnings in the debugger as soon as the menu was there,** 187 in all scripts together. None of them did any harm (names used twice, variables nobody used), but a warning that mattered would have drowned in them.
+  `check_scripts` lists warnings now: one in `forge/` counts as a failure, one in your game's own scripts is only shown.
+- In a battle royale it only says that somebody was too late for the ring if it was the ring.
+- New: `Belt`, `Tiers`, `Tipsy`, `Still`, `Vehicle`, `Riding`, `DriveMap`, `BotDriver`, `Land`, `Wilds`, `NewMap`, `ItemIcon`, `ScoreTable`, `FitScroll`, `LevelData.rise()`, `LevelMesher.doubled()`, `Registry.add_vehicles()`, a last argument for `HUD.end_screen()` (a
+  control to show under the words), the action `drop`, the new table `vehicles`, `TIERS` in the weapons table, `GROUNDS` and `BIOMES` in the themes table, `carry` in items, and the tests `land_test` and `vehicle_test`.
+
+**For your game:** missions and other matches stay as they are. A battle royale of yours gets the item bar and the tiers; to keep what it had, say `const ROYALE := {"slots": 0, "tiers": {}, "uniques": 0}` in the manifest. For something to heal with on the bar, give an item a
+`carry` (copy `bandage`, `medkit`, `shield_cell` and `shield_pack` from the sample's `game/defs/items.gd`, with their models from `game/assets/vox/weapons/`). Vehicles need the new table: `engine_update -- --add` puts an empty one in place; the
+sample's three are in `game/defs/vehicles.gd`, `game/assets/vox/props/` and `game/defs/sculpts.gd`. A prop with an `interact` that should work in matches needs `"match": true` in it.
+If your code makes a `StandardMaterial3D` for something that comes and goes (a spark, a beam, a cloud), pass it through `Fx.keep(m)` once it's set up.
+Code of your own that called `ArenaMatch._board_text()` or `RoyaleGame.board()` gets rows for a `ScoreTable` now (`_board_rows()`, `board()`) instead of one text.
+A brain of yours can begin its tick with `input.let_go()` instead of setting every button to false; `input.held` holds only the buttons that are down now. Vehicles of your own steer the new way with the numbers they have.
+**Look through your own abilities and weapons for `Sfx.play(`, `Game.shake(` and `Game.hitstop(`:** if a bot can do it too, write `Sfx.by(player, "key")`, `Game.shake(0.3, player)` and `Game.hitstop(0.05, player)`, or everybody hears and feels it wherever they are.
+`Sfx.play_at()` without a distance now stops where that sound would (`Sfx.CARRY`), 40 metres for a key of yours, instead of 60; the fourth argument says otherwise.
+Code of yours that calls `set_instance_shader_parameter()` on a prop, a pickup or a vehicle has to call `Still.wake(node)` on it first (§9.9). Level surfaces have no `hit_flash` any more.
+
 ## 1.20.0
 
 - **Other languages** (`docs/ENGINE.md` §13.12). The engine comes in English, German, Spanish, French, Brazilian Portuguese and Japanese, and so does the sample. The language is a setting that takes effect at once;

@@ -57,7 +57,7 @@ func net_gone() -> void:
 
 func _explode() -> void:
 	var p := global_position + Vector3.UP * 0.6
-	Sfx.play_at("explosion", p, 6.0, 90.0)
+	Sfx.play_at("explosion", p, 6.0)
 	Fx.explosion(self, p, radius)
 	var src := _last_source if is_instance_valid(_last_source) else null
 	collision_layer = 0

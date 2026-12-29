@@ -36,7 +36,7 @@ func _ready() -> void:
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat.roughness = 0.05
 	_mat.metallic = 0.6
-	_mesh.material_override = _mat
+	_mesh.material_override = Fx.keep(_mat)
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
 	body_entered.connect(_on_body)

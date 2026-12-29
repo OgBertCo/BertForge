@@ -25,6 +25,7 @@ func _ready() -> void:
 		_hands()
 		_springs()
 		await _ragdoll()
+	_still()
 	await _look()
 	await _start_camera()
 	for r in results:
@@ -35,16 +36,16 @@ func _ready() -> void:
 		get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 ## A check that needs a picture or a window. CI has neither (--headless), so there it's left out.
-func seen(name: String, ok: bool) -> void:
+func seen(what: String, ok: bool) -> void:
 	if Game.no_screen:
-		print("SKIP  ", name.get_slice(" (", 0))
+		print("SKIP  ", what.get_slice(" (", 0))
 	else:
-		check(name, ok)
+		check(what, ok)
 
 
 func frames(n: int) -> void:
@@ -71,9 +72,10 @@ func _recipes() -> void:
 	check("every sculpt recipe is sound" + names(bad), bad.is_empty())
 	bad = []
 	for id: String in Registry.sculpts:
-		if id.begins_with("gun_") and not Registry.weapons.values().any(func(w: Dictionary) -> bool: return "gun_" + str(w.get("model", "")) == id):
+		if id.begins_with("gun_") and not (Registry.weapons.values() + Registry.abilities.values()).any(func(w: Dictionary) -> bool: return "gun_" + str(w.get("model", "")) == id) \
+				and not Belt.every_aid().keys().any(func(i: String) -> bool: return "gun_" + str(Belt.aid(i).get("model", i)) == id):
 			bad.append(id)
-	check("every drawn gun belongs to a weapon" + names(bad), bad.is_empty())
+	check("every drawn gun belongs to a weapon, or to something carried like one" + names(bad), bad.is_empty())
 	var odd := [0.0, 0.3, 0.5, 0.6, 0.69, 0.9].filter(func(x: float) -> bool:
 		var l := AmericanoBody.sleeve_length(x)
 		return l > 0.40 and l < 0.72)
@@ -169,6 +171,11 @@ func _bodies() -> void:
 	for i in 40:
 		a._process(0.02)
 	check("a fighter looks determined", float(a._face_now.tilt) > 0.15)
+	a.tipsy = 1.0
+	for i in 60:
+		a._process(0.02)
+	check("a drunk one looks it, even in a fight", float(a._face_now.tilt) < -0.1 and float(a._face_now.blush) > 0.5)
+	a.tipsy = 0.0
 	a.combat = false
 	a.talking = true
 	var widest := 0.0
@@ -353,6 +360,34 @@ func _look() -> void:
 	check("no sky shows above a window", not space.intersect_ray(q).is_empty())
 	g.queue_free()
 	await frames(2)
+
+
+## Scenery takes no place in the buffer of values each thing drawn may have for itself.
+func _still() -> void:
+	var made := 0
+	for path: String in ["res://forge/shaders/voxel.gdshader", "res://forge/shaders/americano.gdshader", "res://forge/shaders/americano_ink.gdshader", "res://forge/shaders/americano_voxel.gdshader"]:
+		var t := Still.twin(load(path))
+		var has := t.get_shader_uniform_list().map(func(u: Dictionary) -> String: return str(u.name))
+		made += int(not t.code.contains("instance uniform") and t.code.contains("const float fade = 0.0;") and has.size() == (load(path) as Shader).get_shader_uniform_list().size())
+	check("what only stands there has shaders without values of its own", made == 4)
+	var s := Shader.new()
+	s.code = "shader_type spatial;\ninstance uniform vec4 a : source_color = vec4(1.0);\n\tinstance uniform highp float b;\nuniform float c = 2.0;\nvoid fragment() { ALBEDO = a.rgb * b * c; }\n"
+	check("a game's own shader gets one too", Still.twin(s).code == "shader_type spatial;\nconst vec4 a = vec4(1.0);\nconst float b = float(0.0);\nuniform float c = 2.0;\nvoid fragment() { ALBEDO = a.rgb * b * c; }\n")
+	s = LevelMesher.SURFACE_SHADER
+	check("one that has nothing like that stays as it is", Still.twin(s) == s and Still.twin(AmericanoLook.surface_shader()) == AmericanoLook.surface_shader())
+	var mi := MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://forge/shaders/americano_ink.gdshader")
+	m.set_shader_parameter("width", 0.02)
+	mi.material_override = m
+	var had := Still.has_place(mi)
+	Still.make(mi)
+	var fixed := mi.material_override as ShaderMaterial
+	check("a thing can be made still, with what its material was set to", had and not Still.has_place(mi) and fixed != m and is_equal_approx(float(fixed.get_shader_parameter("width")), 0.02))
+	Still.wake(mi)
+	check("and woken again", mi.material_override == m and Still.has_place(mi))
+	mi.free()
 
 
 func _drawn() -> void:

@@ -13,9 +13,19 @@ const FIST_COMBO := [
 	{"anim": "uppercut", "damage": 30.0, "reach": 2.0, "windup": 0.12, "active": 0.1, "recover": 0.35, "launch": 5.0, "lift": 7.0},
 ]
 
+## Wide, from nowhere and hard to read. Bert boxes like this (the "fists" of his row in characters.gd).
+const DRUNKEN_COMBO := [
+	{"anim": "flail", "damage": 17.0, "reach": 2.3, "radius": 0.7, "windup": 0.09, "active": 0.1, "recover": 0.16, "launch": 3.0},
+	{"anim": "flail_l", "damage": 18.0, "reach": 2.3, "radius": 0.7, "windup": 0.08, "active": 0.1, "recover": 0.18, "launch": 3.0},
+	{"anim": "palms", "damage": 24.0, "reach": 2.2, "windup": 0.1, "active": 0.1, "recover": 0.24, "launch": 7.0, "stun": 0.25},
+	{"anim": "headbutt", "damage": 34.0, "reach": 2.0, "windup": 0.16, "active": 0.1, "recover": 0.38, "launch": 4.0, "lift": 3.0, "stun": 0.8},
+]
+
 const WEAPONS := {
 	"fists": {"name": "Fists", "slot": 0, "type": "melee", "ammo": "", "combo": FIST_COMBO,
 		"block": true, "block_mult": 0.5, "hit_sound": "punch", "organic": 1.0, "synthetic": 0.8},
+	"drunken_fist": {"name": "Drunken Fist", "slot": 0, "type": "melee", "ammo": "", "combo": DRUNKEN_COMBO, "cleave": 2,
+		"block": true, "block_mult": 0.45, "hit_sound": "punch", "organic": 1.0, "synthetic": 0.8},
 
 	# --- hitscan
 	"pistol": {"name": "Sidearm", "pair_name": "Twin Sidearms", "slot": 1, "type": "hitscan",
@@ -96,6 +106,19 @@ const WEAPONS := {
 			{"anim": "overhead", "damage": 95.0, "reach": 3.0, "windup": 0.14, "active": 0.12, "recover": 0.34, "launch": 10.0, "lift": 6.0, "stun": 0.8},
 		],
 		"charge": {"time": 0.9, "mult": 2.5}},
+	# --- one of a kind: only battle royales have them, a couple in each (docs/ENGINE.md §16.5). "like" takes everything else from another row
+	"magpie": {"like": "smg", "tier": "sss", "name": "Magpie", "desc": "Part of every hit comes back to you as shield.", "model": "magpie",
+		"damage": 15.0, "mag": 40, "rate": 0.07, "reload": 1.4, "leech": 0.4, "no_pair": true, "tracer": "#ff8ad0", "flash": "#ff8ad0"},
+	"mule_kick": {"like": "shotgun", "tier": "sss", "name": "Mule Kick", "desc": "Throws over whoever it hits, and you too: shoot at the ground and fly.", "model": "mule_kick",
+		"mag": 4, "pellets": 12, "damage": 12.0, "rate": 0.5, "kick": 0.2, "push": 15.0, "shove": 15.0, "no_pair": true},
+	"undertow": {"like": "grenade_launcher", "tier": "sss", "name": "Undertow", "desc": "Drags everybody near to where it lands. Then it bursts.", "model": "undertow",
+		"mag": 3, "projectile": {"pull": 9.0, "bounces": 0, "fuse": 0.0, "blast": 120.0, "color": "#a070ff", "size": 0.2}, "flash": "#a070ff"},
+	"stormcaller": {"like": "arc_staff", "tier": "sss", "name": "Stormcaller", "desc": "Lightning that jumps on, from whoever you hit to whoever is near.", "model": "stormcaller",
+		"type": "hitscan", "kind": "energy", "beam": true, "beam_width": 0.09, "auto": true, "mag": 14, "damage": 34.0, "rate": 0.38, "sound": "rail",
+		"chain": {"most": 3, "reach": 13.0, "share": 0.6}, "tracer": "#ffe66a", "flash": "#ffe66a"},
+	"long_look": {"like": "rail", "tier": "sss", "name": "Long Look", "desc": "Sees and shoots through walls. Aim to know who's behind them.", "model": "long_look",
+		"mag": 4, "damage": 80.0, "through": 0.6, "sees": 80.0, "tracer": "#7dffb0", "flash": "#7dffb0"},
+
 	"arc_staff": {"name": "Arc Staff", "slot": 5, "type": "projectile", "ammo": "cells", "mag": 18,
 		"damage": 24.0, "rate": 0.32, "auto": true, "spread": 1.0, "ads_spread": 0.2, "reload": 1.6,
 		"range": 120.0, "kick": 0.04, "sound": "plasma", "model": "arc_staff",

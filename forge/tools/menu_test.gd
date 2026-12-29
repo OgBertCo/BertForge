@@ -43,16 +43,16 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 ## A check that needs a picture or a window. CI has neither (--headless), so there it's left out.
-func seen(name: String, ok: bool) -> void:
+func seen(what: String, ok: bool) -> void:
 	if Game.no_screen:
-		print("SKIP  ", name.get_slice(" (", 0))
+		print("SKIP  ", what.get_slice(" (", 0))
 	else:
-		check(name, ok)
+		check(what, ok)
 
 
 func _wait(sec: float) -> void:
@@ -112,19 +112,19 @@ func _gone(n: Node) -> void:
 ## Walks a menu from where it starts, in all four directions, and returns the controls it never got to.
 func _missed(root: Control) -> Array:
 	await _frames()
-	var seen := {}
+	var been := {}
 	var todo: Array = [nav.picked()]
 	while not todo.is_empty():
 		var c: Control = todo.pop_back()
-		if c == null or seen.has(c):
+		if c == null or been.has(c):
 			continue
-		seen[c] = true
+		been[c] = true
 		nav.pick(c)
 		await get_tree().process_frame             # a list that scrolled needs one to move
 		for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 			if d.x == 0 or not (c is Slider or c is SpinBox):
 				todo.append(MenuNav.neighbour(root, c, d))
-	return MenuNav.controls(root).filter(func(o: Control) -> bool: return not seen.has(o)).map(_label)
+	return MenuNav.controls(root).filter(func(o: Control) -> bool: return not been.has(o)).map(_label)
 
 
 func _reach() -> void:
@@ -140,14 +140,14 @@ func _reach() -> void:
 			continue
 		m._nav.turn(id)
 		nav._forget(MenuNav.top())
-		var left := await _missed(m)
-		check("main menu, %s: everything can be reached %s" % [id, left], left.is_empty())
+		var missed := await _missed(m)
+		check("main menu, %s: everything can be reached %s" % [id, missed], missed.is_empty())
 	await _gone(m)
 	for id: String in SettingsTable.pages().map(func(p: Array) -> String: return p[0]):
 		SettingsView.last_page = id
 		var s := SettingsMenu.open()
-		var left := await _missed(MenuNav.top().root)
-		check("settings, %s: everything can be reached %s" % [id, left], left.is_empty())
+		var missed := await _missed(MenuNav.top().root)
+		check("settings, %s: everything can be reached %s" % [id, missed], missed.is_empty())
 		s.close()
 		await _frames(2)
 	Life.money = 500
@@ -165,9 +165,9 @@ func _reach() -> void:
 		(open[1] as Callable).call()
 		await _frames()
 		var n := MenuNav.controls(MenuNav.top().root).size()
-		var left := await _missed(MenuNav.top().root)
-		if n < 2 or not left.is_empty():
-			shown.append([open[0], n, left])
+		var missed := await _missed(MenuNav.top().root)
+		if n < 2 or not missed.is_empty():
+			shown.append([open[0], n, missed])
 		await _press("joy:1")
 		if ModalPanel.any_open():
 			shown.append([open[0], "B doesn't close it"])
@@ -461,6 +461,30 @@ func _play() -> void:
 	await _press("joy:12")
 	await _press("joy:0")
 	check("but can be used a moment later", first and chosen[0] == "menu")
+	# however much there is to say, one can get out of it
+	var many := [["Name", "Kills"]]
+	for i in 300:
+		many.append(["Somebody %d" % i, i])
+	for big: Array in [["a very long text", "word ".repeat(4000), null], ["three hundred players", "", ScoreTable.new()]]:
+		if big[2]:
+			(big[2] as ScoreTable).tell(many, 3)
+		scene.hud.end_screen("OVER", big[1], false, [["Retry", func() -> void: pass], ["Main menu", func() -> void: pass]], big[2])
+		await _frames()
+		await _wait(0.2)
+		var window := scene.get_viewport().get_visible_rect()
+		var ways := scene.hud._end.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree())
+		check("the buttons are in sight under %s" % big[0], ways.size() == 2 and ways.all(func(b: Button) -> bool: return window.encloses(b.get_global_rect())))
+		var scroll: ScrollContainer = scene.hud._end.find_children("*", "FitScroll", true, false)[0]
+		var was := scroll.scroll_vertical
+		Input.action_press("ui_page_down")
+		await _wait(0.3)
+		Input.action_release("ui_page_down")
+		check("which can be scrolled", was == 0 and scroll.scroll_vertical > 50)
+	scene.hud.end_screen("OVER", "One line.", false, [["Retry", func() -> void: pass]])
+	await _frames()
+	await _wait(0.2)
+	var short: ScrollContainer = scene.hud._end.find_children("*", "FitScroll", true, false)[0]
+	check("a short one is as small as it was", short.size.y < 60.0 and not short.get_v_scroll_bar().visible)
 	await _gone(scene)
 	get_tree().paused = false
 	await _mouse()

@@ -138,8 +138,8 @@ func lead() -> String:
 
 # ------------------------------------------------------------------ events
 
-func emit_event(name: String, data := {}) -> void:
-	event_fired.emit(name, data)
+func emit_event(event: String, data := {}) -> void:
+	event_fired.emit(event, data)
 	for id in quests.keys():
 		if quests[id].state != "active":
 			continue
@@ -149,7 +149,7 @@ func emit_event(name: String, data := {}) -> void:
 			continue
 		var st: Dictionary = steps[s]
 		var on: Dictionary = st.get("on", {})
-		if on.get("event", "") != name:
+		if on.get("event", "") != event:
 			continue
 		var ok := true
 		for k in on:
@@ -166,7 +166,7 @@ func emit_event(name: String, data := {}) -> void:
 			if int(quests[id].count) < int(st.count):
 				continue
 		advance(id)
-	Cutscene.on_event(name, data)      # after the quests, so a scene's "if" sees the new step
+	Cutscene.on_event(event, data)      # after the quests, so a scene's "if" sees the new step
 
 
 # ------------------------------------------------------------------ save / load

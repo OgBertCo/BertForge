@@ -40,7 +40,8 @@ Find out which one this folder is before you commit, push, tag, or open an issue
   something comes from `Palette` and has a sign or a word beside it (§13.13).
 - GDScript is statically typed where it can be. `:=` on a Variant (dictionary lookups, `get()`)
   fails to compile: write `var x: float = d["k"]`. Don't wrap a possibly-missing property in
-  `bool()`; compare with `== true`.
+  `bool()`; compare with `== true`. No warnings either (`check_scripts` lists them):
+  a local never takes the name of a member, a function or something built in (`name`, `seed`, `show`, `ready`).
 - After adding a script with a new `class_name`: `godot --headless --path . --import`.
 - Make original names, models and text; don't reproduce content from existing games.
 - Ask the user before the first commit, before pushing, and before deleting sample content.
@@ -71,6 +72,8 @@ godot --path . res://forge/tools/weather_test.tscn
 godot --path . res://forge/tools/waves_test.tscn
 godot --path . res://forge/tools/match_test.tscn
 godot --path . res://forge/tools/royale_test.tscn
+godot --path . res://forge/tools/land_test.tscn
+godot --path . res://forge/tools/vehicle_test.tscn
 godot --path . res://forge/tools/net_test.tscn
 godot --path . res://forge/tools/saves_test.tscn
 godot --path . res://forge/tools/settings_test.tscn

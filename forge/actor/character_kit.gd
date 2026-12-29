@@ -5,6 +5,9 @@ extends RefCounted
 var player: Node3D
 var slots: Array = [null, null, null, null, null]     # AbilityBase or null
 var perks: Array = []                                 # abilities without a slot, from upgrades (Progress)
+var _slots := []                                      # as they were when _all was made
+var _perks := []
+var _all := []
 
 
 func setup(p: Node3D, ability_ids: Array) -> void:
@@ -21,7 +24,7 @@ func setup(p: Node3D, ability_ids: Array) -> void:
 
 ## One more ability that runs by itself.
 func add_perk(id: String) -> void:
-	if perks.any(func(a: AbilityBase) -> bool: return a.row.get("key", "") == id):
+	if perks.any(func(perk: AbilityBase) -> bool: return perk.row.get("key", "") == id):
 		return
 	var a := _make(id, -1)
 	if a:
@@ -50,8 +53,13 @@ func _make(id: String, slot: int) -> AbilityBase:
 	return a
 
 
+## All of them that are there. Asked many times in every step, so the list is only made anew when one comes or goes.
 func each() -> Array:
-	return slots.filter(func(a: Variant) -> bool: return a != null) + perks
+	if slots != _slots or perks != _perks:
+		_slots = slots.duplicate()
+		_perks = perks.duplicate()
+		_all = slots.filter(func(a: Variant) -> bool: return a != null) + perks
+	return _all
 
 
 func use(i: int) -> void:

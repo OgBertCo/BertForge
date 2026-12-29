@@ -9,6 +9,8 @@ var kind := "health"           # health | armor | ammo | key | collectible | wea
 var id := ""                   # ammo type, key colour, weapon key, item id
 var amount := 25.0
 var respawn := 0.0             # seconds; 0 = once
+var rounds := -1               # in a gun that somebody has put down: what's left in it
+var left_by: Node              # and who that was: they don't take it again until they've stepped away
 var model_root: Node3D
 var _t := 0.0
 var _away := 0.0
@@ -34,7 +36,11 @@ func _ready() -> void:
 	model_root.position.y = 0.55
 	add_child(model_root)
 	_build_model()
+	Still.make(model_root)
 	body_entered.connect(_on_body)
+	body_exited.connect(func(b: Node) -> void:
+		if b == left_by:
+			left_by = null)
 	_tell_level.call_deferred()              # it may be put in its place only after this
 
 
@@ -56,8 +62,13 @@ func _build_model() -> void:
 	var col: Color = COLORS.get(kind, Color.WHITE)
 	if kind == "key":
 		col = Door.LOCK_COLORS.get(id, Color.WHITE)
-	if kind == "weapon":
+	if kind == "weapon" or kind == "item" and Belt.is_aid(id):
 		var w: Dictionary = Registry.weapon(id)
+		if kind == "item":
+			col = Palette.of("hp" if float(Belt.aid(id).get("hp", 0.0)) > 0.0 else "armor")
+		elif Tiers.of(id) != "":
+			col = Tiers.color(Tiers.of(id))
+			_letter(Tiers.of(id), col)
 		if AmericanoLook.active and AmericanoProp.has("gun_" + str(w.get("model", id))):
 			var g := BodyUtil.weapon_model(w, 0.02)
 			model_root.add_child(g)
@@ -129,9 +140,49 @@ func _build_model() -> void:
 			var d := BoxMesh.new()
 			d.size = Vector3(0.3, 0.3, 0.3)
 			mi.mesh = d
-	mi.material_override = m
+	mi.material_override = Fx.keep(m)
 	model_root.add_child(mi)
 	_glow_base(col)
+
+
+## Its tier: a colour, and the letter for whoever can't go by that. One of a kind can be seen from further off.
+func _letter(tier: String, col: Color) -> void:
+	var best := tier == "sss"
+	var l := Label3D.new()
+	l.text = Tiers.letter(tier)
+	l.font_size = 64
+	l.pixel_size = 0.0036 if not best else 0.0048
+	l.outline_size = 18
+	l.modulate = col.lightened(0.25)
+	l.outline_modulate = Color(0.05, 0.05, 0.08)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.position.y = 0.52
+	l.visibility_range_begin = 1.6
+	l.visibility_range_end = 60.0 if best else 26.0
+	model_root.add_child(l)
+	if best:
+		var beam := MeshInstance3D.new()
+		var tube := CylinderMesh.new()
+		tube.top_radius = 0.03
+		tube.bottom_radius = 0.12
+		tube.height = 2.6
+		tube.cap_top = false
+		tube.cap_bottom = false
+		tube.radial_segments = 12
+		beam.mesh = tube
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_color = Color(col, 0.2)
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA        # not in the face of whoever picks it up
+		m.distance_fade_min_distance = 1.5
+		m.distance_fade_max_distance = 5.0
+		beam.material_override = Fx.keep(m)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.position.y = 0.6
+		model_root.add_child(beam)
 
 
 func _glow_base(col: Color) -> void:
@@ -165,12 +216,26 @@ func shared() -> bool:
 func _on_body(b: Node) -> void:
 	if _away > 0.0 or not visible or is_queued_for_deletion():
 		return
-	if not b.has_method("give_pickup") or not PlayScene.mine(b):
+	if b == left_by or not b.has_method("give_pickup") or not PlayScene.mine(b):
 		return
-	if b.give_pickup(kind, id, amount):
+	if b.give_pickup(kind, id, amount, rounds) if rounds >= 0 else b.give_pickup(kind, id, amount):
 		if PlayScene.here and PlayScene.here.online and shared():
 			PlayScene.here.took(self, b)
 		taken_away(b)
+
+
+## With a full item bar (Belt): this, for what they have in hand.
+func interact_prompt(p: ForgePlayer) -> String:
+	var b := p.weapons.belt
+	if b == null:
+		return ""
+	var gives := p.weapons.right if b.slots.has(p.weapons.right) else b.slots[b.at]
+	return Lang.t("Take: %s   Leave: %s", [Tiers.title(id), Tiers.title(gives)])
+
+
+func interact(p: ForgePlayer) -> void:
+	if p.weapons.belt:
+		p.weapons.belt.swap(self)
 
 
 func taken_away(b: Node) -> void:

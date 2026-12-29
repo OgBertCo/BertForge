@@ -4,6 +4,8 @@ extends Node
 ## res://game/assets/sfx/<key>.ogg or .wav and it is used instead.
 
 signal subtitle_requested(text: String, seconds: float)
+## A sound begins that can be heard from here: `at` is null for one without a place, `db` how loud it is at the ears.
+signal sounded(key: String, at: Variant, db: float)
 
 const RATE := 22050
 const SFX_DIR := "res://game/assets/sfx"
@@ -64,6 +66,13 @@ const RECIPES := {
 	"lift_ding": [{"w": "sine", "f0": 880, "f1": 880, "d": 0.5, "g": 0.3, "decay": 7}, {"w": "sine", "f0": 698, "f1": 698, "d": 0.7, "g": 0.3, "decay": 6, "delay": 0.16}],
 	"door_locked": [{"w": "square", "f0": 220, "f1": 220, "d": 0.12, "g": 0.3, "decay": 15}, {"w": "square", "f0": 180, "f1": 180, "d": 0.16, "g": 0.3, "decay": 15, "delay": 0.13}],
 	"glass": [{"w": "noise", "d": 0.5, "g": 0.6, "hp": 3500, "decay": 7}, {"w": "sine", "f0": 4200, "f1": 3800, "d": 0.4, "g": 0.15, "decay": 9}],
+	"car_door": [{"w": "noise", "d": 0.14, "g": 0.7, "lp": 800, "decay": 26}, {"w": "sine", "f0": 130, "f1": 70, "d": 0.12, "g": 0.6, "decay": 26}, {"w": "noise", "d": 0.03, "g": 0.3, "hp": 1800, "decay": 70, "delay": 0.05}],
+	"engine_start": [{"w": "saw", "f0": 58, "f1": 74, "d": 0.42, "g": 0.4, "decay": 1.5, "lp": 900, "a": 0.02}, {"w": "noise", "d": 0.4, "g": 0.25, "lp": 1400, "decay": 2, "a": 0.02}, {"w": "saw", "f0": 60, "f1": 120, "d": 0.5, "g": 0.5, "decay": 5, "lp": 1100, "delay": 0.38}],
+	"crash": [{"w": "noise", "d": 0.5, "g": 1.0, "lp": 1600, "decay": 9}, {"w": "sine", "f0": 95, "f1": 38, "d": 0.35, "g": 1.0, "decay": 10}, {"w": "sine", "f0": 1350, "f1": 1180, "d": 0.3, "g": 0.14, "decay": 12, "delay": 0.02}, {"w": "noise", "d": 0.5, "g": 0.35, "hp": 2800, "decay": 8, "delay": 0.05}],
+	"skid": [{"w": "saw", "f0": 760, "f1": 690, "d": 0.3, "g": 0.12, "decay": 3, "lp": 2600, "a": 0.03}, {"w": "noise", "d": 0.3, "g": 0.3, "lp": 2400, "hp": 700, "decay": 4, "a": 0.03}],
+	"horn": [{"w": "saw", "f0": 392, "f1": 392, "d": 0.42, "g": 0.26, "decay": 0.6, "lp": 2200, "a": 0.01}, {"w": "saw", "f0": 494, "f1": 494, "d": 0.42, "g": 0.26, "decay": 0.6, "lp": 2200, "a": 0.01}],
+	"horn_bike": [{"w": "square", "f0": 587, "f1": 587, "d": 0.24, "g": 0.26, "decay": 1.0, "lp": 3000, "a": 0.01}],
+	"horn_truck": [{"w": "saw", "f0": 156, "f1": 156, "d": 0.75, "g": 0.36, "decay": 0.5, "lp": 1500, "a": 0.03}, {"w": "saw", "f0": 196, "f1": 196, "d": 0.75, "g": 0.32, "decay": 0.5, "lp": 1500, "a": 0.03}, {"w": "saw", "f0": 233, "f1": 233, "d": 0.75, "g": 0.26, "decay": 0.5, "lp": 1500, "a": 0.03}],
 	"slowmo_in": [{"w": "sine", "f0": 600, "f1": 140, "d": 0.45, "g": 0.35, "decay": 5}],
 	"slowmo_out": [{"w": "sine", "f0": 140, "f1": 600, "d": 0.3, "g": 0.3, "decay": 8}],
 	"beep": [{"w": "sine", "f0": 1000, "f1": 1000, "d": 0.08, "g": 0.3, "decay": 25}],
@@ -80,6 +89,9 @@ const RECIPES := {
 	"dash": [{"w": "noise", "d": 0.25, "g": 0.4, "lp": 2500, "hp": 300, "decay": 10, "a": 0.02}],
 	"shield": [{"w": "sine", "f0": 220, "f1": 440, "d": 0.4, "g": 0.3, "decay": 6}, {"w": "tri", "f0": 660, "f1": 880, "d": 0.4, "g": 0.2, "decay": 6}],
 	"emp": [{"w": "saw", "f0": 80, "f1": 1600, "d": 0.5, "g": 0.35, "decay": 5, "crush": 6}, {"w": "noise", "d": 0.5, "g": 0.4, "lp": 2500, "decay": 6}],
+	"flame": [{"w": "noise", "d": 0.75, "g": 0.75, "lp": 1500, "decay": 3.2, "a": 0.03}, {"w": "noise", "d": 0.6, "g": 0.5, "lp": 420, "decay": 3.0, "a": 0.02}, {"w": "sine", "f0": 90, "f1": 45, "d": 0.4, "g": 0.35, "decay": 6}],
+	"drink": [{"w": "sine", "f0": 210, "f1": 330, "d": 0.09, "g": 0.4, "decay": 16, "lp": 900}, {"w": "sine", "f0": 190, "f1": 310, "d": 0.09, "g": 0.4, "decay": 16, "lp": 900, "delay": 0.17}, {"w": "sine", "f0": 230, "f1": 360, "d": 0.10, "g": 0.4, "decay": 14, "lp": 900, "delay": 0.34}, {"w": "noise", "d": 0.4, "g": 0.10, "lp": 700, "decay": 5}],
+	"burp": [{"w": "saw", "f0": 96, "f1": 62, "d": 0.42, "g": 0.42, "decay": 3.5, "lp": 620, "a": 0.03}, {"w": "square", "f0": 71, "f1": 48, "d": 0.38, "g": 0.2, "decay": 4, "lp": 420, "a": 0.05}, {"w": "noise", "d": 0.3, "g": 0.18, "lp": 500, "decay": 7}],
 	"heal": [{"w": "sine", "f0": 440, "f1": 880, "d": 0.4, "g": 0.3, "decay": 6}],
 	"coin": [{"w": "square", "f0": 988, "f1": 988, "d": 0.06, "g": 0.25, "decay": 30}, {"w": "square", "f0": 1319, "f1": 1319, "d": 0.2, "g": 0.25, "decay": 14, "delay": 0.06}],
 	"talk": [{"w": "square", "f0": 380, "f1": 420, "d": 0.03, "g": 0.12, "decay": 60}],
@@ -96,6 +108,16 @@ const RECIPES := {
 }
 
 const VOICE_LIFT := 6.0       # voices sit this far above the rest
+
+## How many metres a sound carries, unless whoever plays it says so. Beyond that there's nothing at all.
+const CARRY := {"footstep": 22.0, "wade": 20.0, "stroke": 16.0, "splash": 30.0, "jump": 12.0, "land": 20.0, "slide": 20.0, "rung": 14.0, "gasp": 14.0, "swing": 14.0, "punch": 24.0,
+	"kick": 26.0, "hit_flesh": 22.0, "blade_hit": 26.0, "hit_metal": 26.0, "ricochet": 22.0, "impact": 22.0, "hurt": 18.0, "death": 30.0, "reload_out": 12.0, "reload_in": 12.0, "pump": 14.0,
+	"dry_fire": 10.0, "pickup": 12.0, "pickup_health": 12.0, "coin": 14.0, "buy": 14.0, "heal": 14.0, "cloak": 14.0, "dash": 24.0, "shield": 26.0, "hook": 26.0, "hook_bite": 26.0, "talk": 20.0,
+	"door": 22.0, "door_locked": 18.0, "glass": 35.0, "charge": 35.0, "car_door": 25.0, "drink": 14.0, "burp": 24.0, "flame": 40.0, "turret": 45.0, "slam": 45.0, "emp": 45.0, "explosion": 75.0}
+const CARRIES := 40.0         # the rest
+const EARSHOT := 60.0         # metres: from this far a gunfight between others is heard, or as far as the gun shoots if that's less...
+const LEAST := 30.0           # ...but no less than this
+const WHIZZ := 8.0            # a shot that comes this close to your ears is heard from as far as the gun shoots: that one means you
 
 ## Per-key gain trims (dB) and pitch variation overrides.
 const GAIN := {"footstep": -8.0, "ui_hover": -6.0, "talk": -8.0}
@@ -178,13 +200,19 @@ func play(key: String, db := 0.0, jitter := -1.0, bus := "World") -> void:
 	p.volume_db = db + GAIN.get(key, 0.0) + _fatigue(key) + randf_range(-1.2, 1.2)
 	p.pitch_scale = _pitch(key, jitter)
 	p.play()
+	sounded.emit(key, null, p.volume_db)
 
 
 func ui(key := "ui_click") -> void:
 	play(key, -2.0, 0.0, "UI")
 
 
-func play_at(key: String, pos: Vector3, db := 0.0, max_dist := 60.0, jitter := -1.0) -> void:
+## A sound with a place. It gets quieter with distance and stops at `max_dist` metres (0: what CARRY says).
+func play_at(key: String, pos: Vector3, db := 0.0, max_dist := 0.0, jitter := -1.0) -> void:
+	if max_dist <= 0.0:
+		max_dist = CARRY.get(key, CARRIES)
+	if from_ears(pos) >= max_dist:
+		return                                 # and it takes nobody else's turn
 	var s := stream(key)
 	if s == null:
 		return
@@ -195,6 +223,35 @@ func play_at(key: String, pos: Vector3, db := 0.0, max_dist := 60.0, jitter := -
 	p.volume_db = db + GAIN.get(key, 0.0) + _fatigue(key) + randf_range(-1.2, 1.2)
 	p.pitch_scale = _pitch(key, jitter)
 	p.play()
+	sounded.emit(key, pos, minf(p.volume_db - linear_to_db(maxf(from_ears(pos) / p.unit_size, 0.01)), p.max_db) + linear_to_db(1.0 - from_ears(pos) / max_dist))
+
+
+## Something a fighter does with their own hands (reloading, drinking): right at the ears if it's you, and quietly over there if it's
+## somebody else. Never play() for that: everybody on the map would be heard as if they were you.
+func by(who: Node3D, key: String, db := 0.0, jitter := -1.0) -> void:
+	if who == null or who.get("is_local") == true:
+		play(key, db, jitter)
+	elif who.is_inside_tree():
+		play_at(key, who.global_position + Vector3.UP * 1.3, db, 0.0, jitter)
+
+
+## Somebody else's shot, from a gun that carries `reach` metres. One that isn't meant for you is heard from EARSHOT away at most.
+func shot(key: String, from: Vector3, dir: Vector3, reach: float, db := 0.0) -> void:
+	var far := from_ears(from)
+	var near := clampf(reach, LEAST, EARSHOT)
+	if far > 6.0:
+		var ears := get_viewport().get_camera_3d().global_position
+		var on := clampf((ears - from).dot(dir), 0.0, reach)
+		if ears.distance_to(from + dir * on) < WHIZZ:
+			db += clampf(far * 0.1, 0.0, 8.0)
+			near = maxf(near, reach * 1.5)
+	play_at(key, from, db, near)
+
+
+## Metres from the camera, which is where the ears are. 0 where there is none.
+func from_ears(pos: Vector3) -> float:
+	var cam := get_viewport().get_camera_3d()
+	return cam.global_position.distance_to(pos) if cam else 0.0
 
 
 ## A line that must cut through, with a subtitle for as long as it runs.
@@ -238,7 +295,6 @@ func under_water(on: bool) -> void:
 
 var _music_id := ""
 var _music_bpm := 0.0
-var _music_start := 0
 var _synth_cache := {}
 var _synth_pending := {}
 var music_bpm := {}           # res:// path -> bpm, for beat sync of recorded tracks
@@ -370,11 +426,65 @@ func _bed_stream(key: String) -> AudioStream:
 				s.set("loop", true)
 			_bed_cache[key] = s
 			return s
-	if key in ["rain", "rain_roof", "wind"] and not _synth_pending.has("bed:" + key):
+	if (key in ["rain", "rain_roof", "wind"] or ENGINES.has(key)) and not _synth_pending.has("bed:" + key):
 		_synth_pending["bed:" + key] = WorkerThreadPool.add_task(func() -> void:
-			var made := synth_bed(key)
+			var made := synth_engine(ENGINES[key]) if ENGINES.has(key) else synth_bed(key)
 			_bed_done.call_deferred(key, made))
 	return null
+
+
+## Something that goes on and on, for whoever has a player of its own for it: an engine. null while it's being made.
+func loop(key: String) -> AudioStream:
+	return _bed_stream(key)
+
+
+## Engines at a middling speed; what drives them changes the pitch. fire: bangs a second. body: how much of each bang is
+## a low thump. rasp: how sharp it is. rattle: what shakes along. odd: how uneven one bang is to the next.
+const ENGINES := {
+	"engine_bike": {"fire": 46.0, "body": 0.55, "rasp": 0.75, "rattle": 0.10, "odd": 0.35, "lp": 2600.0},
+	"engine_car": {"fire": 74.0, "body": 0.5, "rasp": 0.5, "rattle": 0.06, "odd": 0.12, "lp": 1900.0},
+	"engine_diesel": {"fire": 30.0, "body": 0.9, "rasp": 0.35, "rattle": 0.32, "odd": 0.22, "lp": 1300.0},
+}
+
+
+## A second and a bit of an engine, whose end runs into its beginning: a row of bangs, one like the other or nearly.
+static func synth_engine(e: Dictionary) -> AudioStreamWAV:
+	var bangs := 48
+	var each := int(RATE / float(e.fire))
+	var n := bangs * each
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(e))
+	for b in bangs:
+		var loud := 1.0 + rng.randf_range(-1.0, 1.0) * float(e.odd) + (0.25 * float(e.odd) if b % 2 == 0 else 0.0)
+		var tone := 1.0 + rng.randf_range(-0.05, 0.05)
+		for i in each * 3:                               # each rings on under the next two
+			var t := float(i) / RATE
+			var u := float(i) / each
+			var s := sin(TAU * float(e.fire) * tone * t) * exp(-1.6 * u) * float(e.body)
+			s += (fmod(t * float(e.fire) * 2.0 * tone, 1.0) * 2.0 - 1.0) * exp(-3.0 * u) * float(e.rasp) * 0.5
+			s += rng.randf_range(-1.0, 1.0) * exp(-5.0 * u) * float(e.rattle)
+			buf[(b * each + i) % n] += s * loud * 0.5
+	# twice through the filter, so that it has settled where the loop starts
+	var k := 1.0 - exp(-TAU * float(e.lp) / RATE)
+	var y := 0.0
+	for round_ in 2:
+		for i in n:
+			y += (buf[i] - y) * k
+			if round_ == 1:
+				buf[i] = y
+	var bytes := PackedByteArray()
+	bytes.resize(n * 2)
+	for i in n:
+		bytes.encode_s16(i * 2, clampi(int(tanh(buf[i]) * 27000.0), -32768, 32767))
+	var st := AudioStreamWAV.new()
+	st.format = AudioStreamWAV.FORMAT_16_BITS
+	st.mix_rate = RATE
+	st.data = bytes
+	st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	st.loop_end = n
+	return st
 
 
 func _bed_done(key: String, s: AudioStreamWAV) -> void:
@@ -385,7 +495,7 @@ func _bed_done(key: String, s: AudioStreamWAV) -> void:
 
 
 ## Seven seconds of rain or wind whose end runs into its beginning.
-static func synth_bed(key: String) -> AudioStreamWAV:
+func synth_bed(key: String) -> AudioStreamWAV:
 	var n := RATE * 7
 	var over := RATE / 2                     # the last half second is mixed into the first
 	var buf := PackedFloat32Array()

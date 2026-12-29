@@ -318,7 +318,6 @@ static func on_path(lv: GridLevel, path: PackedVector3Array, i: int) -> Dictiona
 ## the doors, call the car, let it come, get in and press the button. done() says when they're there.
 func lead(who: Node3D, from: int, to: int) -> Vector3:
 	var me := who.global_position
-	var mid := global_position + Vector3.UP * _y
 	if holds(who):
 		if moving or at == to:
 			return Vector3.INF
@@ -472,7 +471,7 @@ func _show() -> void:
 func _show_floor() -> void:
 	if car == null:
 		return
-	var f := clampi(roundi(_y / H) + int(stops[0]), 0, level.data.floors() - 1)
+	var f := clampi(roundi(_y / H) + int(stops[0]), 0, level.data.floors() - 1)          # _y counts from its lowest stop
 	var arrow := 0 if not moving else (1 if target > at else -1)
 	if f * 3 + arrow == _shown:
 		return
@@ -523,13 +522,13 @@ static func _platform_model(on: Node3D, solid: bool) -> void:
 
 
 ## An elevator as the editor shows it, from the foot of its column up to storey `top`, with the car at the stop
-## nearest to storey `at` and its doors open there. Nothing in it moves or stops anybody.
-static func model(d: LevelData, x: int, y: int, f: int, top := 99, at := 0) -> Node3D:
+## nearest to storey `car_at` and its doors open there. Nothing in it moves or stops anybody.
+static func model(d: LevelData, x: int, y: int, f: int, top := 99, car_at := 0) -> Node3D:
 	var root := Node3D.new()
 	var foot := d.elevator_foot(x, y, f)
 	var here := foot
 	for s: int in d.elevator_stops(x, y, foot):
-		if s <= top and absi(s - at) < absi(here - at) or here == foot and d.opts(x, y, foot).get("stop", true) == false:
+		if s <= top and absi(s - car_at) < absi(here - car_at) or here == foot and d.opts(x, y, foot).get("stop", true) == false:
 			here = s
 	if d.elevator_is_platform(x, y, f):
 		var p := Node3D.new()

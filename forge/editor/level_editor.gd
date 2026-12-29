@@ -62,6 +62,7 @@ var top_down := false
 # scene nodes
 var _geo: Node3D
 var blocks := {}                  # the level as it's drawn: LevelMesher.block_of(cell) -> its node
+var _ground: Land                 # what its hills are made of, laid out flat: null without any
 var _shown: LevelData             # as it was when it was last drawn: only what has changed since is drawn again
 var _shown_how := []
 var _by_cell := {}                # cell -> what stands in it, of _markers
@@ -641,6 +642,9 @@ func _rebuild_now() -> void:
 		var m := LevelMesher.new(data)
 		m.max_storey = data.floors() - 1 if show_upper else storey
 		m.hide_roof_storey = storey if hide_roofs else -1
+		if cells == null:
+			_ground = Land.of(data).flattened() if data.meta.has("land") and Land.problems(data).is_empty() else null
+		m.land = _ground
 		var last := LevelMesher.block_of(Vector3i(data.width - 1, data.height - 1, mini(data.floors() - 1, m.max_storey)))
 		var again := {}
 		if cells == null:
@@ -754,6 +758,8 @@ func _rebuild_marker(c: Vector3i, top: int) -> void:
 			out.append(arrow)
 		if c.z != storey:
 			_dim(n)
+		elif n:
+			Still.make(n)
 		if labels and c.z == storey and e.get("cat", "") in ["Enemies", "NPCs", "Gameplay"]:
 			var l := Label3D.new()
 			l.text = str(e.get("label", ch)) + _opts_hint(opts)
@@ -802,9 +808,10 @@ func _rebuild_props(the_same := false) -> void:
 		if the_same and (arr[i].has("prop") or arr[i].has("light")):
 			continue
 		var n := PreviewRenderer.free_thing(arr[i], data)
+		Still.make(n)
 		n.set_meta("prop_index", i)
 		if maxi(data.width, data.height) > LevelMesher.PIECE * 2:
-			for m: VoxModel in n.find_children("*", "VoxModel", true, false):
+			for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 				Prop.far_look(m)
 		if the_same:
 			var was := _props.get_child(i)
@@ -1802,21 +1809,21 @@ func _build_left() -> void:
 				data.remove_storey(storey)
 				set_storey(storey - 1)
 				mark_dirty(true))))
-	var tr := UiKit.hbox(4)
-	v.add_child(tr)
-	tr.add_child(UiKit.label("Theme", 14, UiKit.DIM))
+	var line := UiKit.hbox(4)
+	v.add_child(line)
+	line.add_child(UiKit.label("Theme", 14, UiKit.DIM))
 	_theme_opt = OptionButton.new()
 	for t in Registry.themes:
 		_theme_opt.add_item(Registry.themes[t].get("name", t))
 	_theme_opt.item_selected.connect(_on_theme)
-	tr.add_child(_theme_opt)
+	line.add_child(_theme_opt)
 	var roofs := CheckBox.new()
 	roofs.text = "Hide roofs (C)"
 	roofs.button_pressed = hide_roofs
 	roofs.toggled.connect(func(on: bool) -> void:
 		hide_roofs = on
 		mark_dirty(true))
-	tr.add_child(roofs)
+	line.add_child(roofs)
 	# tools
 	var tools := UiKit.hbox(3)
 	v.add_child(tools)
@@ -2288,17 +2295,22 @@ func _opt_field(c: Vector3i, o: Dictionary, f: Array) -> Control:
 			var cb := CheckBox.new()
 			var by_itself: bool = f[2] if f.size() > 2 else false       # what the game takes it for without the option
 			cb.button_pressed = bool(o.get(key, by_itself))
-			cb.toggled.connect(func(on: bool) -> void: setv.call(on if on != by_itself else ""))
+			cb.toggled.connect(func(on: Variant) -> void: setv.call(on if on != by_itself else ""))
 			row.add_child(cb)
 		"number":
 			var le := LineEdit.new()
 			le.text = str(o.get(key, ""))
 			le.placeholder_text = str(f[2]) if f.size() > 2 else ""       # what it is without the option
 			le.custom_minimum_size.x = 120
-			le.text_submitted.connect(func(t: String) -> void: setv.call(float(t) if t != "" else ""))
+			var typed := func(t: String) -> void:
+				if t == "":
+					setv.call("")
+				else:
+					setv.call(float(t))
+			le.text_submitted.connect(typed)
 			le.focus_exited.connect(func() -> void:
 				if le.text != str(o.get(key, "")):
-					setv.call(float(le.text) if le.text != "" else ""))
+					typed.call(le.text))
 			row.add_child(le)
 		_:
 			var le2 := LineEdit.new()

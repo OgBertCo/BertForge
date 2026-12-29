@@ -19,7 +19,7 @@ func _ready() -> void:
 	var ids := str(Game.args.get("body", "")).split(",", false)
 	if ids.is_empty():
 		ids = PackedStringArray(Registry.bodies.keys())
-	var show := str(Game.args.get("show", "turn"))
+	var view := str(Game.args.get("show", "turn"))
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(W, H)
 	_vp.own_world_3d = true
@@ -34,9 +34,9 @@ func _ready() -> void:
 	_vp.add_child(_cam)
 	for id in ids:
 		_shots.clear()
-		await _shoot(id, show, ids)
-		_save("%s_%s" % [id if show != "lineup" else "all", show])
-		if show == "lineup":
+		await _shoot(id, view, ids)
+		_save("%s_%s" % [id if view != "lineup" else "all", view])
+		if view == "lineup":
 			break
 	get_tree().quit()
 
@@ -110,8 +110,8 @@ func _settle(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
 
-func _shoot(id: String, show: String, ids: PackedStringArray) -> void:
-	if show == "lineup":
+func _shoot(id: String, view: String, ids: PackedStringArray) -> void:
+	if view == "lineup":
 		_vp.size = Vector2i(300 * ids.size(), 620)
 		for i in ids.size():
 			var o := _make(ids[i])
@@ -129,7 +129,7 @@ func _shoot(id: String, show: String, ids: PackedStringArray) -> void:
 	_stage.add_child(b)
 	if b is AmericanoCharacter and (b as AmericanoCharacter).info.has("tris"):
 		print("%s: %d triangles" % [id, (b as AmericanoCharacter).info.tris])
-	match show:
+	match view:
 		"poses":
 			for p: String in ["idle", "run", "aim", "aim_both", "combat", "crouch", "sit", "jump", "talk", "guard"]:
 				for f in ["airborne", "aiming", "aim_both", "talking", "crouching", "combat", "sitting", "blade_guard"]:
@@ -196,7 +196,7 @@ func _shoot(id: String, show: String, ids: PackedStringArray) -> void:
 	b.queue_free()
 
 
-func _save(name: String) -> void:
+func _save(what: String) -> void:
 	if _shots.is_empty():
 		return
 	var cols := mini(_shots.size(), 5 if _shots.size() != 6 else 3)
@@ -206,5 +206,5 @@ func _save(name: String) -> void:
 	for i in _shots.size():
 		sheet.blit_rect(_shots[i], Rect2i(Vector2i.ZERO, s), Vector2i(i % cols * s.x, i / cols * s.y))
 	DirAccess.make_dir_recursive_absolute("res://screenshots")
-	sheet.save_png("res://screenshots/turn_%s.png" % name)
-	print("saved screenshots/turn_%s.png" % name)
+	sheet.save_png("res://screenshots/turn_%s.png" % what)
+	print("saved screenshots/turn_%s.png" % what)

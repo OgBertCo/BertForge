@@ -213,7 +213,7 @@ func start_match(params: Dictionary) -> void:
 func be_patient(on: bool, peer := 0) -> void:
 	if not is_online():
 		return
-	for id: int in ([peer] if peer != 0 else multiplayer.get_peers()):
+	for id: int in (PackedInt32Array([peer]) if peer != 0 else multiplayer.get_peers()):
 		var line := _peer.get_peer(id) if multiplayer.is_server() or id == 1 else null
 		if line:
 			line.set_timeout(32, int(PATIENCE * 1000.0) if on else 5000, int(PATIENCE * 1000.0) if on else 30000)

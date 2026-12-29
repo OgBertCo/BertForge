@@ -133,8 +133,8 @@ static func entries() -> Array:
 		if not groups.has(g):
 			g = "Other"
 		out.append({"id": "prop:" + id, "label": p.get("name", id), "cat": "Decor (free placed)", "sub": g,
-			"kind": "prop", "prop": id, "model": {"type": "vox", "path": Registry.vox("props", p.get("model", id)), "size": float(p.get("size", 0.05))},
-			"color": p.get("color", "#a0a0a0"), "glyph": "", "desc": _prop_desc(p), "facing": true})
+			"kind": "prop", "prop": id, "model": {"type": "vehicle", "vehicle": id} if p.has("vehicle") else {"type": "vox", "path": Registry.vox("props", p.get("model", id)), "size": float(p.get("size", 0.05))},
+			"color": p.get("color", "#a0a0a0"), "glyph": "", "desc": "Something to drive. It needs open ground, and doors are too narrow for it." if p.has("vehicle") else _prop_desc(p), "facing": true})
 	# --- free lights
 	for n: String in LIGHT_PRESETS:
 		var col: Array = LIGHT_PRESETS[n]
@@ -142,7 +142,6 @@ static func entries() -> Array:
 			"model": {"type": "marker", "glyph": "*"}, "color": Color(col[0], col[1], col[2]).to_html(false), "glyph": "*",
 			"desc": "A free-placed point light (sidecar). Height with [ and ]."})
 	# --- NPCs
-	var default_npc := ""
 	for id: String in Registry.npcs:
 		var n: Dictionary = Registry.npcs[id]
 		if not n.has("model"):

@@ -48,7 +48,7 @@ func _parts(rim: Mesh, fill: Mesh, color: Color) -> void:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		m.albedo_color = Color(color, 0.9 if i == 0 else 0.32)
-		mi.material_override = m
+		mi.material_override = Fx.keep(m)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		if i == 1:

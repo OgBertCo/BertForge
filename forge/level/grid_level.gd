@@ -26,6 +26,8 @@ var pickups: PickupMap          # where everything lies that can be picked up; n
 var ziplines: Array[Zipline] = []
 var grapples: Array[GrapplePoint] = []
 var flag_stands: Array[FlagStand] = []
+var vehicles: Array[Vehicle] = []        # what can be driven (§4.14)
+var _drive: DriveMap
 var room_of := {}              # point id -> room index
 var room_links := {}           # room -> {room: true}
 var placed := {}               # "f:x:y", or "prop:<n>" for the sidecar's -> the node made for it
@@ -43,6 +45,7 @@ var weather: Weather           # rain, snow, wind (§10.14); its `on` says wheth
 var under_water: UnderWater
 var stealth: Stealth           # who has noticed what, the alarm, light and dark (§7.13)
 var drops := false             # is there anywhere to fall out of it? Then those who think for themselves look where they step
+var land: Land                 # hills and roads (§10.16); null on level ground
 var _broken := {}
 ## Optional hook: enemies path through and ride elevators. Off unless the level sidecar sets
 ## "ai_elevators": true or the project setting bert_forge/ai_elevators is true.
@@ -57,6 +60,11 @@ static func create(d: LevelData, preview_mode := false) -> GridLevel:
 	g.data = d
 	g.preview = preview_mode
 	return g
+
+
+func _exit_tree() -> void:
+	if land and LevelData.land == land:
+		LevelData.land = null
 
 
 func _ready() -> void:
@@ -75,6 +83,8 @@ func build() -> void:
 	entities = Node3D.new()
 	entities.name = "Entities"
 	add_child(entities)
+	land = Land.of(data)
+	LevelData.land = land
 	water = WaterMap.new(data)
 	ladders = Ladder.all(data)
 	AmericanoLook.begin(data)
@@ -103,6 +113,7 @@ func build() -> void:
 	weather.setup(self)
 	add_child(weather)
 	Blood.warm(self)
+	Fx.warm()
 	if AmericanoLook.active:
 		AmericanoLook.dress(entities)
 	build_graph()
@@ -207,6 +218,15 @@ static func _ground_material(theme_id: String) -> Material:
 	return LevelMesher.material(theme_id, "ground" if Registry.theme(theme_id).has("ground") else "floor")
 
 
+## The theme of the walls here: the storey's, or that of the last of the sidecar's "walls" the cell is in (§10.4).
+static func theme_at(d: LevelData, cell: Vector3i) -> String:
+	var out := d.theme_for(cell.z)
+	for r: Dictionary in d.meta.get("walls", []):
+		if cell.x >= int(r.rect[0]) and cell.y >= int(r.rect[1]) and cell.x <= int(r.rect[2]) and cell.y <= int(r.rect[3]):
+			out = str(r.theme)
+	return out
+
+
 ## Two sidecar extras for levels out in the open. "ground": true (or a theme id) carries the floor on
 ## to the horizon; "fence": true stops people at the edge of the grid with a wall nobody sees.
 func _build_surroundings() -> void:
@@ -218,7 +238,7 @@ func _build_surroundings() -> void:
 		mi.name = "Ground"
 		mi.mesh = _ground_mesh(w, d)
 		mi.position.y = data.street() * LevelData.STOREY
-		mi.material_override = _ground_material(g if g is String else data.theme_for(data.street()))
+		mi.material_override = LevelMesher.material("land:" + land.looks[0], "ground") if land else _ground_material(g if g is String else data.theme_for(data.street()))
 		geometry.add_child(mi)
 	if data.meta.get("fence", false) == true:
 		var body := StaticBody3D.new()
@@ -241,11 +261,11 @@ func _ground_mesh(w: float, d: float) -> Mesh:
 	var far := 800.0
 	var rects: Array[Rect2] = []
 	var f := data.street()
-	if water.is_empty() and f == 0 and data.find_all("`").is_empty() and data.find_all("\"").is_empty():
+	if land == null and water.is_empty() and f == 0 and data.find_all("`").is_empty() and data.find_all("\"").is_empty():
 		rects.append(Rect2(w * 0.5 - far, d * 0.5 - far, far * 2.0, far * 2.0))
 	else:
 		rects = [Rect2(-far, -far, far * 2.0 + w, far), Rect2(-far, d, far * 2.0 + w, far), Rect2(-far, 0, far, d), Rect2(w, 0, far, d)]
-		for y in data.height:
+		for y in (0 if land else data.height):
 			var from := 0
 			for x in data.width + 1:
 				if x == data.width or water.cells.has(Vector3i(x, y, f)) or f > 0 and data.ch(x, y, f) in ["_", "~", "E", "`", "\""] or f == 0 and data.ch(x, y, f) in ["`", "\""]:
@@ -292,7 +312,7 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 			var door := Door.new()
 			door.lock_color = LevelData.KEY_COLORS.get(c, "")
 			door.style = o.get("door", "swing")
-			door.paint = Registry.theme(d.theme_for(cell.z)).get("door", {})
+			door.paint = Registry.theme(theme_at(d, cell)).get("door", {})
 			if not Wires.heard(o).is_empty():              # the colour of the switch that works it
 				door.paint = door.paint.merged({"strip": Wires.color_of(d, Wires.heard(o)[0])}, true)
 				door.emblem = Wires.emblem_of(d, Wires.heard(o)[0])
@@ -307,7 +327,7 @@ static func fitting(d: LevelData, cell: Vector3i, c: String, o: Dictionary) -> N
 		"&":
 			var bw := BreakableWall.new()
 			bw.cell = cell
-			bw.theme_id = d.theme_for(cell.z)
+			bw.theme_id = theme_at(d, cell)
 			return bw
 		"l":
 			return hanging_light(d, cell, o)
@@ -383,13 +403,13 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 		"T":
 			node = TrainingDummy.new()
 		";":
-			var tr := TriggerZone.new()
-			tr.trigger_id = o.get("trigger", "t_%d_%d_%d" % [cell.z, cell.x, cell.y])
-			tr.size = Vector3(float(o.get("w", 1)) * C, H, float(o.get("d", 1)) * C)
-			tr.once = bool(o.get("once", true))
-			tr.cutscene = o.get("cutscene", "")
-			tr.checkpoint = o.get("checkpoint", false) == true
-			node = tr
+			var zone := TriggerZone.new()
+			zone.trigger_id = o.get("trigger", "t_%d_%d_%d" % [cell.z, cell.x, cell.y])
+			zone.size = Vector3(float(o.get("w", 1)) * C, H, float(o.get("d", 1)) * C)
+			zone.once = bool(o.get("once", true))
+			zone.cutscene = o.get("cutscene", "")
+			zone.checkpoint = o.get("checkpoint", false) == true
+			node = zone
 		"Z":
 			var z := TriggerZone.new()
 			z.trigger_id = o.get("zone", "zone")
@@ -535,10 +555,14 @@ func _spawn_props() -> void:
 			b.level = self
 			node = b
 		else:
-			node = Prop.create(p.get("prop", ""), p)
+			var prop_id := str(p.get("prop", ""))
+			if Registry.vehicles.has(prop_id):
+				node = Vehicle.make(prop_id)
+			else:
+				node = Prop.create(prop_id, p)
 		if node == null:
 			continue
-		node.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+		node.position = Vector3(float(pos[0]), float(pos[1]) + LevelData.rise(float(pos[0]), float(pos[2])), float(pos[2]))
 		node.rotation.y = deg_to_rad(float(p.get("yaw", 0.0)))
 		placed["prop:%d" % n] = node
 		node.set_meta("key", "prop:%d" % n)
@@ -604,10 +628,12 @@ func _point_pos(x: int, y: int, f: int) -> Vector3:
 
 var _graphs := {}                # what somebody can do (CLIMB | SWIM) -> their graph
 var _blocked := {}               # point id -> true
+var _deep := false               # is there water to swim in
 
 
 func build_graph() -> void:
 	_graphs.clear()
+	_deep = water != null and water.cells.values().any(func(w: Dictionary) -> bool: return w.deep)
 	ai_elevators = bool(data.meta.get("ai_elevators", ProjectSettings.get_setting("bert_forge/ai_elevators", false)))
 	astar = graph_for(CLIMB)
 	for k in doors:
@@ -630,7 +656,7 @@ func forget_rides(what := RIDE) -> void:
 func graph_for(how: int) -> AStar3D:
 	if ladders.is_empty():
 		how &= ~CLIMB
-	if water == null or not water.cells.values().any(func(w: Dictionary) -> bool: return w.deep):
+	if not _deep:
 		how &= ~SWIM
 	if elevators.is_empty():
 		how &= ~RIDE
@@ -651,7 +677,7 @@ func graph_for(how: int) -> AStar3D:
 const STEPS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]
 
 func _make_graph(how: int) -> AStar3D:
-	var astar := AStar3D.new()
+	var graph := AStar3D.new()
 	var w := data.width
 	var go := PackedByteArray()                    # by point id: can they stand there (1, on a ramp 2, in a door 3)? Big levels ask a million times
 	go.resize(w * data.height * data.floors())
@@ -664,7 +690,8 @@ func _make_graph(how: int) -> AStar3D:
 					continue
 				if walkable(x, y, f, how):
 					go[pid(x, y, f)] = 2 if LevelData.is_ramp(c) else 3 if LevelData.is_door(c) else 1
-					astar.add_point(pid(x, y, f), _point_pos(x, y, f))
+					graph.add_point(pid(x, y, f), _point_pos(x, y, f))
+	var corners := _taken_corners()
 	for f in data.floors():
 		for y in data.height:
 			for x in w:
@@ -677,14 +704,14 @@ func _make_graph(how: int) -> AStar3D:
 					var part := 1 if data.ch(x - d.x, y - d.y, f) == c else 0
 					if part == 0:
 						if walkable(x - d.x, y - d.y, f, how):
-							astar.connect_points(a, pid(x - d.x, y - d.y, f))
+							graph.connect_points(a, pid(x - d.x, y - d.y, f))
 						if data.ch(x + d.x, y + d.y, f) == c:
-							astar.connect_points(a, pid(x + d.x, y + d.y, f))
+							graph.connect_points(a, pid(x + d.x, y + d.y, f))
 					else:
 						var lx := x + d.x
 						var ly := y + d.y
 						if walkable(lx, ly, f + 1, how):
-							astar.connect_points(a, pid(lx, ly, f + 1))
+							graph.connect_points(a, pid(lx, ly, f + 1))
 					continue
 				for d: Vector2i in STEPS:
 					var nx := x + d.x
@@ -695,33 +722,50 @@ func _make_graph(how: int) -> AStar3D:
 						continue
 					if d.x != 0 and d.y != 0 and (go[a + d.x] == 0 or go[a + w] == 0 or go[a] == 3 or go[b] == 3):
 						continue
-					astar.connect_points(a, b)
+					if d.x != 0 and d.y != 0 and not corners.is_empty() and corners.has(Vector3i(x + maxi(d.x, 0), y + 1, f)):
+						continue
+					if land and f == 0 and absf(land.mid(x, y) - land.mid(nx, y + d.y)) > Land.WALK * (1.0 if d.x == 0 or d.y == 0 else 1.414):
+						continue
+					graph.connect_points(a, b)
 				# up and down through deep water
 				if how & SWIM and f + 1 < data.floors() and data.ch(x, y, f) == "/" and data.ch(x, y, f + 1) == "/":
-					astar.connect_points(a, pid(x, y, f + 1))
+					graph.connect_points(a, pid(x, y, f + 1))
 	if how & CLIMB:
 		for l in ladders:
 			for e in l.exits:
-				if astar.has_point(pid(l.cell.x, l.cell.y, l.cell.z)) and astar.has_point(pid(e.x, e.y, e.z)):
-					astar.connect_points(pid(l.cell.x, l.cell.y, l.cell.z), pid(e.x, e.y, e.z))
-	_link_elevators(astar, how & RIDE != 0)
+				if graph.has_point(pid(l.cell.x, l.cell.y, l.cell.z)) and graph.has_point(pid(e.x, e.y, e.z)):
+					graph.connect_points(pid(l.cell.x, l.cell.y, l.cell.z), pid(e.x, e.y, e.z))
+	_link_elevators(graph, how & RIDE != 0)
 	if how & ZIP:
 		for z in ziplines:
 			if not z.runs():
 				continue
 			for l: Array in z.links():
-				_link(astar, l[0], l[1])
+				_link(graph, l[0], l[1])
 	if how & HOOK:
 		for g in grapples:
 			if g.lands and g.runs():
 				for c in g.near_stands():
-					_link(astar, c, LevelData.world_to_cell(g.land + Vector3.UP * 0.05))
-	return astar
+					_link(graph, c, LevelData.world_to_cell(g.land + Vector3.UP * 0.05))
+	return graph
 
 
-func _link(astar: AStar3D, a: Vector3i, b: Vector3i) -> void:
-	if astar.has_point(pid(a.x, a.y, a.z)) and astar.has_point(pid(b.x, b.y, b.z)):
-		astar.connect_points(pid(a.x, a.y, a.z), pid(b.x, b.y, b.z), false)
+## Where four cells meet and a tree or the like stands: nobody goes from one to the other across there.
+func _taken_corners() -> Dictionary:
+	var out := {}
+	for p: Dictionary in data.meta.get("props", []):
+		if not p.has("prop") or Registry.prop(str(p.prop)).get("solid", false) != true or not p.get("pos") is Array:
+			continue
+		var x := float(p.pos[0]) / C
+		var y := float(p.pos[2]) / C
+		if absf(x - roundf(x)) < 0.25 and absf(y - roundf(y)) < 0.25:
+			out[Vector3i(roundi(x), roundi(y), floori((float(p.pos[1]) + 0.5) / H))] = true
+	return out
+
+
+func _link(graph: AStar3D, a: Vector3i, b: Vector3i) -> void:
+	if graph.has_point(pid(a.x, a.y, a.z)) and graph.has_point(pid(b.x, b.y, b.z)):
+		graph.connect_points(pid(a.x, a.y, a.z), pid(b.x, b.y, b.z), false)
 
 
 ## The zipline that takes you from one of these points of a path to the other, null if none does.
@@ -781,20 +825,22 @@ func _nearest_id(g: AStar3D, pos: Vector3) -> int:
 	var c := LevelData.world_to_cell(pos + Vector3.UP * 0.1)
 	if data.inside(c.x, c.y, c.z):
 		var id := pid(c.x, c.y, c.z)
-		if g.has_point(id) and not g.is_point_disabled(id) and absf(g.get_point_position(id).y - pos.y) < 0.5 and not LevelData.is_ramp(data.ch(c.x, c.y, c.z)):
+		if land and c.z == 0:
+			pos.y = maxf(pos.y, land.at(pos.x, pos.z))            # nobody who asks means somewhere under the hill
+		if g.has_point(id) and not g.is_point_disabled(id) and absf(g.get_point_position(id).y - pos.y) < (Land.WALK if land and not land.level[c.y * data.width + c.x] else 0.5) and not LevelData.is_ramp(data.ch(c.x, c.y, c.z)):
 			return id
 	return g.get_closest_point(pos)
 
 
 func find_path(from: Vector3, to: Vector3, how := CLIMB) -> PackedVector3Array:
-	var astar := graph_for(how)
-	if astar.get_point_count() == 0:
+	var graph := graph_for(how)
+	if graph.get_point_count() == 0:
 		return PackedVector3Array()
-	var a := _nearest_id(astar, from)
-	var b := _nearest_id(astar, to)
+	var a := _nearest_id(graph, from)
+	var b := _nearest_id(graph, to)
 	if a < 0 or b < 0:
 		return PackedVector3Array()
-	var path := astar.get_point_path(a, b)
+	var path := graph.get_point_path(a, b)
 	# The path starts at the graph point nearest `from` (our cell's centre). If we're already past
 	# it toward the next point, drop it: walking back to it on every replan pinned slow walkers
 	# (brutes, escorts) inside their first cell.
@@ -986,6 +1032,23 @@ func floor_of(pos: Vector3) -> int:
 	return LevelData.world_to_cell(pos).z
 
 
+## Is somebody with their feet here inside a wall, or under the ground? Not merely against it.
+func in_wall(pos: Vector3) -> bool:
+	var c := LevelData.world_to_cell(pos + Vector3.UP * 0.5)
+	if not data.inside(c.x, c.y, 0) or c.z >= data.floors():
+		return false
+	if c.z < 0:
+		return pos.y < -0.8 and data.ch(c.x, c.y, 0) in ["#", "&", ",", ".", "=", "D", "(", "[", "{"]
+	if land and pos.y < land.at(pos.x, pos.z) - 0.8 and not LevelData.is_water(data.ch(c.x, c.y, 0)):
+		return true
+	var ch := data.ch(c.x, c.y, c.z)
+	if ch != "#" and (ch != "&" or _broken.has(LevelData.key(c.z, c.x, c.y))):
+		return false
+	var x := pos.x - c.x * C
+	var y := pos.z - c.y * C
+	return minf(minf(x, C - x), minf(y, C - y)) > 0.12
+
+
 ## True if there is a real floor (not a roof) at this world point, for mantling.
 func is_ledge_floor(pos: Vector3) -> bool:
 	var c := LevelData.world_to_cell(pos + Vector3.UP * 0.2)
@@ -1033,8 +1096,59 @@ func window_near(pos: Vector3, dir: Vector3, reach := 2.2) -> WindowPane:
 ## A breakable wall gave way: the cell becomes floor and the graphs update live.
 func break_wall(cell: Vector3i) -> void:
 	_broken[LevelData.key(cell.z, cell.x, cell.y)] = true
-	build_graph()
+	if not wide() or not _open_up(cell):
+		build_graph()
 	cell_changed.emit(cell)
+
+
+## One more cell to walk on, in the graphs there are: on a big level making them anew takes a second or two. False: it can't be
+## done like that here, because stairs come into it.
+func _open_up(cell: Vector3i) -> bool:
+	var around := []
+	for y in range(cell.y - 1, cell.y + 2):
+		for x in range(cell.x - 1, cell.x + 2):
+			if data.inside(x, y, cell.z):
+				if LevelData.is_ramp(data.ch(x, y, cell.z)) or cell.z > 0 and LevelData.is_ramp(data.ch(x, y, cell.z - 1)):
+					return false
+				around.append(Vector2i(x, y))
+	var id := pid(cell.x, cell.y, cell.z)
+	var corners := _taken_corners()
+	for g: AStar3D in _graphs.values():
+		g.add_point(id, _point_pos(cell.x, cell.y, cell.z))
+		for a: Vector2i in around:
+			for d: Vector2i in STEPS:
+				if around.has(a + d) and _steps_over(g, a, d, cell.z, corners):
+					g.connect_points(pid(a.x, a.y, cell.z), pid(a.x + d.x, a.y + d.y, cell.z))
+	# to whoever listens it's a doorway between the rooms it touches
+	var touching := {}
+	for n in astar.get_point_connections(id):
+		if room_of.has(n):
+			touching[room_of[n]] = true
+	for r: int in touching:
+		room_of[id] = r
+		for r2: int in touching:
+			if r != r2:
+				room_links[r][r2] = true
+	return true
+
+
+## May somebody go from one cell to the next one there? As in _make_graph(), where it's written out because it has to be quick.
+func _steps_over(g: AStar3D, a: Vector2i, d: Vector2i, f: int, corners: Dictionary) -> bool:
+	var b := a + d
+	if not g.has_point(pid(a.x, a.y, f)) or not g.has_point(pid(b.x, b.y, f)):
+		return false
+	var askew := d.x != 0 and d.y != 0
+	if askew and (not g.has_point(pid(b.x, a.y, f)) or not g.has_point(pid(a.x, b.y, f)) or LevelData.is_door(data.ch(a.x, a.y, f)) or LevelData.is_door(data.ch(b.x, b.y, f)) \
+			or corners.has(Vector3i(a.x + maxi(d.x, 0), a.y + 1, f))):
+		return false
+	return not land or f > 0 or absf(land.mid(a.x, a.y) - land.mid(b.x, b.y)) <= Land.WALK * (1.414 if askew else 1.0)
+
+
+## Where wheels can go, worked out when somebody first wants to know.
+func drive_map() -> DriveMap:
+	if _drive == null:
+		_drive = DriveMap.new(data, land)
+	return _drive
 
 
 func spawn_points(chars: String) -> Array:
@@ -1045,7 +1159,7 @@ func spawn_points(chars: String) -> Array:
 
 
 func bounds() -> AABB:
-	return AABB(Vector3(0, -1, 0), Vector3(data.width * C, data.floors() * H + 2, data.height * C))
+	return AABB(Vector3(0, -1, 0), Vector3(data.width * C, data.floors() * H + 2 + (land.most if land else 0.0), data.height * C))
 
 
 ## One Elevator per column of "E" cells, standing at the lowest stop.
@@ -1071,6 +1185,8 @@ func _spawn_elevators() -> void:
 
 
 func elevator_at(pos: Vector3) -> Elevator:
+	if elevators.is_empty():
+		return null
 	var c := LevelData.world_to_cell(pos)
 	return elevators.get(Vector2i(c.x, c.y), null)
 
@@ -1078,7 +1194,7 @@ func elevator_at(pos: Vector3) -> Elevator:
 ## Every stop is a point of its own, joined to the cells its doors open to; a bare platform's to all four sides.
 ## For those who ride (`ride`) the stops are joined to each other too, but not where a keycard is still needed.
 ## The others only know the first door: they couldn't call the car to walk through.
-func _link_elevators(astar: AStar3D, ride: bool) -> void:
+func _link_elevators(graph: AStar3D, ride: bool) -> void:
 	for cell: Vector2i in elevators:
 		var el: Elevator = elevators[cell]
 		if el.car == null and not ride:
@@ -1087,18 +1203,18 @@ func _link_elevators(astar: AStar3D, ride: bool) -> void:
 		for i in el.stops.size():
 			var f: int = el.stops[i]
 			var id := pid(cell.x, cell.y, f)
-			if not astar.has_point(id):
-				astar.add_point(id, LevelData.cell_center(cell.x, cell.y, f))
+			if not graph.has_point(id):
+				graph.add_point(id, LevelData.cell_center(cell.x, cell.y, f))
 			var out := false
 			for d: Vector2i in (data.elevator_doors(cell.x, cell.y, f) if el.car else LevelData.SIDES.values()):
 				var n := pid(cell.x + d.x, cell.y + d.y, f)
-				if data.inside(cell.x + d.x, cell.y + d.y, f) and astar.has_point(n):
+				if data.inside(cell.x + d.x, cell.y + d.y, f) and graph.has_point(n):
 					if ride or not out:
-						astar.connect_points(id, n)
+						graph.connect_points(id, n)
 					out = true
 			if ride and not el.locks.has(i) and not el.dark.has(i):
 				if prev >= 0:
-					astar.connect_points(prev, id)
+					graph.connect_points(prev, id)
 				prev = id
 
 

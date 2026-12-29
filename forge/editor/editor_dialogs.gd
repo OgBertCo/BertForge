@@ -167,7 +167,7 @@ static func settings(ed: LevelEditor) -> void:
 			bare.meta["mode"] = d.mode()
 			if d.meta.survival == Survival.wanted(bare):
 				d.meta.erase("survival")
-		var modes := Array((f.modes as LineEdit).text.split(",")).map(func(m: String) -> String: return m.strip_edges()).filter(func(m: String) -> bool: return m != "")
+		var modes := Array((f.modes as LineEdit).text.split(",")).map(func(s: String) -> String: return s.strip_edges()).filter(func(s: String) -> bool: return s != "")
 		if modes.is_empty():
 			d.meta.erase("modes")
 		else:
@@ -534,7 +534,7 @@ static func generate(ed: LevelEditor) -> void:
 	var tpls: Array = ProcGen.templates().keys()
 	var tpl := _option(tpls, tpls[0])
 	var size := _option(ProcGen.SIZES.keys(), "medium")
-	var seed := _line(str(randi() % 100000))
+	var seed_box := _line(str(randi() % 100000))
 	var storeys := _option(["1", "2", "3", "4"], "1")
 	var diff := _option(["0", "1", "2"], "1")
 	var haz := HSlider.new()
@@ -544,7 +544,7 @@ static func generate(ed: LevelEditor) -> void:
 	haz.value = 0.3
 	_row(g, "Template", tpl)
 	_row(g, "Size", size)
-	_row(g, "Seed", seed)
+	_row(g, "Seed", seed_box)
 	_row(g, "Storeys", storeys)
 	_row(g, "Difficulty", diff)
 	_row(g, "Hazards", haz)
@@ -555,13 +555,18 @@ static func generate(ed: LevelEditor) -> void:
 	var row := UiKit.hbox(6)
 	m.body.add_child(row)
 	row.add_child(UiKit.button("Generate", func() -> void:
-		var d := ProcGen.generate(tpls[tpl.selected], int(seed.text), ProcGen.SIZES.keys()[size.selected],
+		var d := ProcGen.generate(tpls[tpl.selected], int(seed_box.text), ProcGen.SIZES.keys()[size.selected],
 			{"difficulty": diff.selected, "hazards": haz.value, "storeys": storeys.selected + 1})
 		ed.load_data(d, "")
 		ed.mark_dirty(true)
 		m.close()))
-	row.add_child(UiKit.button("New seed", func() -> void: seed.text = str(randi() % 100000)))
+	row.add_child(UiKit.button("New seed", func() -> void: seed_box.text = str(randi() % 100000)))
 	row.add_child(UiKit.button("Cancel", m.close))
+	m.body.add_child(UiKit.button("A battle royale map instead…", func() -> void:
+		m.close()
+		NewMap.open(func(d: LevelData) -> void:
+			ed.load_data(d, "")
+			ed.mark_dirty(true))))
 
 
 # ------------------------------------------------------------------ cutscenes

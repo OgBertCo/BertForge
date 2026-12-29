@@ -11,7 +11,7 @@ func _setup() -> void:
 
 func use() -> void:
 	if charges <= 0:
-		Sfx.play("dry_fire", -6.0)
+		Sfx.by(player, "dry_fire", -6.0)
 		return
 	charges -= 1
 	var m: Vector2 = player.input.move
@@ -23,7 +23,7 @@ func use() -> void:
 	player.iframe_t = maxf(player.iframe_t, 0.15)
 	player.sliding = false
 	Sfx.play_at("dash", player.global_position)
-	Game.shake(0.12)
+	Game.shake(0.12, player)
 
 
 func tick(real: float) -> void:

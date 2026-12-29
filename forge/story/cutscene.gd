@@ -113,41 +113,41 @@ static func level_now() -> GridLevel:
 
 
 ## A scene by id: the current level's own ones first, then the game's table.
-static func find(id: String, lv: LevelData = null) -> Dictionary:
+static func find(scene_id: String, lv: LevelData = null) -> Dictionary:
 	if lv == null:
 		var g := level_now()
 		lv = g.data if g else null
 	if lv:
 		var own: Dictionary = lv.meta.get("cutscenes", {})
-		if own.has(id):
-			var d: Dictionary = (own[id] as Dictionary).duplicate(true)
-			d["key"] = id
+		if own.has(scene_id):
+			var d: Dictionary = (own[scene_id] as Dictionary).duplicate(true)
+			d["key"] = scene_id
 			return d
-	return Registry.cutscene(id)
+	return Registry.cutscene(scene_id)
 
 
 ## Plays a scene. Returns it (await scene.finished), or null if it doesn't apply: seen already and
 ## "once", its "if" fails, no such scene, or an online match. While another one runs it waits its turn.
-static func play(id: String, params := {}) -> Cutscene:
-	var d := find(id)
+static func play(scene_id: String, params := {}) -> Cutscene:
+	var d := find(scene_id)
 	if d.is_empty():
-		push_warning("Cutscene: no scene '%s'" % id)
+		push_warning("Cutscene: no scene '%s'" % scene_id)
 		return null
 	if Game.flag("no-cutscenes") or Net.is_online():
 		return null
 	var is_replay: bool = params.get("replay", false) == true
 	if not is_replay:
-		if bool(d.get("once", d.has("on"))) and Story.get_flag("seen:" + id) == true:
+		if bool(d.get("once", d.has("on"))) and Story.get_flag("seen:" + scene_id) == true:
 			return null
 		if d.has("if") and not DialogueRunner.check(d["if"]):
 			return null
 	if active():
-		_queue.append([id, params])
+		_queue.append([scene_id, params])
 		return null
 	var where := str(d.get("level", ""))
 	var lv := level_now()
 	if where != "" and params.get("here", false) != true and (lv == null or lv.data.path != where):
-		visit(id, params)
+		visit(scene_id, params)
 		return null
 	return play_data(d, params)
 
@@ -176,17 +176,17 @@ static func play_data(d: Dictionary, params := {}) -> Cutscene:
 
 
 ## Story calls this for every event: scenes with a matching "on" start by themselves.
-static func on_event(name: String, data: Dictionary) -> void:
-	var ids: Array = Registry.cutscene_starts.get(name, [])
+static func on_event(event: String, data: Dictionary) -> void:
+	var ids: Array = Registry.cutscene_starts.get(event, [])
 	var lv := level_now()
 	if lv:
 		for k: String in lv.data.meta.get("cutscenes", {}):
 			var od: Dictionary = lv.data.meta.cutscenes[k].get("on", {})
-			if od.get("event", "") == name and not ids.has(k):
+			if od.get("event", "") == event and not ids.has(k):
 				ids = ids + [k]
 	for k: String in ids:
 		var on: Dictionary = find(k).get("on", {})
-		if on.get("event", "") != name:
+		if on.get("event", "") != event:
 			continue
 		if on.keys().all(func(q: String) -> bool: return q == "event" or str(data.get(q, "")) == str(on[q])):
 			play(k)
@@ -195,13 +195,13 @@ static func on_event(name: String, data: Dictionary) -> void:
 ## Goes to the scene's own level, plays it there, then goes on to params.then (a scene path) with
 ## params.then_params. Without them it comes back to the place we left. "replay": nothing it does
 ## touches the save.
-static func visit(id: String, params := {}) -> void:
+static func visit(scene_id: String, params := {}) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var here := tree.current_scene
 	if here is MissionScene and not params.has("then"):
-		push_warning("Cutscene '%s' plays in another level: starting it here would drop the mission in progress" % id)
+		push_warning("Cutscene '%s' plays in another level: starting it here would drop the mission in progress" % scene_id)
 		return
-	var p := {"cutscene": id, "level": str(params.get("level", find(id).get("level", ""))), "replay": params.get("replay", false)}
+	var p := {"cutscene": scene_id, "level": str(params.get("level", find(scene_id).get("level", ""))), "replay": params.get("replay", false)}
 	if params.has("runner"):
 		p["runner"] = params.runner
 	if params.has("then"):
@@ -684,33 +684,33 @@ func _walk(a: CutsceneActor, where: Variant, speed: float, o: Dictionary) -> voi
 # ================================================================== people and places
 
 ## A performer by name. `warn` off: a speaker who isn't in the level (a voice on the radio) is fine.
-func actor(name: String, warn := true) -> CutsceneActor:
-	if actors.has(name) and (actors[name] as CutsceneActor).alive():
-		return actors[name]
-	var n := _find_node(name)
+func actor(who: String, warn := true) -> CutsceneActor:
+	if actors.has(who) and (actors[who] as CutsceneActor).alive():
+		return actors[who]
+	var n := _find_node(who)
 	if n == null:
 		if warn:
-			push_warning("Cutscene '%s': no actor '%s' in this level" % [id, name])
+			push_warning("Cutscene '%s': no actor '%s' in this level" % [id, who])
 		return null
 	for k in actors:
 		if (actors[k] as CutsceneActor).node == n:
 			return actors[k]
-	var a := CutsceneActor.new(self, name, n)
-	actors[name] = a
+	var a := CutsceneActor.new(self, who, n)
+	actors[who] = a
 	return a
 
 
-func _find_node(name: String) -> Node3D:
-	if name == "player":
+func _find_node(who: String) -> Node3D:
+	if who == "player":
 		return get_tree().get_first_node_in_group("player") as Node3D
 	for n in get_tree().get_nodes_in_group("npc"):
-		if n is ForgeNPC and ((n as ForgeNPC).npc_id == name or str((n as ForgeNPC).opts.get("tag", "")) == name or (n as ForgeNPC).speaker_name() == name):
+		if n is ForgeNPC and ((n as ForgeNPC).npc_id == who or str((n as ForgeNPC).opts.get("tag", "")) == who or (n as ForgeNPC).speaker_name() == who):
 			return n
 	for c: Companion in get_tree().get_nodes_in_group("companion"):
-		if c.id == name:
+		if c.id == who:
 			return c
 	for e in get_tree().get_nodes_in_group("enemy"):
-		if e is Enemy and (e as Enemy).tag == name and (e as Enemy).is_alive():
+		if e is Enemy and (e as Enemy).tag == who and (e as Enemy).is_alive():
 			return e
 	return null
 
@@ -719,30 +719,30 @@ func stage() -> Node:
 	return level.entities if level else get_parent()
 
 
-func _spawn(name: String, o: Dictionary) -> void:
+func _spawn(who: String, o: Dictionary) -> void:
 	var n := CutsceneStandIn.create(o)
 	if n == null:
-		push_warning("Cutscene '%s': can't build '%s' from %s" % [id, name, o])
+		push_warning("Cutscene '%s': can't build '%s' from %s" % [id, who, o])
 		return
-	n.name = "Actor_" + name
+	n.name = "Actor_" + who
 	stage().add_child(n)
-	var a := CutsceneActor.new(self, name, n)
+	var a := CutsceneActor.new(self, who, n)
 	a.spawned = true
-	actors[name] = a
+	actors[who] = a
 	a.take()
 	var p := place(o.get("at", [0, 0, 0]), a)
 	a.place(p.pos, float(p.yaw) if p.has("yaw") else 0.0)
 
 
-func pose_def(name: String) -> Dictionary:
-	if name == "":
+func pose_def(pose: String) -> Dictionary:
+	if pose == "":
 		return {}
 	var own: Dictionary = Registry.cutscene_poses
-	if own.has(name):
-		return own[name]
-	if not CutsceneActor.POSES.has(name):
-		push_warning("Cutscene '%s': no pose '%s'" % [id, name])
-	return CutsceneActor.POSES.get(name, {})
+	if own.has(pose):
+		return own[pose]
+	if not CutsceneActor.POSES.has(pose):
+		push_warning("Cutscene '%s': no pose '%s'" % [id, pose])
+	return CutsceneActor.POSES.get(pose, {})
 
 
 ## Where a PLACE is: {pos, yaw?}. `who` is the actor going there: another actor's place is a step
@@ -772,13 +772,13 @@ func place(v: Variant, who: CutsceneActor = null, exact := false) -> Dictionary:
 
 
 ## A mark placed in the level editor: {pos, yaw, pitch, fov, kind}, angles in radians.
-func mark(name: String) -> Dictionary:
-	return find_mark(level.data, name) if level else {}
+func mark(called: String) -> Dictionary:
+	return find_mark(level.data, called) if level else {}
 
 
-static func find_mark(d: LevelData, name: String) -> Dictionary:
+static func find_mark(d: LevelData, called: String) -> Dictionary:
 	for m: Dictionary in d.meta.get("marks", []):
-		if str(m.get("name", "")) == name:
+		if str(m.get("name", "")) == called:
 			var p: Array = m.get("pos", [0, 0, 0])
 			return {"pos": Vector3(float(p[0]), float(p[1]), float(p[2])), "yaw": deg_to_rad(float(m.get("yaw", 0.0))),
 				"pitch": deg_to_rad(float(m.get("pitch", 0.0))), "fov": float(m.get("fov", DEFAULT_FOV)), "kind": str(m.get("kind", "actor"))}
@@ -1052,9 +1052,9 @@ func _open_spot(from: Vector3, want: Vector3) -> Vector3:
 
 ## Problems in a scene's data, as sentences: unknown steps, missing arguments, marks, people,
 ## dialogues. `d` is the level it plays in (null: skip the checks that need one).
-static func problems(def: Dictionary, d: LevelData = null) -> Array[String]:
+static func problems(scene: Dictionary, d: LevelData = null) -> Array[String]:
 	var out: Array[String] = []
-	if not def.get("steps", null) is Array or (def.steps as Array).is_empty():
+	if not scene.get("steps", null) is Array or (scene.steps as Array).is_empty():
 		out.append("it has no steps")
 		return out
 	var cast := {"player": true}
@@ -1068,7 +1068,7 @@ static func problems(def: Dictionary, d: LevelData = null) -> Array[String]:
 		for k in d.meta.get("opts", {}):
 			if (d.meta.opts[k] as Dictionary).has("tag"):
 				cast[str(d.meta.opts[k].tag)] = true
-	_check_steps(def.steps, d, cast, out)
+	_check_steps(scene.steps, d, cast, out)
 	return out
 
 
@@ -1140,9 +1140,9 @@ static func _check_steps(steps: Array, d: LevelData, cast: Dictionary, out: Arra
 						_check_steps(s[i], d, cast, out)
 
 
-static func _check_actor(name: String, d: LevelData, cast: Dictionary, out: Array[String]) -> void:
-	if d and not cast.has(name):
-		out.append("no actor '%s' in the level" % name)
+static func _check_actor(who: String, d: LevelData, cast: Dictionary, out: Array[String]) -> void:
+	if d and not cast.has(who):
+		out.append("no actor '%s' in the level" % who)
 
 
 static func _check_place(v: Variant, d: LevelData, cast: Dictionary, out: Array[String]) -> void:

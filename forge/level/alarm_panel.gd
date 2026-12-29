@@ -81,7 +81,8 @@ func emp(sec: float) -> void:
 ## Where to stand to press it.
 func stand() -> Vector3:
 	var p := global_position - global_basis.z * 0.9
-	p.y = floorf(p.y / LevelData.STOREY + 0.01) * LevelData.STOREY
+	var up := LevelData.rise(p.x, p.z)
+	p.y = floorf((p.y - up) / LevelData.STOREY + 0.01) * LevelData.STOREY + up
 	return p
 
 

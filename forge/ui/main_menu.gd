@@ -10,7 +10,6 @@ var _info: VBoxContainer
 var _char_label: Label
 var _char_desc: Label
 var _char_icons: AbilityIcon.Row
-var _mission_level := ""
 var _upgrades: Button             # on the Missions page, for the operator picked on the right
 var _match: MatchSetup            # the Multiplayer page's rows
 var _difficulties: Array = []     # its pickers, on the Story and the Missions page
@@ -254,7 +253,9 @@ func _select_char(id: String) -> void:
 	if _preview_body:
 		_preview_body.queue_free()
 	var body := BodyUtil.make_body("characters", p.get("body", id), p.get("rig", ""))
-	_preview_body = body if body else BodyUtil.placeholder(Color(p.get("color", "#ffffff")))
+	_preview_body = body
+	if body == null:
+		_preview_body = BodyUtil.placeholder(Color(p.get("color", "#ffffff")))
 	_preview_root.add_child(_preview_body)
 	if body:
 		var w: Dictionary = Registry.weapon(p.get("signature", ""))
@@ -266,7 +267,10 @@ func _select_char(id: String) -> void:
 	_show_level()
 	_char_label.add_theme_color_override("font_color", Color(p.get("color", "#ffffff")))
 	_char_icons.show_for(p)
-	_char_desc.text = "%s\n%s" % [Keys.fill(p.get("desc", "")), Lang.t("Signature: %s", Registry.weapon(p.get("signature", "")).get("name", "-"))]
+	var own := str(p.get("signature", ""))
+	if own == "fists":
+		own = str(p.get("fists", own))
+	_char_desc.text = "%s\n%s" % [Keys.fill(p.get("desc", "")), Lang.t("Signature: %s", Registry.weapon(own).get("name", "-"))]
 	Sfx.ui()
 	_fit_info.call_deferred()
 

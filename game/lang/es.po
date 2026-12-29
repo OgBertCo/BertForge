@@ -18,6 +18,10 @@ msgstr "Instalación de Pruebas 7  ·  plantilla del motor"
 msgid "Fists"
 msgstr "Puños"
 
+#: weapon drunken_fist  abilitie drunken_fist
+msgid "Drunken Fist"
+msgstr "Puño ebrio"
+
 #: weapon pistol
 msgid "Sidearm"
 msgstr "Pistola reglamentaria"
@@ -69,6 +73,46 @@ msgstr "Monohoja"
 #: weapon hammer
 msgid "Pile Driver"
 msgstr "Martinete"
+
+#: weapon magpie
+msgid "Magpie"
+msgstr "Urraca"
+
+#: weapon magpie
+msgid "Part of every hit comes back to you as shield."
+msgstr "Parte de cada impacto vuelve a ti como escudo."
+
+#: weapon mule_kick
+msgid "Mule Kick"
+msgstr "Coz de mula"
+
+#: weapon mule_kick
+msgid "Throws over whoever it hits, and you too: shoot at the ground and fly."
+msgstr "Derriba a quien alcanza, y a ti también: dispara al suelo y vuela."
+
+#: weapon undertow
+msgid "Undertow"
+msgstr "Resaca"
+
+#: weapon undertow
+msgid "Drags everybody near to where it lands. Then it bursts."
+msgstr "Arrastra a todos los cercanos hacia donde cae. Luego estalla."
+
+#: weapon stormcaller
+msgid "Stormcaller"
+msgstr "Llamatormentas"
+
+#: weapon stormcaller
+msgid "Lightning that jumps on, from whoever you hit to whoever is near."
+msgstr "Un rayo que salta de quien alcanzas a quien esté cerca."
+
+#: weapon long_look
+msgid "Long Look"
+msgstr "Vista larga"
+
+#: weapon long_look
+msgid "Sees and shoots through walls. Aim to know who's behind them."
+msgstr "Ve y dispara a través de las paredes. Apunta para saber quién hay detrás."
 
 #: weapon arc_staff
 msgid "Arc Staff"
@@ -182,6 +226,18 @@ msgstr "Alguacil"
 msgid "The county's one sheriff. Steady hands, a long rifle and a scattergun for conversations up close. Overwatch marks targets, and the barrier is there for people who don't listen."
 msgstr "La única sheriff del condado. Pulso firme, un rifle largo y una escopeta para las conversaciones de cerca. Vigilancia marca objetivos, y la barrera es para la gente que no escucha."
 
+#: character bert
+msgid "Bert"
+msgstr "Bert"
+
+#: character bert
+msgid "Drunken Master"
+msgstr "Maestro borracho"
+
+#: character bert
+msgid "An old oni with a gourd that never runs dry. Every drink makes his fists hit harder and the room spin faster. He staggers out of the way, rolls through people like a barrel, and what he can't punch he breathes fire on."
+msgstr "Un viejo oni con una calabaza que nunca se vacía. Con cada trago sus puños pegan más fuerte y la sala gira más deprisa. Se aparta tambaleándose, rueda entre la gente como un barril, y a lo que no puede pegar le escupe fuego."
+
 #: abilitie second_wind
 msgid "Second Wind"
 msgstr "Segundo aliento"
@@ -257,6 +313,22 @@ msgstr "Barrera"
 #: abilitie haymaker
 msgid "Haymaker"
 msgstr "Gancho"
+
+#: abilitie gourd
+msgid "Gourd"
+msgstr "Calabaza"
+
+#: abilitie stagger_step
+msgid "Stagger Step"
+msgstr "Paso tambaleante"
+
+#: abilitie fire_breath
+msgid "Fire Breath"
+msgstr "Aliento de fuego"
+
+#: abilitie tumble
+msgid "Barrel Roll"
+msgstr "Rodada de barril"
 
 #: enemie trooper
 msgid "Security Trooper"
@@ -354,6 +426,18 @@ msgstr "Mirar el tablón de trabajos"
 msgid "Drink"
 msgstr "Beber"
 
+#: vehicle motorcycle
+msgid "Motorcycle"
+msgstr "Motocicleta"
+
+#: vehicle sports_car
+msgid "Sports car"
+msgstr "Deportivo"
+
+#: vehicle diesel_truck
+msgid "Diesel truck"
+msgstr "Camión diésel"
+
 #: item coffee
 msgid "Coffee"
 msgstr "Café"
@@ -397,6 +481,30 @@ msgstr "Botiquín"
 #: item medkit
 msgid "Restores 50 health."
 msgstr "Recupera 50 de salud."
+
+#: item bandage
+msgid "Bandage"
+msgstr "Venda"
+
+#: item bandage
+msgid "Restores 25 health."
+msgstr "Restaura 25 de salud."
+
+#: item shield_cell
+msgid "Shield cell"
+msgstr "Célula de escudo"
+
+#: item shield_cell
+msgid "Fifty points of shield, for a battle royale."
+msgstr "Cincuenta puntos de escudo, para un battle royale."
+
+#: item shield_pack
+msgid "Shield pack"
+msgstr "Paquete de escudo"
+
+#: item shield_pack
+msgid "A full shield, for a battle royale."
+msgstr "Un escudo completo, para un battle royale."
 
 #: item focus_tonic
 msgid "Focus Tonic"
@@ -1533,7 +1641,11 @@ msgstr "Armas"
 msgid "One of a kind"
 msgstr "Únicas"
 
-#: game/abilities/instinct.gd:30
+#: game/abilities/fire_breath.gd:66
+msgid "drink first"
+msgstr "bebe primero"
+
+#: game/abilities/instinct.gd:31
 msgid "Instinct: you can sense enemies behind walls"
 msgstr "Instinto: percibes a los enemigos tras las paredes"
 
@@ -1637,6 +1749,106 @@ msgstr "¡Más faros! ¡Vienen por la carretera, por los dos lados!"
 msgid "Foundry"
 msgstr "Fundición"
 
+#: level arena_halcyon_ridge
+msgid "Summit Base"
+msgstr "Base de la Cumbre"
+
+#: level arena_halcyon_ridge
+msgid "Eagle Point"
+msgstr "Punta del Águila"
+
+#: level arena_halcyon_ridge
+msgid "Climbers' Camp"
+msgstr "Campamento de Escaladores"
+
+#: level arena_halcyon_ridge
+msgid "Halcyon"
+msgstr "Halcyon"
+
+#: level arena_halcyon_ridge
+msgid "Mirror Quay"
+msgstr "Muelle del Espejo"
+
+#: level arena_halcyon_ridge
+msgid "The Hermitage"
+msgstr "La Ermita"
+
+#: level arena_halcyon_ridge  level arena_tarrow_reach
+msgid "Barley Farm"
+msgstr "Granja de la Cebada"
+
+#: level arena_halcyon_ridge  level arena_larkmoor
+msgid "The Orchard"
+msgstr "El Huerto"
+
+#: level arena_halcyon_ridge  level arena_tarrow_reach
+msgid "Freight Yard"
+msgstr "Estación de Carga"
+
+#: level arena_halcyon_ridge  level arena_harrow_vale
+msgid "Mill Row"
+msgstr "Calle del Molino"
+
+#: level arena_halcyon_ridge
+msgid "Garron Hold"
+msgstr "Castillo Garron"
+
+#: level arena_halcyon_ridge
+msgid "Upper Moss"
+msgstr "Musgo Alto"
+
+#: level arena_halcyon_ridge
+msgid "Slate Quarry"
+msgstr "Cantera de Pizarra"
+
+#: level arena_halcyon_ridge  level arena_larkmoor
+msgid "The Breakers"
+msgstr "El Desguace"
+
+#: level arena_halcyon_ridge
+msgid "Moor Halt"
+msgstr "Apeadero del Páramo"
+
+#: level arena_halcyon_ridge
+msgid "Fernley"
+msgstr "Fernley"
+
+#: level arena_halcyon_ridge
+msgid "The Sawmill"
+msgstr "El Aserradero"
+
+#: level arena_halcyon_ridge
+msgid "Larch Hall"
+msgstr "Casa de los Alerces"
+
+#: level arena_halcyon_ridge
+msgid "Woodcutters' Camp"
+msgstr "Campamento de Leñadores"
+
+#: level arena_halcyon_ridge
+msgid "Redwater"
+msgstr "Redwater"
+
+#: level arena_halcyon_ridge  level arena_tarrow_reach
+msgid "Longstrip"
+msgstr "Pista Larga"
+
+#: level arena_halcyon_ridge
+msgid "Fort Cinder"
+msgstr "Fuerte Ceniza"
+
+#: level arena_halcyon_ridge
+msgid "Sunfield Power"
+msgstr "Central de Sunfield"
+
+#: level arena_halcyon_ridge  level arena_tarrow_reach
+msgid "Millet"
+msgstr "Millet"
+
+#: level arena_halcyon_ridge
+msgid "Halcyon Ridge"
+msgstr "Halcyon Ridge"
+
 #: level arena_harrow_vale
 msgid "Market Cross"
 msgstr "Cruz del Mercado"
@@ -1664,10 +1876,6 @@ msgstr "Estación Vieja"
 #: level arena_harrow_vale
 msgid "Brickworks"
 msgstr "Ladrillera"
-
-#: level arena_harrow_vale
-msgid "Mill Row"
-msgstr "Calle del Molino"
 
 #: level arena_harrow_vale
 msgid "The Old Fort"
@@ -1702,20 +1910,12 @@ msgid "Ashby Hall"
 msgstr "Mansión Ashby"
 
 #: level arena_larkmoor
-msgid "The Breakers"
-msgstr "El Desguace"
-
-#: level arena_larkmoor
 msgid "Upper Sallow"
 msgstr "Sallow Alto"
 
 #: level arena_larkmoor
 msgid "Nether Sallow"
 msgstr "Sallow Bajo"
-
-#: level arena_larkmoor
-msgid "The Orchard"
-msgstr "El Huerto"
 
 #: level arena_larkmoor
 msgid "Tinker's Camp"
@@ -1738,10 +1938,6 @@ msgid "Eastgate"
 msgstr "Puerta Este"
 
 #: level arena_tarrow_reach
-msgid "Longstrip"
-msgstr "Pista Larga"
-
-#: level arena_tarrow_reach
 msgid "The Citadel"
 msgstr "La Ciudadela"
 
@@ -1760,10 +1956,6 @@ msgstr "Summerfield"
 #: level arena_tarrow_reach
 msgid "The Boneyard"
 msgstr "El Cementerio de Aviones"
-
-#: level arena_tarrow_reach
-msgid "Millet"
-msgstr "Millet"
 
 #: level arena_tarrow_reach
 msgid "Copperhill"
@@ -1794,20 +1986,12 @@ msgid "The Kilns"
 msgstr "Los Hornos"
 
 #: level arena_tarrow_reach
-msgid "Freight Yard"
-msgstr "Estación de Carga"
-
-#: level arena_tarrow_reach
 msgid "Halfway Halt"
 msgstr "Apeadero de Medio Camino"
 
 #: level arena_tarrow_reach
 msgid "Fort Amber"
 msgstr "Fuerte Ámbar"
-
-#: level arena_tarrow_reach
-msgid "Barley Farm"
-msgstr "Granja de la Cebada"
 
 #: level arena_tarrow_reach
 msgid "Weaver's Row"

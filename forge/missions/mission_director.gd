@@ -45,7 +45,6 @@ var _fired_radio := {}
 var _queue: Array = []          # wave enemies still to come: {t, kind, tag, pos, area}
 var _response_t := -1.0
 var _alarm := false
-var _timer := -1.0
 
 
 func _exit_tree() -> void:
@@ -461,11 +460,11 @@ func waves_pending() -> int:
 ## Spawns a wave by name from the sidecar "waves" table: at the W markers of the area the player is in if
 ## it has any, otherwise at the ones furthest away. "at": "P" uses the response squad's markers.
 ## Returns how many are coming. `tag`: marks them all, whatever the wave says.
-func spawn_wave(name: Variant, at := "", tag := "") -> int:
+func spawn_wave(which: Variant, at := "", tag := "") -> int:
 	if mirror:
 		return 0
 	var waves: Dictionary = level.data.meta.get("waves", {})
-	var w: Dictionary = waves.get(str(name), {}) if name is String else name
+	var w: Dictionary = waves.get(str(which), {}) if which is String else which
 	if w.is_empty():
 		w = {"count": 4, "kinds": Registry.enemies.keys().slice(0, 2)}
 	var where: String = w.get("at", at if at != "" else "W")

@@ -74,7 +74,7 @@ func _build_fx() -> void:
 	m.emission_enabled = true
 	m.emission = Color(1.0, 0.5, 0.15)
 	m.emission_energy_multiplier = 2.0
-	_flames.material_override = m
+	_flames.material_override = Fx.keep(m)
 	_flames.position.y = _height * 0.45
 	add_child(_flames)
 	_light = OmniLight3D.new()

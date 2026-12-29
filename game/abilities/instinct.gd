@@ -24,7 +24,8 @@ func tick(_real: float) -> void:
 			n += 1
 	if n == 0:
 		return
-	Sfx.play("beep", -8.0)
+	if player.is_local:
+		Sfx.play("beep", -8.0)
 	if player.is_local and not _told:
 		_told = true
 		HUD.toast("Instinct: you can sense enemies behind walls", Color(row.get("color", "#ffc94a")), 3.5)

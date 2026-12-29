@@ -33,6 +33,8 @@ Find out which one this folder is before you commit, push, tag, or open an issue
 - Level files are `game/levels/*.txt` + `*.json` (format in `docs/ENGINE.md` §10). Measure a new one with
   `forge/tools/level_report.tscn -- --level=<id>`: levels tend to come out far too short (pacing guide:
   `FORK_WITH_CLAUDE.md` §4.6). Bigger ones need `areas` (§10.8). Rooms to build with: `game/rooms/`, `LevelPiece` (§11.4).
+- A new map for a battle royale: ask the user which art style (voxels or Chibi no Americano), how hilly and what country, then
+  `forge/tools/new_map.tscn -- --name= --players= --style= --relief=` (§10.17). Hills, roads and biomes: `"land"` (§10.16).
 - Settings and actions are rows (`forge/core/settings_table.gd`, `keys.gd`; a game's own in
   `game/defs/settings.gd`, §13.4). Never write a key into a text: `{key:interact}` shows the one the player has.
 - A new menu extends `ModalPanel`, or calls `MenuNav.add(root)`, so it works with a controller (§13.6).
@@ -40,7 +42,8 @@ Find out which one this folder is before you commit, push, tag, or open an issue
   something comes from `Palette` and has a sign or a word beside it (§13.13).
 - GDScript is statically typed where it can be. `:=` on a Variant (dictionary lookups, `get()`)
   fails to compile: write `var x: float = d["k"]`. Don't wrap a possibly-missing property in
-  `bool()`; compare with `== true`.
+  `bool()`; compare with `== true`. No warnings either (`check_scripts` lists them):
+  a local never takes the name of a member, a function or something built in (`name`, `seed`, `show`, `ready`).
 - After adding a script with a new `class_name`: `godot --headless --path . --import`.
 
 ## Changing the engine itself
@@ -69,6 +72,8 @@ godot --path . res://forge/tools/weather_test.tscn
 godot --path . res://forge/tools/waves_test.tscn
 godot --path . res://forge/tools/match_test.tscn
 godot --path . res://forge/tools/royale_test.tscn
+godot --path . res://forge/tools/land_test.tscn
+godot --path . res://forge/tools/vehicle_test.tscn
 godot --path . res://forge/tools/net_test.tscn
 godot --path . res://forge/tools/saves_test.tscn
 godot --path . res://forge/tools/settings_test.tscn

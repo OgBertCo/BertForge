@@ -42,5 +42,5 @@ func _slam(radius: float) -> void:
 	Fx.ring(player, c, radius, Color(1.0, 0.65, 0.25))
 	Fx.dust(player, c, Vector3.UP)
 	Sfx.play_at("slam", c, 4.0)
-	Game.shake(0.7)
-	Game.hitstop(0.07)
+	Game.shake(0.7, player)
+	Game.hitstop(0.07, player)

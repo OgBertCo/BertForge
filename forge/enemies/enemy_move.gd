@@ -149,7 +149,7 @@ func act(delta: float) -> bool:
 				return false
 			if enemy.is_on_wall() and enemy.get_wall_normal().dot(-_dir) > 0.6:
 				enemy._stun = maxf(enemy._stun, num("stun", 1.5))      # your turn
-				Game.shake(0.4)
+				Game.shake(0.4, enemy.global_position)
 				Sfx.play_at("explosion", enemy.global_position, -8.0)
 				Fx.dust(enemy, enemy.global_position + Vector3.UP + _dir * 0.6, -_dir)
 				return false
@@ -193,7 +193,7 @@ static func show_quake(world: Node3D, at: Vector3, radius: float) -> void:
 	Fx.ring(world, at, radius, Color(1.0, 0.75, 0.4), 0.3)
 	Fx.dust(world, at + Vector3.UP * 0.2, Vector3.UP)
 	Sfx.play_at("slam", at, 2.0)
-	Game.shake(0.45)
+	Game.shake(0.45, at, 35.0)
 
 
 ## Everybody on the ground around it is hurt and thrown. A jump at the right moment clears it.
@@ -264,7 +264,7 @@ func _fan() -> void:
 	for dir in dirs:
 		Projectile.spawn(enemy, from + dir * off, dir, pr, enemy, num("damage", 10.0))
 	_show("flies", [from, dirs, pr, off])
-	Sfx.play_at("plasma", from, 0.0, 80.0)
+	Sfx.play_at("plasma", from, 0.0, Sfx.EARSHOT)
 
 
 func _summon() -> void:

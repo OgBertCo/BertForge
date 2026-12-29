@@ -6,20 +6,30 @@ extends RefCounted
 
 const BUTTONS := ["jump", "crouch", "sprint", "fire", "aim", "reload", "interact", "command", "pair", "melee",
 	"toggle_view", "swap_shoulder", "weapon_next", "weapon_prev",
-	"ability_1", "ability_2", "ability_3", "ability_4", "ability_5", "grapple", "throw"]
+	"ability_1", "ability_2", "ability_3", "ability_4", "ability_5", "grapple", "throw", "drop"]
 
 var move := Vector2.ZERO          # x right, y back (Input.get_vector convention)
 var look := Vector2.ZERO          # radians to turn this tick: x yaw (right +), y pitch (down +)
-var held := {}
+var held := {}                    # the buttons that are down
 var latch_sprint := true          # one press of sprint keeps running; false: only while it's held
-var _prev := {}
+var _prev := {}                   # and those that were at the last commit
 var _taps := {}                    # button -> the tick it was tapped in
 var pressed := {}
 var released := {}
 
 
 func set_held(button: String, down: bool) -> void:
-	held[button] = down
+	if down:
+		held[button] = true
+	else:
+		held.erase(button)
+
+
+## Hands off everything: what a brain begins its tick with.
+func let_go() -> void:
+	held.clear()
+	move = Vector2.ZERO
+	look = Vector2.ZERO
 
 
 ## Call after the brain has set `held` for this tick: computes press / release edges.
@@ -30,14 +40,18 @@ func commit() -> void:
 		if _taps[b] == Engine.get_physics_frames():
 			pressed[b] = true
 	_taps.clear()
-	for b in held:
-		var now: bool = held[b]
-		var was: bool = _prev.get(b, false)
-		if now and not was:
+	if held.is_empty() and _prev.is_empty():
+		return
+	for b: String in held:
+		if held[b] and not _prev.has(b):
 			pressed[b] = true
-		elif was and not now:
+	for b: String in _prev:
+		if not held.get(b, false):
 			released[b] = true
-		_prev[b] = now
+	_prev.clear()
+	for b: String in held:
+		if held[b]:
+			_prev[b] = true
 
 
 ## A one-tick press that has no "held" phase (mouse wheel, network events).
@@ -59,10 +73,7 @@ func just_released(b: String) -> bool:
 
 
 func clear() -> void:
-	move = Vector2.ZERO
-	look = Vector2.ZERO
-	for b in held:
-		held[b] = false
+	let_go()
 
 
 func to_dict() -> Dictionary:

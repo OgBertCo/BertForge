@@ -14,8 +14,8 @@ func on_enemy_kick(enemy: Node) -> bool:
 	player.report_hit(enemy, r)
 	player.velocity = -dir * 4.0 + Vector3.UP * 3.0
 	Sfx.play_at("punch", e.global_position + Vector3.UP, 4.0)
-	Game.hitstop(0.08)
-	Game.shake(0.4)
+	Game.hitstop(0.08, player)
+	Game.shake(0.4, player)
 	return true
 
 

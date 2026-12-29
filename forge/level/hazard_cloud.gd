@@ -48,7 +48,7 @@ func _ready() -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	_fx.material_override = m
+	_fx.material_override = Fx.keep(m)
 	_fx.position.y = radius * 0.4
 	add_child(_fx)
 	Sfx.play_at("slide", global_position, 2.0)

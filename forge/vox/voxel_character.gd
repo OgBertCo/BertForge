@@ -17,9 +17,13 @@ var dead := false
 var crouching := false
 var combat := false            # fighting stance: knees bent, weight forward
 var blade_guard := false       # a blade held up and across (block)
+var tipsy := 0.0                  # how drunk they look, 0 to 1 (Tipsy)
+var drinks := false               # something raised to the mouth
 var sitting := false
-var stance := ""               # the whole body busy with something: raise (about to strike) | climb | swim | hang | down
+var stance := ""               # the whole body busy with something: raise (about to strike) | climb | swim | hang | down | sit | ride
 var climb_step := 0.0          # metres up the ladder, which moves the hands and feet (climb)
+var steer := 0.0               # how far over they hold the wheel or the handlebars, -1..1 (sit, ride)
+var twist := 0.0               # the upper body turned round while the legs stay, in radians (in a vehicle)
 var ragdoll := false
 var scripted := false          # something else drives the limbs through set_pose()
 var pose_over := {}            # part -> Vector3 rotation held over the normal animation (cutscene poses)
@@ -35,6 +39,7 @@ var meshes: Array[MeshInstance3D] = []
 
 const CAST_TIME := 0.28
 const SLASH_TIME := 0.32
+const SHARP := 22.0            # metres from the camera up to which every picture shows them anew
 
 var _slash_t := 0.0
 var _slash_kind := ""
@@ -43,6 +48,8 @@ var _cast_right := true
 var _rest := {}                # name -> rest position
 var _phase := 0.0
 var _t := 0.0
+var _due := 0.0                # since the limbs last moved
+var _every := 0.0
 var _flash := 0.0
 var _flinch := 0.0
 var _fade := 0.0
@@ -270,6 +277,29 @@ func play_death(backward := true) -> void:
 
 
 func _process(delta: float) -> void:
+	_due += delta
+	if _due < _every:
+		return
+	delta = _due
+	_due = 0.0
+	_every = _pace()
+	animate(delta)
+
+
+## Seconds from one movement of the limbs to the next: 0 is every picture. Whoever is too far off for anybody to see the
+## difference, or behind the camera with only a shadow to show, moves them less often.
+func _pace() -> float:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null or scripted:
+		return 0.0
+	var to := global_position - cam.global_position
+	var d := to.length() * minf(cam.fov / 60.0, 1.0)            # a scope brings them closer
+	if d < SHARP:
+		return 0.0
+	return (0.066 if to.dot(-cam.global_basis.z) < 0.0 else 0.022 if d < SHARP * 3.0 else 0.04) * randf_range(0.85, 1.15)
+
+
+func animate(delta: float) -> void:
 	if parts.is_empty():
 		return
 	_t += delta
@@ -298,6 +328,11 @@ func _process(delta: float) -> void:
 	elif stance == "down":
 		_pose_down()
 		return
+	elif stance == "ball":
+		_pose_ball()
+		return
+	elif stance == "sit" or stance == "ride":
+		_pose_seated(stance == "ride")
 	elif crouching:
 		_pose_crouch()
 	elif sitting:
@@ -467,6 +502,11 @@ func _pose_actions() -> void:
 		_pose("forearm_r", Vector3(-0.35, 0, 0))
 		_pose("forearm_l", Vector3(-0.35, 0, 0))
 		return
+	if drinks:                      # hand to the mouth, head back
+		_pose("arm_r", Vector3(-1.65, 0.62, 0.0))
+		_pose("forearm_r", Vector3(-0.85, 0.45, 0))
+		_pose("head", Vector3(-0.32, -0.12, 0))
+		return
 	if blade_guard:
 		_pose("arm_r", Vector3(-1.2, 0.6, 0.1))
 		_pose("forearm_r", Vector3(-1.1, 0, 0))
@@ -497,6 +537,20 @@ func _pose_actions() -> void:
 		parts[fore].rotation = Vector3(-0.5 + k * 0.45, 0, 0)
 
 
+## Knees to the chest, chin down: going over in a roll (ForgePlayer._tuck turns them).
+func _pose_ball() -> void:
+	_root_offset(Vector3(0, -0.32, 0))
+	for s: Array in [["_r", 1.0], ["_l", -1.0]]:
+		_pose("leg" + s[0], Vector3(-2.1, 0, 0.12 * s[1]))
+		_pose("shin" + s[0], Vector3(2.2, 0, 0))
+		_pose("arm" + s[0], Vector3(-1.1, -0.25 * s[1], 0.1 * s[1]))
+		_pose("forearm" + s[0], Vector3(-1.2, 0, 0))
+	_pose("torso", Vector3(0.55, 0, 0))
+	if parts.has("torso"):
+		parts.torso.position = _rest.torso + _offset
+	_pose("head", Vector3(0.5, 0, 0))
+
+
 func _pose_crouch() -> void:
 	_root_offset(Vector3(0, -0.36, 0))
 	_pose("leg_r", Vector3(-1.35, 0, 0.1))
@@ -516,6 +570,31 @@ func _pose_crouch() -> void:
 		_pose("arm_l", Vector3(-0.5, -0.3, -0.1))
 		_pose("forearm_l", Vector3(-1.3, 0, 0))
 		_pose("head", Vector3(0.1, sin(_t * 1.3) * 0.35, 0))
+
+
+## In a vehicle, with the hips where the seat is: at a wheel with the legs out in front, or astride something with
+## handlebars. With a gun up they turn from the waist.
+func _pose_seated(astride: bool) -> void:
+	_root_offset(Vector3.ZERO)
+	var shake := sin(_t * 31.0) * 0.006
+	_pose("torso", Vector3((0.42 if astride else -0.12) + shake - _flinch * 0.3, twist, 0))
+	if parts.has("torso"):
+		parts.torso.position = _rest.torso + _offset
+	_pose("leg_r", Vector3(-1.2 if astride else -1.42, 0.0, 0.42 if astride else 0.1))
+	_pose("leg_l", Vector3(-1.2 if astride else -1.42, 0.0, -0.42 if astride else -0.1))
+	_pose("shin_r", Vector3(1.55 if astride else 0.85, 0, 0))
+	_pose("shin_l", Vector3(1.55 if astride else 0.85, 0, 0))
+	if aiming or aim_both:
+		_pose("arm_r", Vector3(-PI / 2.0 + 0.05 - (0.42 if astride else -0.12), 0.1, 0))
+		_pose("forearm_r", Vector3(-0.05, 0, 0))
+		_pose("arm_l", Vector3(-PI / 2.0 + 0.05 - (0.42 if astride else -0.12) if aim_both else -0.6, -0.1, 0))
+		_pose("forearm_l", Vector3(-0.05 if aim_both else -0.9, 0, 0))
+	else:
+		_pose("arm_r", Vector3((-1.45 if astride else -1.02) - steer * 0.22, 0.16, 0.12))
+		_pose("arm_l", Vector3((-1.45 if astride else -1.02) + steer * 0.22, -0.16, -0.12))
+		_pose("forearm_r", Vector3(-0.25 if astride else -0.55, 0.1, 0))
+		_pose("forearm_l", Vector3(-0.25 if astride else -0.55, -0.1, 0))
+	_pose("head", Vector3(-0.36 if astride else 0.06, -steer * 0.3, 0))
 
 
 func _pose_sit() -> void:

@@ -30,12 +30,16 @@ static func create(id: String, overrides := {}) -> Prop:
 	return p
 
 
+## With a drawing and a voxel model by its name, the level's look says which it is; with one of them it's that everywhere.
 static func build_model(def_row: Dictionary) -> Node3D:
+	if def_row.has("vehicle"):
+		return Vehicle.build_model(str(def_row.vehicle))
 	var model_id := str(def_row.get("model", def_row.get("key", "")))
-	if AmericanoProp.has(model_id):
-		return AmericanoProp.make(model_id)
 	var path := Registry.vox("props", model_id)
-	if FileAccess.file_exists(path):
+	var voxels := FileAccess.file_exists(path)
+	if AmericanoProp.has(model_id) and (AmericanoLook.active or not voxels):
+		return AmericanoProp.make(model_id)
+	if voxels:
 		return VoxModel.make(path, float(def_row.get("size", 0.05)))
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -53,6 +57,7 @@ func _ready() -> void:
 	add_to_group("prop")
 	model = build_model(def)
 	model.rotation.y = PI            # vox art faces +z; every placeable faces -z at rot 0 / yaw 0
+	Still.make(model)
 	add_child(model)
 	hp = float(def.get("hp", 0.0))
 	if bool(def.get("collide", true)):
@@ -87,7 +92,7 @@ func _ready() -> void:
 		add_child(_fire)
 	if def.has("water"):
 		WaterFX.dress(self, def.water)
-	if def.has("interact"):
+	if def.has("interact") and (ArenaMatch.current == null or (def.interact as Dictionary).get("match", false) == true):      # nobody sleeps or shops in a match (§16.3)
 		var it: Dictionary = def.interact
 		var spot := InteractSpot.new()
 		spot.spot_id = it.get("id", prop_id)
@@ -103,10 +108,16 @@ const COARSE := 55.0
 const GONE := 260.0
 
 func seen_from_afar() -> void:
-	far_look(model as VoxModel)
+	far_look(model as MeshInstance3D)
 
 
-static func far_look(m: VoxModel) -> void:
+static func far_look(mi: MeshInstance3D) -> void:
+	if mi and not mi is VoxModel and mi.has_node("Ink"):          # a drawn one has few faces; only its outline goes, the screen's own ink is enough there
+		(mi.get_node("Ink") as MeshInstance3D).visibility_range_end = COARSE
+		if mi.mesh.get_aabb().size.y < 1.8:
+			mi.visibility_range_end = GONE
+		return
+	var m := mi as VoxModel
 	if m == null or m.mesh == null or m.mesh.get_surface_count() == 0:
 		return
 	var tall := m.mesh.get_aabb().size.y
@@ -118,7 +129,9 @@ static func far_look(m: VoxModel) -> void:
 	m.visibility_range_end_margin = 2.0
 	var far := MeshInstance3D.new()
 	far.name = "Far"
-	far.mesh = VoxLoader.get_far_mesh(m.vox_path, m.voxel_size, m.custom_origin if m.use_custom_origin else null)
+	var origin: Variant = m.custom_origin
+	far.mesh = VoxLoader.get_far_mesh(m.vox_path, m.voxel_size, origin if m.use_custom_origin else null)
+	far.material_override = m.material_override
 	far.visibility_range_begin = COARSE
 	far.visibility_range_begin_margin = 2.0
 	if tall < 1.8:

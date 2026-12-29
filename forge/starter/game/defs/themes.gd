@@ -17,3 +17,14 @@ const THEMES := {
 			"ambient_energy": 0.65, "sun": "#fff4e0", "sun_energy": 1.1, "sun_angle": [-50, 35]},
 		"light": {"color": "#fff4e4", "energy": 2.0, "range": 10.0}},
 }
+
+## What the ground can be in a level with hills ("land", §10.16), besides grass, forest, heath, dry, sand, snow, rock, mud,
+## dirt, gravel and asphalt:
+##   "ash": {"name": "Ash", "pattern": 14, "a": "#4a464c", "b": "#3c383e", "grip": 0.7, "cliff": {"pattern": 16, "a": "#2c2a30", "b": "#1e1c22"}},
+const GROUNDS := {
+}
+
+## What maps made to order are made of (§10.17), besides meadow, forest, heath, dry and snow:
+##   "wastes": {"name": "Wastes", "look": "ash", "grows": {"dead_tree": 3, "rock": 4}, "thick": 2.0, "walls": ["blockout"]},
+const BIOMES := {
+}

@@ -15,7 +15,7 @@ const OPEN_AT := 30.0            # metres above whatever is below them: it opens
 const HANG := 2.7                # metres under what carries them
 
 var p: ForgePlayer
-var how := NONE
+var how: int = NONE
 var ride: Node3D                 # what they hang from
 var place := Vector3.ZERO        # where under it
 var _canopy: Node3D

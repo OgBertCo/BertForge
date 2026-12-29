@@ -72,7 +72,7 @@ func pay() -> bool:
 	if c <= 0.0:
 		return true
 	if float(player.get("gauge")) < c:
-		Sfx.play("dry_fire")
+		Sfx.by(player, "dry_fire")
 		return false
 	player.set("gauge", float(player.get("gauge")) - c)
 	return true

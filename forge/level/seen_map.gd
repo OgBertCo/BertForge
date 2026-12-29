@@ -78,7 +78,18 @@ func _on_cell_changed(cell: Vector3i) -> void:
 	_solid[cell.z][cell.y * data.width + cell.x] = OPEN
 	_from = Vector3i(-1, -1, -1)
 	for k: Array in _pictures:
-		_pictures[k].stale = true
+		var p: Dictionary = _pictures[k]
+		if p.stale:
+			continue
+		if k[1] != whole:                 # not the one that's drawn now
+			p.stale = true
+			continue
+		if absi(int(k[0]) - cell.z) > 1:
+			continue
+		for y in range(maxi(cell.y - 1, 0), mini(cell.y + 2, data.height)):           # only round there: a big level takes a while
+			for x in range(maxi(cell.x - 1, 0), mini(cell.x + 2, data.width)):
+				(p.img as Image).set_pixel(x, y, colour(x, y, k[0]) if seen(Vector3i(x, y, k[0])) else NOTHING)
+		p.dirty = true
 
 
 # ------------------------------------------------------------------ looking
@@ -293,6 +304,8 @@ func colour(x: int, y: int, f: int) -> Color:
 		return DECK
 	if LevelData.is_void(c):
 		return PIT if data.is_pit(x, y, f) else (Color(FLOOR, 0.25) if c == "_" or c == "`" else NOTHING)
+	if f == 0 and c == "," and level.land:
+		return Color(level.land.on_map(x, y).lerp(OPEN_SKY, 0.3), 0.86)
 	return FLOOR if data.roofed(x, y, f) else OPEN_SKY
 
 

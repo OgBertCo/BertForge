@@ -1,7 +1,7 @@
 extends Node
-## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift, whiteout, arena_harrow_vale, arena_larkmoor, arena_tarrow_reach) through the
+## Builds the sample levels (range, calibration, breach, holdout, arena_foundry, hub, refinery, americano, night_freight, waterworks, high_rise, switchyard, cableway, after_hours, arena_twin_yards, graveyard_shift, whiteout, arena_harrow_vale, arena_larkmoor, arena_tarrow_reach, arena_halcyon_ridge) through the
 ## LevelData API, so the grids are always rectangular and the sidecars always valid. Run:
-##   godot --headless --path . res://game/tools/gen_levels.tscn
+##   godot --headless --path . res://game/tools/gen_levels.tscn            (--only=arena_halcyon_ridge: just that battle royale)
 ## They're ordinary level files afterwards: open and edit them in the level editor.
 
 const DIR := "res://game/levels"
@@ -9,6 +9,12 @@ const DIR := "res://game/levels"
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
+	var big := {"arena_harrow_vale": _harrow_vale, "arena_larkmoor": _larkmoor, "arena_tarrow_reach": _tarrow_reach, "arena_halcyon_ridge": _halcyon_ridge}
+	if Game.args.has("only"):
+		(big[Game.args.only] as Callable).call().save("%s/%s.txt" % [DIR, Game.args.only])
+		print("level written")
+		get_tree().quit()
+		return
 	_range().save(DIR + "/range.txt")
 	_calibration().save(DIR + "/calibration.txt")
 	_breach().save(DIR + "/breach.txt")
@@ -26,9 +32,8 @@ func _ready() -> void:
 	_twin_yards().save(DIR + "/arena_twin_yards.txt")
 	_graveyard_shift().save(DIR + "/graveyard_shift.txt")
 	_whiteout().save(DIR + "/whiteout.txt")
-	_harrow_vale().save(DIR + "/arena_harrow_vale.txt")
-	_larkmoor().save(DIR + "/arena_larkmoor.txt")
-	_tarrow_reach().save(DIR + "/arena_tarrow_reach.txt")
+	for id: String in big:
+		(big[id] as Callable).call().save("%s/%s.txt" % [DIR, id])
 	print("levels written")
 	get_tree().quit()
 
@@ -80,10 +85,10 @@ static func prop(d: LevelData, id: String, x: float, z: float, yaw := 0.0, y := 
 
 
 ## A cutscene mark: somewhere an actor stands, or with a fov, a camera. yaw and pitch in degrees.
-static func mark(d: LevelData, name: String, x: float, y: float, z: float, yaw := 0.0, pitch := 0.0, fov := 0.0) -> void:
+static func mark(d: LevelData, what: String, x: float, y: float, z: float, yaw := 0.0, pitch := 0.0, fov := 0.0) -> void:
 	if not d.meta.has("marks"):
 		d.meta["marks"] = []
-	var m := {"name": name, "kind": "camera" if fov > 0.0 else "actor", "pos": [x, y, z], "yaw": yaw}
+	var m := {"name": what, "kind": "camera" if fov > 0.0 else "actor", "pos": [x, y, z], "yaw": yaw}
 	if fov > 0.0:
 		m["pitch"] = pitch
 		m["fov"] = fov
@@ -1758,10 +1763,10 @@ static func _twin_yards() -> LevelData:
 				if c in "RS" and d.rot(x, y, f) != 0:
 					d.set_rot(to.x, to.y, f, (d.rot(x, y, f) + 2) % 4)
 	d.set_opts(W - 6, 11, 0, {"color": "#7aa8ff", "energy": 2.4, "range": 12.0})
-	var at := LevelData.cell_center(3, 11, 0)
-	d.meta.props.append({"flag": "red", "pos": [at.x, at.y, at.z]})
-	at = LevelData.cell_center(W - 4, 11, 0)
-	d.meta.props.append({"flag": "blue", "pos": [at.x, at.y, at.z]})
+	var spot := LevelData.cell_center(3, 11, 0)
+	d.meta.props.append({"flag": "red", "pos": [spot.x, spot.y, spot.z]})
+	spot = LevelData.cell_center(W - 4, 11, 0)
+	d.meta.props.append({"flag": "blue", "pos": [spot.x, spot.y, spot.z]})
 	return d
 
 
@@ -1769,10 +1774,10 @@ static func _twin_yards() -> LevelData:
 
 ## Something to buy, against the wall on that side of the cell: "n", "e", "s" or "w".
 static func sells(d: LevelData, row: Dictionary, x: int, y: int, wall: String) -> void:
-	var at := LevelData.cell_center(x, y, 0)
+	var spot := LevelData.cell_center(x, y, 0)
 	var out: Vector3 = {"n": Vector3(0, 0, -1), "e": Vector3(1, 0, 0), "s": Vector3(0, 0, 1), "w": Vector3(-1, 0, 0)}[wall]
-	at += out * (LevelData.CELL * 0.5 - (0.12 if row.sell == "weapon" else 0.42))
-	d.meta.props.append(row.merged({"pos": [snappedf(at.x, 0.01), 0.0, snappedf(at.z, 0.01)], "yaw": {"n": 180.0, "e": 90.0, "s": 0.0, "w": -90.0}[wall]}))
+	spot += out * (LevelData.CELL * 0.5 - (0.12 if row.sell == "weapon" else 0.42))
+	d.meta.props.append(row.merged({"pos": [snappedf(spot.x, 0.01), 0.0, snappedf(spot.z, 0.01)], "yaw": {"n": 180.0, "e": 90.0, "s": 0.0, "w": -90.0}[wall]}))
 
 
 ## Wave after wave (§7.14): a depot at night. It starts in one hall; points open the doors to the others, until there's a way
@@ -2216,35 +2221,36 @@ static func _harrow_vale() -> LevelData:
 		prop(d, "road", 166.5, z, 90.0, 0.02)
 	# --- where they start without an airship: all round it
 	for i in 16:
-		var at := Vector2(55, 55) + Vector2.from_angle(i * TAU / 16.0) * 47.0
+		var spot := Vector2(55, 55) + Vector2.from_angle(i * TAU / 16.0) * 47.0
 		for tries in 30:
-			var c := Vector2i(at)
+			var c := Vector2i(spot)
 			if d.ch(c.x, c.y, 0) == ",":
 				put(d, c.x, c.y, 0, "S", {}, int(round(fposmod(i / 4.0 - 1.0, 4.0))) % 4)
 				break
-			at = at.move_toward(Vector2(55, 55), 1.0)
+			spot = spot.move_toward(Vector2(55, 55), 1.0)
 	# --- trees and boulders, at the corners of cells, where nobody has to walk
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var woods := [[74, 40, 9], [30, 60, 8], [66, 72, 9], [40, 30, 8], [72, 26, 7], [18, 38, 7], [36, 98, 9], [74, 98, 8], [100, 74, 7], [96, 40, 7], [55, 34, 9], [55, 74, 8], [30, 45, 7]]
 	var had := {}
 	for i in 330:
-		var at: Vector2i
+		var spot: Vector2i
 		if i % 5 < 4:
 			var w: Array = woods[rng.randi() % woods.size()]
 			var o := Vector2.from_angle(rng.randf() * TAU) * float(w[2]) * sqrt(rng.randf())
-			at = Vector2i(int(w[0] + o.x), int(w[1] + o.y))
+			spot = Vector2i(int(w[0] + o.x), int(w[1] + o.y))
 		else:
-			at = Vector2i(rng.randi_range(3, N - 3), rng.randi_range(3, N - 3))
-		var free := at.x > 2 and at.y > 2 and at.x < N - 2 and at.y < N - 2 and not (at.y > 53 and at.y < 58) and not (at.x > 53 and at.x < 58)
-		for y in range(at.y - 1, at.y + 1):
-			for x in range(at.x - 1, at.x + 1):
+			spot = Vector2i(rng.randi_range(3, N - 3), rng.randi_range(3, N - 3))
+		var free := spot.x > 2 and spot.y > 2 and spot.x < N - 2 and spot.y < N - 2 and not (spot.y > 53 and spot.y < 58) and not (spot.x > 53 and spot.x < 58)
+		for y in range(spot.y - 1, spot.y + 1):
+			for x in range(spot.x - 1, spot.x + 1):
 				free = free and d.ch(x, y, 0) == ","
 		for by: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			free = free and not had.has(at + by)
-		if free and not had.has(at):
-			had[at] = true
-			prop(d, "tree" if rng.randf() < 0.8 else "rock", at.x * 3.0, at.y * 3.0, float(rng.randi_range(0, 359)))
+			free = free and not had.has(spot + by)
+		if free and not had.has(spot):
+			had[spot] = true
+			prop(d, "tree" if rng.randf() < 0.8 else "rock", spot.x * 3.0, spot.y * 3.0, float(rng.randi_range(0, 359)))
+	Wilds.park(d, 16)
 	return d
 
 
@@ -2261,6 +2267,42 @@ static func _larkmoor() -> LevelData:
 		"knolls": 9, "huts": 34, "crates": 44, "hedges": 70, "woods": 34, "trees": 1150, "green": ["fir", "fir", "fir", "tree", "rock"],
 		"royale": {"flight": 38.0, "height": 120.0, "spare": 0.3, "stages": [{"wait": 105, "close": 60, "size": 0.58, "hurt": 2}, {"wait": 50, "close": 45, "size": 0.34, "hurt": 3},
 			{"wait": 35, "close": 35, "size": 0.18, "hurt": 5}, {"wait": 25, "close": 30, "size": 0.08, "hurt": 8}, {"wait": 18, "close": 30, "size": 0.0, "hurt": 12}]}})
+
+
+## A square kilometre in ink and flat colour, for fifty: the country of the other three round one lake, a forest, and a base up
+## on the mountain. Wilds makes the land (docs/ENGINE.md §10.17); what is where is said here.
+static func _halcyon_ridge() -> LevelData:
+	var P: GDScript = load("res://game/tools/gen_places.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 51
+	var places := []
+	for r: Array in [
+			# what, its name, the middle of it, quarter turns, whose walls, what's underfoot, level ground in one piece
+			["compound", "Summit Base", 204, 92, 0, "bunker", "gravel", true], ["lookout", "Eagle Point", 262, 52, 0, "bunker", "", true], ["camp", "Climbers' Camp", 292, 104, 1, "timber", "", false],
+			["town", "Halcyon", 214, 176, 0, "countryside", "gravel", true], ["harbour", "Mirror Quay", 118, 142, 0, "countryside", "", true], ["chapel", "The Hermitage", 132, 182, 0, "moorland", "", true],
+			["farm", "Barley Farm", 176, 228, 2, "countryside", "", false], ["orchard", "The Orchard", 262, 166, 2, "countryside", "", false], ["depot", "Freight Yard", 300, 160, 1, "bunker", "gravel", true],
+			["row", "Mill Row", 170, 140, 1, "countryside", "", true],
+			["castle", "Garron Hold", 46, 48, 1, "moorland", "gravel", true], ["village", "Upper Moss", 104, 38, 0, "moorland", "", false], ["pit", "Slate Quarry", 34, 104, 0, "moorland", "gravel", true],
+			["scrapyard", "The Breakers", 82, 88, 0, "bunker", "dirt", true], ["station", "Moor Halt", 152, 64, 1, "moorland", "gravel", true],
+			["village", "Fernley", 78, 246, 1, "timber", "", false], ["works", "The Sawmill", 38, 206, 1, "timber", "dirt", true], ["manor", "Larch Hall", 40, 292, 1, "timber", "", true], ["camp", "Woodcutters' Camp", 112, 288, 0, "timber", "", false],
+			["town", "Redwater", 258, 236, 2, "adobe", "sand", true], ["airfield", "Longstrip", 198, 300, 0, "bunker", "sand", true], ["fort", "Fort Cinder", 302, 206, 0, "drylands", "", true], ["power", "Sunfield Power", 292, 296, 0, "drylands", "gravel", true],
+			["village", "Millet", 150, 266, 0, "adobe", "", false]]:
+		places.append({"piece": Wilds.blueprint("compound", rng) if r[0] == "compound" else P.pieces(r[0], rng), "name": r[1], "at": [r[2], r[3]], "turn": r[4], "walls": r[5], "yard": r[6], "flat": r[7]})
+	var d := Wilds.make({"players": 50, "n": 330, "name": "Halcyon Ridge", "id": "arena_halcyon_ridge", "style": "americano", "theme": "countryside", "seed": 51,
+		"rough": [3.0, 28.0], "tops": 48.0,
+		"shapes": [
+			{"kind": "ridge", "line": [[176, 34], [232, 58], [300, 52]], "r": 62, "up": 40, "crags": 0.35},          # the range, with its two peaks
+			{"kind": "mountain", "at": [244, 66], "r": 58, "up": 34}, {"kind": "mountain", "at": [292, 44], "r": 34, "up": 18},
+			{"kind": "level", "at": [204, 92], "r": [27, 22], "rim": 13, "to": 30}, {"kind": "level", "at": [262, 52], "r": 11, "rim": 8, "to": 55}, {"kind": "level", "at": [292, 104], "r": 15, "rim": 12, "to": 11},
+			{"kind": "plateau", "at": [48, 50], "r": 26, "up": 9, "rim": 12}, {"kind": "hill", "at": [96, 66], "r": 24, "up": 8}, {"kind": "hill", "at": [60, 124], "r": 22, "up": 10},
+			{"kind": "hill", "at": [30, 250], "r": 24, "up": 12}, {"kind": "hill", "at": [96, 218], "r": 20, "up": 9}, {"kind": "ridge", "line": [[60, 316], [110, 312], [140, 296]], "r": 15, "up": 11},
+			{"kind": "ridge", "line": [[226, 270], [262, 276], [306, 262]], "r": 15, "up": 13}, {"kind": "hill", "at": [312, 236], "r": 18, "up": 10}, {"kind": "hill", "at": [166, 200], "r": 14, "up": 6}],
+		"lakes": [[126, 176, 44, 34, 1.5], [92, 270, 13, 10, 3.0], [226, 210, 14, 9, 2.5], [306, 128, 10, 8, 4.0]],
+		"looks": ["grass", {"look": "heath", "at": [74, 74], "r": [92, 74]}, {"look": "forest", "at": [66, 252], "r": [84, 74]}, {"look": "dry", "at": [252, 262], "r": [92, 66]},
+			{"look": "forest", "at": [246, 128], "r": [34, 16]}, {"look": "sand", "shore": 2.5}, {"look": "rock", "above": 22}, {"look": "snow", "above": 33}, {"look": "rock", "steep": 1.5}],
+		"places": places, "huts": 58, "crates": 74, "fences": 110,
+		"royale": {"flight": 54.0, "height": 170.0, "spare": 0.25}})
+	return d
 
 
 ## A square kilometre, for fifty.

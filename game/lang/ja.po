@@ -18,6 +18,10 @@ msgstr "第7試験施設  ·  エンジンのひな形"
 msgid "Fists"
 msgstr "素手"
 
+#: weapon drunken_fist  abilitie drunken_fist
+msgid "Drunken Fist"
+msgstr "酔拳"
+
 #: weapon pistol
 msgid "Sidearm"
 msgstr "制式拳銃"
@@ -69,6 +73,46 @@ msgstr "モノブレード"
 #: weapon hammer
 msgid "Pile Driver"
 msgstr "パイルドライバー"
+
+#: weapon magpie
+msgid "Magpie"
+msgstr "マグパイ"
+
+#: weapon magpie
+msgid "Part of every hit comes back to you as shield."
+msgstr "当てたダメージの一部がシールドになって戻る。"
+
+#: weapon mule_kick
+msgid "Mule Kick"
+msgstr "ミュールキック"
+
+#: weapon mule_kick
+msgid "Throws over whoever it hits, and you too: shoot at the ground and fly."
+msgstr "当たった相手を吹き飛ばす。自分も飛ぶ：地面を撃って飛び上がれ。"
+
+#: weapon undertow
+msgid "Undertow"
+msgstr "アンダートウ"
+
+#: weapon undertow
+msgid "Drags everybody near to where it lands. Then it bursts."
+msgstr "落ちた場所へ近くの全員を引き寄せ、それから爆発する。"
+
+#: weapon stormcaller
+msgid "Stormcaller"
+msgstr "ストームコーラー"
+
+#: weapon stormcaller
+msgid "Lightning that jumps on, from whoever you hit to whoever is near."
+msgstr "当たった相手から近くの相手へと跳び移る稲妻。"
+
+#: weapon long_look
+msgid "Long Look"
+msgstr "ロングルック"
+
+#: weapon long_look
+msgid "Sees and shoots through walls. Aim to know who's behind them."
+msgstr "壁の向こうを見て撃てる。狙えば誰がいるか分かる。"
 
 #: weapon arc_staff
 msgid "Arc Staff"
@@ -182,6 +226,18 @@ msgstr "保安官"
 msgid "The county's one sheriff. Steady hands, a long rifle and a scattergun for conversations up close. Overwatch marks targets, and the barrier is there for people who don't listen."
 msgstr "郡でただ一人の保安官。落ち着いた手、長いライフル、近くで話すためのショットガン。監視は敵に印をつけ、バリアは話を聞かない人のためにある。"
 
+#: character bert
+msgid "Bert"
+msgstr "バート"
+
+#: character bert
+msgid "Drunken Master"
+msgstr "酔拳の達人"
+
+#: character bert
+msgid "An old oni with a gourd that never runs dry. Every drink makes his fists hit harder and the room spin faster. He staggers out of the way, rolls through people like a barrel, and what he can't punch he breathes fire on."
+msgstr "決して空にならない瓢箪を持つ老いた鬼。飲むたびに拳は重くなり、部屋はますます回る。千鳥足で攻撃をかわし、樽のように転がって人をなぎ倒し、殴れない相手には火を吹く。"
+
 #: abilitie second_wind
 msgid "Second Wind"
 msgstr "底力"
@@ -257,6 +313,22 @@ msgstr "バリア"
 #: abilitie haymaker
 msgid "Haymaker"
 msgstr "大振りパンチ"
+
+#: abilitie gourd
+msgid "Gourd"
+msgstr "瓢箪"
+
+#: abilitie stagger_step
+msgid "Stagger Step"
+msgstr "千鳥足"
+
+#: abilitie fire_breath
+msgid "Fire Breath"
+msgstr "火吹き"
+
+#: abilitie tumble
+msgid "Barrel Roll"
+msgstr "樽転がり"
 
 #: enemie trooper
 msgid "Security Trooper"
@@ -354,6 +426,18 @@ msgstr "依頼掲示板を見る"
 msgid "Drink"
 msgstr "飲む"
 
+#: vehicle motorcycle
+msgid "Motorcycle"
+msgstr "バイク"
+
+#: vehicle sports_car
+msgid "Sports car"
+msgstr "スポーツカー"
+
+#: vehicle diesel_truck
+msgid "Diesel truck"
+msgstr "ディーゼルトラック"
+
 #: item coffee
 msgid "Coffee"
 msgstr "コーヒー"
@@ -397,6 +481,30 @@ msgstr "救急キット"
 #: item medkit
 msgid "Restores 50 health."
 msgstr "体力を 50 回復する。"
+
+#: item bandage
+msgid "Bandage"
+msgstr "包帯"
+
+#: item bandage
+msgid "Restores 25 health."
+msgstr "体力を 25 回復する。"
+
+#: item shield_cell
+msgid "Shield cell"
+msgstr "シールドセル"
+
+#: item shield_cell
+msgid "Fifty points of shield, for a battle royale."
+msgstr "シールドを 50 回復する。バトルロイヤル用。"
+
+#: item shield_pack
+msgid "Shield pack"
+msgstr "シールドパック"
+
+#: item shield_pack
+msgid "A full shield, for a battle royale."
+msgstr "シールドを全回復する。バトルロイヤル用。"
 
 #: item focus_tonic
 msgid "Focus Tonic"
@@ -1533,7 +1641,11 @@ msgstr "銃"
 msgid "One of a kind"
 msgstr "特別"
 
-#: game/abilities/instinct.gd:30
+#: game/abilities/fire_breath.gd:66
+msgid "drink first"
+msgstr "まず一杯"
+
+#: game/abilities/instinct.gd:31
 msgid "Instinct: you can sense enemies behind walls"
 msgstr "直感:壁の向こうの敵を感じ取れる"
 
@@ -1637,6 +1749,106 @@ msgstr "まだライトが見える!道の両側から来るよ!"
 msgid "Foundry"
 msgstr "鋳造所"
 
+#: level arena_halcyon_ridge
+msgid "Summit Base"
+msgstr "山頂基地"
+
+#: level arena_halcyon_ridge
+msgid "Eagle Point"
+msgstr "鷲の岬"
+
+#: level arena_halcyon_ridge
+msgid "Climbers' Camp"
+msgstr "登山者の野営地"
+
+#: level arena_halcyon_ridge
+msgid "Halcyon"
+msgstr "ハルシオン"
+
+#: level arena_halcyon_ridge
+msgid "Mirror Quay"
+msgstr "鏡の波止場"
+
+#: level arena_halcyon_ridge
+msgid "The Hermitage"
+msgstr "いおり"
+
+#: level arena_halcyon_ridge  level arena_tarrow_reach
+msgid "Barley Farm"
+msgstr "大麦農場"
+
+#: level arena_halcyon_ridge  level arena_larkmoor
+msgid "The Orchard"
+msgstr "果樹園"
+
+#: level arena_halcyon_ridge  level arena_tarrow_reach
+msgid "Freight Yard"
+msgstr "貨物ヤード"
+
+#: level arena_halcyon_ridge  level arena_harrow_vale
+msgid "Mill Row"
+msgstr "水車通り"
+
+#: level arena_halcyon_ridge
+msgid "Garron Hold"
+msgstr "ガロン城"
+
+#: level arena_halcyon_ridge
+msgid "Upper Moss"
+msgstr "上の苔地"
+
+#: level arena_halcyon_ridge
+msgid "Slate Quarry"
+msgstr "スレート採石場"
+
+#: level arena_halcyon_ridge  level arena_larkmoor
+msgid "The Breakers"
+msgstr "解体場"
+
+#: level arena_halcyon_ridge
+msgid "Moor Halt"
+msgstr "荒れ野の停車場"
+
+#: level arena_halcyon_ridge
+msgid "Fernley"
+msgstr "ファーンリー"
+
+#: level arena_halcyon_ridge
+msgid "The Sawmill"
+msgstr "製材所"
+
+#: level arena_halcyon_ridge
+msgid "Larch Hall"
+msgstr "カラマツ館"
+
+#: level arena_halcyon_ridge
+msgid "Woodcutters' Camp"
+msgstr "きこりの野営地"
+
+#: level arena_halcyon_ridge
+msgid "Redwater"
+msgstr "レッドウォーター"
+
+#: level arena_halcyon_ridge  level arena_tarrow_reach
+msgid "Longstrip"
+msgstr "ロングストリップ"
+
+#: level arena_halcyon_ridge
+msgid "Fort Cinder"
+msgstr "シンダーとりで"
+
+#: level arena_halcyon_ridge
+msgid "Sunfield Power"
+msgstr "サンフィールド発電所"
+
+#: level arena_halcyon_ridge  level arena_tarrow_reach
+msgid "Millet"
+msgstr "ミレット"
+
+#: level arena_halcyon_ridge
+msgid "Halcyon Ridge"
+msgstr "ハルシオン・リッジ"
+
 #: level arena_harrow_vale
 msgid "Market Cross"
 msgstr "市場の十字路"
@@ -1664,10 +1876,6 @@ msgstr "旧駅"
 #: level arena_harrow_vale
 msgid "Brickworks"
 msgstr "れんが工場"
-
-#: level arena_harrow_vale
-msgid "Mill Row"
-msgstr "水車通り"
 
 #: level arena_harrow_vale
 msgid "The Old Fort"
@@ -1702,20 +1910,12 @@ msgid "Ashby Hall"
 msgstr "アシュビー邸"
 
 #: level arena_larkmoor
-msgid "The Breakers"
-msgstr "解体場"
-
-#: level arena_larkmoor
 msgid "Upper Sallow"
 msgstr "上サロウ"
 
 #: level arena_larkmoor
 msgid "Nether Sallow"
 msgstr "下サロウ"
-
-#: level arena_larkmoor
-msgid "The Orchard"
-msgstr "果樹園"
 
 #: level arena_larkmoor
 msgid "Tinker's Camp"
@@ -1738,10 +1938,6 @@ msgid "Eastgate"
 msgstr "東門"
 
 #: level arena_tarrow_reach
-msgid "Longstrip"
-msgstr "ロングストリップ"
-
-#: level arena_tarrow_reach
 msgid "The Citadel"
 msgstr "とりで"
 
@@ -1760,10 +1956,6 @@ msgstr "サマーフィールド"
 #: level arena_tarrow_reach
 msgid "The Boneyard"
 msgstr "飛行機の墓場"
-
-#: level arena_tarrow_reach
-msgid "Millet"
-msgstr "ミレット"
 
 #: level arena_tarrow_reach
 msgid "Copperhill"
@@ -1794,20 +1986,12 @@ msgid "The Kilns"
 msgstr "窯場"
 
 #: level arena_tarrow_reach
-msgid "Freight Yard"
-msgstr "貨物ヤード"
-
-#: level arena_tarrow_reach
 msgid "Halfway Halt"
 msgstr "途中の停車場"
 
 #: level arena_tarrow_reach
 msgid "Fort Amber"
 msgstr "アンバーとりで"
-
-#: level arena_tarrow_reach
-msgid "Barley Farm"
-msgstr "大麦農場"
 
 #: level arena_tarrow_reach
 msgid "Weaver's Row"

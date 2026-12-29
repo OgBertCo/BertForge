@@ -12,7 +12,6 @@ const WATER := Color("#58c4ee")
 
 var who: Survival
 var _t := 0.0
-var _show := 0.0
 
 
 func _init() -> void:

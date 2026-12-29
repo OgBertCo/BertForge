@@ -117,10 +117,10 @@ static func palette() -> Array:
 
 
 ## The row for the sidecar when one of them is put at `at`.
-static func put(d: LevelData, row: Dictionary, at: Vector3, yaw: float) -> Dictionary:
-	var spot := place(d, at, yaw, 0.12 if row.has("alarm") else 0.3)
+static func put(d: LevelData, what: Dictionary, at: Vector3, yaw: float) -> Dictionary:
+	var spot := place(d, at, yaw, 0.12 if what.has("alarm") else 0.3)
 	var p: Vector3 = spot.pos
-	return row.merged({"pos": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)], "yaw": snappedf(fposmod(float(spot.yaw), 360.0), 0.1)})
+	return what.merged({"pos": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)], "yaw": snappedf(fposmod(float(spot.yaw), 360.0), 0.1)})
 
 
 # ------------------------------------------------------------------ in the game
@@ -328,9 +328,9 @@ func _paint(c: Color) -> void:
 func _reach() -> void:
 	var far := val(row, "range")
 	var hit := Combat.ray(get_world_3d().direct_space_state, _eye.global_position, _eye.global_position - _eye.global_basis.z * far, [self], Layers.WORLD) if is_inside_tree() else {}
-	var len := far if hit.is_empty() else maxf(_eye.global_position.distance_to(hit.position) * 1.06, 0.5)
-	var wide := tan(deg_to_rad(val(row, "fov") * 0.5)) * len
-	_cone.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(Vector3(wide, len, wide)), Vector3(0, 0, -len * 0.5))
+	var beam := far if hit.is_empty() else maxf(_eye.global_position.distance_to(hit.position) * 1.06, 0.5)
+	var wide := tan(deg_to_rad(val(row, "fov") * 0.5)) * beam
+	_cone.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(Vector3(wide, beam, wide)), Vector3(0, 0, -beam * 0.5))
 
 
 ## Its bracket and its turning head, the pivot of which it returns; "Eye" in that is what looks.

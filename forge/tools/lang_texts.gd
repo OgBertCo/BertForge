@@ -11,7 +11,7 @@ const KEYS := ["name", "pair_name", "role", "desc", "text", "label", "say", "lin
 ## What somebody says now and then: text where there's a list of them, something else where there isn't.
 const LISTS := ["join", "fight", "down", "up", "wait", "come", "go", "leave", "wonder", "lost", "shout", "body", "alarm"]
 ## Parts of tables nobody but the game itself reads.
-const NOT_IN := ["marks", "wires", "themes", "sculpts", "bodies", "ability_icons", "enemy_groups", "decor_groups", "cutscene_poses", "vox_dirs", "paths", "settings_table", "manifest", "env"]
+const NOT_IN := ["marks", "wires", "themes", "grounds", "sculpts", "bodies", "ability_icons", "enemy_groups", "decor_groups", "cutscene_poses", "vox_dirs", "paths", "settings_table", "manifest", "env"]
 ## Calls whose first text is shown as it is (or its first two).
 const SHOWN := ["UiKit.label", "UiKit.button", "title", "HUD.toast", "HUD.banner", "HUD.subtitle_line", "say", "banner", "fail", "_fail", "notice.emit", "add_item", "add_tab", "_row", "_say", "hint",
 	"TabRow.new", "_status", "bark", "end_screen", "_results"]
@@ -117,6 +117,12 @@ func _engine_tables() -> void:
 		_add(engine, "", Survival.SAYS[id], "survival " + id)
 	for id: String in ProcGen.TEMPLATES:
 		_walk(engine, ProcGen.TEMPLATES[id], "generated level " + id)
+	for id: String in Wilds.BIOMES:
+		_add(engine, "", Wilds.BIOMES[id].name, "what a new map is made of")
+	for id: String in Wilds.RELIEFS:
+		_add(engine, "", Wilds.RELIEFS[id].name, "how hilly a new map is")
+	for s: String in Wilds.STYLES.values():
+		_add(engine, "", s, "the art style of a new map")
 	for w: String in Wayfinder.WINDS:
 		_add(engine, "", w, "a direction")
 	for c: String in LevelData.KEY_COLORS.values():

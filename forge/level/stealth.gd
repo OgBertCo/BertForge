@@ -394,7 +394,7 @@ func fell(e: Enemy, rag: Node3D) -> void:
 	if rag == null or rules.get("bodies") != true or e.material == "machine":
 		return
 	rag.set_meta("stays", true)
-	bodies = bodies.filter(func(b: Dictionary) -> bool: return is_instance_valid(b.rag))
+	bodies = bodies.filter(func(body: Dictionary) -> bool: return is_instance_valid(body.rag))
 	if bodies.size() >= MOST_BODIES:
 		(bodies.pop_front().rag as Node3D).queue_free()
 	bodies.append({"rag": rag, "found": false})

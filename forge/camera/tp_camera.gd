@@ -18,6 +18,7 @@ var ads := 0.0
 var boom := BOOM
 var shoulder := SHOULDER
 var pivot_y := PIVOT_Y
+var rides := Vector3.INF         # where a vehicle has them (Riding): it looks at that, and doesn't lean and shake along with them
 var _yaw_node: Node3D
 var _pitch_node: Node3D
 var _dist := BOOM
@@ -55,7 +56,7 @@ func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	var real := Game.real_delta(delta)
-	global_position = target.global_position + Vector3.UP * pivot_y
+	global_position = (target.global_position if rides == Vector3.INF else rides) + Vector3.UP * pivot_y
 	_yaw_node.rotation.y = float(target.get("yaw"))
 	_pitch_node.rotation.x = float(target.get("pitch"))
 	if not _active:

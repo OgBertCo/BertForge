@@ -1,7 +1,7 @@
 extends Node3D
 ## Scripted checks for the battle royale (BERT-FORGE §16.5) and for jumping from the air (§4.13): the rules, the ring, what
 ## lies about, being out and watching the others, pairs, and bots that play a whole one.
-##   godot --path . res://forge/tools/royale_test.tscn [-- --only=rules,ring,drop,loot,hurt,out,pairs,bots,far,numbers,many,sample]
+##   godot --path . res://forge/tools/royale_test.tscn [-- --only=rules,ring,drop,loot,bar,aid,tiers,special,walls,hurt,out,pairs,bots,far,numbers,many,wheels,sample]
 ## It brings its own level, so it says the same in every game; only "sample" is the sample's.
 
 const N := 48                      # cells on a side
@@ -13,7 +13,7 @@ var arena: ArenaMatch
 
 func _ready() -> void:
 	var only := str(Game.args.get("only", "")).split(",", false)
-	for part: Array in [["rules", _rules], ["ring", _ring], ["drop", _drop], ["loot", _loot], ["hurt", _hurt], ["out", _out], ["pairs", _pairs], ["bots", _bots], ["far", _far], ["numbers", _numbers], ["many", _many], ["sample", _sample]]:
+	for part: Array in [["rules", _rules], ["ring", _ring], ["drop", _drop], ["loot", _loot], ["bar", _bar], ["aid", _aid], ["tiers", _tiers], ["special", _special], ["walls", _walls], ["hurt", _hurt], ["out", _out], ["pairs", _pairs], ["bots", _bots], ["far", _far], ["numbers", _numbers], ["many", _many], ["wheels", _wheels], ["sample", _sample]]:
 		if only.is_empty() or only.has(part[0]):
 			await (part[1] as Callable).call()
 	Engine.time_scale = 1.0
@@ -151,6 +151,10 @@ func _pickups() -> Array:
 
 
 # ------------------------------------------------------------------ the rules
+
+func _told() -> String:
+	return "\n".join(arena._board_rows().map(func(r: Array) -> String: return "      " + "  ".join(r.map(func(c: Variant) -> String: return str(c)))))
+
 
 func _rules() -> void:
 	check("a level made for it has nothing to put right", RoyaleGame.problems(_data()).is_empty())
@@ -291,7 +295,265 @@ func _loot() -> void:
 	check("with \"own\" everybody has what they always have", _me().weapons.owned.size() > 1 or _me().weapons.right != "fists")
 	var one: String = arena.royale.guns().keys()[0]
 	await _play({"from": "ground", "loot": {one: 1}})
-	check("a level can say which guns there are", _pickups().all(func(p: Pickup) -> bool: return p.kind != "weapon" or p.id == one))
+	check("a level can say which guns there are", _pickups().all(func(p: Pickup) -> bool: return p.kind != "weapon" or Tiers.base(p.id) == one or Tiers.of(p.id) == "sss"))
+
+
+# ------------------------------------------------------------------ the item bar
+
+func _lay(kind: String, id: String, at: Vector3, amount := 1.0) -> Pickup:
+	var k := Pickup.new()
+	k.kind = kind
+	k.id = id
+	k.amount = amount
+	k.position = at
+	arena.level.entities.add_child(k)
+	return k
+
+
+## Two things to use that every game has while this runs: 40 health in half a second, 30 shield in as long.
+func _bring_aid() -> void:
+	Registry.items = Registry.items.duplicate()
+	Registry.items["t_patch"] = {"name": "Patch", "carry": {"hp": 40.0, "time": 0.6, "stack": 3}}
+	Registry.items["t_cell"] = {"name": "Cell", "carry": {"armor": 30.0, "time": 0.6, "stack": 2}}
+
+
+func _bar() -> void:
+	_bring_aid()
+	await _play({"from": "ground", "share": 0.0, "uniques": 0})
+	var me := _me()
+	var guns := arena.royale.guns().keys()
+	if guns.size() < 7:
+		print("SKIP  bar: this game hasn't got enough different guns")
+		return
+	var w := me.weapons
+	var b := w.belt
+	var mid := Vector3(24.5 * 3.0, 0, 21.5 * 3.0)
+	_put(me, mid)
+	check("everybody has a bar with five places", b != null and b.slots.size() == 5 and _bot(0).weapons.belt != null)
+	for i in 4:
+		me.give_pickup("weapon", guns[i], 1.0)
+	me.give_pickup("item", "t_patch", 2.0)
+	check("guns and what heals them share it", b.slots == Array(guns.slice(0, 4) + ["t_patch"], TYPE_STRING, "", null) and int(b.count.t_patch) == 2)
+	check("the first gun is in the hand, and stays there", w.right == guns[0])
+	var hands := _hands()
+	var seen := []
+	for i in 5:
+		await _press(hands, "weapon_next")
+		seen.append(w.right)
+	check("the wheel goes through it and round again, without bare hands", seen == [guns[1], guns[2], guns[3], "t_patch", guns[0]])
+	var there := _lay("weapon", guns[5], mid + Vector3(0, 0, -0.8))
+	await secs(0.4)
+	check("with a full bar a gun isn't simply taken", is_instance_valid(there) and there.visible and not w.owned.has(guns[5]))
+	check("they're asked: this one for that one", me.focus == there and me.focus_prompt.contains(Tiers.title(guns[5])) and me.focus_prompt.contains(Tiers.title(guns[0])))
+	w.mags[guns[0] + "|r"] = 1
+	await _press(hands, "interact")
+	await secs(0.3)
+	check("and it's in the hand, in the other one's place", w.right == guns[5] and b.slots[0] == guns[5] and not w.owned.has(guns[0]))
+	var left := _pickups().filter(func(p: Pickup) -> bool: return p.id == guns[0])
+	check("the other one lies there, with what was left in it", left.size() == 1 and left[0].rounds == 1)
+	await _press(hands, "drop")
+	await secs(0.5)
+	check("a key puts down what's in the hand, and it stays there", b.spare() == 0 and not w.owned.has(guns[5]) and _pickups().any(func(p: Pickup) -> bool: return p.id == guns[5]))
+	_put(me, mid + Vector3(9, 0, 0))
+	await secs(0.3)
+	_put(me, mid)
+	check("whoever has been away can take it again", await until(1.0, func() -> bool: return b.spare() < 0))
+	await _play({"from": "ground", "slots": 0})
+	check("without places on it there's no bar: they carry everything", _me().weapons.belt == null and not _pickups().any(func(p: Pickup) -> bool: return p.kind == "item"))
+
+
+func _aid() -> void:
+	_bring_aid()
+	await _play({"from": "ground", "aid": {"t_patch": 3, "t_cell": 1}, "uniques": 0})
+	check("a level can say what lies about to heal them", _pickups().any(func(p: Pickup) -> bool: return p.kind == "item") and _pickups().all(func(p: Pickup) -> bool: return p.kind != "item" or p.id.begins_with("t_")))
+	check("and nothing that heals at a touch", not _pickups().any(func(p: Pickup) -> bool: return p.kind in ["health", "armor"]))
+	var me := _me()
+	var b := me.weapons.belt
+	_put(me, Vector3(24.5 * 3.0, 0, 21.5 * 3.0))
+	for i in 3:
+		_put(_bot(i), Vector3(9 + i * 3, 0, 9))
+	var hands := _hands()
+	me.give_pickup("item", "t_patch", 2.0)
+	me.give_pickup("item", "t_cell", 1.0)
+	check("a stack holds so many and no more", me.give_pickup("item", "t_patch", 2.0) and int(b.count.t_patch) == 3 and not me.give_pickup("item", "t_patch", 1.0))
+	me.weapons.to_hand("t_patch")
+	await secs(0.3)
+	await _press(hands, "fire")
+	check("nobody can use what they don't need", b.what == "" and int(b.count.t_patch) == 3)
+	me.hp = 20.0
+	await _press(hands, "fire")
+	await secs(0.3)
+	check("used it does nothing yet", b.what == "t_patch" and me.hp == 20.0 and me.slow_t > 0.0)
+	check("after its time it does all of it", await until(0.8, func() -> bool: return me.hp >= 60.0) and is_equal_approx(me.hp, 60.0) and int(b.count.t_patch) == 2)
+	await _press(hands, "fire")
+	await secs(0.2)
+	hands.held = ["aim"]
+	await secs(0.7)
+	hands.held = []
+	check("aiming calls it off, and it costs nothing", is_equal_approx(me.hp, 60.0) and int(b.count.t_patch) == 2)
+	me.weapons.to_hand("t_cell")
+	await secs(0.3)
+	await _press(hands, "fire")
+	check("shield works the same way", await until(1.0, func() -> bool: return me.armor >= 30.0) and is_equal_approx(me.armor, 30.0))
+	check("and the last one is off the bar", not b.slots.has("t_cell") and me.weapons.right != "t_cell")
+	# bots
+	var bot := _bot(0)
+	for g: String in arena.royale.guns().keys().slice(0, 1):
+		bot.give_pickup("weapon", g, 1.0)
+	bot.give_pickup("item", "t_patch", 1.0)
+	bot.hp = bot.max_hp * 0.4
+	var had := bot.hp
+	_put(_bot(1), Vector3(135, 0, 9))
+	_put(_bot(2), Vector3(135, 0, 135))
+	bot.brain.set("enabled", true)
+	check("a bot sees to its wounds when nobody is about", await until(4.0, func() -> bool: return bot.hp > had + 30.0))
+	check("and has its gun in hand again", await until(1.0, func() -> bool: return not bot.weapons.is_aid()))
+	bot.give_pickup("item", "t_patch", 1.0)
+	bot.hp = bot.max_hp * 0.4
+	arena.royale.far.blind = true
+	check("one nobody sees does it by numbers", await until(4.0, func() -> bool: return bot.away and bot.hp > had + 30.0))
+
+
+# ------------------------------------------------------------------ how good a gun is
+
+func _tiers() -> void:
+	await _play({"from": "ground"})
+	var guns := arena.royale.guns().keys()
+	if guns.is_empty():
+		print("SKIP  tiers: this game has no guns")
+		return
+	var id: String = guns[0]
+	var plain := Registry.weapon(id)
+	var good := Registry.weapon(Tiers.key(id, "s"))
+	check("a gun of tier S does more, and is loaded sooner", FarPlay.hurts(good) > FarPlay.hurts(plain) and float(good.reload) < float(plain.reload) and good.key == Tiers.key(id, "s") and good.name == plain.name)
+	check("one of tier B is the gun as it is", FarPlay.hurts(Registry.weapon(id + "@b")) == FarPlay.hurts(plain))
+	var found := {}
+	for p: Pickup in _pickups():
+		if p.kind == "weapon":
+			found[Tiers.of(p.id)] = int(found.get(Tiers.of(p.id), 0)) + 1
+	check("they lie about in tiers, the better the rarer: %s" % found, int(found.get("b", 0)) > int(found.get("s", 0)) and not found.has(""))
+	var rare := _pickups().filter(func(p: Pickup) -> bool: return Tiers.of(p.id) == "sss")
+	check("of those that are one of a kind there are two, or as many as the game has (%d)" % rare.size(), rare.size() == mini(2, RoyaleGame.uniques().size()))
+	var me := _me()
+	var w := me.weapons
+	_put(me, Vector3(24.5 * 3.0, 0, 21.5 * 3.0))
+	await frames(3)
+	for k: String in w.owned.keys():
+		if k != "fists":
+			w.belt._out(k)
+	me.give_pickup("weapon", id + "@b", 1.0)
+	me.give_pickup("weapon", id + "@s", 1.0)
+	await frames(3)
+	check("a better one takes the place of the one they have, in the hand as well", w.belt.slots[0] == id + "@s" and w.belt.guns().size() == 1 and w.right == id + "@s")
+	check("which lies there now", _pickups().any(func(p: Pickup) -> bool: return p.id == id + "@b" and p.global_position.distance_to(me.global_position) < 2.0))
+	var ammo := str(plain.get("ammo", ""))
+	w.reserve[ammo] = 0
+	me.give_pickup("weapon", id + "@a", 1.0)
+	check("of a worse one they only take the rounds", w.belt.guns().size() == 1 and int(w.reserve[ammo]) > 0)
+	await _play({"from": "ground", "tiers": {}, "uniques": 0})
+	check("a level can do without tiers", _pickups().all(func(p: Pickup) -> bool: return p.kind != "weapon" or Tiers.of(p.id) == ""))
+
+
+## What only some guns do. With guns of its own, so it says the same in every game.
+func _special() -> void:
+	var was := Registry.weapons
+	Registry.weapons = was.duplicate()
+	var gun := {"name": "Test", "type": "hitscan", "ammo": "", "damage": 20.0, "rate": 0.2, "spread": 0.0, "range": 60.0, "kick": 0.0, "move_spread": 0.0, "no_pair": true, "slot": 9}
+	Registry.weapons["t_leech"] = gun.merged({"leech": 0.5})
+	Registry.weapons["t_chain"] = gun.merged({"chain": {"most": 2, "reach": 8.0, "share": 0.5}})
+	Registry.weapons["t_plain"] = gun
+	Registry.weapons["t_through"] = gun.merged({"through": 0.5, "sees": 40.0})
+	Registry.weapons["t_shove"] = gun.merged({"shove": 14.0})
+	Registry.weapons["t_pull"] = gun.merged({"type": "projectile", "projectile": {"speed": 40.0, "pull": 9.0, "radius": 3.0, "blast": 10.0}}, true)
+	await _play({"from": "ground", "share": 0.0, "uniques": 0})
+	var me := _me()
+	var hands := _hands()
+	var here := Vector3(24.5 * 3.0, 0, 21.5 * 3.0)
+	var shoot := func(key: String) -> void:
+		if me.weapons.belt.spare() < 0:
+			me.weapons.belt._out(me.weapons.belt.slots[0])
+		if not me.weapons.owned.has(key):
+			me.weapons.give(key)
+		me.weapons.to_hand(key)
+		await secs(0.4)
+		for i in 3:
+			_bot(i).hp = _bot(i).max_hp
+			_bot(i).iframe_t = 0.0
+		await _press(hands, "fire")
+	_put(me, here)
+	me.set_facing(0.0)
+	me.pitch = 0.0
+	_put(_bot(0), here + Vector3(0, 0, -8))
+	_put(_bot(1), here + Vector3(4, 0, -10))
+	_put(_bot(2), here + Vector3(0, 0, -30))
+	await shoot.call("t_leech")
+	var dealt := _bot(0).max_hp - _bot(0).hp
+	check("one gives back part of what it does as shield (%.1f of %.1f)" % [me.armor, dealt], dealt > 1.0 and absf(me.armor - dealt * 0.5) < 0.6)
+	await shoot.call("t_chain")
+	check("one jumps on to whoever is near, and no further", _bot(1).hp < _bot(1).max_hp and _bot(2).hp == _bot(2).max_hp)
+	_put(_bot(0), here + Vector3(0, 0, -34.0))
+	_put(_bot(1), here + Vector3(30, 0, 0))
+	_put(me, Vector3(12.5 * 3.0, 0, 19.0 * 3.0))                        # a hut is in between
+	_put(_bot(0), Vector3(12.5 * 3.0, 0, 7.5 * 3.0))
+	await shoot.call("t_plain")
+	check("nobody is hit through a hut", _bot(0).hp == _bot(0).max_hp)
+	await shoot.call("t_through")
+	check("but by one that goes through walls (%.0f)" % (_bot(0).max_hp - _bot(0).hp), _bot(0).hp < _bot(0).max_hp)
+	hands.held = ["aim"]
+	await secs(0.5)
+	check("and who aims it sees who's behind", me.weapons.seen_through().has(_bot(0)) and not me.weapons.seen_through().has(_bot(1)))
+	hands.held = []
+	_put(me, here)
+	me.pitch = -1.5
+	await shoot.call("t_shove")
+	check("one throws whoever holds it: at the ground, and they fly", await until(1.0, func() -> bool: return me.global_position.y > 2.5))
+	await until(3.0, func() -> bool: return me.is_on_floor())
+	_put(me, here)
+	me.pitch = 0.0
+	_put(_bot(0), here + Vector3(5, 0, -20.0))
+	_put(_bot(1), here + Vector3(0, 0, -20.0))
+	await shoot.call("t_pull")
+	check("one drags those who are near to where it lands", await until(1.0, func() -> bool: return _bot(0).global_position.x - here.x < 2.6))
+	check("and bursts then", await until(1.5, func() -> bool: return _bot(0).hp < _bot(0).max_hp))
+	await secs(0.3)
+	Registry.weapons = was
+
+
+# ------------------------------------------------------------------ nobody inside a wall
+
+func _walls() -> void:
+	var d := _data({"from": "ground", "share": 0.0, "uniques": 0})
+	for x in 6:
+		if x in [2, 3]:
+			d.set_ch(10 + x, 10, 0, "[")
+	var shuts := Registry.props.keys().filter(func(p: String) -> bool: return Registry.props[p].has("interact") and not Registry.props[p].interact.get("match", false))
+	if not shuts.is_empty():
+		d.meta["props"] = [{"id": shuts[0], "x": 13.0 * 3.0, "y": 13.0 * 3.0, "floor": 0, "rot": 0}]
+	await _play({}, 3, "royale", true, d)
+	var me := _me()
+	var hands := _hands()
+	var stuck := []
+	for off: float in [-1.2, -0.6, 0.0, 0.6, 1.2]:
+		for turn: float in [-0.9, -0.5, 0.0, 0.5, 0.9]:
+			var win := Vector3(13.0 * 3.0 - 1.5 + off * 1.0, 0, 10.0 * 3.0)
+			var from := win + Vector3(sin(turn), 0, -cos(turn)) * 3.4
+			_put(me, from)
+			me.set_facing(atan2(from.x - win.x, from.z - win.z))
+			hands.way = Vector2(0, -1)
+			hands.held = ["jump"]
+			await frames(2)
+			hands.held = []
+			await secs(0.9)
+			hands.way = Vector2.ZERO
+			if arena.level.in_wall(me.global_position):
+				stuck.append([off, turn])
+	check("through a window at any angle, nobody ends up in the wall beside it %s" % [stuck], stuck.is_empty())
+	var bot := _bot(0)
+	_put(bot, Vector3(10.5 * 3.0, 0, 12.5 * 3.0))
+	check("whoever is inside a wall all the same", arena.level.in_wall(bot.global_position))
+	check("is put out of it", await until(1.5, func() -> bool: return not arena.level.in_wall(bot.global_position)))
+	if not shuts.is_empty():
+		check("beds and the like are only there to look at in a match (%s)" % shuts[0], get_tree().get_nodes_in_group("interactable").all(func(n: Node) -> bool: return not (n is InteractSpot and arena.is_ancestor_of(n))))
 
 
 # ------------------------------------------------------------------ outside it
@@ -424,7 +686,7 @@ func _bots() -> void:
 				armed[id] = true
 		return arena.over)
 	Engine.time_scale = 1.0
-	print("      %s after %d s, %d had a gun\n%s" % [arena.hud.ended, int(g.t), armed.size(), arena._board_text().indent("      ")])
+	print("      %s after %d s, %d had a gun\n%s" % [arena.hud.ended, int(g.t), armed.size(), _told()])
 	check("they find guns", armed.size() >= 3 or g.guns().is_empty())
 	check("and it comes to an end with a winner", ended and g.still_in().size() <= 1)
 
@@ -470,6 +732,45 @@ func _far() -> void:
 	_put(_bot(1), Vector3(390.0, 0, 120.0))
 	await _looked()
 	check("near by they're real wherever one looks", not _bot(0).away and _bot(1).away)
+	var simpler := _bot(0).light
+	_put(_bot(0), me.global_position + Vector3(FarPlay.CLOSE - 8.0, 0, 0))
+	await _looked()
+	check("well away from everybody they take two steps to a turn, close by one", simpler == 1 and _bot(0).light == 0 and me.light == 0)
+	for i in 4:                                   # a crowd: the closest have the most turns
+		_put(_bot(i), me.global_position + Vector3(12.0 + i * 3.0, 0, 0))
+	await _looked()
+	check("in a crowd the closest have a turn at every step, the next at every other one (%s)" % str(range(4).map(func(i: int) -> int: return _bot(i).light)), _bot(0).light == 0 and _bot(FarPlay.FULL).light == 1)
+	_put(_bot(0), me.global_position + Vector3(FarPlay.CLOSE - 8.0, 0, 0))
+	for i in range(1, 4):
+		_put(_bot(i), Vector3(390.0, 0, 30.0 + i * 90.0))
+	var ways := []
+	for i in 2:
+		me.light = i * 4
+		_put(me, Vector3(120.0, 0, 210.0))
+		h.way = Vector2(0, 1)
+		await secs(1.5)
+		ways.append(me.global_position.distance_to(Vector3(120.0, 0, 210.0)))
+		h.way = Vector2.ZERO
+		await secs(0.4)
+	me.light = 0
+	_put(me, Vector3(120.0, 0, 210.0))
+	check("and get just as far with it (%.2f, %.2f m)" % ways, ways[0] > 4.0 and absf(ways[0] - ways[1]) < 0.35)
+	var falls := []
+	for i in 2:
+		me.light = i * 4
+		_put(me, Vector3(120.0, 0, 210.0))
+		me.velocity = Vector3.UP * 6.0
+		var top := 0.0
+		var t := 0.0
+		while t < 3.0 and (t < 0.1 or not me.is_on_floor()):
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			top = maxf(top, me.global_position.y)
+		falls.append_array([top, t])
+	me.light = 0
+	check("and jump as high and as long (%.2f m, %.2f s; %.2f m, %.2f s)" % falls, falls[0] > 0.8 and absf(falls[0] - falls[2]) < 0.25 and absf(falls[1] - falls[3]) < 0.1)
+	_put(_bot(0), me.global_position + Vector3(FarPlay.NEAR - 5.0, 0, 0))
+	await _looked()
 	_bot(0).global_position.x += 12.0
 	await _looked()
 	check("and at the edge nobody flickers", not _bot(0).away)
@@ -563,7 +864,7 @@ func _numbers() -> void:
 	g.far.blind = true
 	_me().brain.set("enabled", false)
 	var over := await until(80.0, func() -> bool: return arena.over)
-	print("      %s after %d s\n%s" % [arena.hud.ended, int(g.t), arena._board_text().indent("      ")])
+	print("      %s after %d s\n%s" % [arena.hud.ended, int(g.t), _told()])
 	check("a match by numbers alone comes to an end with a winner", over and g.still_in().size() <= 1 and g.far.real_ones == 0)
 
 
@@ -598,10 +899,85 @@ func _many() -> void:
 	check("they all come down, and nobody outside the level", down and arena.entries.values().all(func(e: Dictionary) -> bool: return e.has("out") or Rect2(0, 0, WIDE * 3.0, WIDE * 3.0).has_point(Vector2(e.node.global_position.x, e.node.global_position.z)) and e.node.global_position.y > -3.0))
 
 
+	# and what they get to see at the end of it
+	var window := arena.get_viewport().get_visible_rect()
+	Input.action_press("scoreboard")
+	await _draw()
+	var names := func(root: Node) -> Array: return root.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.is_visible_in_tree() and arena.entries.values().any(func(e: Dictionary) -> bool: return l.text.begins_with(str(e.name))))
+	var listed: Array = names.call(arena._board)
+	check("the scoreboard has room for all fifty", arena._board.visible and listed.size() == 50 and listed.all(func(l: Label) -> bool: return window.encloses(l.get_global_rect())))
+	Input.action_release("scoreboard")
+	arena._end("Over")
+	await _draw()
+	listed = names.call(arena.hud._end)
+	check("so have the results", listed.size() == 50 and listed.all(func(l: Label) -> bool: return window.encloses(l.get_global_rect())))
+	var ways := arena.hud._end.find_children("*", "Button", true, false)
+	check("with the ways out under them, in sight", ways.size() == 2 and ways.all(func(b: Button) -> bool: return b.is_visible_in_tree() and window.encloses(b.get_global_rect())))
+	var esc := InputEventAction.new()
+	esc.action = "pause"
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	await _draw()
+	check("and the menu key works there too", ModalPanel.any_open() and get_tree().paused)
+	for p in arena.find_children("*", "PauseMenu", true, false) + get_tree().root.find_children("*", "PauseMenu", true, false):
+		(p as PauseMenu).close()
+	await _draw()
+
+
+## A few pictures, also while the game is paused.
+func _draw() -> void:
+	for i in 6:
+		await get_tree().process_frame
+
+
 # ------------------------------------------------------------------ the sample
 
+## Vehicles in it (§4.14): how many of a level's there are, mates who come along, and bots at the wheel whom nobody sees.
+func _wheels() -> void:
+	Registry.add_vehicles((load("res://forge/tools/vehicle_test.gd") as GDScript).get_script_constant_map().TRIES)
+	var parked := func(rules: Dictionary) -> LevelData:
+		var d := _wide(rules)
+		for i in 10:
+			d.meta.get_or_add("props", []).append({"prop": "try_car", "pos": [45.0 + 36.0 * i, 0, 45.0], "yaw": 180})
+		return d
+	await _play({}, 1, "royale", true, parked.call({"from": "ground", "vehicles": 0.3}))
+	var left := arena.level.vehicles.map(func(v: Vehicle) -> String: return str(v.get_meta("key")))
+	check("so many of a level's vehicles are there as the rules say (%d of 10)" % left.size(), left.size() > 1 and left.size() < 9)
+	await _play({}, 1, "royale", true, parked.call({"from": "ground", "vehicles": 0.3}))
+	check("the same ones for the same number", arena.level.vehicles.map(func(v: Vehicle) -> String: return str(v.get_meta("key"))) == left)
+	await _play({}, 1, "royale", true, parked.call({"from": "ground", "vehicles": 0.0}))
+	check("or none", arena.level.vehicles.is_empty() and get_tree().get_nodes_in_group("vehicle").filter(func(v: Node) -> bool: return not v.is_queued_for_deletion()).is_empty())
+	# a pair of bots, and what one of them wants is far off
+	await _play({}, 3, "royale_pairs", true, parked.call({"from": "ground", "vehicles": 1.0, "stages": [{"wait": 900, "close": 5, "size": 0.9, "hurt": 1}]}))
+	var g := arena.royale
+	var two: Array = arena.entries.keys().filter(func(id: int) -> bool: return arena.entries[id].bot and arena.entries[id].team != arena.entries[arena.local_id].team)
+	var a := arena.body_of(two[0])
+	var b := arena.body_of(two[1])
+	for id: int in arena.entries:
+		if not two.has(id):
+			_put(arena.body_of(id), Vector3(200, 0, 25))
+	for k in get_tree().get_nodes_in_group("pickup"):
+		k.queue_free()
+	_put(a, Vector3(48, 0, 50))
+	_put(b, Vector3(52, 0, 54))
+	await frames(4)
+	var to := Vector3(60, 0, 390)
+	for id: int in two:
+		var brain := arena.body_of(id).brain as BotBrain
+		brain.enabled = true
+		g.bots.minds[id].merge({"stage": int(g.ring.now.stage), "inside": to, "roam": to}, true)
+		g.bots.minds[id].roam_t = g.t + 200.0
+	var both := []                 # a lambda has its own copy of anything simpler
+	var there := await until(45.0, func() -> bool:
+		if a.ride.on != null and a.ride.on == b.ride.on:
+			both.append(a.ride.on)
+		return a.ride.on == null and b.ride.on == null and not both.is_empty())
+	check("two mates go in one car", not both.is_empty())
+	check("and get out where they wanted to go (%.0f m off, %.0f)" % [a.global_position.distance_to(to), b.global_position.distance_to(to)], there and a.global_position.distance_to(to) < 40.0 and b.global_position.distance_to(to) < 40.0)
+
+
 func _sample() -> void:
-	for map: Array in [["arena_harrow_vale", 16], ["arena_larkmoor", 30], ["arena_tarrow_reach", 50]]:
+	for map: Array in [["arena_harrow_vale", 16], ["arena_larkmoor", 30], ["arena_tarrow_reach", 50], ["arena_halcyon_ridge", 50]]:
 		if not TestKit.lacks("sample", {"levels": ["res://game/levels/%s.txt" % map[0]]}):
 			await _map(map[0], map[1])
 
@@ -623,8 +999,20 @@ func _map(file: String, holds: int) -> void:
 	var starts := lv.spawn_points("S")
 	var from: Vector3 = starts[0].pos
 	var spots := lv.spawn_points("O")
-	check("all of its %d places for loot can be got to, and all %d starts" % [spots.size(), starts.size()], spots.size() >= holds * 6 and starts.size() >= holds and (spots + starts).all(func(p: Dictionary) -> bool: return lv.reachable(from, p.pos)))
+	check("all of its %d places for loot can be got to, and all %d starts" % [spots.size(), starts.size()], spots.size() >= holds * 6 and starts.size() >= holds and (spots + starts).all(func(p: Dictionary) -> bool: return lv.reachable(from, p.pos) or not lv.find_path(from, p.pos, BotBrain.WAYS).is_empty()))
 	check("from a roof there's a way to the ground", spots.all(func(p: Dictionary) -> bool: return lv.open_near(p.pos + Vector3.UP * 12.0) != Vector3.INF))
+	check("vehicles of every kind stand about (%d), and get away from there" % lv.vehicles.size(), lv.vehicles.size() >= holds / 4 and Registry.vehicles.keys().all(func(id: String) -> bool: return id.begins_with("try_") or lv.vehicles.any(func(v: Vehicle) -> bool: return v.id == id)))
+	var things := lv.find_children("*", "GeometryInstance3D", true, false)
+	var places := things.filter(func(g: GeometryInstance3D) -> bool: return Still.has_place(g)).size()
+	check("what only stands there takes no place in the shader buffer (%d of %d things do)" % [places, things.size()], places < 200)
+	var bare := 0
+	for c: CollisionShape3D in lv.geometry.find_children("*", "CollisionShape3D", true, false):
+		if c.shape is ConcavePolygonShape3D:
+			var t := (c.shape as ConcavePolygonShape3D).get_faces()
+			for i in range(0, t.size(), 3):
+				if t[i] == t[i + 1] or t[i + 1] == t[i + 2] or t[i] == t[i + 2]:
+					bare += 1
+	check("and no triangle to walk on is without a surface", bare == 0)
 	if file == "arena_harrow_vale":
 		check("the top of a ramp is no roof, and a house has one", not lv.on_roof(Vector3(61.5 * 3.0, 4.2, 59.5 * 3.0)) and lv.on_roof(Vector3(49.5 * 3.0, 4.6, 49.5 * 3.0)))
 	lv.queue_free()

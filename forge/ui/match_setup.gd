@@ -8,14 +8,16 @@ signal changed
 const WAVES := "waves"
 const MISSION := "mission"
 
-static var choice := {"what": "", "map": {}, "score": {}, "bots": 5, "many": {}, "friends": 0, "difficulty": 1}         # map and score: for each thing to play its own; many: bots, where a mode has its own number
+static var choice := {"what": "", "map": {}, "score": {}, "bots": 5, "many": {}, "friends": 0, "difficulty": 1, "wheels": 1}         # map and score: for each thing to play its own; many: bots, where a mode has its own number
 
 var _levels: Array = []
 var _rows := {}                 # name -> [label, control]
 var _what: OptionButton
 var _map: OptionButton
+var _new: Button
 var _bots: SpinBox
 var _friends: SpinBox
+var _wheels: OptionButton
 var _score: SpinBox
 
 
@@ -55,7 +57,7 @@ static func levels() -> Array:
 			if mission != "" or p.begins_with("user://"):
 				what = [MISSION if WaveGame.row_in(d).is_empty() else WAVES]
 		if not what.is_empty():
-			out.append({"path": p, "for": what, "mission": mission, "holds": int(d.meta.get("max_players", 0)),
+			out.append({"path": p, "for": what, "mission": mission, "holds": int(d.meta.get("max_players", 0)), "wheels": (d.meta.get("props", []) as Array).filter(func(x: Dictionary) -> bool: return Registry.vehicles.has(str(x.get("prop", "")))).size(),
 				"name": str(Registry.mission(mission).get("name", d.meta.get("name", p.get_file().get_basename().capitalize())))})
 	return out
 
@@ -92,7 +94,12 @@ func _init() -> void:
 		choice.map[choice.what] = _map.get_item_metadata(i)
 		choice.many.erase(choice.what)             # another map is made for another number
 		_fit())
-	_row(g, "map", "Where", _map)
+	var where := UiKit.hbox(6)
+	_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	where.add_child(_map)
+	_new = UiKit.button("New map…", func() -> void: NewMap.open(_have))
+	where.add_child(_new)
+	_row(g, "map", "Where", where)
 	_bots = _number(0, 11, choice.bots, func(x: int) -> void:
 		if ArenaMatch.MODES[choice.what].has("bots"):
 			choice.many[choice.what] = x
@@ -107,12 +114,32 @@ func _init() -> void:
 		choice.difficulty = i
 		changed.emit())
 	_row(g, "skill", "Bot skill", skill)
+	_wheels = OptionButton.new()
+	_wheels.add_item("None")
+	_wheels.add_item("Some")
+	_wheels.add_item("Many")
+	_wheels.selected = choice.wheels
+	_wheels.item_selected.connect(func(i: int) -> void:
+		choice.wheels = i
+		changed.emit())
+	_row(g, "wheels", "Vehicles", _wheels)
 	_friends = _number(0, mini(Registry.companions.size(), int(Coop.num("most")) - 1), choice.friends, func(x: int) -> void: choice.friends = x)
 	_row(g, "friends", "Companions", _friends)
 	_score = _number(1, 100, 15, func(x: int) -> void: choice.score[choice.what] = x)
 	_row(g, "score", "First to", _score)
 	if _what.item_count > 0:
 		choice.what = _what.get_item_metadata(maxi(_what.selected, 0))
+	_fit()
+
+
+## A map they had made: it's one of their levels from now on, and the one that's chosen.
+func _have(d: LevelData) -> void:
+	var p := NewMap.keep(d)
+	if p == "":
+		return
+	_levels = levels()
+	choice.map[choice.what] = p
+	choice.many.erase(choice.what)
 	_fit()
 
 
@@ -161,6 +188,9 @@ func _fit() -> void:
 	for id: String in ["bots", "skill", "score", "friends"]:
 		for c: Control in _rows[id]:
 			c.visible = is_match(w) != (id == "friends") and (id != "friends" or _friends.max_value > 0.0) and (id != "score" or m.get("royale", false) != true)
+	for c: Control in _rows.wheels:
+		c.visible = m.get("royale", false) == true and int(_level().get("wheels", 0)) > 0
+	_new.visible = m.get("royale", false) == true
 	_bots.set_block_signals(true)                # what fits this one isn't what they chose for another
 	_bots.max_value = most(w, int(_level().get("holds", 0)))
 	_bots.value = bots_for(w, int(_level().get("holds", 0)))
@@ -200,8 +230,11 @@ func params(online := false) -> Dictionary:
 	var l := _level()
 	var w: String = choice.what
 	if is_match(w):
-		return {"scene": "arena_scene", "level": l.get("path", ""), "mode": w, "bots": bots_for(w, int(l.get("holds", 0))), "difficulty": choice.difficulty,
+		var it := {"scene": "arena_scene", "level": l.get("path", ""), "mode": w, "bots": bots_for(w, int(l.get("holds", 0))), "difficulty": choice.difficulty,
 			"score_limit": int(_score.value), "time_limit": float(ArenaMatch.MODES[w].get("time", 300.0)), "runner": Game.runner, "online": online}
+		if choice.wheels != 1:                     # some: as many as the level, or the game, says
+			it["vehicles"] = float(choice.wheels) * 0.5
+		return it
 	var p := {"scene": "mission_scene", "level": l.get("path", ""), "runner": Game.runner, "online": online}
 	if str(l.get("mission", "")) != "":
 		p["mission"] = l.mission

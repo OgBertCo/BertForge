@@ -53,8 +53,8 @@ func _ready() -> void:
 		get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 func _enemy(at: Vector3) -> Enemy:
@@ -66,7 +66,24 @@ func _enemy(at: Vector3) -> Enemy:
 	return e
 
 
+## Godot throws a shader away with its last material and builds it anew for the next: 6 ms at every shot. Fx keeps one of each kind.
+func _effects() -> void:
+	var all := func() -> void:
+		Fx.tracer(level, Vector3.ZERO, Vector3.ONE)
+		Fx.muzzle_flash(level, Color.ORANGE)
+		Fx.sparks(level, Vector3.ONE, Vector3.UP)
+		Fx.dust(level, Vector3.ONE, Vector3.UP)
+		Fx.droplets(level, Vector3.ONE, Vector3.UP, Color.RED)
+		Fx.ring(level, Vector3.ONE, 2.0, Color.RED)
+	all.call()
+	var kinds := Fx._kept.keys()
+	await get_tree().create_timer(1.3).timeout
+	all.call()
+	check("one material of every kind of effect stays, and the next ones share its shader", kinds.size() >= 5 and Fx._kept.keys() == kinds)
+
+
 func _run() -> void:
+	await _effects()
 	# 1. oil soaks, gunfire lights it, the soaked enemy burns
 	var puddles := get_tree().get_nodes_in_group("puddle")
 	check("oil puddles spawned from ':' cells", puddles.size() == 2)
@@ -178,6 +195,12 @@ func _run() -> void:
 	door.close()
 	await get_tree().create_timer(1.5).timeout
 	check("the door is solid again once it's shut and clear", door.solid and not door.is_open)
+	await get_tree().create_timer(0.3).timeout
+	var slept := not door.is_physics_processing()
+	var caller := _enemy(door.global_position + Vector3(0, 0.1, 1.4))
+	await get_tree().create_timer(0.6).timeout
+	check("it costs nothing while nobody is about, and opens for whoever comes", slept and door.is_open)
+	caller.queue_free()
 	# a locked one holds however hard you lean on it, and so does one an area has sealed
 	for how: String in ["a locked door", "a sealed door"]:
 		var shut := Door.new()

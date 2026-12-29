@@ -79,9 +79,9 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
-	print(("PASS  " if ok else "FAIL  ") + name)
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
+	print(("PASS  " if ok else "FAIL  ") + what)
 
 
 func frames(n: int) -> void:
@@ -171,7 +171,7 @@ func _wires() -> void:
 	check("and paths don't go through it", not level.reachable(LevelData.cell_center(3, 2, 0), LevelData.cell_center(3, 6, 0)))
 	check("\"!\" is the other way round", lamp.visible)
 	var told := []
-	w.changed.connect(func(name: String, on: bool) -> void: if name != "tick": told.append([name, on]))
+	w.changed.connect(func(what: String, on: bool) -> void: if what != "tick": told.append([what, on]))
 	w.turn("gate", true)
 	await frames(5)
 	check("on: the door opens, the light goes out", door.is_open and not lamp.visible and told == [["gate", true]])

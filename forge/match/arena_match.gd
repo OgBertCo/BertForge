@@ -39,7 +39,7 @@ var royale: RoyaleGame           # the last one standing
 var _clock_t := 0.0
 var _respawns := {}            # id -> seconds left
 var _board: Control
-var _board_label: Label
+var _table: ScoreTable
 var _top: Label
 
 
@@ -58,6 +58,8 @@ func _ready() -> void:
 	add_child(level)
 	if not PlayScene.guest() and mode != "" and int(params.get("bots", 5)) > 0:
 		level.graph_for(BotBrain.WAYS)          # now, and not when the first of them asks: on a big level that takes a while
+		if not level.vehicles.is_empty():
+			level.drive_map()
 	hud = HUD.new()
 	add_child(hud)
 	hud.set_mode("arena")
@@ -208,7 +210,11 @@ func _score_death(vid: int, kid: int) -> void:
 		entries[kid].kills = int(entries[kid].kills) + 1
 		HUD.toast("%s  >  %s" % [entries[kid].name, vname], UiKit.WARN if kid == local_id else UiKit.TEXT, 3.0)
 	elif royale:
-		HUD.toast(Lang.t("%s was too late for the ring", vname), UiKit.DIM, 3.0)
+		var who := body_of(vid)
+		if who and royale.ring.outside(who.global_position):
+			HUD.toast(Lang.t("%s was too late for the ring", vname), UiKit.DIM, 3.0)
+		else:
+			HUD.toast(Lang.t("%s blew it", vname), UiKit.DIM, 3.0)
 	else:
 		entries[vid].kills = int(entries[vid].kills) - 1
 		HUD.toast(Lang.t("%s blew it", vname), UiKit.DIM, 3.0)
@@ -277,9 +283,9 @@ func _end(text: String) -> void:
 		Game.goto_menu()])
 	if royale:
 		royale.winners()
-		hud.end_screen("You win!" if royale.won() else text, _board_text(), royale.won(), buttons)
-		return
-	hud.end_screen(text, _board_text(), true, buttons)
+	var final := ScoreTable.new()
+	final.tell(_board_rows(), _my_row())
+	hud.end_screen("You win!" if royale and royale.won() else text, "", royale == null or royale.won(), buttons, final)
 
 
 @rpc("authority", "reliable")
@@ -309,7 +315,7 @@ func _process(delta: float) -> void:
 		hud.wait_text = royale.hint() if royale else ""
 	_board.visible = Input.is_action_pressed("scoreboard") and not over
 	if _board.visible:
-		_board_label.text = _board_text()
+		_table.tell(_board_rows(), _my_row())
 	if online:
 		_net_tick(real)
 		_clock_t -= real
@@ -380,38 +386,52 @@ func _build_board() -> void:
 	_top.add_theme_color_override("font_outline_color", Color.BLACK)
 	_top.add_theme_constant_override("outline_size", 6)
 	hud.extra.add_child(_top)
+	_board = CenterContainer.new()
+	_board.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.extra.add_child(_board)
 	var p := UiKit.panel(Vector2(560, 0))
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.position = Vector2(-280, -200)
-	hud.extra.add_child(p)
-	_board_label = UiKit.label("", 17, UiKit.TEXT)
-	p.add_child(_board_label)
-	_board = p
-	p.visible = false
+	_board.add_child(p)
+	_table = ScoreTable.new()
+	p.add_child(_table)
+	_board.visible = false
 
 
-func _board_text() -> String:
+## Everybody, the best first.
+func _ranking() -> Array:
 	if royale:
-		return royale.board()
+		return royale.ranking()
 	var ids := entries.keys()
 	ids.sort_custom(func(a: int, b: int) -> bool: return int(entries[a].kills) > int(entries[b].kills))
-	var lines := PackedStringArray(["%-18s %-12s %6s %6s" % [Lang.t("Name"), Lang.t("Operator"), Lang.t("Kills"), Lang.t("Deaths")] + ("%8s" % Lang.t("Flags") if flags else "")])
-	for id in ids:
+	return ids
+
+
+## Which row of _board_rows() is the player's own.
+func _my_row() -> int:
+	return _ranking().find(local_id) + 1
+
+
+## What a ScoreTable shows: the heading, and a row for everybody.
+func _board_rows() -> Array:
+	if royale:
+		return royale.board()
+	var lines := [[Lang.t("Name"), Lang.t("Operator"), Lang.t("Kills"), Lang.t("Deaths")] + ([Lang.t("Flags")] if flags else [])]
+	for id: int in _ranking():
 		var e: Dictionary = entries[id]
 		var tag := ""
 		if is_team_mode():
 			tag = "[%s] " % (Lang.t("Blue") if int(e.team) % 2 else Lang.t("Red")).left(1)
-		lines.append("%-18s %-12s %6d %6d" % [tag + str(e.name) + (" (%s)" % Lang.t("bot") if e.bot else ""), Lang.t(Registry.character(e.char).get("name", "")).split(" ")[0], int(e.kills), int(e.deaths)] + ("%8d" % int(e.get("caps", 0)) if flags else ""))
-	return "\n".join(lines)
+		lines.append([tag + str(e.name) + (" (%s)" % Lang.t("bot") if e.bot else ""), Lang.t(Registry.character(e.char).get("name", "")).split(" ")[0], int(e.kills), int(e.deaths)] + ([int(e.get("caps", 0))] if flags else []))
+	return lines
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).physical_keycode == KEY_F5 and bool(params.get("from_editor", false)):
 		LevelEditor.back_from_playtest(params)
 		return
-	if ModalPanel.any_open() or over:
+	if ModalPanel.any_open():
 		return
-	if e.is_action_pressed("map"):
+	if e.is_action_pressed("map") and not over:
 		_open_map()
 	elif e.is_action_pressed("pause"):
 		var extra := [[Lang.later("Map"), _open_map], [Lang.later("Leave match"), func() -> void:

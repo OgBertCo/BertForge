@@ -2020,6 +2020,51 @@
       ],
       "prop": "tree",
       "yaw": 169.0
+    },
+    {
+      "pos": [
+        127.5,
+        0.0,
+        139.5
+      ],
+      "prop": "diesel_truck",
+      "yaw": 83.0
+    },
+    {
+      "pos": [
+        115.5,
+        0.0,
+        16.5
+      ],
+      "prop": "sports_car",
+      "yaw": 184.0
+    },
+    {
+      "pos": [
+        202.5,
+        0.0,
+        157.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 268.0
+    },
+    {
+      "pos": [
+        121.5,
+        0.0,
+        229.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 174.0
+    },
+    {
+      "pos": [
+        121.5,
+        0.0,
+        166.5
+      ],
+      "prop": "motorcycle",
+      "yaw": 98.0
     }
   ],
   "reflex": false,

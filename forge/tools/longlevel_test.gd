@@ -1,7 +1,7 @@
 extends Node
 ## Scripted checks for what long levels need (BERT-FORGE §7.8, §7.9, §10.8): enemies that sleep till you
 ## get there, areas and their sealed doors, checkpoints, campaigns and the level report.
-##   godot --path . res://forge/tools/longlevel_test.tscn [-- --only=areas|checkpoints|campaigns|report|wide|walk]
+##   godot --path . res://forge/tools/longlevel_test.tscn [-- --only=areas|checkpoints|campaigns|report|wide|faces|walk]
 ## "walk" plays whole missions along the report's route: doors, cards, terminals, fights and all. Pick one
 ## with --walk=<n>. Every level listed in WALKS has to be finishable.
 
@@ -44,6 +44,8 @@ func _ready() -> void:
 		_report()
 	if only == "" or only == "wide":
 		await _wide()
+	if only == "" or only == "faces":
+		_faces()
 	if only == "" or only == "walk":
 		for i in WALKS.size():
 			if (not Game.args.has("walk") or int(Game.args.walk) == i) and not (WALKS[i].has("level") and TestKit.lacks("a walk", {"levels": [WALKS[i].level]})):
@@ -57,8 +59,8 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 func _level() -> LevelData:
@@ -149,7 +151,7 @@ func _areas() -> void:
 	check("a checkpoint is saved on the way in", scene.checkpoint.get("label", "") == "The Vault" and scene.checkpoint.get("area", "") == "b")
 	await _wait(0.8)
 	var all_in := _tagged("b")
-	check("the wave arrives in the area you're in (%d there)" % all_in.size(), all_in.size() == 4 and all_in.all(func(e: Enemy) -> bool: return lv.areas.holds(lv.areas.find("b"), LevelData.world_to_cell(e.global_position), 1)))
+	check("the wave arrives in the area you're in (%d there)" % all_in.size(), all_in.size() == 4 and all_in.all(func(e: Enemy) -> bool: return LevelAreas.holds(lv.areas.find("b"), LevelData.world_to_cell(e.global_position), 1)))
 
 
 # ------------------------------------------------------------------ checkpoints
@@ -304,7 +306,120 @@ func _ground_of(m: LevelMesher) -> Dictionary:
 	return out
 
 
+# three storeys, each in another style: windows over windows, over doors and under walls, floors and roofs over all of it
+const HOUSE := """
+,,,,,,,,,,,,,
+,##[#D#(#[##,
+,#.........[,
+,[..>>.....#,
+,#.........D,
+,##[#1#{#[##,
+,,,,,,,,,,,,,
+---
+~~~~~~~~~~~~~
+~##[#[#D#(##~
+~#.........[~
+~[..__.....[~
+~#.........#~
+~##[#(###.##~
+~~~~~~~~~,~~~
+---
+~~~~~~~~~~~~~
+~,,=,,,=,##~~
+~,,,,,,,,.[~~
+~=,,,,,,,.#~~
+~,,,,,,,,(#~~
+~,,=,,=,,,,~~
+~~~~~~~~~~~~~
+"""
+
+func _faces() -> void:
+	var themes: Array = Registry.themes.keys()
+	var d := LevelData.parse(HOUSE)
+	d.meta = {"mode": "arena", "name": "House", "roof_default": false, "themes": range(3).map(func(i: int) -> String: return themes[i % themes.size()])}
+	for f in [1, 2, 99]:
+		var m := LevelMesher.new(d)
+		m.max_storey = f
+		m.hide_roof_storey = f
+		m.build()
+		var twice := m.doubled()
+		check("no two surfaces of a house in the same place, seen up to storey %d%s" % [f, "" if twice.is_empty() else ": %d, the first %s" % [twice.size(), twice[0]]], twice.is_empty())
+	var whole := LevelMesher.new(d)
+	whole.build()
+	# from above and from below: every square of a floor and a ceiling is there, once
+	var up := {}
+	var down := {}
+	for k: String in whole.tools:
+		var st: LevelMesher.Faces = whole.tools[k]
+		for i in range(0, st.at.size(), 3):
+			if absf(st.out[i].y) > 0.9:
+				var into := up if st.out[i].y > 0.0 else down
+				var y := roundi(st.at[i].y * 10.0)
+				var mid := (st.at[i] + st.at[i + 1] + st.at[i + 2]) / 3.0
+				var key := Vector3i(floori(mid.x / 3.0), floori(mid.z / 3.0), y)
+				into[key] = float(into.get(key, 0.0)) + (st.at[i + 1] - st.at[i]).cross(st.at[i + 2] - st.at[i]).length() * 0.5
+	var floors := []
+	var ceilings := []
+	for y in d.height:
+		for x in d.width:
+			for f in 3:
+				var c := d.ch(x, y, f)
+				if c in "[({.,D1=" and absf(float(up.get(Vector3i(x, y, f * 45), 0.0)) - 9.0) > 0.01:
+					floors.append([x, y, f, c])
+				if f > 0 and (c == "." or LevelData.is_window(c)) and d.ch(x, y, f - 1) in "[(." and absf(float(down.get(Vector3i(x, y, f * 45 - 3), 0.0)) - 9.0) > 0.01:
+					ceilings.append([x, y, f, c])
+	check("every floor is whole, under windows as well %s" % [floors.slice(0, 3)], floors.is_empty())
+	check("and so is every ceiling %s" % [ceilings.slice(0, 3)], ceilings.is_empty())
+	var extra := LevelMesher.Faces.new()
+	whole.tools["of its own|floor"] = extra
+	whole.quad(extra, Vector3(6, 0, 6), Vector3(6, 0, 9), Vector3(9, 0, 9), Vector3(9, 0, 6), Vector3.UP)
+	check("one too many would be found", whole.doubled().size() == 1 and whole.doubled()[0][0] == Vector3i(2, 2, 0))
+	for p: String in MatchSetup.level_files():
+		if p.begins_with("res://"):
+			var m := LevelMesher.new(LevelData.load_file(p))
+			m.build()
+			var twice := m.doubled()
+			check("nor in %s%s" % [p.get_file(), "" if twice.is_empty() else ": %d, the first %s" % [twice.size(), twice[0]]], twice.is_empty())
+
+
+## A wall that comes down on a big level: the ways are changed there and then, and come out as if they'd been made anew.
+func _wall_gone() -> void:
+	var d := LevelData.blank(100, 100, 1, ",")
+	for x in range(20, 41):
+		for y in range(20, 41):
+			if x in [20, 30, 40] or y in [20, 40]:
+				d.set_ch(x, y, 0, "#")
+	d.set_ch(30, 25, 0, "&")
+	d.set_ch(30, 35, 0, "D")
+	d.set_ch(20, 30, 0, "D")
+	d.set_ch(5, 5, 0, "S")
+	var lv := GridLevel.new()
+	lv.data = d
+	add_child(lv)
+	lv.build()
+	await get_tree().process_frame
+	var a := LevelData.cell_center(29, 25, 0)
+	var b := LevelData.cell_center(31, 25, 0)
+	var was := lv.find_path(a, b).size()
+	var g := lv.astar
+	lv.break_wall(Vector3i(30, 25, 0))
+	var made := lv._make_graph(GridLevel.CLIMB)
+	var same := made.get_point_count() == g.get_point_count()
+	for y in range(22, 29):
+		for x in range(27, 34):
+			var id := lv.pid(x, y, 0)
+			var one := Array(g.get_point_connections(id)) if g.has_point(id) else []
+			var two := Array(made.get_point_connections(id)) if made.has_point(id) else []
+			one.sort()
+			two.sort()
+			same = same and one == two
+	check("a wall that comes down on a big level opens the way at once, without making all of them anew", lv.wide() and lv.astar == g and same and was > 5 and lv.find_path(a, b).size() <= 3)
+	lv.queue_free()
+	await get_tree().process_frame
+
+
 func _wide() -> void:
+	await _wall_gone()
 	var area := []
 	var points := []
 	for ground: Variant in [null, true]:

@@ -7,8 +7,8 @@ func use() -> void:
 		return
 	start_active()
 	player.heal(20.0)
-	Sfx.play("heal")
-	Game.shake(0.1)
+	Sfx.by(player, "heal")
+	Game.shake(0.1, player)
 
 
 func move_mult() -> float:

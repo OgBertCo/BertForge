@@ -35,3 +35,10 @@ const ENEMY_WEAPONS := {
 
 ## The order the mouse wheel goes through them.
 const ORDER := ["fists", "pistol", "shotgun"]
+
+## In a battle royale guns are found as a B, an A or an S (docs/ENGINE.md §16.5). Other numbers for those, as shares:
+##   "s": {"damage": 1.3, "reload": 0.6},
+## A gun that is one of a kind is a row above:
+##   "duchess": {"like": "pistol", "tier": "sss", "name": "Duchess", "desc": "Part of every hit comes back to you as shield.", "leech": 0.4, "no_pair": true},
+const TIERS := {
+}

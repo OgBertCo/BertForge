@@ -54,7 +54,7 @@ func net_gone() -> void:
 func _break(dir: Vector3) -> void:
 	Sfx.play_at("slam", global_position + Vector3.UP * 2.0, 3.0)
 	Fx.burst(self, global_position + Vector3.UP * 2.0, dir, Color(0.55, 0.53, 0.5), 50, 7.0, 0.22, 0.0, 16.0, 1.4)
-	Game.shake(0.6)
+	Game.shake(0.6, global_position, 30.0)
 	for lv in get_tree().get_nodes_in_group("level"):
 		(lv as GridLevel).break_wall(cell)
 	broke.emit()

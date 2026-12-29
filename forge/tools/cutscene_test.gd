@@ -34,16 +34,16 @@ func _ready() -> void:
 		get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 ## A check that needs a picture or a window. CI has neither (--headless), so there it's left out.
-func seen(name: String, ok: bool) -> void:
+func seen(what: String, ok: bool) -> void:
 	if Game.no_screen:
-		print("SKIP  ", name.get_slice(" (", 0))
+		print("SKIP  ", what.get_slice(" (", 0))
 	else:
-		check(name, ok)
+		check(what, ok)
 
 
 func secs(t: float) -> void:

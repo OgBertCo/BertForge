@@ -22,6 +22,7 @@ const STANDARD := {
 	"hp": "#ff4a5a", "armor": "#5999ff", "hurt": "#ff2626", "laser": "#ff1a1a", "hit_head": "#ffd933", "hit_kill": "#ff3333",
 	"calm": "#7fe0a0", "wary": "#ffc94a", "found": "#ff4636",                                                                # a camera, and what it thinks
 	"here": "#80ffbf", "away": "#ffb859",                                                                                # is the elevator here?
+	"tier_b": "#5aa8ff", "tier_a": "#c46bff", "tier_s": "#ffb02e", "tier_sss": "#ff4f7a",                                      # how good a find is (there's a letter as well)
 }
 
 ## What's different for each. Red and green are what's hard to tell apart for one man in twelve; blue and orange never are.
@@ -34,11 +35,13 @@ const OTHER := {
 		"team_red": "#ff7a2e", "team_blue": "#4a90ff",
 		"hp": "#ff6a1f", "hurt": "#ff6a1f", "laser": "#ff5a1a", "hit_head": "#ffe04a", "hit_kill": "#ff6a1f",
 		"calm": "#5ab4ff", "wary": "#ffe04a", "found": "#ff5a1a", "here": "#5ac8ff", "away": "#ffb03a",
+		"tier_b": "#3f7bff", "tier_a": "#c9d4ff", "tier_s": "#ffd21a", "tier_sss": "#ff6a1f",
 	},
 	"blue_yellow": {
 		"you": "#f4f8ff", "goal": "#ff9d3a", "goal_extra": "#b06030", "friend": "#22d07a", "foe_search": "#ffb0a0", "foe_calm": "#808080",
 		"door": "#d8a878", "lift": "#e0407a", "stairs": "#5f7076", "ladder": "#6fe8c8",
 		"warn": "#ffb06a", "wary": "#ffc0a0", "ring": "#c04cff", "route": "#ffb39a",
+		"tier_b": "#4fb4d8", "tier_a": "#7d5ac8", "tier_s": "#ffd8a8", "tier_sss": "#ff3355",
 	},
 }
 
@@ -55,6 +58,7 @@ const TOGETHER := {
 	"the crosshair": ["hit_head", "hit_kill"],
 	"bars": ["hp", "armor"],
 	"the ring": ["ring", "route"],
+	"what is found": ["tier_b", "tier_a", "tier_s", "tier_sss"],
 }
 const ENOUGH := 15.0            # apart() of two that are easy to tell from each other at a glance
 

@@ -178,8 +178,8 @@ static func pieces(kind: String, rng: RandomNumberGenerator) -> LevelData:
 				var mid := Vector2(6.5 + i * 13.0, 7.5)
 				for y in 16:
 					for x in range(int(mid.x) - 7, int(mid.x) + 8):
-						var r := Vector2(x, y).distance_to(mid)
-						if r < 6.4 and r >= 4.9 and x >= 0 and x < 40:
+						var dist := Vector2(x, y).distance_to(mid)
+						if dist < 6.4 and dist >= 4.9 and x >= 0 and x < 40:
 							d.set_ch(x, y, 0, "#")
 							d.set_ch(x, y, 1, "#")
 				G.fill(d, int(mid.x), 11, int(mid.x) + 1, 14, 0, ",")            # a way in, tall and dark
@@ -335,6 +335,7 @@ static func vale(o: Dictionary) -> LevelData:
 			_take(had, n, at.x, at.y, long + 2 if flat else 5, 5 if flat else long + 2, 2)
 	_starts(d, had, n, int(o.fighters))
 	_trees(d, had, n, rng, int(o.woods), int(o.trees), o.get("green", ["tree", "tree", "tree", "tree", "rock"]))
+	Wilds.park(d, int(o.seed))
 	return d
 
 

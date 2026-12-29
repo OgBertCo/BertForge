@@ -29,10 +29,13 @@ uniform float wet = 0.0;                  // how wet the ground under the sky is
 uniform float patter = 0.0;               // how hard it rains on it just now
 uniform float cover = 0.0;                // how much of it lies under snow, or sand
 uniform vec4 cover_color : source_color = vec4(0.9, 0.93, 0.98, 1.0);
-instance uniform float hit_flash = 0.0;
 
 varying vec3 wpos;
 varying vec3 wnorm;
+varying float lift;                       // hilly land (§10.16): how high the ground under this wall is
+#ifdef EDGE
+varying vec2 kinds;                       // how much of the second kind of ground there is here; is this that one?
+#endif
 varying vec3 v_lit;
 
 float h21(vec2 p) {
@@ -57,6 +60,10 @@ float top_at(vec2 xz) {
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	lift = UV.y;
+#ifdef EDGE
+	kinds = COLOR.rg;
+#endif
 }
 
 // a drawn line, w metres wide, d metres away; thins into nothing far off instead of flickering
@@ -79,7 +86,14 @@ float dash(vec2 p, float l, float w, float px) {
 void fragment() {
 	vec3 an = abs(wnorm);
 	bool is_floor = an.y > 0.6;
-	vec2 uv = is_floor ? wpos.xz : (an.x > an.z ? vec2(wpos.z, wpos.y) : vec2(wpos.x, wpos.y));
+	vec2 uv = is_floor ? wpos.xz : (an.x > an.z ? vec2(wpos.z, wpos.y - lift) : vec2(wpos.x, wpos.y - lift));
+#ifdef EDGE
+	float rag = vnoise(wpos.xz * 0.6) * 0.8 + vnoise(wpos.xz * 1.9) * 0.2;
+#ifdef NEAT
+	rag = 0.5 + (rag - 0.5) * 0.14;
+#endif
+	if ((kinds.x > 0.18 + 0.64 * rag) != (kinds.y > 0.5)) discard;
+#endif
 	float px = max(length(fwidth(uv)) * 0.7, 0.0005);
 	vec3 a = color_a.rgb;
 	vec3 b = color_b.rgb;
@@ -169,12 +183,21 @@ void fragment() {
 		}
 	} else if (pattern == 15) {    // clapboard: long boards lying over one another
 		mark = is_floor ? 0.0 : line(grid(uv.y, 0.45), 0.028, px);
+	} else if (pattern == 16) {    // rock: flat patches of two greys, and a crack here and there
+		float s = vnoise(uv * vec2(0.30, 0.42) + 3.0) * 0.75 + vnoise(uv * 1.3) * 0.25;
+		col = mix(a, b, 0.55 * smoothstep(0.52 - px * 0.3, 0.52 + px * 0.3, s));
+		vec2 c = floor(uv / 2.2);
+		vec2 p = (fract(uv / 2.2) - 0.5) * 2.2 + (vec2(h21(c), h21(c + 5.0)) - 0.5) * 0.8;
+		if (h21(c + 11.0) > 0.55) {
+			mark = dash(vec2(p.x, p.y - p.x * 0.5), 0.42, 0.036, px);
+			mark = max(mark, dash(vec2(p.x - 0.3, p.y + p.x * 0.9 - 0.42), 0.22, 0.028, px));
+		}
 	}
 	col = mix(col, b, mark);
 
 	// a band low on walls, with a thin line on top of it
 	if (!is_floor && band_h > 0.0) {
-		float wy = mod(wpos.y + 0.001, storey);
+		float wy = mod(wpos.y - lift + 0.001, storey);
 		float in_band = 1.0 - smoothstep(band_h - px, band_h + px, wy);
 		vec3 band = accent_glow > 0.0 ? b : accent.rgb;
 		if (stripes > 0.0) band = mix(b, accent.rgb, smoothstep(-px, px, 0.25 * 0.9 - abs(fract((uv.x + uv.y) / 0.9) - 0.5) * 0.9));
@@ -217,7 +240,7 @@ void fragment() {
 	float down = sink > 0.0 ? clamp(-wpos.y / sink, 0.0, 1.0) : 0.0;
 	col = mix(col, deep.rgb, floor(down * 5.0 + 0.5) / 5.0);
 	col *= 1.0 - down * down * min(deep_glow, 1.0);                 // what glows down there takes no shadows
-	v_lit = mix(col, vec3(0.95, 0.89, 0.80), hit_flash);
+	v_lit = col;
 	ALBEDO = max(v_lit * shade, vec3(0.002));
 	// under 1: the ink pass draws the corners of walls, and leaves characters' faces alone
 	ROUGHNESS = 0.8;

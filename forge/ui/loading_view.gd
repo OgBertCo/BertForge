@@ -34,12 +34,15 @@ static func plan(d: LevelData) -> Image:
 	var img := Image.create_empty(d.width, d.height, false, Image.FORMAT_RGBA8)
 	img.fill(OPEN)
 	var f := d.street()
+	var land := Land.of(d) if f == 0 else null
 	for y in d.height:
 		var row: String = d.storeys[f][y]
 		for x in d.width:
 			var c := row[x]
 			if c != "," and COLORS.has(c):
 				img.set_pixel(x, y, COLORS[c])
+			elif land:
+				img.set_pixel(x, y, land.on_map(x, y))
 	img.generate_mipmaps()
 	return img
 

@@ -31,9 +31,9 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
-	print(("PASS  " if ok else "FAIL  ") + name)
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
+	print(("PASS  " if ok else "FAIL  ") + what)
 
 
 func frames(n := 3) -> void:
@@ -269,7 +269,7 @@ func _play() -> void:
 	add_child(scene)
 	await get_tree().create_timer(0.6, true, false, true).timeout
 	HUD.toast(Lang.t("The %s door is unlocked", Lang.c("door", "red")))
-	scene.hud.banner(Lang.later("The %s door is unlocked", Lang.later_c("door", "red")))
+	HUD.banner(Lang.later("The %s door is unlocked", Lang.later_c("door", "red")))
 	await _look()
 	var said := ""
 	for l: Label in scene.hud.find_children("*", "Label", true, false):

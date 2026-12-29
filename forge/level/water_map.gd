@@ -26,6 +26,7 @@ var below := BELOW
 var shallow := SHALLOW
 var deep := DEEP
 var cells := {}                  # Vector3i -> {deep, full (no surface here), open (goes on down), shaft (full, with an open one above), surface, hi, lo, flow: Vector3, hurts}
+var _columns := {}               # Vector2i -> true where there's water on any storey: most places are dry, and at() is asked all the time
 var _rounds := {}                # cell -> around() of it, while something is built
 var _keep := false
 
@@ -55,14 +56,21 @@ func _init(d: LevelData) -> void:
 				if LevelData.is_water(row[x]):
 					var opt := d.opts(x, y, f)
 					var way: Vector2i = FACING[d.rot(x, y, f)]
-					cells[Vector3i(x, y, f)] = {"deep": row[x] == "/", "full": false, "open": false, "shaft": false, "surface": f * H - below,
-						"hi": f * H - below, "lo": f * H - (deep if row[x] == "/" else shallow),
+					var y0 := f * H + lift(x, y)
+					_columns[Vector2i(x, y)] = true
+					cells[Vector3i(x, y, f)] = {"deep": row[x] == "/", "full": false, "open": false, "shaft": false, "surface": y0 - below,
+						"hi": y0 - below, "lo": y0 - (deep if row[x] == "/" else shallow),
 						"flow": Vector3(way.x, 0, way.y) * float(opt.get("flow", o.get("flow", 0.0))), "hurts": float(opt.get("hurts", o.get("hurts", 0.0)))}
 	_fill()
 
 
 func is_empty() -> bool:
 	return cells.is_empty()
+
+
+## A lake up in the hills: it's level, so any cell of it says how high it lies.
+static func lift(x: int, y: int) -> float:
+	return LevelData.land.mid(x, y) if LevelData.land else 0.0
 
 
 ## Deep water over deep water: everything joined to the lower one is full.
@@ -74,22 +82,23 @@ func _fill() -> void:
 			var top: float = cells[c + Vector3i(0, 0, 1)].surface
 			var todo: Array[Vector3i] = [c]
 			while not todo.is_empty():
-				var at: Vector3i = todo.pop_back()
-				var w: Dictionary = cells[at]
+				var cell: Vector3i = todo.pop_back()
+				var w: Dictionary = cells[cell]
 				if w.full:
 					continue
-				var above := at + Vector3i(0, 0, 1)
+				var above := cell + Vector3i(0, 0, 1)
 				w.full = true
 				w.surface = top
-				w.lo = f * H
-				w.hi = (f + 1) * H - LevelMesher.SLAB
+				var y0 := f * H + lift(cell.x, cell.y)
+				w.lo = y0
+				w.hi = y0 + H - LevelMesher.SLAB
 				if is_deep(above):
-					w.hi = (f + 1) * H
+					w.hi = y0 + H
 					w.shaft = true
 					cells[above].open = true
-					cells[above].lo = f * H
+					cells[above].lo = y0
 				for s: Vector2i in SIDES:
-					var n := at + Vector3i(s.x, s.y, 0)
+					var n := cell + Vector3i(s.x, s.y, 0)
 					if is_deep(n) and not cells[n].full:
 						todo.append(n)
 
@@ -104,7 +113,9 @@ func at(pos: Vector3) -> Dictionary:
 		return {}
 	var x := floori(pos.x / C)
 	var y := floori(pos.z / C)
-	var f := floori(pos.y / H)
+	if not _columns.has(Vector2i(x, y)):
+		return {}
+	var f := floori((pos.y - lift(x, y)) / H)
 	for g in [f, f + 1]:
 		var w: Dictionary = cells.get(Vector3i(x, y, g), {})
 		if not w.is_empty() and pos.y <= float(w.hi) and pos.y >= float(w.lo) - 0.4:
@@ -117,7 +128,7 @@ func crossing(a: Vector3, b: Vector3) -> Vector3:
 	if cells.is_empty() or b.y >= a.y or not at(a).is_empty():
 		return Vector3.INF
 	for f in data.floors():
-		var level := f * H - below
+		var level := f * H - below + lift(floori(b.x / C), floori(b.z / C))
 		if a.y > level and b.y < level:
 			var p := a.lerp(b, (a.y - level) / (a.y - b.y))
 			var w: Dictionary = cells.get(Vector3i(floori(p.x / C), floori(p.z / C), f), {})
@@ -211,10 +222,10 @@ func surfaces(f: int, only := {}) -> Array[MeshInstance3D]:
 	for c: Vector3i in cells:
 		if c.z != f or cells[c].full or not only.is_empty() and not only.has(c):
 			continue
-		var at := Vector2i.ZERO if one else Vector2i(c.x / LevelMesher.PIECE, c.y / LevelMesher.PIECE)
-		if not lots.has(at):
-			lots[at] = []
-		(lots[at] as Array).append(c)
+		var piece := Vector2i.ZERO if one else Vector2i(c.x / LevelMesher.PIECE, c.y / LevelMesher.PIECE)
+		if not lots.has(piece):
+			lots[piece] = []
+		(lots[piece] as Array).append(c)
 	remember(true)
 	var out: Array[MeshInstance3D] = []
 	for those: Array in lots.values():
@@ -231,7 +242,7 @@ func surfaces(f: int, only := {}) -> Array[MeshInstance3D]:
 
 
 func _surface(f: int, those: Array) -> Array:
-	var at := PackedVector3Array()
+	var points := PackedVector3Array()
 	var out := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
@@ -249,7 +260,7 @@ func _surface(f: int, those: Array) -> Array:
 			for j in N + 1:
 				var px := c.x * C + i * step
 				var pz := c.y * C + j * step
-				pts.append(Vector3(px, f * H - below, pz))
+				pts.append(Vector3(px, float(cells[c].surface), pz))
 				how.append(still[cells[c].deep] if still_here else _corner(c, px, pz))
 				goes.append(_flow(c, px, pz) if flows else Vector2.ZERO)
 		for i in N:
@@ -257,13 +268,13 @@ func _surface(f: int, those: Array) -> Array:
 				var a := i * (N + 1) + j
 				var b := a + N + 1
 				for k: int in [a, b, b + 1, a, b + 1, a + 1]:
-					at.append(pts[k])
+					points.append(pts[k])
 					out.append(Vector3.UP)
 					uv.append(how[k])
 					uv2.append(goes[k])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = out
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	arrays[Mesh.ARRAY_TEX_UV2] = uv2

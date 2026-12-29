@@ -4,9 +4,12 @@ extends Node3D
 ## Moves with a per-frame ray from the previous position to the next (no tunnelling), so it lives
 ## in world time and slows down in Reflex Time like everything else.
 ## Def keys (weapon "projectile" row): speed, gravity, radius (blast), blast (damage), bounces,
-## fuse, homing (turn rate rad/s), drag, color, size, life, pierce, stun, slow, sound_hit, shootable.
+## fuse, homing (turn rate rad/s), drag, color, size, life, pierce, stun, slow, sound_hit, shootable, pull (metres: where it
+## lands it drags everybody that near to it for a moment, and bursts then).
 
 signal exploded(pos: Vector3)
+
+const DRAG_TIME := 1.1
 
 var source: Node
 var team := Combat.TEAM_NEUTRAL
@@ -24,6 +27,8 @@ var drag := 0.0
 var homing := 0.0
 var homing_target: Node3D
 var pierce := 0
+var pull := 0.0
+var _drags := 0.0                # seconds it still does, once it has landed
 var color := Color(1, 0.8, 0.4)
 var size := 0.1
 var status := {}
@@ -74,6 +79,7 @@ static func spawn(world: Node, from: Vector3, dir: Vector3, def: Dictionary, src
 	p.drag = float(def.get("drag", 0.0))
 	p.homing = float(def.get("homing", 0.0))
 	p.pierce = int(def.get("pierce", 0))
+	p.pull = float(def.get("pull", 0.0))
 	p.color = Color(def.get("color", "#ffcc66"))
 	p.size = float(def.get("size", 0.1))
 	p.kind = def.get("kind", "energy")
@@ -101,7 +107,7 @@ func _ready() -> void:
 	m.emission = color
 	m.emission_energy_multiplier = 3.0
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mesh.material_override = m
+	_mesh.material_override = Fx.keep(m)
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
 	_light = OmniLight3D.new()
@@ -127,6 +133,12 @@ func _physics_process(delta: float) -> void:
 	if not _shown:
 		_shown = true
 		_show_others()
+	if _drags > 0.0:
+		_drags -= delta
+		_drag_in(delta)
+		if _drags <= 0.0:
+			_explode(global_position, Vector3.UP)
+		return
 	life -= delta
 	_armed += delta
 	if fuse > 0.0:
@@ -153,6 +165,8 @@ func _physics_process(delta: float) -> void:
 		source = null                     # the shooter died or left while this was in flight
 	var excl: Array = [source] if _armed < 0.15 and source is CollisionObject3D else []
 	excl.append_array(Combat.friends(source))
+	if source is ForgePlayer and _armed < 1.0:
+		excl.append_array((source as ForgePlayer).ride.skip())
 	if _hitbox:
 		excl.append(_hitbox)
 	for h in _hit_set:
@@ -183,6 +197,12 @@ func _impact(hit: Dictionary) -> void:
 		return
 	if target == source and _armed < 0.3:
 		global_position = pos + velocity.normalized() * 0.05
+		return
+	if pull > 0.0:
+		global_position = pos + n * 0.4
+		velocity = Vector3.ZERO
+		_drags = DRAG_TIME
+		Sfx.play_at("charge", pos, 2.0, 45.0)
 		return
 	if radius > 0.0 and (bounces <= 0 or target != null):
 		_explode(pos + n * 0.1, n, target)
@@ -219,6 +239,25 @@ func _impact(hit: Dictionary) -> void:
 	queue_free()
 
 
+## Everybody near slides towards it. Every machine does that with those who play on it, so it's the same online.
+func _drag_in(delta: float) -> void:
+	var k := 1.0 + 2.2 * (1.0 - _drags / DRAG_TIME) + sin(_drags * 40.0) * 0.15
+	_mesh.scale = Vector3.ONE * k
+	_mesh.rotation += Vector3(3.0, 5.0, 2.0) * delta
+	_light.omni_range = pull
+	if randf() < delta * 30.0:
+		var from := global_position + Vector3(randf_range(-1, 1), randf_range(0, 0.6), randf_range(-1, 1)).normalized() * pull * 0.7
+		Fx.tracer(self, from, from.lerp(global_position, 0.5), color)
+	for n: Node in get_tree().get_nodes_in_group("combatant"):
+		var body := n as CharacterBody3D
+		if body == null or not PlayScene.mine(body) or body is ForgePlayer and (body as ForgePlayer).away or not body.has_method("is_alive") or not body.is_alive():
+			continue
+		var to := global_position - body.global_position
+		if to.length() < pull and to.length() > 0.7:
+			to.y = clampf(to.y, -0.5, 0.5)
+			body.move_and_collide(to.normalized() * lerpf(11.0, 5.0, to.length() / pull) * delta)
+
+
 func _explode(pos: Vector3, n: Vector3, direct: Node = null) -> void:
 	if _spent:
 		return
@@ -229,7 +268,7 @@ func _explode(pos: Vector3, n: Vector3, direct: Node = null) -> void:
 		var r := Combat.apply(direct, {"amount": damage, "point": pos, "dir": velocity.normalized(), "source": source, "kind": "blast"})
 		if source and is_instance_valid(source) and source.has_method("report_hit"):
 			source.report_hit(direct, r)
-	Sfx.play_at("explosion", pos, 6.0, 90.0)
+	Sfx.play_at("explosion", pos, 6.0)
 	Fx.explosion(self, pos, radius)
 	if not harmless:
 		Combat.blast(self, pos, radius, blast_damage, source if is_instance_valid(source) else null)

@@ -89,7 +89,7 @@ func _fell(n: Node3D, group: String) -> void:
 ## The screen goes dark, and when it's light again they stand where they jumped from.
 func _come_back(p: ForgePlayer, price: float) -> void:
 	_back[p] = true
-	Sfx.play("dash", -6.0)
+	Sfx.by(p, "dash", -6.0)
 	if p.is_local:
 		_curtain(1.0, 0.12)
 		await get_tree().create_timer(0.22, false).timeout

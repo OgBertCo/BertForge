@@ -154,6 +154,6 @@ func _kick(line: Vector3) -> void:
 		var r := Combat.apply(e, {"amount": float(p.profile.get("kick", 16.0)) * 1.5, "point": e.global_position + Vector3.UP,
 			"dir": line, "source": p, "kind": "kick", "launch": line * 14.0 + Vector3.UP * 4.0})
 		p._on_hit_result(e, r)
-		Game.hitstop(0.05)
-		Game.shake(0.35)
+		Game.hitstop(0.05, p)
+		Game.shake(0.35, p)
 		Sfx.play_at("kick", p.global_position, 4.0)

@@ -12,6 +12,8 @@ const WIDTH := 1.9
 const HEIGHT := 3.0
 const THICK := 0.12
 const LOOK := 0.1                # seconds between looks while nobody is about
+const NEAR := 3.2                # metres: who is closer than this matters to it
+const WHO := ["player", "companion", "enemy", "npc"]      # the groups of those it opens for
 
 ## By keycard: red, blue and gold as the player sees them (Palette).
 static var LOCK_COLORS: Dictionary:
@@ -27,7 +29,10 @@ var unlocked := false
 var is_open := false
 var _hinge: Node3D
 var _body: AnimatableBody3D
-var _target := 0.0
+var _target := 0.0:
+	set(v):
+		_target = v
+		wake()
 var _amount := 0.0
 var _close_t := 0.0
 var _kick_speed := 0.0
@@ -134,9 +139,11 @@ func _physics_process(delta: float) -> void:
 	_look_t -= real
 	if _look_t <= 0.0:
 		_look_t = LOOK
-		_busy = _someone_near(3.2)
+		_busy = _someone_near(NEAR)
 	if not _busy and not is_open and solid and is_equal_approx(_amount, _target):
-		return                      # shut, and nobody near: nothing to do
+		Watch.over(self)            # shut, and nobody near: nothing to do until somebody comes
+		set_physics_process(false)
+		return
 	if is_open:
 		_close_t -= real
 		if worked != "on" and _close_t <= 0.0 and not _someone_near(2.2):
@@ -171,6 +178,52 @@ func _physics_process(delta: float) -> void:
 		_body.collision_layer = _layer if solid else 0
 
 
+func wake() -> void:
+	_look_t = 0.0
+	set_physics_process(true)
+
+
+## Looks out for somebody coming near, for all the shut doors beside each other in the tree, so that a town full of doors
+## doesn't have each of them ask after everybody.
+class Watch:
+	extends Node
+	var doors := {}                  # cell -> the doors in reach of whoever stands in it
+	var _known := {}
+	var _t := 0.0
+
+	static func over(d: Door) -> void:
+		var home := d.get_parent()
+		var w := home.get_node_or_null("DoorWatch") as Watch
+		if w == null:
+			w = Watch.new()
+			w.name = "DoorWatch"
+			home.add_child(w)
+		var c := w.cell_of(d.global_position)
+		if w._known.get(d) == c:
+			return
+		w._known[d] = c
+		for y in range(-2, 3):
+			for x in range(-2, 3):
+				w.doors.get_or_add(c + Vector2i(x, y), []).append(d)
+
+	func cell_of(p: Vector3) -> Vector2i:
+		return Vector2i(floori(p.x / LevelData.CELL), floori(p.z / LevelData.CELL))
+
+	func _physics_process(delta: float) -> void:
+		_t -= Game.real_delta(delta)
+		if _t > 0.0:
+			return
+		_t = LOOK
+		for g: String in Door.WHO:
+			for a in get_tree().get_nodes_in_group(g):
+				var n := a as Node3D
+				if n == null or n is ForgePlayer and (n as ForgePlayer).away:
+					continue
+				for d: Variant in doors.get(cell_of(n.global_position), []):
+					if is_instance_valid(d) and not (d as Door).is_physics_processing() and (d as Door).beside(n, NEAR):
+						(d as Door).wake()
+
+
 func _actor_in_panel() -> bool:
 	if not is_inside_tree():
 		return false
@@ -182,16 +235,20 @@ func _actor_in_panel() -> bool:
 
 
 func _actors() -> Array:
-	var out := get_tree().get_nodes_in_group("player") + get_tree().get_nodes_in_group("companion")
-	out.append_array(get_tree().get_nodes_in_group("enemy"))
-	out.append_array(get_tree().get_nodes_in_group("npc"))
+	var out := []
+	for g: String in WHO:
+		out.append_array(get_tree().get_nodes_in_group(g))
 	return out
+
+
+func beside(n: Node3D, r: float) -> bool:
+	return n.global_position.distance_to(global_position + Vector3.UP * 0.9) < r + 0.9
 
 
 func _someone_near(r: float, only_living := false) -> bool:
 	for a in _actors():
 		var n := a as Node3D
-		if n and n.global_position.distance_to(global_position + Vector3.UP * 0.9) < r + 0.9:
+		if n and beside(n, r):
 			if only_living and n.has_method("is_alive") and not n.is_alive():
 				continue
 			return true
@@ -276,7 +333,7 @@ func kick(who: Node3D) -> bool:
 		return false
 	open_for(who, true)
 	Sfx.play_at("kick", global_position + Vector3.UP, 3.0)
-	Game.shake(0.35)
+	Game.shake(0.35, who)
 	var fwd := (global_position - who.global_position)
 	fwd.y = 0
 	fwd = fwd.normalized()

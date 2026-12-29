@@ -122,7 +122,7 @@ func _places(o: ObjectiveBase) -> Array:
 			if str(a.id) == str(o.def.area):
 				var r := SeenMap.area_rect(a)
 				var mid := Vector3(r.position.x + r.size.x * 0.5, 0, r.position.y + r.size.y * 0.5) * LevelData.CELL
-				mid.y = maxi(int(a.get("storey", 0)), 0) * LevelData.STOREY
+				mid.y = maxi(int(a.get("storey", 0)), 0) * LevelData.STOREY + LevelData.rise(mid.x, mid.z)
 				return [{"pos": mid, "radius": maxf(r.size.x, r.size.y) * 0.5 * LevelData.CELL, "vague": true}]
 	var at := player.global_position
 	var out := o.spots().filter(func(s: Dictionary) -> bool: return not s.has("node") or is_instance_valid(s.node))

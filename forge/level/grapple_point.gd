@@ -56,7 +56,7 @@ static func ledge(d: LevelData, pos: Vector3) -> Vector3i:
 	var near := LEDGE_OUT
 	var c := LevelData.world_to_cell(pos)
 	for f in d.floors():
-		var y := f * LevelData.STOREY
+		var y := f * LevelData.STOREY + LevelData.rise(pos.x, pos.z)
 		if y > pos.y + LEDGE_DOWN or y < pos.y - LEDGE_UP:
 			continue
 		for dy in range(-1, 2):
@@ -118,7 +118,7 @@ static func problem(d: LevelData, p: Dictionary) -> String:
 	if stands(d, p, 1).is_empty():
 		return "Nobody can use this grapple point: there's nowhere to stand within %d m that it can be seen from." % int(float(p.get("range", Grapple.REACH)))
 	if p.grapple == "swing":
-		var under := d.in_the_way(pos, Vector3(pos.x, mini(c.z, d.floors()) * LevelData.STOREY - 0.5, pos.z)) if c.z > 0 else ""
+		var under := d.in_the_way(pos, Vector3(pos.x, mini(c.z, d.floors()) * LevelData.STOREY - 0.5 + LevelData.rise(pos.x, pos.z), pos.z)) if c.z > 0 else ""
 		if under == "a ceiling" or under == "a floor":
 			return "There's %s right under this swing point, so nobody can swing on it." % under
 		for s in stands(d, p):
@@ -281,7 +281,7 @@ static func hanger(d: LevelData, pos: Vector3) -> Node3D:
 	if d:
 		var c := LevelData.world_to_cell(pos + Vector3.DOWN * 0.6)
 		for f in range(maxi(c.z, 0), d.floors()):
-			var up := (f + 1) * LevelData.STOREY - pos.y - 0.25
+			var up := (f + 1) * LevelData.STOREY + LevelData.rise(pos.x, pos.z) - pos.y - 0.25
 			if d.roofed(c.x, c.y, f) or f + 1 < d.floors() and not d.no_floor(c.x, c.y, f + 1):
 				if up > 0.4 and up < 7.0:
 					Elevator._box(root, Vector3(0.06, up - 0.38, 0.06), Vector3(0, 0.38 + (up - 0.38) * 0.5, 0), mat)

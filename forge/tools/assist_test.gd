@@ -59,8 +59,8 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 ## Sixtieths of a second, whatever the physics run at.
@@ -145,6 +145,12 @@ func _map() -> void:
 	check("a checkpoint remembers how much you had seen", m.seen(Vector3i(12, 3, 0)) and not m.seen(Vector3i(20, 3, 0)) and _pixel(m, 20, 3).a == 0.0)
 	m.whole = true
 	check("the whole floor, for those who want it", m.seen(Vector3i(20, 3, 0)) and _pixel(m, 20, 3).a > 0.5)
+	level.break_wall(Vector3i(8, 1, 0))
+	var bit := (m._pictures[[0, true]].img as Image).get_data()
+	var anew: bool = m._pictures[[0, true]].stale
+	m._repaint()
+	m.picture(0)
+	check("a wall that's gone is painted over where it was, not the whole map anew", not anew and bit == (m._pictures[[0, true]].img as Image).get_data())
 	m.whole = false
 	check("the size of what's been seen", m.extent(0) == Rect2i(0, 0, 18, 7) and not m.extent(1).has_area())
 	# the player's choice, and the level's

@@ -33,7 +33,7 @@ func _ready() -> void:
 	_mat.emission_energy_multiplier = 1.5
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = _mat
+	mi.material_override = Fx.keep(_mat)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	scale = Vector3(0.05, 1, 1)

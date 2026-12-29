@@ -3,7 +3,7 @@ shader_type spatial;
 // so walls look hand-pixelled and line up with the 0.05 m prop voxels. The pattern list is the
 // engine's texture library: add patterns per game as new branches.
 //  0 concrete  1 tiles  2 planks  3 brick  4 lab panels  5 tread plate  6 grate  7 carpet
-//  8 hazard stripes  9 padding  10 checker  11 corrugated  12 ceiling panels  13 grass  14 dirt
+//  8 hazard stripes  9 padding  10 checker  11 corrugated  12 ceiling panels  13 grass  14 dirt  16 rock
 
 uniform int pattern = 0;
 uniform vec4 color_a : source_color = vec4(0.55, 0.56, 0.6, 1.0);
@@ -27,10 +27,13 @@ uniform float wet = 0.0;                  // how wet the ground under the sky is
 uniform float patter = 0.0;               // how hard it rains on it just now
 uniform float cover = 0.0;                // how much of it lies under snow, or sand
 uniform vec4 cover_color = vec4(0.9, 0.93, 0.98, 1.0);
-instance uniform float hit_flash = 0.0;
 
 varying vec3 wpos;
 varying vec3 wnorm;
+varying float lift;                       // hilly land (§10.16): how high the ground under this wall is
+#ifdef EDGE
+varying vec2 kinds;                       // how much of the second kind of ground there is here; is this that one?
+#endif
 
 float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -54,6 +57,10 @@ float top_at(vec2 xz) {
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	lift = UV.y;
+#ifdef EDGE
+	kinds = COLOR.rg;
+#endif
 }
 
 vec3 to_linear(vec3 c) {
@@ -67,14 +74,21 @@ void fragment() {
 	if (is_floor) {
 		uv = wpos.xz;
 	} else if (an.x > an.z) {
-		uv = vec2(wpos.z, wpos.y);
+		uv = vec2(wpos.z, wpos.y - lift);
 	} else {
-		uv = vec2(wpos.x, wpos.y);
+		uv = vec2(wpos.x, wpos.y - lift);
 	}
 	// nudge so texel edges never sit exactly on a face edge (no shimmer)
 	vec2 t = floor(uv * texel + 0.001);
 	float n = h21(t);
 	float n4 = h21(floor(t / 4.0) + 17.0);
+#ifdef EDGE
+	float rag = vnoise((t + 0.5) / texel * 0.9) * 0.5 + n4 * 0.35 + n * 0.15;
+#ifdef NEAT
+	rag = 0.5 + (rag - 0.5) * 0.18;
+#endif
+	if ((kinds.x > 0.18 + 0.64 * rag) != (kinds.y > 0.5)) discard;
+#endif
 	vec3 a = color_a.rgb;
 	vec3 b = color_b.rgb;
 	vec3 col = a;
@@ -147,6 +161,10 @@ void fragment() {
 	} else if (pattern == 14) {    // dirt / gravel
 		col = mix(a, b, n);
 		if (n > 0.9) col *= 0.7;
+	} else if (pattern == 16) {    // rock: big blotches in steps, with cracks between them
+		float s = vnoise(t / vec2(22.0, 13.0)) * 0.7 + vnoise(t / 6.0) * 0.3;
+		col = mix(a, b, floor(s * 5.0) / 4.0) * (0.95 + 0.07 * n);
+		if (abs(fract(s * 5.0) - 0.5) < 0.05) col *= 0.82;
 	}
 
 	// far off, where a texel is smaller than a pixel, what the pattern comes to on average: no shimmer
@@ -154,7 +172,7 @@ void fragment() {
 	float blur = smoothstep(1.0, 3.0, max(wide.x, wide.y));
 	if (blur > 0.0) {
 		if (pattern == 13) col = mix(col, mix(mix(a, b, 0.5), accent.rgb, 0.07), blur);
-		else if (pattern == 14) col = mix(col, mix(a, b, 0.5) * 0.97, blur);
+		else if (pattern == 14 || pattern == 16) col = mix(col, mix(a, b, 0.5) * 0.97, blur);
 		else if (pattern == 1) col = mix(col, mix(a * 0.96, b, 0.23), blur);
 		else if (pattern == 2) col = mix(col, mix(a, b, 0.3) * 0.86, blur);
 		else if (pattern == 3) col = mix(col, mix(a * 0.9, b, 0.34), blur);
@@ -164,7 +182,7 @@ void fragment() {
 
 	// a band low on walls, optional hazard stripes on it
 	if (!is_floor && band_h > 0.0) {
-		float wy = mod(wpos.y + 0.001, storey);
+		float wy = mod(wpos.y - lift + 0.001, storey);
 		if (wy < band_h) {
 			col = b;
 			if (stripes > 0.0 && mod(floor((t.x + t.y) / 4.0), 2.0) < 1.0) col = accent.rgb;
@@ -174,7 +192,7 @@ void fragment() {
 	// grime: darker near the floor on walls, blotches everywhere
 	float g = grime * (0.6 * n4 + 0.4 * step(0.9, n));
 	if (!is_floor) {
-		float wy = mod(wpos.y + 0.001, storey);
+		float wy = mod(wpos.y - lift + 0.001, storey);
 		g += grime * 0.6 * clamp(1.0 - wy / 0.8, 0.0, 1.0);
 	}
 	col *= 1.0 - clamp(g, 0.0, 0.6) * 0.5;
@@ -220,7 +238,7 @@ void fragment() {
 	if (is_floor) down = sink > 0.0 ? 1.0 : 0.0;
 	lin = mix(lin, deep.rgb, floor(down * 12.0 + n4 * 0.6) / 12.0);
 	lin *= 1.0 - down * down * min(deep_glow, 1.0);                 // what glows down there takes no shadows
-	ALBEDO = mix(lin, vec3(1.0, 0.25, 0.3), hit_flash);
+	ALBEDO = lin;
 	ROUGHNESS = r;
 	SPECULAR = spec;
 	METALLIC = metal;

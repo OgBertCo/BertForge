@@ -39,13 +39,18 @@ func _ready() -> void:
 	cam.position = Vector3(40, 40, 60)
 	cam.look_at(Vector3(40, 0, 30))
 	cam.current = true
-	var only := str(Game.args.get("only", ""))      # --only=movement|weapons|abilities|enemies|reactions|blood
+	var only := str(Game.args.get("only", ""))      # --only=movement|weapons|abilities|drink|sounds|enemies|reactions|blood
 	if only == "" or only == "movement" or only == "weapons":
 		await _movement()
 	if only == "" or only == "weapons":
 		await _weapons()
 	if only == "" or only == "abilities":
 		await _abilities()
+	if only == "" or only == "abilities" or only == "drink":
+		await _drunk()
+		await _bert()
+	if only == "" or only == "abilities" or only == "sounds":
+		await _sounds()
 	if only == "" or only == "enemies":
 		await _enemies()
 	if only == "" or only == "enemies" or only == "reactions":
@@ -61,8 +66,8 @@ func _ready() -> void:
 		get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
 
 
 func secs(t: float) -> void:
@@ -409,6 +414,228 @@ func _sensed(e: Enemy, mark: Sensed) -> void:
 	mark.left = 0.0
 	await secs(0.6)
 	check("and it ends by itself", Sensed.on(e) == null and e.find_children("*", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return m.material_overlay == null))
+
+
+# ================================================================== a few drinks too many (§4.15)
+
+func _drunk() -> void:
+	await _use_level(_flat(20, 20))
+	var c := LevelData.cell_center(10, 14, 0)
+	var p := _player(TestKit.hero(), c, 0.0)
+	await frames(4)
+	var b := p.brain as ScriptBrain
+	var steady := p.weapons.spread_now(p.weapons.def_of("fists"))
+	check("sober, nothing sways", p.tipsy.roll() == 0.0 and p.tipsy.lean() == 0.0 and p.tipsy.wander(Vector3.FORWARD) == Vector3.FORWARD)
+	p.tipsy.drink(0.6)
+	p.tipsy.drink(0.9)
+	check("there's an end to how drunk they get", p.tipsy.level == 1.0)
+	await frames(2)
+	check("it takes a moment to go to the head (%.2f)" % p.tipsy.seen, p.tipsy.seen > 0.0 and p.tipsy.seen < 0.1)
+	b.move = Vector2(0, -1)
+	var off := 0.0
+	var lean := 0.0
+	for i in 480:
+		await get_tree().physics_frame
+		off = maxf(off, absf(rad_to_deg(Vector2(p.velocity.x, p.velocity.z).angle_to(Vector2(0, -1)))) if p.hspeed() > 3.0 else 0.0)
+		lean = maxf(lean, absf(p.body_model.rotation.z) if p.body_model else 0.0)
+	b.move = Vector2.ZERO
+	check("they walk in curves, but where they want to (up to %.1f degrees off)" % off, off > 2.0 and off < 12.0 and p.global_position.z < c.z - 10.0)
+	check("and it shows (%.2f)" % lean, lean > 0.03 and (p.body_model == null or p.body_model.tipsy > 0.9))
+	check("shots go astray", p.weapons.spread_now(p.weapons.def_of("fists")) > steady + 1.5)
+	var was: float = Game.settings.tipsy_view
+	var most := [0.0, 0.0]
+	for how: int in 2:
+		Game.settings.tipsy_view = float(how)
+		for i in 240:
+			p.tipsy.tick(0.05)
+			most[how] = maxf(most[how], absf(p.tipsy.roll()))
+	Game.settings.tipsy_view = was
+	check("the picture leans as much as the setting lets it (%.3f, off: %.3f)" % [most[1], most[0]], most[0] == 0.0 and most[1] > 0.03)
+	check("it wears off (%.2f)" % p.tipsy.level, p.tipsy.level < 0.8 and p.tipsy.level > 0.2)
+	p.tipsy.keep(5.0)
+	var held := p.tipsy.level
+	p.tipsy.tick(2.0)
+	check("unless something keeps it up", p.tipsy.level == held)
+	for i in 100:
+		p.tipsy.tick(1.0)
+	check("until it's gone", p.tipsy.level == 0.0 and p.tipsy.seen == 0.0)
+	p.tipsy.drink(1.0)
+	p.respawn(c)
+	check("a new life starts sober", p.tipsy.level == 0.0)
+	# what another machine is told about it
+	var copy := _player(TestKit.hero(), c + Vector3(3, 0, 0), 0.0)
+	copy.puppet = true
+	p.tipsy.drink(0.7)
+	p.rolling = true
+	copy.set_net_state(copy.global_transform, 0.0, Vector3(0, 0, -9), p.net_flags())
+	check("other machines see it too", absf(copy.tipsy.level - 0.7) < 0.05 and copy.rolling and copy.roll_dir.is_equal_approx(Vector3.FORWARD))
+	p.rolling = false
+	p.tipsy.sober()
+	copy.set_net_state(copy.global_transform, 0.0, Vector3.ZERO, p.net_flags())
+	check("and see it end", copy.tipsy.level == 0.0 and not copy.rolling)
+	copy.queue_free()
+	# rolling: over the ground, head over heels, and back on their feet
+	b.move = Vector2.ZERO
+	await frames(4)
+	p.start_roll(Vector3.FORWARD, 0.4, 9.0, 0.2)
+	var over := 1.0
+	for i in 30:
+		await get_tree().physics_frame
+		if p.body_model:
+			over = minf(over, p.body_model.basis.y.y)
+	check("a roll goes head over heels (%.2f)" % over, p.body_model == null or over < -0.5)
+	await secs(0.5)
+	check("and ends on their feet", not p.rolling and (p.body_model == null or p.body_model.basis.y.y > 0.95 and p.body_model.position == Vector3.ZERO))
+	p.queue_free()
+	await frames(2)
+
+
+func _bert() -> void:
+	if TestKit.lacks("Bert", {"characters": ["bert"], "enemies": ["trooper"]}):
+		return
+	await _use_level(_flat(20, 20))
+	var c := LevelData.cell_center(10, 14, 0)
+	var p := _player("bert", c, 0.0)
+	var b := p.brain as ScriptBrain
+	await frames(4)
+	check("he boxes in his own way", p.weapons.right == "fists" and p.weapons.wr().key == "drunken_fist" and p.weapons.strikes())
+	b.taps.append("ability_3")
+	await frames(3)
+	check("no fire without a drink", p.kit.slots[2].active_left == 0.0 and not p.kit.info(2).ready)
+	p.hp = 60.0
+	b.taps.append("ability_1")
+	await secs(0.5)
+	var up: bool = not p.weapons.item.is_empty() and (p.body_model == null or p.body_model.drinks)
+	b.hold["fire"] = true
+	await secs(0.2)
+	check("both hands are for the gourd while he drinks", up and p.weapons.melee.phase == "idle")
+	b.hold = {}
+	await secs(0.7)
+	check("a drink goes to the head and heals (%.2f, hp %d)" % [p.tipsy.level, int(p.hp)], is_equal_approx(p.tipsy.level, 0.2) and p.hp > 65.0 and p.weapons.item.is_empty() and int(p.kit.info(0).stacks) == 1)
+	# the same four blows, sober and with five cups
+	var hurt := []
+	for cups: float in [0.0, 1.0]:
+		await _reset(p, c, 0.0)
+		p.tipsy.level = cups
+		var e := _enemy("trooper", c + Vector3(0, 0, -1.6))
+		e.hp = 5000.0
+		await frames(3)
+		_aim_at(p, e.aim_point())
+		p.weapons.melee.step = 0
+		b.taps.append("fire")
+		await secs(0.35)
+		hurt.append(5000.0 - e.hp)
+		e.queue_free()
+		await secs(1.0)
+	check("five cups and he hits twice as hard (%d, %d)" % [int(hurt[0]), int(hurt[1])], hurt[0] > 10.0 and absf(hurt[1] / hurt[0] - 2.0) < 0.1)
+	check("and feels less of it (%.2f, %.2f)" % [p.damage_taken_mult(), p.profile.armor], p.damage_taken_mult() < float(p.profile.armor) * 0.8)
+	p.weapons.give("shotgun")
+	p.weapons._switch_to("shotgun")
+	await secs(0.6)
+	var foe := _enemy("trooper", c + Vector3(0, 0, -4))
+	foe.hp = 5000.0
+	check("guns are none the better for it", is_equal_approx(p.damage_mult_vs(foe), 1.0))
+	p.weapons._switch_to("fists")
+	await secs(0.6)
+	# fire
+	_aim_at(p, foe.aim_point())
+	p.tipsy.level = 1.0
+	b.taps.append("ability_3")
+	await secs(0.7)
+	check("fire breath burns who's in front and costs a cup (hp %d, %.2f)" % [int(foe.hp), p.tipsy.level], foe.hp < 4950.0 and FireSystem.is_burning(foe) and p.tipsy.level < 0.85 and p.tipsy.level > 0.7)
+	foe.queue_free()
+	await frames(2)
+	# the step, and the blow after it
+	await _reset(p, c, 0.0)
+	p.tipsy.sober()
+	foe = _enemy("trooper", c + Vector3(0, 0, -5))
+	foe.hp = 5000.0
+	b.move = Vector2(1, 0)
+	b.taps.append("ability_2")
+	await frames(3)
+	b.move = Vector2.ZERO
+	check("the stagger step gets him out of the way (%.1f m/s)" % p.hspeed(), p.hspeed() > 9.0 and p.iframe_t > 0.1 and int(p.kit.slots[1].charges) == 1)
+	check("and the next blow counts for more", is_equal_approx(p.damage_mult_vs(foe), 1.5))
+	await secs(1.8)
+	check("if it comes soon", is_equal_approx(p.damage_mult_vs(foe), 1.0))
+	# the barrel
+	await _reset(p, c, 0.0)
+	b.move = Vector2(0, -1)
+	b.taps.append("ability_4")
+	await secs(0.6)
+	b.move = Vector2.ZERO
+	check("the barrel roll bowls them over (hp %d, %.1f m)" % [int(foe.hp), c.z - p.global_position.z], foe.hp < 4970.0 and foe._stun > 0.0 and c.z - p.global_position.z > 3.0)
+	foe.queue_free()
+	# gone in the middle of a drink
+	b.taps.append("ability_1")
+	await secs(1.2)
+	b.taps.append("ability_1")
+	await secs(0.3)
+	p.hp = 1.0
+	p.iframe_t = 0.0
+	p.take_damage({"amount": 500.0, "kind": "bullet"})
+	check("nothing stays in his hand when he goes", p.dead and p.weapons.item.is_empty())
+	p.queue_free()
+	await frames(2)
+
+
+# ================================================================== what is heard, and from where (§13.2)
+
+func _sounds() -> void:
+	await _use_level(_flat(20, 20))
+	var ears := get_viewport().get_camera_3d()
+	var was := ears.global_transform
+	ears.global_position = Vector3(0, 1.6, 0)
+	var heard := []
+	var listen := func(key: String, at: Variant, db: float) -> void: heard.append([key, at, db])
+	Sfx.sounded.connect(listen)
+	for key: String in ["reload_out", "pistol", "footstep", "explosion"]:
+		Sfx.stream(key)
+	await secs(0.3)
+	var p := _player(TestKit.hero(), LevelData.cell_center(10, 14, 0), 0.0)
+	await frames(4)
+	heard.clear()
+	Sfx.by(p, "reload_out")
+	check("somebody else reloading 50 m away isn't heard", heard.is_empty())
+	p.global_position = Vector3(6, 0, 0)
+	Sfx.by(p, "reload_out")
+	check("next to you it is, over there", heard.size() == 1 and heard[0][1] is Vector3)
+	p.is_local = true
+	Sfx.by(p, "reload_out")
+	check("your own is at your ears", heard.size() == 2 and heard[1][1] == null)
+	p.is_local = false
+	heard.clear()
+	var loud := []
+	for m: float in [10.0, 30.0, 55.0]:
+		Sfx.shot("pistol", Vector3(m, 1.6, 0), Vector3.FORWARD, 90.0)
+		loud.append(heard[-1][2] if not heard.is_empty() else -99.0)
+	check("a fight gets quieter the further off it is (%d, %d, %d dB)" % loud, heard.size() == 3 and loud[0] > loud[1] + 6.0 and loud[1] > loud[2] + 6.0)
+	heard.clear()
+	Sfx.shot("pistol", Vector3(Sfx.EARSHOT + 5.0, 1.6, 0), Vector3.FORWARD, 200.0)
+	Sfx.shot("pistol", Vector3(45, 1.6, 0), Vector3.FORWARD, 35.0)
+	check("and out of its range there's nothing", heard.is_empty())
+	Sfx.shot("pistol", Vector3(Sfx.EARSHOT + 25.0, 1.6, 0), Vector3.LEFT, 120.0)
+	check("unless it's you who is shot at", heard.size() == 1)
+	heard.clear()
+	Sfx.play_at("footstep", Vector3(40, 0, 0))
+	Sfx.play_at("explosion", Vector3(65, 0, 0))
+	check("small sounds carry less far than big ones", heard.size() == 1 and heard[0][0] == "explosion")
+	Sfx.sounded.disconnect(listen)
+	Game.shake_amount = 0.0
+	Game.shake(0.5, p)
+	var near: float = Game.shake_amount
+	Game.shake_amount = 0.0
+	p.global_position = Vector3(40, 0, 0)
+	Game.shake(0.5, p)
+	check("somebody else's blow doesn't shake you from afar (%.2f, %.2f)" % [near, Game.shake_amount], near > 0.1 and Game.shake_amount == 0.0)
+	p.is_local = true
+	Game.shake(0.5, p)
+	check("your own always does", Game.shake_amount > 0.4)
+	p.is_local = false
+	Game.shake_amount = 0.0
+	ears.global_transform = was
+	p.queue_free()
+	await frames(2)
 
 
 # ================================================================== abilities (§8)

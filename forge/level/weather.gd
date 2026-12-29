@@ -194,14 +194,15 @@ func _exit_tree() -> void:
 ## only covers part of its cell, so it counts as ground).
 static func top_of(d: LevelData, x: int, y: int, water: WaterMap = null) -> float:
 	const H := LevelData.STOREY
+	var up := LevelData.land.low(x, y) if LevelData.land else 0.0
 	for f in range(d.floors() - 1, -1, -1):
 		var c := d.ch(x, y, f)
 		if LevelData.is_solid(c) or LevelData.is_window(c) or LevelData.is_door(c) or d.roofed(x, y, f):
-			return (f + 1) * H
+			return (f + 1) * H + up
 		if LevelData.is_water(c) and water and water.cells.has(Vector3i(x, y, f)):
 			return float(water.cells[Vector3i(x, y, f)].surface)
 		if LevelData.is_ramp(c) or not d.no_floor(x, y, f) and not d.is_pit(x, y, f) and not d.is_shaft_void(x, y, f):
-			return f * H
+			return f * H + up
 	return -Falls.DEPTH
 
 
@@ -443,7 +444,7 @@ func thunder(far := 0.6) -> void:
 
 ## Somewhere in the open near one of the players, never closer than a step gets them out of it.
 func _where_to_strike() -> Vector3:
-	var who := get_tree().get_nodes_in_group("player").filter(func(p: Node) -> bool: return p is ForgePlayer and p.is_alive() and open_at(p.global_position))
+	var who := get_tree().get_nodes_in_group("player").filter(func(n: Node) -> bool: return n is ForgePlayer and n.is_alive() and open_at(n.global_position))
 	if who.is_empty():
 		return Vector3.INF
 	var p: ForgePlayer = who[randi() % who.size()]
@@ -474,7 +475,7 @@ func strike(at: Vector3) -> void:
 	Fx.sparks(self, at + Vector3.UP * 0.1, Vector3.UP)
 	Fx.ring(self, at, STRIKE_RADIUS, Color(0.7, 0.85, 1.0))
 	Sfx.play_at("thunder", at, 4.0, 200.0)
-	Game.shake(0.35)
+	Game.shake(0.35, at, 120.0)
 	struck.emit(at)
 	if not PlayScene.guest():
 		Combat.blast(self, at + Vector3.UP * 0.4, STRIKE_RADIUS, STRIKE_DAMAGE, null, "energy")

@@ -8,6 +8,7 @@ const SIGHT := [18.0, 28.0, 42.0, 60.0]  # metres they notice somebody at, by ho
 const NEAR := 9.0                  # and closer than this whichever way they look
 const EARLY := 8.0                 # seconds they like to have left
 const PATIENCE := 14.0             # seconds they try to get to one thing
+const GUNS := 3                    # of the places on their item bar: the rest is for what heals them
 
 var game: RoyaleGame
 var minds := {}                    # id -> {drop, leave, stage, inside, roam, roam_t, loot, loot_t, skip}
@@ -97,13 +98,12 @@ static func armed(p: ForgePlayer) -> bool:
 func wants(p: ForgePlayer, n: Node3D, d: float) -> float:
 	if d < NEAR:
 		return d
-	if not armed(p):
-		return INF
 	if n == p.last_foe():
-		return d * 0.7
+		return d * 0.7 if armed(p) else INF
+	if d >= float(SIGHT[mini(int(game.ring.now.stage), SIGHT.size() - 1)]):
+		return INF
 	var to := n.global_position - p.global_position
-	var ahead := (-p.global_basis.z).dot(to) > 0.35 * d
-	return d if ahead and d < float(SIGHT[mini(int(game.ring.now.stage), SIGHT.size() - 1)]) else INF
+	return d if (-p.global_basis.z).dot(to) > 0.35 * d and armed(p) else INF
 
 
 ## Has it got to be somewhere else soon?
@@ -144,6 +144,7 @@ func goal_for(p: ForgePlayer, brain: BotBrain, fighting: bool) -> Vector3:
 		return brain.target.global_position
 	var loot := _loot_for(p, m, gun)
 	if loot:
+		_exchange(p, loot)
 		return loot.global_position
 	if fighting:
 		return brain.target.global_position if gun or brain.target.global_position.distance_to(p.global_position) < 9.0 else m.inside
@@ -156,6 +157,19 @@ func goal_for(p: ForgePlayer, brain: BotBrain, fighting: bool) -> Vector3:
 		m.roam = _somewhere(p.global_position)
 		m.roam_t = game.t + 30.0
 	return m.roam
+
+
+## At the wheel it doesn't stop for everything that lies about: on to where it wanted to be, unless the ring won't have it.
+func on_wheels(p: ForgePlayer, to: Vector3) -> Vector3:
+	var m: Dictionary = minds.get(PlayScene.id_of(p), {})
+	if m.is_empty():
+		return to
+	var now := game.ring.now
+	if int(m.stage) != int(now.stage) or m.inside == Vector3.INF:
+		m.stage = int(now.stage)
+		m.inside = _inside(p.global_position)
+		m.roam = Vector3.INF
+	return m.inside if to == Vector3.INF or late(p) or ClosingRing.beyond(to, now.next_at, now.next_r) > 0.0 else to
 
 
 ## A mate is down: once it has been with them for as long as that takes, they're up again.
@@ -238,9 +252,89 @@ func _loot_for(p: ForgePlayer, m: Dictionary, gun: bool) -> Pickup:
 	return best
 
 
+## With a full bar: this gun for the worst one, if it's there already.
+func _exchange(p: ForgePlayer, k: Pickup) -> void:
+	var b := p.weapons.belt
+	if b == null or b.spare() >= 0 or k.kind != "weapon" or b.slots.has(k.id) or b.like(k.id) != "" or k.global_position.distance_to(p.global_position) > Belt.ROOM:
+		return
+	var worst := -1
+	for i in b.slots.size():
+		if Belt.is_aid(b.slots[i]) == (b.guns().size() < 2) and (worst < 0 or not Belt.is_aid(b.slots[i]) and worth(b.slots[i]) < worth(b.slots[worst])):
+			worst = i
+	if worst >= 0:
+		b.swap(k, worst)
+
+
+## How good a gun is, wherever they meet: what it does in a second, a magazine and its reload long.
+static func worth(key: String) -> float:
+	if not _worth.has(key):
+		var w := Registry.weapon(key)
+		var mag := maxf(float(w.get("mag", 10)), 1.0)
+		_worth[key] = FarPlay.hurts(w) * mag / (mag * maxf(float(w.get("rate", 0.2)), 0.2) + float(w.get("reload", 1.5))) * (1.0 + 0.1 * Tiers.rank(key))
+	return _worth[key]
+
+static var _worth := {}
+
+
+## Sees to its wounds and its shield while nobody is about. true: it's busy with that.
+func tend(p: ForgePlayer, fighting: bool) -> bool:
+	var b := p.weapons.belt
+	if b == null:
+		return false
+	if fighting or game.ring.outside(p.global_position):
+		if p.weapons.is_aid():
+			b.stop()
+			p.weapons.to_hand(b.best_gun())
+		return false
+	if b.what != "":
+		return true
+	var key := _aid_for(p)
+	if key == "":
+		if p.weapons.is_aid():
+			p.weapons.to_hand(b.best_gun())
+		return false
+	p.weapons.to_hand(key)
+	return b.begin()
+
+
+## What would help most of what it has, "": nothing, or it doesn't need any.
+func _aid_for(p: ForgePlayer) -> String:
+	var best := ""
+	var most := 0.0
+	for key in p.weapons.belt.slots:
+		if not Belt.is_aid(key):
+			continue
+		var a := Belt.aid(key)
+		var hp := float(a.get("hp", 0.0))
+		var gain := minf(hp, p.max_hp - p.hp) * 1.5 + minf(float(a.get("armor", 0.0)), 100.0 - p.armor)
+		if gain < 18.0 or gain < (hp * 1.5 + float(a.get("armor", 0.0))) * 0.4:      # more than half of it would be lost
+			continue
+		gain /= float(a.get("time", 4.0)) + 2.0
+		if gain > most:
+			most = gain
+			best = key
+	return best
+
+
 ## 0: none at all.
 func _use(p: ForgePlayer, k: Pickup, gun: bool, count: int) -> float:
+	var b := p.weapons.belt
 	match k.kind:
+		"weapon" when b != null:
+			var same := b.like(k.id)
+			if b.slots.has(k.id) or same != "":
+				return 1.3 if same != "" and Tiers.rank(k.id) > Tiers.rank(same) else 0.0
+			if not gun:
+				return 3.0
+			var has := b.guns()
+			if has.size() < 2 or has.size() < GUNS and b.spare() >= 0:
+				return 1.4 if has.size() < 2 else 0.7
+			return 0.9 if has.any(func(g: String) -> bool: return worth(k.id) > worth(g) * 1.3) and b.spare() < 0 else 0.0
+		"item" when b != null and Belt.is_aid(k.id):
+			var a := Belt.aid(k.id)
+			if int(b.count.get(k.id, 0)) >= int(a.get("stack", 1)) or not b.slots.has(k.id) and (b.spare() < 0 or b.guns().size() < 2 and b.slots.count("") < 2):
+				return 0.0
+			return 1.0 + (1.6 * (1.0 - p.hp / p.max_hp) if a.has("hp") else 0.8 * (1.0 - p.armor / 100.0))
 		"weapon":
 			if p.weapons.owned.has(k.id):
 				return 0.0

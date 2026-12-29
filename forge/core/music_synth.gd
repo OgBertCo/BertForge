@@ -89,12 +89,12 @@ static func _note(buf: PackedFloat32Array, start: float, dur: float, freq: float
 		attack: float, release: float, lp := 0.0) -> void:
 	var n := buf.size()
 	var s0 := int(start * RATE)
-	var len := int((dur + release) * RATE)
+	var samples := int((dur + release) * RATE)
 	var phase := 0.0
 	var lp_y := 0.0
 	var lp_k := 1.0 - exp(-TAU * lp / RATE) if lp > 0.0 else 1.0
 	var step := freq / RATE
-	for i in len:
+	for i in samples:
 		var t := float(i) / RATE
 		phase = fmod(phase + step, 1.0)
 		var v := 0.0
@@ -118,11 +118,11 @@ static func _note(buf: PackedFloat32Array, start: float, dur: float, freq: float
 static func _noise(buf: PackedFloat32Array, start: float, dur: float, gain: float, rng: RandomNumberGenerator, hp := 4000.0) -> void:
 	var n := buf.size()
 	var s0 := int(start * RATE)
-	var len := int(dur * RATE)
+	var samples := int(dur * RATE)
 	var k := exp(-TAU * hp / RATE)
 	var px := 0.0
 	var py := 0.0
-	for i in len:
+	for i in samples:
 		var x := rng.randf_range(-1.0, 1.0)
 		var y := k * (py + x - px)
 		px = x

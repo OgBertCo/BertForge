@@ -15,6 +15,7 @@ var weapons := {}
 var enemy_weapons := {}
 var weapon_order: Array = []
 var max_reserve := {}
+var weapon_tiers := {}         # other numbers for the tiers of what is found (Tiers.ROWS)
 var characters := {}
 var character_order: Array = []
 var abilities := {}
@@ -23,8 +24,11 @@ var ability_icons := {}        # ability -> recipe for its picture (forge/tools/
 var enemies := {}
 var enemy_groups: Array = []
 var themes := {}
+var grounds := {}              # what the ground of a level with "land" can look like, besides Land.LOOKS
+var biomes := {}               # what new maps are made of, besides Wilds.BIOMES
 var default_theme := ""
 var props := {}
+var vehicles := {}                 # what can be driven (Vehicle), placed like props
 var decor_groups: Array = []
 var enemy_for := {}          # level char -> enemy id
 var pickup_for := {}         # level char -> weapon / item id
@@ -109,6 +113,7 @@ func load_all() -> void:
 	enemy_weapons = w.get("ENEMY_WEAPONS", {})
 	weapon_order = w.get("ORDER", weapons.keys())
 	max_reserve = w.get("MAX_RESERVE", {})
+	weapon_tiers = w.get("TIERS", {})
 	var ch := _consts(defs, "characters")
 	characters = ch.get("PROFILES", {})
 	character_order = ch.get("ORDER", characters.keys())
@@ -121,6 +126,8 @@ func load_all() -> void:
 	enemy_groups = en.get("GROUPS", [])
 	var th := _consts(defs, "themes")
 	themes = th.get("THEMES", {})
+	grounds = th.get("GROUNDS", {})
+	biomes = th.get("BIOMES", {})
 	default_theme = th.get("DEFAULT", themes.keys()[0] if not themes.is_empty() else "")
 	var pr := _consts(defs, "props")
 	props = pr.get("PROPS", {})
@@ -129,6 +136,8 @@ func load_all() -> void:
 	enemy_for = lc.get("ENEMY_FOR", {})
 	pickup_for = lc.get("PICKUP_FOR", {})
 	prop_for = lc.get("PROP_FOR", {})
+	vehicles = {}
+	add_vehicles(_consts(defs, "vehicles").get("VEHICLES", {}))
 	var it := _consts(defs, "items")
 	items = it.get("ITEMS", {})
 	shops = it.get("SHOPS", {})
@@ -199,18 +208,42 @@ func _check_level_chars() -> void:
 
 # ------------------------------------------------------------------ lookups (return copies)
 
+## A row that says "like": "<another>" is that one, except for what it says itself.
 static func _copy(table: Dictionary, key: String) -> Dictionary:
 	if not table.has(key):
 		return {}
 	var out: Dictionary = (table[key] as Dictionary).duplicate(true)
+	var other := str(out.get("like", ""))
+	if other != "" and other != key and table.has(other):
+		var own := out
+		out = _copy(table, other)
+		for k: String in own:
+			if own[k] is Dictionary and out.get(k) is Dictionary:
+				(out[k] as Dictionary).merge(own[k], true)
+			else:
+				out[k] = own[k]
 	out["key"] = key
 	return out
 
 
+## "rifle", "rifle@s" (one of a higher tier: Tiers), or an item that can be held and used (Belt).
 func weapon(key: String) -> Dictionary:
 	if weapons.has(key):
 		return _copy(weapons, key)
+	if key.contains("@") and weapons.has(Tiers.base(key)):
+		var row := Tiers.better(_copy(weapons, Tiers.base(key)), Tiers.of(key))
+		row["key"] = key
+		return row
+	if Belt.is_aid(key):
+		var c := Belt.aid(key)
+		return {"key": key, "name": str(items[key].get("name", key)), "type": "aid", "ammo": "", "no_pair": true, "no_support": true, "model": str(c.get("model", key)),
+			"model_origin": c.get("model_origin", null), "hip_r": c.get("hip_r", Vector3(0.2, -0.2, -0.52))}
 	return _copy(enemy_weapons, key)
+
+
+## Is it a gun of the game's, whatever its tier?
+func has_weapon(key: String) -> bool:
+	return weapons.has(Tiers.base(key))
 
 
 func character(id: String) -> Dictionary:
@@ -233,6 +266,22 @@ func theme(id: String) -> Dictionary:
 
 func prop(id: String) -> Dictionary:
 	return _copy(props, id)
+
+
+## They're placed like props, by the same names.
+func add_vehicles(rows: Dictionary) -> void:
+	if rows.is_empty():
+		return
+	vehicles = vehicles.merged(rows, true)
+	props = props.duplicate()
+	for id: String in rows:
+		var v: Dictionary = rows[id]
+		props[id] = {"name": v.get("name", id), "vehicle": id, "group": "Vehicles", "model": v.get("model", id), "size": v.get("size", 0.05),
+			"color": v.get("color", "#8a8f9a"), "metal": true}
+
+
+func vehicle(id: String) -> Dictionary:
+	return _copy(vehicles, id)
 
 
 func perk(id: String) -> Dictionary:
@@ -271,8 +320,8 @@ func cutscene(id: String) -> Dictionary:
 	return _copy(cutscenes, id)
 
 
-func path(name: String, fallback := "") -> String:
-	return paths.get(name, fallback)
+func path(key: String, fallback := "") -> String:
+	return paths.get(key, fallback)
 
 
 ## What a game-owned level character stands for: {"kind": "enemy"|"pickup"|"prop", "id": ...}.

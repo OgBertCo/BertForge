@@ -22,6 +22,7 @@ var enabled := true
 var repath_every := 0.8
 var eager := 0.4                  # with a gun in a fight: how much it goes for its goal rather than dodging about
 var target: Node3D
+var driver := BotDriver.new(self) # what it does with a vehicle (§4.14)
 var _seen_t := 0.0
 var _react := 0.0
 var _path := PackedVector3Array()
@@ -33,6 +34,11 @@ var _strafe_t := 0.0
 var _jump_t := 0.0
 var _stuck_t := 0.0
 var _last_pos := Vector3.ZERO
+var _since := Vector3.INF        # where they've wanted to get away from for...
+var _want_t := 0.0               # ...so long
+var _tries := 0
+var _round := 1.0                # on which side they try to get round what's in the way
+var _round_t := 0.0
 var _err := Vector2.ZERO
 var _err_t := 0.0
 var _scan := 0.0
@@ -57,10 +63,7 @@ func _skill() -> Dictionary:
 
 func think(input: ActorInput, real: float) -> void:
 	var p := body as ForgePlayer
-	for b in ActorInput.BUTTONS:
-		input.set_held(b, false)
-	input.move = Vector2.ZERO
-	input.look = Vector2.ZERO
+	input.let_go()
 	if not enabled or p == null or p.dead or p.level == null:
 		input.commit()
 		return
@@ -76,11 +79,22 @@ func think(input: ActorInput, real: float) -> void:
 		_pick_target(p)
 	var fighting := target != null and is_instance_valid(target) and _seen_t > 0.0
 	_seen_t -= real
+	var rides := p.ride.on != null
+	if rides:
+		_path = PackedVector3Array()
+		_tries = 0
+		if driver.tick(p, input, real):
+			return
+	elif driver.want and not fighting and p.is_on_floor() and driver.board(p):
+		input.commit()
+		return
 	# --- where to go
 	_repath -= real
-	if (_repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF and _repath < repath_every - 0.25)) and not p.hangs():      # no way there: not every tick, it looks everywhere for one
+	if (_repath <= 0.0 or (_path.is_empty() and _goal != Vector3.INF and _repath < repath_every - 0.25)) and not p.hangs() and not rides:      # no way there: not every tick, it looks everywhere for one
 		_repath = repath_every * randf_range(0.85, 1.15)        # not all of them in the same tick
 		_goal = _choose_goal(p, fighting)
+		if not fighting:
+			_goal = driver.toward(p, _goal)
 		_path = p.level.find_path(p.global_position, p.level.leg(p.global_position, _goal), WAYS | (GridLevel.HOOK if p.grapple.how != "none" else 0)) if _goal != Vector3.INF else PackedVector3Array()
 		_path_i = 0
 		_down = p.level.open_near(p.global_position) if _royale() and p.is_on_floor() and p.level.on_roof(p.global_position) else Vector3.INF
@@ -135,7 +149,13 @@ func think(input: ActorInput, real: float) -> void:
 		var melee := p.weapons.is_melee()
 		_swap_t -= real
 		var fits := melee or suits(p, p.weapons.right, dist)
-		if melee and dist > 10.0 and _has_gun(p):
+		if p.weapons.belt:                          # it takes what's best for this distance, not the next one along
+			if _swap_t <= 0.0 or not fits or p.weapons.is_aid():
+				_swap_t = randf_range(1.5, 2.5)
+				var best := FarPlay.best_gun(p, dist)
+				if best != "" and best != p.weapons.right:
+					p.weapons.to_hand(best)
+		elif melee and dist > 10.0 and _has_gun(p):
 			input.tap("weapon_next")
 		elif not fits and _swap_t <= 0.0 and p.weapons.owned.keys().any(func(k: String) -> bool: return not p.weapons.is_melee_key(k) and suits(p, k, dist)):
 			_swap_t = 0.25
@@ -183,23 +203,26 @@ func think(input: ActorInput, real: float) -> void:
 			want_yaw = atan2(-move_dir.x, -move_dir.z)
 		else:
 			move_dir = _aside(p)
+	if _royale() and _royale().bots.tend(p, fighting):
+		move_dir = Vector3.ZERO
 	if p.climb.on:
 		_on_ladder(p, input)
 		return
-	if p.hangs() or p.grapple.on:                # along they go; nothing to do but look and shoot
+	if p.hangs() or p.grapple.on or rides:       # along they go; nothing to do but look and shoot
 		move_dir = Vector3.ZERO
 		_stuck_t = 0.0
 		input.set_held("jump", false)
 		input.set_held("crouch", false)
 	if p.swim.active:
 		_in_water(p, input)
-	if p.weapons.mag("r") <= 0 and not p.weapons.is_melee():
+	if p.weapons.mag("r") <= 0 and not p.weapons.is_melee() and not p.weapons.is_aid():
 		input.set_held("reload", true)
 	# --- turn toward want (limited turn rate)
 	var dy := wrapf(want_yaw - p.yaw, -PI, PI)
 	var dp := want_pitch - p.pitch
 	var turn := float(sk.turn) * real
 	input.look = Vector2(-clampf(dy, -turn, turn), -clampf(dp, -turn, turn))
+	move_dir = _round_it(p, move_dir, real, fighting)
 	# --- not over an edge with nothing below
 	if p.level.drops and straight == Vector3.INF and move_dir != Vector3.ZERO and p.is_on_floor() and Falls.edge_ahead(p, move_dir, 0.7 + p.hspeed() * 0.07):
 		move_dir = Vector3.ZERO
@@ -220,8 +243,35 @@ func think(input: ActorInput, real: float) -> void:
 	input.commit()
 
 
+## They want to go somewhere and don't get there: round whatever is in the way, now on one side of it and now on the other.
+## And if nothing helps, they're put where they were going: nobody has anything from a bot that stands in a corner.
+func _round_it(p: ForgePlayer, way: Vector3, real: float, fighting: bool) -> Vector3:
+	_round_t -= real
+	if _since == Vector3.INF or _since.distance_to(p.global_position) > 1.2:
+		_since = p.global_position
+		_want_t = 0.0
+		_tries = 0 if _round_t <= 0.0 else _tries
+	elif way != Vector3.ZERO and p.is_on_floor() or _tries > 0:
+		_want_t += real
+	if _want_t > 1.6:
+		_want_t = 0.0
+		_tries += 1
+		_round = -_round
+		_round_t = minf(0.4 + 0.2 * _tries, 1.2)
+		_repath = 0.0
+		if _tries > 6 and not fighting and _path_i < _path.size() and not p.puppet:
+			p.global_position = _path[_path_i] + Vector3.UP * 0.05
+			p.settle()
+			_tries = 0
+	return way.rotated(Vector3.UP, _round * 1.35) if _round_t > 0.0 else way
+
+
 ## Somewhere to go to as the crow flies, whatever the path graph knows. INF: nowhere like that.
 func _straight(p: ForgePlayer) -> Vector3:
+	if p.ride.on:
+		return Vector3.INF
+	if driver.want:
+		return driver.last_steps(p)
 	if _royale():
 		return _royale().bots.last_steps(p)
 	var f := _flags()                 # the last steps to a flag, or home with one
@@ -270,8 +320,7 @@ func _take_line(p: ForgePlayer) -> void:
 
 ## Up or down, whichever way the path goes on.
 func _on_ladder(p: ForgePlayer, input: ActorInput) -> void:
-	for b in ActorInput.BUTTONS:
-		input.set_held(b, false)
+	input.let_go()
 	var i := _path_i
 	if i + 1 < _path.size() and p.level.ladder_between(_path[i], _path[i + 1]) == p.climb.on:
 		i += 1                      # it starts from the end of the ladder they've just left
@@ -329,6 +378,9 @@ func start_over() -> void:
 	_repath = 0.0
 	_scan = 0.0
 	_stuck_t = 0.0
+	_since = Vector3.INF
+	_tries = 0
+	_round_t = 0.0
 	_down = Vector3.INF
 	if body is Node3D:
 		_last_pos = (body as Node3D).global_position
@@ -345,23 +397,29 @@ func suits(p: ForgePlayer, key: String, dist: float) -> bool:
 
 func _pick_target(p: ForgePlayer) -> void:
 	var best: Node3D = null
-	var bd := INF
+	var all := []
 	var space := p.get_world_3d().direct_space_state
 	var sky := Weather.here(p.get_tree())
+	var foe := p.last_foe()
 	for c in p.get_tree().get_nodes_in_group("combatant"):
-		if c == p or c is ForgePlayer and (c as ForgePlayer).away or not c.has_method("is_alive") or not c.is_alive() or not Combat.hostile(p, c):
-			continue
 		var n := c as Node3D
+		if n == p or n != foe and n.global_position.distance_squared_to(p.global_position) > 4100.0:      # they'd have to be within 60 m
+			continue
+		if n is ForgePlayer and (n as ForgePlayer).away or not c.has_method("is_alive") or not c.is_alive() or not Combat.hostile(p, c):
+			continue
 		var tp: Vector3 = c.aim_point() if c.has_method("aim_point") else n.global_position + Vector3.UP
 		var d := tp.distance_to(p.head.global_position)
 		if sky and d > 60.0 * sky.sees(p.global_position, n.global_position):
 			continue
 		var want := _wants(p, n, d)
-		if want < bd and Combat.line_clear(space, p.head.global_position, tp, [p, c]):
-			if c.get("kit") != null and c.kit.hides_player() and d > 1.3:
-				continue
-			bd = want
-			best = n
+		if want < INF and not (d > 1.3 and c.get("kit") != null and c.kit.hides_player()):
+			all.append([want, n, tp])
+	# the one it wants most first, so that in a crowd it doesn't look for a clear line to everybody
+	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for x: Array in all:
+		if Combat.line_clear(space, p.head.global_position, x[2], [p, x[1]]):
+			best = x[1]
+			break
 	if best:
 		if best != target:
 			_react = float(_skill().reaction)

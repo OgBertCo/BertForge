@@ -11,6 +11,10 @@ assets/vox/characters/chibi.rig.json
 assets/vox/weapons/pistol.vox
 assets/vox/weapons/shotgun.vox
 assets/vox/weapons/rifle.vox
+assets/vox/weapons/bandage.vox
+assets/vox/weapons/medkit.vox
+assets/vox/weapons/shield_cell.vox
+assets/vox/weapons/shield_pack.vox
 # the engine's own fixtures: barrels, terminals, things to destroy, dummies, turrets
 assets/vox/props/explosive_barrel.vox
 assets/vox/props/terminal.vox

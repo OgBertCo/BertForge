@@ -70,7 +70,7 @@ static func style_of(info: Dictionary) -> String:
 			return "fists"
 		"melee":
 			var w: Dictionary = Registry.weapon(str(info.get("weapon", "")))
-			return "fists" if w.is_empty() or w.get("key", "") == "fists" else "swing"
+			return "fists" if w.is_empty() or str(w.get("model", "")) == "" else "swing"
 		"fire", "gas", "fall", "electric", "bleed":
 			return ""
 	return "bullet"
@@ -161,8 +161,8 @@ static func splatter(world: Node3D, point: Vector3, dir: Vector3, strength := 1.
 
 
 ## Drops round their feet, thrown a little the way the hit went.
-static func _feet(world: Node3D, point: Vector3, d: Vector3, count: int, lo: float, hi: float, color: Color) -> void:
-	for k in count:
+static func _feet(world: Node3D, point: Vector3, d: Vector3, how_many: int, lo: float, hi: float, color: Color) -> void:
+	for k in how_many:
 		var off := Vector3(randf_range(-0.9, 0.9), 0, randf_range(-0.9, 0.9)) + Vector3(d.x, 0, d.z) * randf_range(0.2, 1.2)
 		_stick(world, _cast(world, point + off, point + off + Vector3.DOWN * 3.0), "spray" if randf() < 0.6 else "drop", randf_range(lo, hi), d, color)
 
@@ -184,12 +184,12 @@ static func _landing(n: Vector3) -> String:
 
 ## The spray is only particles: this follows a few of them through the same arc, and leaves a drop
 ## where one meets a floor or a wall, when it gets there.
-static func _land_drops(world: Node3D, pos: Vector3, dir: Vector3, count: int, speed: float, color: Color) -> void:
+static func _land_drops(world: Node3D, pos: Vector3, dir: Vector3, how_many: int, speed: float, color: Color) -> void:
 	if world == null or not world.is_inside_tree():
 		return
 	var axis := dir.normalized() if dir.length() > 0.01 else Vector3.UP
 	var world_ref: WeakRef = weakref(world.get_tree().current_scene)
-	for k in count:
+	for k in how_many:
 		var out := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
 		var v := (axis + out * tan(deg_to_rad(55.0)) * sqrt(randf())).normalized() * speed * randf_range(0.4, 1.0)
 		var p := pos

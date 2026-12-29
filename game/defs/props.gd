@@ -3,7 +3,7 @@ extends RefCounted
 ## "group" files them into folders in the editor palette (GROUPS sets the folder order).
 ## Keys: name, group, model, size, collide, solid, cover, body, hp, metal, color, light, interact.
 
-const GROUPS := ["Diner", "Roadside", "Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
+const GROUPS := ["Vehicles", "Diner", "Roadside", "Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
 
 const PROPS := {
 	# Furniture
@@ -73,6 +73,7 @@ const PROPS := {
 	"campfire": {"name": "Campfire", "group": "Nature", "hp": 0.0, "color": "#5c4230", "collide": false,
 		"warm": {"range": 5.5, "degrees": 45.0}, "fire": {"lit": true, "y": 0.3, "wide": 0.28, "high": 0.8, "range": 9.0, "smoke": true}},
 	"rock": {"name": "Boulder", "group": "Nature", "hp": 0.0, "color": "#8a8680", "cover": true},
+	"bush": {"name": "Bush", "group": "Nature", "hp": 0.0, "color": "#4f8a3c", "collide": false},
 	# Chibi no Americano: drawn by sculpts.gd instead of a .vox file. They fit any level, and the look
 	# of a level (its sidecar's "look") decides how the rest of the room is drawn around them.
 	"diner_counter": {"name": "Diner counter", "group": "Diner", "color": "#d8413c", "solid": true, "cover": true},
@@ -94,7 +95,7 @@ const PROPS := {
 	"gas_pump": {"name": "Gas pump", "group": "Roadside", "color": "#d8413c", "metal": true, "solid": true, "cover": true},
 	"mint_sedan": {"name": "Sedan (mint)", "group": "Roadside", "color": "#8fd3b6", "metal": true, "solid": true, "cover": true},
 	"repo_car": {"name": "Sedan (repo crew)", "group": "Roadside", "color": "#575c70", "metal": true, "solid": true, "cover": true},
-	"cactus": {"name": "Cactus", "group": "Roadside", "color": "#6fa65a", "solid": true},
+	"cactus": {"name": "Cactus", "group": "Roadside", "color": "#6fa65a", "solid": true, "body": [0.6, 2.5, 0.6]},
 	"sagebrush": {"name": "Sagebrush", "group": "Roadside", "color": "#a7b77f", "collide": false},
 	"red_rock": {"name": "Red rock", "group": "Roadside", "color": "#d98a58", "solid": true, "cover": true},
 	"mesa": {"name": "Mesa (scenery)", "group": "Roadside", "color": "#d98a58", "collide": false},

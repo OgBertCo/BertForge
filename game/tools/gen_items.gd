@@ -6,15 +6,98 @@ extends RefCounted
 
 static func weapons(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
-	for n in ["pistol", "smg", "shotgun", "rifle", "rail", "plasma", "crossbow", "grenade_launcher", "rocket", "blade", "hammer", "arc_staff"]:
+	for n in ["pistol", "smg", "shotgun", "rifle", "rail", "plasma", "crossbow", "grenade_launcher", "rocket", "blade", "hammer", "arc_staff",
+			"bandage", "medkit", "shield_cell", "shield_pack"]:
 		var w: VoxWriter = (load("res://game/tools/gen_items.gd") as GDScript).call("w_" + n)
 		w.save("%s/%s.vox" % [dir, n])
+	# one of a kind: the shape of another, in its own colours
+	for r: Array in [["magpie", "smg", "#eef0f4", "#ff4fa3", "#1b1c22"], ["mule_kick", "shotgun", "#8a2f24", "#ffc94a", "#d9b25a"], ["undertow", "grenade_launcher", "#33265c", "#b88aff", "#d8d0f0"],
+			["stormcaller", "arc_staff", "#23324a", "#ffe66a", "#d8dce8"], ["long_look", "rail", "#24443c", "#7dffb0", "#d8b25a"]]:
+		_paint = {"body": r[2], "accent": r[3], "metal": r[4]}
+		var w: VoxWriter = (load("res://game/tools/gen_items.gd") as GDScript).call("w_" + r[1])
+		_paint = {}
+		w.save("%s/%s.vox" % [dir, r[0]])
+
+
+static var _paint := {}
 
 
 static func _gun_colors(w: VoxWriter, body := "#2a2d34", accent := "#3de0ff") -> Dictionary:
-	var b := w.col(body, 0, 0.35, 0.6)
+	var b := w.col(_paint.get("body", body), 0, 0.35, 0.6)
 	return {"b": b, "d": w.shade(b, 0.7), "l": w.shade(b, 1.35), "grip": w.col("#16171b", 0, 0.8),
-		"metal": w.col("#9aa0aa", 0, 0.25, 0.95), "acc": w.col(accent, 1.4, 0.3), "dark": w.col("#0c0c0e", 0, 0.5)}
+		"metal": w.col(_paint.get("metal", "#9aa0aa"), 0, 0.25, 0.95), "acc": w.col(_paint.get("accent", accent), 1.4, 0.3), "dark": w.col("#0c0c0e", 0, 0.5)}
+
+
+# what can be carried and used: in the hand it shows its back (low z) to whoever holds it
+
+static func w_bandage() -> VoxWriter:
+	var w := VoxWriter.new(9, 9, 9)
+	var white := w.col("#f2ead8", 0, 0.95)
+	var fold := w.col("#cfc4ac", 0, 0.95)
+	var red := w.col("#d8303a", 0, 0.8)
+	w.cyl_x(4.0, 4.0, 4.0, 0, 8, white)
+	w.cyl_x(4.0, 4.0, 2.6, 0, 8, fold)
+	w.cyl_x(4.0, 4.0, 1.4, 0, 8, 0)
+	w.box(1, 0, 0, 7, 6, 0, white)                         # the loose end
+	w.box(4, 1, 0, 4, 5, 0, red)
+	w.box(2, 3, 0, 6, 3, 0, red)
+	return w
+
+
+static func w_medkit() -> VoxWriter:
+	var w := VoxWriter.new(22, 18, 9)
+	var red := w.col("#c8303a", 0, 0.55)
+	var dark := w.shade(red, 0.62)
+	var white := w.col("#f6f2ea", 0, 0.6)
+	var metal := w.col("#b8bec8", 0, 0.3, 0.9)
+	w.rbox(0, 0, 0, 21, 13, 8, red)
+	w.box(0, 7, 0, 21, 7, 8, dark)                         # where it opens
+	w.box(7, 14, 3, 7, 16, 5, dark)                        # handle
+	w.box(14, 14, 3, 14, 16, 5, dark)
+	w.box(7, 17, 3, 14, 17, 5, dark)
+	for z: int in [0, 8]:
+		w.paint_box(6, 1, z, 15, 12, z, white)
+		w.paint_box(9, 2, z, 12, 11, z, red)
+		w.paint_box(7, 5, z, 14, 8, z, red)
+		w.paint_box(2, 6, z, 3, 8, z, metal)
+		w.paint_box(18, 6, z, 19, 8, z, metal)
+	return w
+
+
+static func w_shield_cell() -> VoxWriter:
+	var w := VoxWriter.new(8, 15, 8)
+	var shell := w.col("#2c3a58", 0, 0.4, 0.5)
+	var metal := w.col("#c0c8d4", 0, 0.25, 0.9)
+	var glow := w.col("#58b8ff", 1.6, 0.3)
+	w.cyl_y(3.5, 3.5, 3.6, 0, 1, metal)
+	w.cyl_y(3.5, 3.5, 3.1, 2, 11, glow)
+	w.cyl_y(3.5, 3.5, 3.6, 12, 13, metal)
+	w.cyl_y(3.5, 3.5, 1.6, 14, 14, shell)
+	for x: int in [0, 7]:
+		w.box(x, 1, 3, x, 12, 4, shell)
+	for z: int in [0, 7]:
+		w.box(3, 1, z, 4, 12, z, shell)
+	return w
+
+
+static func w_shield_pack() -> VoxWriter:
+	var w := VoxWriter.new(24, 24, 11)
+	var shell := w.col("#2c3a58", 0, 0.4, 0.5)
+	var edge := w.shade(shell, 1.5)
+	var glow := w.col("#58b8ff", 1.8, 0.3)
+	var metal := w.col("#c0c8d4", 0, 0.25, 0.9)
+	w.rbox(0, 0, 1, 23, 20, 9, shell)
+	w.box(0, 0, 1, 23, 1, 9, edge)
+	w.box(0, 19, 1, 23, 20, 9, edge)
+	w.box(8, 21, 4, 8, 22, 6, metal)
+	w.box(15, 21, 4, 15, 22, 6, metal)
+	w.box(8, 23, 4, 15, 23, 6, metal)
+	for z: int in [0, 10]:                                 # a shield, lit, on both sides
+		for y in range(3, 18):
+			var half := 7 if y > 9 else maxi(y - 2, 0)
+			w.box(12 - half, y, z, 11 + half, y, z, glow if half > 0 else 0)
+		w.box(11, 6, z, 12, 15, z, metal)
+	return w
 
 
 ## A square tube along the barrel, open down the middle and with its corners cut.
@@ -206,7 +289,7 @@ static func props(dir: String) -> void:
 			"desk", "chair", "couch", "table", "shelf", "locker", "server_rack", "monitor_bank",
 			"specimen_tank", "pipes", "cone", "barrier", "forklift", "bed", "fridge", "vending_machine",
 			"counter", "job_board", "save_terminal", "floor_lamp", "neon_sign", "light_post", "planter",
-			"tree", "rock", "turret", "campfire", "burn_barrel", "heater", "pine", "fir", "water_tap", "thermos", "ration", "bottle"]:
+			"tree", "rock", "turret", "campfire", "burn_barrel", "heater", "pine", "fir", "water_tap", "thermos", "ration", "bottle", "bush", "cactus", "sagebrush", "red_rock"]:
 		var w: VoxWriter = (load("res://game/tools/gen_items.gd") as GDScript).call("p_" + n)
 		w.save("%s/%s.vox" % [dir, n])
 
@@ -766,6 +849,64 @@ static func p_rock() -> VoxWriter:
 			for x in 30:
 				if w.at(x, y, z) != 0 and VoxWriter.hash3(x, y, z) < 0.15:
 					w.put(x, y, z, w.shade(r, 0.85))
+	return w
+
+
+static func p_bush() -> VoxWriter:
+	return _shrub("#4f8a3c", 5, Vector3i(30, 20, 28), 14)
+
+
+static func p_sagebrush() -> VoxWriter:
+	return _shrub("#94a878", 8, Vector3i(28, 12, 24), 12)
+
+
+static func _shrub(hex: String, seed_: int, size: Vector3i, n: int) -> VoxWriter:
+	var w := VoxWriter.new(size.x, size.y, size.z)
+	var leaf := w.col(hex, 0, 0.95)
+	var light := w.shade(leaf, 1.22)
+	var dark := w.shade(leaf, 0.8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	for i in n:
+		var a := i * TAU * 0.38
+		var r := sqrt(float(i) / n) * (size.x * 0.5 - 5.0)
+		w.blob(Vector3(size.x * 0.5 + cos(a) * r, (size.y - 6.0) * (1.0 - r / size.x) * rng.randf_range(0.4, 1.0), size.z * 0.5 + sin(a) * r * 0.85), Vector3(5, 4.5, 5), [leaf, light, dark][i % 3])
+	return w
+
+
+static func p_cactus() -> VoxWriter:
+	var w := VoxWriter.new(30, 54, 12)
+	var g := w.col("#4f8a4a", 0, 0.9)
+	var d := w.shade(g, 0.78)
+	var pink := w.col("#ff8aa0", 0, 0.8)
+	w.cyl_y(15, 6, 4.4, 0, 47, g)
+	w.ellipsoid(Vector3(14.5, 47, 5.5), Vector3(4.6, 4, 4.6), g)
+	for a: Array in [[1, 24, 36], [-1, 28, 40]]:             # arms: out, and up
+		var x := 15 + int(a[0]) * 10
+		w.cyl_x(a[1], 6, 2.6, mini(15, x), maxi(15, x), g)
+		w.cyl_y(x, 6, 2.6, a[1], a[2], g)
+		w.ellipsoid(Vector3(x - 0.5, a[2], 5.5), Vector3(2.8, 2.6, 2.8), g)
+	for y in 54:                                             # ribs
+		for z in 12:
+			for x in 30:
+				if w.at(x, y, z) != 0 and (x + z) % 3 == 0:
+					w.put(x, y, z, d)
+	w.ellipsoid(Vector3(14.5, 51, 5.5), Vector3(2, 1.6, 2), pink)
+	return w
+
+
+static func p_red_rock() -> VoxWriter:
+	var w := VoxWriter.new(36, 22, 28)
+	var tones: Array[int] = []
+	for hex: String in ["#a85c40", "#c47a50", "#b56848", "#d08e60"]:
+		tones.append(w.col(hex, 0, 0.95))
+	for e: Array in [[Vector3(15, 7, 14), Vector3(14.5, 11, 13)], [Vector3(28, 3, 18), Vector3(7, 7, 7)], [Vector3(11, 14, 12), Vector3(8, 6.5, 8)]]:
+		w.ellipsoid(e[0], e[1], tones[0])
+	for z in 28:                                             # in layers
+		for y in 22:
+			for x in 36:
+				if w.at(x, y, z) != 0:
+					w.put(x, y, z, tones[int((y + sin(x * 0.3) * 1.2 + VoxWriter.hash3(x, y, z) * 0.9) / 3.0) % 4])
 	return w
 
 

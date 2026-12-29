@@ -67,9 +67,9 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 
-func check(name: String, ok: bool) -> void:
-	results.append([name, ok])
-	print(("PASS  " if ok else "FAIL  ") + name)
+func check(what: String, ok: bool) -> void:
+	results.append([what, ok])
+	print(("PASS  " if ok else "FAIL  ") + what)
 
 
 func frames(n: int) -> void:
@@ -156,7 +156,6 @@ func _tap(b: String) -> void:
 func _zipline() -> void:
 	await _stage(GORGE, {"3,2": {"to": [13, 0, 0]}})
 	var z := _at(3, 2) as Zipline
-	var end := LevelData.cell_center(16, 2, 0)
 	check("a zipline stands there", z != null and level.ziplines == [z] and z.length == 39.0)
 	_put(Vector3i(3, 2, 0))
 	await frames(20)
@@ -483,10 +482,10 @@ func _foes() -> void:
 	_put(Vector3i(17, 2, 0))
 	var two: Array[Enemy] = []
 	for y: int in [1, 3]:
-		var foe := Enemy.create(TestKit.enemy())
-		foe.position = LevelData.cell_center(1, y, 0) + Vector3.UP * 0.1
-		level.entities.add_child(foe)
-		two.append(foe)
+		var one := Enemy.create(TestKit.enemy())
+		one.position = LevelData.cell_center(1, y, 0) + Vector3.UP * 0.1
+		level.entities.add_child(one)
+		two.append(one)
 	await frames(10)
 	for foe in two:
 		foe.weapon = {}
@@ -573,8 +572,8 @@ func _friends() -> void:
 # ================================================================== what the editor's tools make of it
 
 func _reach() -> void:
-	var says := func(d: LevelData, bit: String) -> bool:
-		return LevelValidator.check(d).any(func(r: Dictionary) -> bool: return str(r.text).contains(bit))
+	var says := func(lv: LevelData, bit: String) -> bool:
+		return LevelValidator.check(lv).any(func(r: Dictionary) -> bool: return str(r.text).contains(bit))
 	var d := _drawn(GORGE, {"3,2": {}, "17,2": {"ch": "X"}}, {"objectives": [{"id": "out", "type": "reach", "text": "Get out"}]})
 	check("a zipline that goes nowhere is pointed out", says.call(d, "goes nowhere"))
 	check("and the exit is out of reach", _walk(d) == 0.0)

@@ -108,7 +108,7 @@ static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, sou
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
 	q.transform = Transform3D(Basis(), pos)
-	q.collision_mask = Layers.PLAYER | Layers.ACTOR | Layers.WORLD | Layers.CORPSE | Layers.BARRIER
+	q.collision_mask = Layers.PLAYER | Layers.ACTOR | Layers.WORLD | Layers.CORPSE | Layers.BARRIER | Layers.VEHICLE
 	q.collide_with_areas = false
 	var seen := {}
 	var counts := PlayScene.counts(source)       # a guest sees many blasts, but only its own player's do anything
@@ -143,7 +143,7 @@ static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, sou
 			(lv as GridLevel).alert_near(pos, radius * 6.0, source)
 			break
 	FireSystem.on_blast(world, pos, radius, source)
-	Game.shake(clampf(radius * 0.12, 0.1, 0.9))
+	Game.shake(clampf(radius * 0.12, 0.1, 0.9), pos, 10.0 + radius * 4.0)
 
 
 ## Melee sweep: a short sphere cast in front of `from`, returning damageable targets nearest first.
@@ -153,7 +153,7 @@ static func sweep(world: Node3D, from: Vector3, dir: Vector3, reach: float, radi
 	shape.radius = radius
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
-	q.collision_mask = Layers.PLAYER | Layers.ACTOR | Layers.CORPSE | Layers.WORLD | Layers.BARRIER
+	q.collision_mask = Layers.PLAYER | Layers.ACTOR | Layers.CORPSE | Layers.WORLD | Layers.BARRIER | Layers.VEHICLE
 	var rids: Array[RID] = []
 	for e in exclude:
 		if e is CollisionObject3D:

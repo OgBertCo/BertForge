@@ -1,7 +1,7 @@
 extends Node
 ## Two machines, for real (BERT-FORGE §16): this scene hosts, starts the game a second time without a window to be its guest,
 ## and has that one do things. Then both sides have to agree.
-##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,flags,loading,far,royale]
+##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,flags,loading,far,royale,ride]
 ## It brings its own levels, so it says the same in every game.
 
 const HALL := """
@@ -50,11 +50,12 @@ var _answer: Variant = null
 class Hands:
 	extends ActorBrain
 	var held := []
+	var move := Vector2.ZERO
 
 	func think(input: ActorInput, _real: float) -> void:
 		for b in ActorInput.BUTTONS:
 			input.set_held(b, held.has(b))
-		input.move = Vector2.ZERO
+		input.move = move
 		input.look = Vector2.ZERO
 		input.commit()
 
@@ -63,6 +64,7 @@ func _ready() -> void:
 	foe = TestKit.enemy()
 	Registry.props = Registry.props.duplicate()            # the same on both sides
 	Registry.props["test_fire"] = {"name": "Fire", "collide": false, "color": "#806040", "warm": {"range": 4.0, "degrees": 45.0}, "fire": {"lit": false}}
+	Registry.add_vehicles((load("res://forge/tools/vehicle_test.gd") as GDScript).get_script_constant_map().TRIES)
 	name = "NetTest"
 	_stay.call_deferred()
 	await get_tree().create_timer(0.3).timeout
@@ -115,7 +117,7 @@ func _host() -> void:
 			if id != 1:
 				other = id
 		var only := str(Game.args.get("only", "")).split(",", false)
-		for part: Array in [["mission", _mission], ["waves", _waves], ["flags", _flags], ["loading", _loading], ["far", _far], ["royale", _royale]]:
+		for part: Array in [["mission", _mission], ["waves", _waves], ["flags", _flags], ["loading", _loading], ["far", _far], ["royale", _royale], ["ride", _ride]]:
 			if only.is_empty() or only.has(part[0]):
 				await (part[1] as Callable).call()
 		var said := log_file.get_basename() + ".txt"
@@ -465,6 +467,71 @@ func _far() -> void:
 	check("the other one still isn't", a.body_of(ArenaMatch.BOT_ID + 1).away)
 
 
+## One drives and one sits beside them, on two machines (§4.14).
+func _ride() -> void:
+	var d := _meadow({"from": "ground"}, 60)
+	for i in 8:
+		d.meta.get_or_add("props", []).append({"prop": "try_car" if i == 0 else "try_bike", "pos": [24 + 12 * i, 0, 66], "yaw": 180})
+	if not await _start({"scene": "arena_scene", "level_data": d, "mode": "royale_pairs", "bots": 2, "difficulty": 1, "vehicles": 0.5}):
+		check("both are where the vehicles are", false)
+		return
+	var a := PlayScene.here as ArenaMatch
+	check("half of the vehicles are there, and the same ones for both", a.level.vehicles.size() < 8 and a.level.vehicles.size() > 0 and await there("vehicles") == _parked(a))
+	if not await _start({"scene": "arena_scene", "level_data": d, "mode": "royale_pairs", "bots": 2, "difficulty": 1, "vehicles": 1.0}):
+		check("both are where the vehicles are", false)
+		return
+	a = PlayScene.here as ArenaMatch
+	_still(a)
+	for i in 2:
+		a.body_of(ArenaMatch.BOT_ID + i).global_position = Vector3(170, 0, 12)
+	await secs(0.5)
+	var car := a.level.vehicles[0]
+	var key := str(car.get_meta("key"))
+	await there("go", [car.global_position + Vector3(2.4, 0, 0)])
+	await until(3.0, func() -> bool: return _them().global_position.distance_to(car.global_position) < 4.0)
+	await there("use", [key])
+	await until(3.0, func() -> bool: return car.driver() == _them())
+	await secs(0.4)
+	check("the guest gets in, and both know who drives", car.driver() == _them() and (await there("ride", [key])).mine == 0)
+	_put(_me(), car.global_position + Vector3(-2.4, 0, 0))
+	await secs(0.2)
+	car.interact(_me())
+	check("the host gets in beside them", _me().ride.on == car and _me().ride.shoots())
+	await secs(0.4)
+	check("and sits there for the guest too", (await there("ride", [key]))["in"] == [other, 1])
+	var from := car.global_position
+	await there("keys", [Vector2(0, -1), []])
+	await secs(2.0)
+	await there("keys", [Vector2(0, 1), []])
+	await secs(0.9)
+	await there("keys", [Vector2.ZERO, ["jump"]])
+	await secs(1.2)
+	var how: Dictionary = await there("ride", [key])
+	check("the guest drives, and the host goes along (%.0f m)" % from.distance_to(car.global_position), from.distance_to(car.global_position) > 8.0 and _me().global_position.distance_to(car.global_position) < 2.0)
+	check("they agree where it is (%.2f m apart)" % (how.at as Vector3).distance_to(car.global_position), (how.at as Vector3).distance_to(car.global_position) < 0.5)
+	Combat.apply(car, {"amount": 100.0, "kind": "bullet", "point": car.global_position + Vector3.UP * 0.5, "dir": Vector3.RIGHT})
+	await secs(1.0)
+	how = await there("ride", [key])
+	check("and how much is left of it (%.0f of %.0f)" % [how.hp, car.hp], car.hp < car.max_hp() and absf(float(how.hp) - car.hp) < car.max_hp() / 30.0)
+	await there("keys", [Vector2.ZERO, ["interact"]])
+	check("the guest gets out for both", await until(3.0, func() -> bool: return car.driver() == null and _them().ride.on == null))
+	await there("keys", [Vector2.ZERO, []])
+	_take_over(_me()).held = ["jump"]
+	await until(2.0, func() -> bool: return car.driver() == _me())
+	_take_over(_me()).held = []
+	await secs(0.4)
+	check("then the host slides over", car.driver() == _me() and (await there("ride", [key]))["in"] == [1, -1])
+	_me().iframe_t = 99.0
+	car.explode()
+	await secs(0.6)
+	how = await there("ride", [key])
+	check("a wreck is one for both, with nobody in it", car.wrecked and how.wreck and how["in"] == [-1, -1] and _me().ride.on == null)
+
+
+func _parked(a: ArenaMatch) -> Array:
+	return a.level.vehicles.map(func(v: Vehicle) -> String: return str(v.get_meta("key")))
+
+
 func _royale() -> void:
 	if not await _start({"scene": "arena_scene", "level_data": _meadow({"height": 45, "flight": 14}), "mode": "royale", "bots": 2, "difficulty": 1}):
 		check("both are in the battle royale", false)
@@ -474,8 +541,17 @@ func _royale() -> void:
 	_still(a)
 	await secs(0.5)
 	var how: Dictionary = await there("royale")
-	check("both see the same ring, the same airship and the same things lying about (%d)" % how.lies.size(), how.stages == str(g.ring.stages) and how.ship.distance_to(g.ship.position) < 6.0 and how.lies.size() > 20 and how.lies == _lying(a))
-	check("the guest hangs under it for both", _them().dive.how == SkyDive.ABOARD and how.dive == SkyDive.ABOARD and _them().global_position.distance_to(g.ship.position) < 14.0)
+	var off := INF
+	for i in 12:                      # the host says what time it is every two seconds: until then the guest is a moment behind
+		off = (how.ship as Vector3).distance_to(g.ship.position)
+		if off < 3.0:
+			break
+		await secs(0.25)
+		how = await there("royale")
+	check("both see the same ring", how.stages == str(g.ring.stages))
+	check("the same airship (%.1f m off)" % off, off < 3.0)
+	check("and the same things lying about (%d, and %d here)" % [how.lies.size(), _lying(a).size()], how.lies.size() > 20 and how.lies == _lying(a))
+	check("the guest hangs under it for both", how.dive == SkyDive.ABOARD and await until(2.0, func() -> bool: return _them().dive.how == SkyDive.ABOARD and _them().global_position.distance_to(g.ship.position) < 14.0))
 	await until(8.0, func() -> bool: return not g.ship.closed)
 	await secs(0.4)
 	await there("fall")
@@ -609,6 +685,21 @@ func g_royale() -> Dictionary:
 	return {"stages": str(g.ring.stages), "ship": g.ship.position if g.ship else Vector3.ZERO, "lies": _lying(a), "dive": _me().dive.how, "place": int(a.entries[a.local_id].get("place", 0)), "left": g.still_in().size(),
 		"spilled": get_tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return str(p.get_meta("key", "")).begins_with("spill")).map(func(p: Pickup) -> String: return p.id),
 		"over": a.over, "screen": _screen(), "watching": g.watch != null and is_instance_valid(g.watch.who)}
+
+
+func g_vehicles() -> Array:
+	return _parked(PlayScene.here as ArenaMatch)
+
+
+func g_ride(key: String) -> Dictionary:
+	var v := PlayScene.here.level.placed[key] as Vehicle
+	return {"mine": _me().ride.seat if _me().ride.on == v else -1, "in": v.riders.map(func(p: Variant) -> int: return PlayScene.id_of(p) if is_instance_valid(p) else -1), "at": v.global_position, "hp": v.hp, "wreck": v.wrecked}
+
+
+func g_keys(move: Vector2, held: Array) -> void:
+	var h := _take_over(_me())
+	h.move = move
+	h.held = held
 
 
 func g_bot(id: int) -> Array:

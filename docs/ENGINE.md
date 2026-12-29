@@ -35,12 +35,12 @@ or both:
 res://
   forge/            the engine: never put game content here
     core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), music_synth.gd,
-                    fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd,
+                    fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd, tiers.gd (how good a gun is),
                     save_slots.gd and safe_file.gd (saves), lang.gd (texts in the player's language), palette.gd (what colours mean)
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
                     ability_base.gd, character_kit.gd, brains, forge_npc.gd, companion.gd, party.gd,
                     ladder_climb.gd, swimmer.gd, zip_glide.gd and grapple.gd (ziplines and the hook),
-                    body_carry.gd, survival.gd (warmth, food, water), turret, shield wall
+                    body_carry.gd, survival.gd (warmth, food, water), belt.gd (the item bar), riding.gd (somebody in a vehicle), turret, shield wall
     camera/         tp_camera.gd (third-person add-on), explore_player.gd (hub controller)
     enemies/        enemy.gd, enemy_move.gd (special moves), ground_mark.gd
     level/          level_data.gd (format), level_mesher.gd, grid_level.gd, doors, windows,
@@ -49,6 +49,7 @@ res://
                     zipline.gd, grapple_point.gd, ways.gd (every way that isn't walking, for whoever plans a route),
                     stealth.gd (who notices whom, light, alarm, bodies), watch_camera.gd, alarm_panel.gd,
                     weather.gd, open_fire.gd (campfires and the like),
+                    vehicle.gd, drive_map.gd (where wheels can go), land.gd (hills, roads and what grows where), wilds.gd (makes whole maps),
                     seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level),
                     emblem.gd (the sign beside every colour that means something)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
@@ -57,25 +58,26 @@ res://
     story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
     match/          arena_match.gd, flag_game.gd (Capture the Flag), bot_brain.gd, royale_game.gd (battle royale) with closing_ring.gd,
-                    airship.gd, royale_bots.gd, far_play.gd (bots nobody can see) and spectator.gd (watching the others)
+                    airship.gd, royale_bots.gd, far_play.gd (bots nobody can see) and spectator.gd (watching the others), bot_driver.gd
     net/            net.gd (autoload Net: who is connected, the lobby), play_scene.gd (who decides what in a level that several
                     machines have open), foe_sync.gd (enemies and people on the guests' machines)
     editor/         level_editor.gd, editor_catalog.gd, preview_renderer.gd, editor_pieces.gd (copying, saved rooms),
                     editor_wires.gd (connecting switches, drawing routes), validator, dialogs
     ui/             hud.gd, menus, settings and key binding, controller menus, dialogue box, shop, job board, inventory,
                     match_setup.gd (what to play, where, with how many), lobby, marks_view.gd (signs for flags and teammates),
-                    needs_view.gd (the rings for warmth, food and water), loading_view.gd (while a big level loads)
-    vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd
+                    needs_view.gd (the rings for warmth, food and water), loading_view.gd (while a big level loads),
+                    belt_view.gd and item_icon.gd (the item bar), vehicle_view.gd, new_map.gd (has a map made), score_table.gd, fit_scroll.gd
+    vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd, still.gd (§9.9)
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     lang/           the engine's own texts in other languages, one .po file each
     tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
                     cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test, rope_test,
-                    stealth_test, weather_test, waves_test, match_test, royale_test, net_test, saves_test, settings_test, menu_test, assist_test, lang_test, palette_test, build_check, repo_check, lang (translations), see_as, level_report, turnaround, gun_sheet, gen_icons, gen_blood
+                    stealth_test, weather_test, waves_test, match_test, royale_test, land_test, vehicle_test, net_test, saves_test, settings_test, menu_test, assist_test, lang_test, palette_test, build_check, repo_check, lang (translations), see_as, level_report, turnaround, gun_sheet, gen_icons, gen_blood, new_map
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
-    defs/           weapons, characters, abilities, ability_icons, enemies, themes, props, level_chars, items,
+    defs/           weapons, characters, abilities, ability_icons, enemies, themes, props, vehicles, level_chars, items,
                     npcs, companions, dialogue, quests, cutscenes, upgrades, hints, bodies, sculpts, settings
     abilities/      AbilityBase scripts
     assets/vox/     characters/ (+ rigs), weapons/, props/
@@ -83,7 +85,7 @@ res://
     levels/         *.txt + *.json
     scenes/         main_menu, mission, hub, arena, level_editor, model_viewer, cutscene
     lang/           the game's texts in other languages, one .po file each: these are the languages it offers (§13.12)
-    tools/          gen_assets.gd (models), gen_levels.gd (sample levels), gen_places.gd (places for big maps, and the land between)
+    tools/          gen_assets.gd (models), gen_items.gd and gen_vehicles.gd (likewise), gen_levels.gd (sample levels), gen_places.gd (places for big maps, and the land between)
 ```
 
 `project.godot` essentials: autoloads `Registry`, `Game`, `Sfx`, `Story`, `Life`, `Net` (in that
@@ -249,6 +251,65 @@ Online, the others see you hang there, and the rope.
 Falling and gliding need no height to be safe from: the landing never hurts. Hands are busy until they're down. Online the others see all of it. The battle royale (§16.5) starts
 with this; a mission can too: `PlayScene.here.body_of(id).dive.fall()` after putting them up there.
 
+### 4.14 Vehicles (`forge/level/vehicle.gd`, `forge/actor/riding.gd`)
+Rows of the game's `vehicles` table (`game/defs/vehicles.gd`). A vehicle is placed like a prop, by its id: in a level's `props`, or in the editor under *Decor > Vehicles*. The sample has three, each in both art
+styles:
+
+| | Top speed | Places | Good at |
+|---|---|---|---|
+| `motorcycle` | 130 km/h | 2 | getting away, gaps between trees, any ground. Nothing protects you on it |
+| `sports_car` | 150 km/h | 2 | roads. On grass it's little more than half as fast |
+| `diesel_truck` | 95 km/h | 4, two of them on its bed | taking a lot of lead, hills, and whatever stands in its way |
+
+**Playing.** Interact gets you in, at the wheel if it's free, and out again at the speed it has: from 40 km/h on that hurts. Move steers, jump is the handbrake (which starts a slide), the quick strike key is the horn, and the
+view can be changed as on foot. With a controller the triggers are gas and brake. Everybody but the driver has their hands free and shoots; jump takes the wheel if nobody has it. A character's abilities wait
+until they're out.
+
+**What it does.** It always stands on its wheels: no suspension to tune and nothing to tip over. It climbs what somebody can walk up, rolls down again if nobody brakes, leaves the ground over a hilltop, slides out of a
+bend taken too fast, wades through shallow water and drives into deep water only once. It runs people over from 16 km/h on, breaks what can be broken, and a hard crash costs it health. Shots at
+the bodywork hurt the vehicle; whoever sits in the open can be hit past it. Below 40 % it smokes, below 16 % it burns by itself and goes up some seconds later, with everybody who's still in it.
+
+**How it steers.** All the way over means as tight as it can go at that speed: by its front wheels up to some 25 km/h, by its tyres (`corner`) above that, and never quicker than 100 degrees a second. A key knows only all or nothing, so the vehicle brings it
+in within a fifth of a second and lets go of it in half of that; heavy ones take longer. A tap is a small correction. A hard bend costs a little speed, and the handbrake lets it turn tighter and slide. For one that feels sluggish raise `corner`, for one that drifts
+wide raise `bite`. The camera behind it goes along with the vehicle, not with whoever sits in it: it doesn't lean, and bumps come out soft. From the seat of one that leans the picture tilts with it, less for whoever has turned *View bob* down.
+
+**A row**, in metres with the front towards +z, as models are drawn:
+
+| Key | |
+|---|---|
+| `name`, `hp`, `color`, `common` | `common`: how often it is among those that are left on a map (§10.17) |
+| `model`, `size` | the `.vox` and/or the sculpt of that name (without it: the row's id), and metres per voxel. `<model>_wheel` is one wheel, seen from the outside |
+| `top`, `back`, `accel`, `brake` | m/s forwards and backwards, m/s² |
+| `steer`, `corner`, `bite` | degrees the front wheels turn, which counts when it's slow; m/s² sideways that the tyres hold, which counts when it's fast; how quickly a slide ends |
+| `rough`, `wade`, `weight` | the share of its speed it has off the road, metres of water, and how heavy it is (1: a car) |
+| `wheels` | `[{"at": [x, y, z], "r": 0.37, "steers": true}, ...]` |
+| `seats` | `[{"at": where they sit, "eye": where they look from, "pose": "sit", "ride" or "stand", "drives": true, "shoots": true, "open": true}, ...]`, the driver's first. `open`: they can be hit there |
+| `hull`, `glass`, `roll` | boxes `[[middle, size], ...]` that shots hit; the height from which they go through to whoever sits there; `[radius, length]` of what touches the ground |
+| `lean`, `camera` | radians into a bend (a motorcycle: 0.75), `[distance, height]` |
+| `sound`, `horn`, `noise` | sounds, and how far off enemies hear it (metres) |
+| `boom` | `{"radius": 6, "damage": 85, "riders": 75}` |
+| `closed`, `road`, `group` | `road`: it's only left beside a road. `group`: where it is in the editor |
+
+**In a level** it wants open ground and gates two cells wide. `DriveMap` (`level.drive_map()`) knows where wheels can go: `can(x, y)`, `gets_away(x, y)`, `way(from, to)` along the roads where that's quicker, `parking(rng, count)`.
+The level check says if a vehicle couldn't get away from where it stands. A checkpoint puts all of them back as they were.
+
+**Bots and companions** (`BotDriver`) take one that stands within 40 m when they have more than 90 m to go, wait five seconds for whoever is on their side, drive by the `DriveMap`, back up when they're stuck, swerve for an enemy in front of
+them (not on Easy), get out near where they wanted to go, and leave it when it's about to go up. Companions get in with the player. Bots nobody can see drive by numbers (§16.5).
+
+**Online** the driver's machine says where it is, the host who sits in it and how much is left of it. In code: `v.interact(player)`, `v.put_in(seat, player)`, `v.driver()`, `v.aboard()`, `v.place(at, heading)`, `player.ride.on`, `player.ride.leave()`.
+
+### 4.15 A few drinks too many (`forge/actor/tipsy.gd`)
+Every player and bot has `tipsy`: how drunk they are, 0 to 1. `tipsy.drink(0.2)` adds to it, from an ability, an item, a cloud of something; after 7 seconds it begins to wear off, and from the limit it takes 50 to be sober again. A new life starts sober.
+`tipsy.keep(3.0)` holds it up for a while, `tipsy.sober()` ends it.
+
+- *What it does by itself:* the picture swims, doubles, blurs and glows at the edges, but stays put round the crosshair (`tipsy.gdshader`, `hud.gd`); the camera leans; they walk in slight curves; shots go up to 2.2 degrees wider; the body sways and a drawn face shows it.
+  Other machines see that too.
+- *What it's good for* is up to your abilities, which read `player.tipsy.level`. The sample's Bert lives off it (§8.4): copy `game/abilities/gourd.gd` and `drunken_fist.gd`.
+- *Drinking:* `player.weapons.take(row, seconds)` puts something in the right hand in place of the weapon and raises it to the mouth. `row` needs a `model`, as a weapon does. An ability row with `drink` in it tells other machines what that is, and puts the setting on the page.
+- *The setting* **Drunken view** turns the swimming, doubling and leaning down; at 0 only the colours change. It's there once an ability has `drink`.
+
+A roll (`dodge_roll`, or `player.start_roll(way, seconds, speed, safe)` from an ability) now goes head over heels in third person.
+
 ---
 
 ## 5. Bullet time ("Reflex Time")
@@ -276,7 +337,11 @@ online matches, per level (`"reflex": false`), per game (`MOVEMENT.reflex`) or i
 	"long": true}                               # one-handed spread penalty
 ```
 Optional: `pierce`, `beam`, `spiral`, `no_pair`, `pair_name`, `ads_fov`, `bloom`, `tracer`,
-`flash`, `noise`, `silent`, `stun`, `kind` ("energy"). Projectile weapons add
+`flash`, `noise`, `silent`, `stun`, `kind` ("energy"), `like` (another row's id: everything this one doesn't say is
+as it is there), `tier`, `tiers` and `desc` (§16.5). And what makes a gun a special one: `leech` (this share of the damage
+comes back as shield), `shove` (m/s that throw the shooter back), `chain` (`{most, reach, share}`: jumps on to others), `through`
+(the share of the damage left behind a wall), `sees` (metres: whoever is behind walls shows while aiming), and for projectiles `pull`
+(m/s towards where it bursts). Projectile weapons add
 `"projectile": {speed, gravity, radius, blast, bounces, fuse, homing, drag, pierce, color, size,
 life, kind, shootable}`. Melee weapons add `combo` (steps with `damage, reach, windup, active,
 recover, launch, lift, stun, anim`), `charge {time, mult}`, `block`, `block_mult`, `organic`,
@@ -315,7 +380,10 @@ time, interruptible by firing, then a pump.
 
 ### 6.7 Melee
 Combos with per-step timing; holding Fire on step 2+ charges a finisher (where `charge` is
-set); Aim blocks from the front. F is a quick fist strike with any gun out.
+set); Aim blocks from the front. F is a quick fist strike with any gun out. The moves (`anim`) there are:
+`jab, cross, hook, hook_l, uppercut, flail, flail_l, palms, headbutt` for hands, `slash_r, slash_l, backhand, thrust, overhead, slam`
+for what's in them. Somebody who boxes in a way of their own has `"fists": "<weapon row>"` in their profile, a melee row without a model:
+the sample's `drunken_fist`. `player.weapons.strikes()` is true while what hits is melee or fists, for abilities that only help those.
 
 ### 6.8 Damage pipeline
 Every damageable implements `take_damage(info: Dictionary) -> Dictionary` (returns
@@ -326,8 +394,15 @@ marks → armour → machine plating (×0.25 bullets, ×2.4 blasts) → react �
 profile armour × ability multipliers → block → `on_damaged` → armour points → `on_lethal` saves.
 
 ### 6.9 Feedback (`Fx`)
-`tracer`, `beam`, `muzzle_flash` (an inked star in drawn levels), `burst` (voxel particles), `sparks`, `blood`, `coolant`,
-`explosion`, `ring`, `damage_number`, persistent `splat` decals (budget 2400).
+`tracer`, `beam`, `muzzle_flash` (an inked star in drawn levels), `burst` (voxel particles), `flames` (a tongue of fire from a mouth
+or a nozzle), `sparks`, `blood`, `coolant`, `explosion`, `ring`, `damage_number`, persistent `splat` decals (budget 2400).
+
+`Game.shake(amount, from)` and `Game.hitstop(seconds, who)` say whose doing it is: the player's own is felt in full, a blow or a blast by anybody else
+less the further away it is, up to 25 m or a third number, and only their own hits stop the picture. Without the second argument everybody's counts as the player's.
+
+An effect of your own that makes a `StandardMaterial3D` passes it through `Fx.keep(m)` once it's set up. Godot throws a shader away
+with the last material that uses it and takes 6 ms to build it again for the next one, so something that comes and goes makes the
+picture stutter each time. `keep` holds on to the first of every kind and gives yours back unchanged.
 
 **Blood** (`forge/core/blood.gd`) sticks to whatever is behind and under whoever was hit, and what hit
 them decides how: a bullet sprays along the shot, a shotgun leaves its pattern on the wall, a blade or
@@ -366,6 +441,19 @@ Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns
 - **Explosive barrels** chain; **breakable walls** fall to blasts; **windows** shatter.
 - Level cell `:` with `opts.hazard` = `oil | gas_pipe | steam_valve | shock_box | spike_trap |
   caltrops | tripwire`.
+
+### 6.12 The item bar (`forge/actor/belt.gd`)
+In a mission the player carries every gun they find. Where people should have to choose, a `Belt` gives them so many places for guns and for what heals them, and no more. Battle royales have one with five
+(the rule `slots`, §16.5); for a mode of your own: `player.weapons.belt = Belt.new(player.weapons, 5)`.
+
+- **The wheel** goes from one to the next. **G** (which has no button on a controller until the player gives it one) puts down what's in hand; interact beside something there's no place for swaps it for that.
+- **A gun** takes one place. A better one of the same kind takes the place of the one they have, and rounds go to the reserve as ever.
+- **What heals** is an item whose row says how: `"carry": {"hp": 100, "armor": 0, "time": 6.0, "stack": 2, "found": 1, "common": 3, "model": "medkit"}`. In hand, one press of fire starts it. It takes `time` seconds, always the same, in which
+  they walk at half speed; then all of it works at once. Taking something else in hand, or aiming, calls it off and costs nothing. `stack` is how many go on one place, `found` how many lie together.
+  The sample has bandages, medkits, shield cells and shield packs.
+
+`BeltView` draws it: a picture of each thing, taken of its own model (`ItemIcon`: nothing to paint for a new gun), its tier's letter and colour, how many are left, and in the middle of the screen how long it still takes. Bots use
+all of it as well.
 
 ---
 
@@ -681,7 +769,7 @@ their last legs. Online everybody has their own. The Story event `need` (`{"what
 ### 8.1 Profiles (`game/defs/characters.gd`)
 `name, role, style, color, body (model), rig, desc, gauge, hp, armor (× damage taken), speed,
 melee, kick, steps and noise (how far their steps and guns are heard, §7.13), signature, start_weapons, start_weapon, start_pair, abilities [5 ids]`, movement
-overrides (§4.1), flags `charge_jump, dodge_roll, kick_push, melee_armor, synth_bonus, camera`.
+overrides (§4.1), flags `charge_jump, dodge_roll, kick_push, melee_armor, synth_bonus, camera`, and `fists` (§6.7).
 Each character keeps its own state (`Game.state_for(id)`).
 
 ### 8.2 Ability rows (`game/defs/abilities.gd`)
@@ -694,13 +782,18 @@ in `ability_icons.gd` (§13.1); `glyph` letters stand in until there is one.
 `on_jump_pressed`, `gauge_drain`, `wants_reflex`, `hides_player`, `pose_fp`, `pose_tp`;
 helpers `ready_to_use`, `pay`, `start_cooldown`, `start_active`.
 
+`player` can be a bot fifty metres away. So sounds of the hands go through `Sfx.by(player, key)`, never `Sfx.play()`, and shaking and
+stopping the picture through `Game.shake(0.3, player)` and `Game.hitstop(0.05, player)` (§13.2, §6.9).
+
 `Sensed.mark(who, seconds, color)` shows somebody through walls as a coloured figure: only while
 they're out of sight, never in a cutscene. The sample's Instinct uses it.
 
 ### 8.4 Sample roster
 Vanguard (twin sidearms, frag, dash, adrenaline, incendiary flask, overwatch), Phantom (blade,
 knives, cloak, deflection, dodge roll), Striker (hammer, charged jump, ground slam, bloodrush,
-instinct), Engineer (arc staff, EMP, sentry, barrier, haymaker, anti-machine bonus).
+instinct), Engineer (arc staff, EMP, sentry, barrier, haymaker, anti-machine bonus), Courier (SMG, knives, dash, dodge roll),
+Marshal (rifle, scattergun, overwatch, barrier) and Drunken Master, who is Bert, an oni who boxes: a gourd (up to five cups, each worth a fifth more to his fists;
+it wears off), a stagger step with a harder blow after it, fire breath that costs a cup, a barrel roll that bowls people over, and the fists themselves.
 
 ---
 
@@ -761,15 +854,16 @@ modelling tool, no add-on, no textures.
 
 | Key | What it sets |
 |---|---|
-| `build` | `height, head, shoulders, girth, legs, hands, feet`, all 1.0 |
+| `build` | `height, head, shoulders, girth, torso, legs, arms, arm_width, fore_width, hands, feet, stance` (how far apart the feet are), all 1.0 |
 | `colors` | name -> `"#lit"` or `["#lit", "#shade"]` |
-| `face` | `eye_x/y/w/h, brow_len/thick/gap/tilt, mouth_x/y/w/thick, lash, blush, stubble, freckles` |
-| `hair` | `color, volume, top, edge` (hairline, `[[degrees, height, point]...]`), `locks`, `puffs` (balls `[degrees, height, radius, how far out]`, or eggs with combed lines `{at, size, turn, lines}`), `braids`, `hang`, `sway` |
+| `face` | `eye_x/y/w/h, brow_len/thick/gap/tilt, mouth_x/y/w/thick, lash, blush, stubble, freckles`; `iris` (a coloured eye with a pupil instead of a plain one), `lid` (how far the upper lid hangs, 0 to 1), `brow_color` (bushy brows in that colour) |
+| `ears` | for others than round ones: `{"kind": "pointed", "length", "lift", "back", "inner"}` |
+| `hair` | `color, volume, top, edge` (hairline, `[[degrees, height, point]...]`), `locks`, `puffs` (balls `[degrees, height, radius, how far out]`, or eggs with combed lines `{at, size, turn, lines}`), `braids`, `hang`, `sway`. With `from` (where it begins, like `edge`) it's a ring of hair round a bald head that runs into a beard: `bulge`, `taper`, `strokes` |
 | `wear` | `[[piece, {options}]...]` from the inside out |
 | `ink, sway, arm_out, moods` | optional: outline colour, how much cloth trails, arm rest angle, changed expressions |
 
 Pieces: `shirt, trousers, legs, skirt, jacket, boots, gloves, collar, belt, panel` (aprons, bibs),
-`strap, bag, scarf, buttons, badge, bow, tie, hat, glasses, moustache, beard, line, raw`. Each is a
+`strap, bag, scarf, buttons, badge, bow, tie, hat, glasses` (round or `square`), `moustache, beard, horns, tusks, strays` (single hairs), `line, raw`. Each is a
 `wear_` function in `americano_body.gd`; add one there for a new kind of garment. Angles go round
 the body: 0 front, 90 its own left, 180 back.
 
@@ -779,8 +873,8 @@ Use a body by its name wherever a model name goes: `"body": "mox"` in `character
 any level, next to voxel characters.
 
 **Moods.** `set_mood(name)`: `happy, laugh, smug, angry, determined, sad, worried, surprised,
-scared, hurt, tired, asleep, bored`, or `""`. Cutscenes use `["mood", ACTOR, name]` or a line's
-`mood`. Blinking and talking are automatic, and fighters look determined.
+scared, hurt, tired, asleep, bored, tipsy`, or `""`. Cutscenes use `["mood", ACTOR, name]` or a line's
+`mood`. Blinking and talking are automatic, fighters look determined and drunk ones drunk (§4.15).
 
 **Props** (`game/defs/sculpts.gd`, registry `sculpts`): colours plus parts (`box, pillow, loft, tube,
 line, text, row`; listed in `americano_prop.gd`). A `props.gd` row with the same name makes it
@@ -812,7 +906,7 @@ ink needs the Forward+ renderer; on the others, characters and props keep their 
 go without. Theme `env` takes `drawn_sky` (true) and `clouds` (0 to 1).
 
 Check new work with `turnaround.tscn` (§9.8). Sample: theme `roadside`, level `americano`, bodies
-`mox, dot, rooster, ida, repo, bruiser`.
+`mox, bert, dot, rooster, ida, repo, bruiser`.
 
 ### 9.8 Tools
 - **Model viewer:** every `.vox`, body and sculpt on a turntable, with buttons for animations and
@@ -827,6 +921,13 @@ Check new work with `turnaround.tscn` (§9.8). Sample: theme `roadside`, level `
 - **Icons** (`gen_icons.tscn`, §13.1) and **blood** (`gen_blood.tscn`, §6.9) paint their pictures again after
   a change; run `--import` afterwards.
 - `gen_assets.gd` paints the sample `.vox` files.
+
+### 9.9 Things that only stand there (`forge/vox/still.gd`)
+The shaders of models have values each thing drawn may set for itself (`instance uniform`: `hit_flash`, `tint`, `fade`). Godot keeps a place in a buffer for every single thing drawn with such a shader, whether it uses them or not.
+There are 16,384 places (`rendering/limits/global_shader_variables/buffer_size` / 16), and past that the output fills with *Too many instances using shader instance variables* and what comes after is drawn wrong.
+
+So props, vehicles and what lies about are drawn with a twin of their material in which those values are fixed, and take no place: `Still.make(node)`. The biggest sample map needs 460 places for that instead of 6,600, bodies included.
+Do the same with scenery your own code puts up by the hundred; it works with any shader. `set_instance_shader_parameter()` does nothing to a thing that is still: if a prop or a pickup of yours is to flash or fade after all, call `Still.wake(node)` first. Level surfaces have no such values.
 
 ---
 
@@ -868,7 +969,7 @@ collide with a core character. Prefer one character per role and the variant in 
 on an English keyboard (`é`, `ß`, `ж`).
 
 ### 10.4 Sidecar (`<level>.json`)
-`name, id, mode (mission | arena | hub; room for a saved room, §11.4), themes [per storey], runner, camera, reward, reflex,
+`name, id, mode (mission | arena | hub; room for a saved room, §11.4), themes [per storey], walls, land, runner, camera, reward, reflex,
 look, env, ground, fence, marks, cutscenes, areas, checkpoints, companions, water, hints, guide, map,
 clocks, wires, pit, falls, auto_lights, pickup_respawn, music, combat_music, music_zones, objectives, waves, radio,
 response_eta, ai_elevators, elevators, basements, storey_names, rots {"f:x:y": n}, opts {"f:x:y": {...}}, props [{prop, pos, yaw,
@@ -876,7 +977,8 @@ collide, destructible, lit} | {light, pos, energy, range} | {grapple, pos, range
 {sell, id, price, pos, yaw} | {flag, pos}]`, stealth (§7.13), downs (§7.14), coop (§16.4), modes (§16.3), royale (§16.5), weather (§10.14), survival (§7.15).
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
-`fence` (true) keeps people, but not bullets, inside the map without a visible wall. `env` changes single
+`fence` (true) keeps people, but not bullets, inside the map without a visible wall. `walls` gives the houses of a
+part of the level another theme: `[{"rect": [x0, y0, x1, y1], "theme": "timber"}, ...]`, the last one that fits a cell. `land` is in §10.16. `env` changes single
 values of the theme's light and sky (§10.5) for this level: `night_freight` uses it to make it night.
 `areas` are in §10.8, `checkpoints` in §7.8, `companions` in §7.11, `water` in §10.9, `elevators`, `basements` and
 `storey_names` in §10.10, `clocks` and `wires` in §10.11, `pit` and `falls` in §10.12, grapple points in §10.13, `hints` in §13.7, `guide` and `map` in §13.8. `look` is in §9.7; `marks` and `cutscenes` are in §15.1.
@@ -897,7 +999,8 @@ metal, band_h, stripes`; optional `ground` (a surface for floors under open sky)
 storey can have its own theme.
 
 ### 10.6 Building (`GridLevel`)
-Parse → mesh with one list of faces per material (`LevelMesher`; walls cull hidden faces) → environment → entities
+Parse → mesh with one list of faces per material (`LevelMesher`; walls cull hidden faces, and of two cells that touch only one makes the surface
+between them, because two in the same place flicker: between storeys it's the upper one, if it has a floor there. `mesher.doubled()` lists mistakes) → environment → entities
 (doors, glass, lamps, hazards and pickups by `GridLevel.fitting`, which the editor uses too)
 → props → lights → elevators → path graph (A*, ramps link storeys) → room graph → music director. What is different when a level is wide: §10.15.
 
@@ -1181,7 +1284,7 @@ The sample's `whiteout` has snow, a blizzard a lever brings on, and fires on the
 
 ### 10.15 Big levels
 A level more than 96 cells (288 m) wide or deep is a wide one (`GridLevel.wide()`), and some things are done differently there. None of it has to be turned on. The sample's largest, `arena_tarrow_reach`, has
-330 x 330 cells, a square kilometre: with fifty fighters on it a picture takes 5 to 13 ms on a good desktop computer (1080p, GeForce RTX 4070), and it loads in seven seconds.
+330 x 330 cells, a square kilometre: with fifty fighters on it a picture takes 5 to 13 ms on a good desktop computer (1080p, GeForce RTX 4070), up to 40 at times in the first half minute after all of them have landed, and it loads in seven seconds.
 
 - **Drawn in pieces** of 48 x 48 cells, so that only what's in sight has to be. Open ground (`,` cells) is laid in sheets of 16 x 16 instead of cell by cell if the sidecar says `"ground": true`: always say it for a level
   out in the open, it's the difference between 50,000 and 6,000 faces.
@@ -1189,13 +1292,59 @@ A level more than 96 cells (288 m) wide or deep is a wide one (`GridLevel.wide()
 - **Props far away are simpler.** From 55 m on a voxel model with a lot of faces is drawn from voxels three times the size (`VoxLoader.get_far_mesh`), and small things aren't drawn beyond 260 m. A tree has 25,000 triangles and a
   map a thousand trees: without this nothing else helps.
 - **Pickups rest** when the camera is more than 90 m away (`PickupMap`): not drawn, no glow, no turning.
+- **Shut doors sleep** (`Door.Watch`): one node looks out for whoever comes near, for all of them together.
+- **Bodies far from the camera move their limbs less often:** from 22 m on 45 times a second, from 66 m on 25, and behind the camera 15 (`VoxelCharacter`). A scope brings them closer.
 - **Ways are looked for bit by bit** (`GridLevel.leg()`): somebody who asks again every second needs the next 110 m and not all the way to the other end. Use it in brains of your own: `level.find_path(from, level.leg(from, goal))`.
 - **While it loads** its name and its plan are on the screen (`LoadingView`), for levels of 100 cells and more. `Game.goto()` puts it up. Nothing can move meanwhile.
 - **The editor** draws only what an edit has changed: on the sample's largest a wall takes a fifth of a second instead of eight. Its *Settings* have *how many it holds* for arenas.
 - **On the map** the whole level always fits, and the names on it keep out of each other's way. The minimap shows more around the player.
 
 What slows a big level down, by experience: many voxel props with fine detail close together (a wood of 60 trees is fine, 300 in one place aren't), lights with shadows, and hundreds of bodies that think. For the last one there are
-areas that sleep (§10.8), and `FarPlay` in the battle royale (§16.5). To build one from places that can be turned and put anywhere, see `game/tools/gen_places.gd`.
+areas that sleep (§10.8), and `FarPlay` in the battle royale (§16.5). To build one from places that can be turned and put anywhere, see `game/tools/gen_places.gd`, or have it made (§10.17).
+
+### 10.16 Hills, roads and what grows where (`forge/level/land.gd`)
+`"land"` in the sidecar gives a level out in the open mountains, valleys and roads. It stays a grid of cells and storeys: the land only says how high the ground is under each of them, and everything that stands there goes up with it.
+Whatever needs level ground gets it by itself: a house, a lake or a ramp and the cells around it are all as high as each other, and the slope begins outside.
+
+```json
+"land": {"seed": 7, "rough": [1.5, 24], "steep": 0.5, "edge": 8,
+	"shapes": [{"kind": "mountain", "at": [80, 60], "r": 40, "up": 38}, {"kind": "ridge", "line": [[10, 20], [60, 34]], "r": 9, "up": 16}],
+	"flat": [[70, 52, 98, 74]],
+	"looks": ["grass", {"look": "forest", "at": [40, 90], "r": 22}, {"look": "sand", "shore": 3}, {"look": "rock", "above": 18}, {"look": "snow", "above": 28}],
+	"roads": [{"line": [[10, 40], [60, 44], [72, 56]], "wide": 2, "look": "asphalt"}]}
+```
+
+| Key | |
+|---|---|
+| `rough` | `[metres, cells]`: the lie of the land in general, how high its waves are and how long |
+| `shapes` | one after the other, each on top of the last. `hill` (with an `up` below 0 a hollow), `mountain` (crags and gullies), `ridge` (mountains along a `line`), `plateau` (flat on top, down over the next `rim` cells) and `level` (takes the land to the height `to`). `at` in cells, `r` cells, `up` metres |
+| `flat` | rectangles of level ground in one piece, for a camp or an airfield |
+| `steep`, `edge` | metres up per metre next to level ground, at the most; cells at the rim over which it comes down to the plain around the level |
+| `looks` | what the ground is; the last one that fits a place wins: `at` and `r`, `rect`, `above`, `below` (metres), `shore` (cells from the water), `steep` (metres up within a cell), `patches` (0 to 1) |
+| `roads` | lines, `wide` in cells. They go up and down with the land, never steeply, and level from side to side |
+
+The ground can be `grass`, `forest`, `heath`, `dry`, `sand`, `snow`, `rock`, `mud`, `dirt`, `gravel` or `asphalt`. A game adds its own, or changes these, with `GROUNDS` in its themes table: a surface like those of a theme (§10.5), plus `cliff` (what it is where nobody walks up) and `grip` (how well wheels hold on it). It works in both art
+styles. People walk up to 2.3 m from one cell to the next; steeper is a cliff, for bots and for the map as well. The map shows heights, roads and grounds. In the editor the land's colours and roads lie on a level plane, so that
+houses can be put down where they belong; F5 shows the hills.
+
+*In code:* `level.land` (null on level ground) with `at(x, z)`, `look_at(x, z)`, `on_road(x, z)`; anywhere: `LevelData.rise(x, z)`, how high the ground is there, 0 without hills.
+
+### 10.17 Having a map made (`forge/level/wilds.gd`)
+`Wilds` makes a whole map for a battle royale: hills or mountains, lakes, a few biomes, hamlets, farms, depots, camps and a base with roads between them, loot, places to start, cover and vehicles. It comes out as an ordinary level, to play as it is
+or to go on with in the editor. The same choices with the same number make the same map, on every machine. Three ways:
+
+- **In the menu:** *Multiplayer*, a battle royale, *New map* beside the arena. It asks for how many it is (16, 30 or 50), **in which art style**, how hilly and of what country, and shows a picture of it first. The map goes to the player's own levels.
+- **In the editor:** *Generate*, then *A battle royale map instead*.
+- **From the command line,** for the game itself and for coding agents, who should ask whose game it is about the style (the tool won't start without one):
+  `godot --headless --path . res://forge/tools/new_map.tscn -- --name="Windmere" --players=50 --style=americano --relief=mountains`
+
+*In code:* `Wilds.make({"players": 50, "style": "americano", "relief": "mountains", "seed": 7})`. Whoever wants more say names what they know and leaves the rest to it: `shapes`, `rough`, `lakes`, `looks`, `places` (with a `kind` of its own, or a `piece` of
+yours: a `LevelPiece`), `roads`, `huts`, `crates`, `thick`, `vehicles`. The sample's Halcyon Ridge is made like that: `_halcyon_ridge()` in `game/tools/gen_levels.gd`.
+
+**Biomes** are rows, a game's own go into `BIOMES` in its themes table: `"forest": {"name": "Forest", "look": "forest", "grows": {"tree": 5, "fir": 6, "bush": 2}, "thick": 24.0, "walls": ["timber"]}`: the ground, what stands there and how
+common each is, how many to a hundred cells, and the themes its houses can have. Props and themes your game doesn't have are left out.
+
+`Wilds.park(level_data, seed, count)` leaves vehicles on any level that has room for them: beside the places people go to and along the roads. Its houses (`house()`, `tower()`, `container()`, `blueprint(kind, rng)`) can be used by themselves too.
 
 ---
 
@@ -1323,7 +1472,8 @@ sit.
 ### 13.1 HUD
 Portrait, health / armour / gauge / meter, ammo per hand and loadout, ability slots, spread-aware
 crosshair with hit markers, damage arcs, interact prompt, objectives and timer, boss bars, toasts,
-subtitles, story lead line, hub clock / money / needs, minimap and bearings (§13.8), keycards carried, end screen. Colours are asked for by what they mean (`Palette`, §13.13).
+subtitles, story lead line, hub clock / money / needs, minimap and bearings (§13.8), keycards carried, item bar (§6.12), speed and state of
+a vehicle (§4.14), end screen. Colours are asked for by what they mean (`Palette`, §13.13).
 Big levels show their plan while they load (§10.15).
 
 **Ability icons** are recipes too: `game/defs/ability_icons.gd` holds a short list of shapes and colours
@@ -1345,6 +1495,17 @@ Music: `Sfx.play_music(path | "synth:ambient" | "synth:chill" | "synth:tension" 
 `MusicDirector` plays `music`, switches inside `music_zones` and on `;` cells with `music`, and
 plays `combat_music` while enemies hunt the player.
 
+**Who hears what.** A sound with a place gets quieter with distance and then stops: small ones within 10 to 25 metres, the rest within 40, an explosion within 75 (`Sfx.CARRY`, or the fourth argument of `play_at`).
+
+| | |
+|---|---|
+| `Sfx.play(key)` | right at the ears, at full volume: the interface, and what the player at this computer does |
+| `Sfx.by(who, key)` | what a fighter does with their own hands: reloading, drinking, an empty gun. At the ears if it's this player, over there and quietly if it's anybody else. **Use it for weapons and abilities,** or every bot in the level is heard as if it stood in the player's head |
+| `Sfx.play_at(key, pos)` | something that happens in a place |
+| `Sfx.shot(key, from, dir, reach)` | somebody else's gun. A fight between others is heard within the range of the gun, and 60 metres at most (`EARSHOT`); a shot that passes within 8 metres of you is heard from as far as the gun shoots |
+
+`Sfx.sounded` tells of every sound that can be heard, from where and how loud: `gameplay_test -- --only=sounds` listens to it.
+
 ### 13.3 Developer keys
 F3 fps, F7 / F8 debug speed, F12 screenshot, F5 editor ↔ playtest. These, Esc and the level editor's
 keys are fixed; everything else is the player's to change (§13.5).
@@ -1360,7 +1521,7 @@ Every setting is a row: `page, name, kind, default, hint` and what its kind need
 | `choice` | `options` `[[value, text], ...]` | one of the values |
 | `volume` | | decibels, shown as 0 to 100 % |
 
-- *Pages:* Game (language, camera, field of view, Reflex Time, blood, shake, bob, crosshair, colours, HUD and subtitle
+- *Pages:* Game (language, camera, field of view, Reflex Time, blood, shake, bob, drunken view, crosshair, colours, HUD and subtitle
   size, directions and minimap), Difficulty (§13.10), Controls (speeds, invert, hold or press once for aim, crouch
   and sprint, sticks, aim help, rumble), Keys (§13.5),
   Display (window, VSync, frame rate limit, render scale, smooth edges, shadows, contact shadows, glow,
@@ -1408,6 +1569,8 @@ what the buttons do, and a move of the mouse takes over again.
 | LB RB, LT RT | turn the tabs, and the tabs inside them |
 | X | an extra action, where there is one (empty a key's box, delete a letter) |
 
+- An end screen is `hud.end_screen(title, words, success, [[text, callable], ...], table)`. Its buttons are always in sight: what's above them scrolls if there's too
+  much of it (`FitScroll`, for panels of your own as well; the wheel, Page up and down, or the right stick).
 - *Panels* (`ModalPanel`) and end screens are looked after by themselves. For a menu of another kind:
   `MenuNav.add(root)` once it's in the tree, and close it on `ui_cancel`. `wait` (seconds) keeps a panel that
   appears in the middle of a fight from being clicked away; `MenuNav.rest(0.3)` does the same for new choices.
@@ -1606,7 +1769,7 @@ painted something keeps an ear on `Game.colors_changed`.
 ## 14. Tests and tools
 
 ```
-godot --headless --path . res://forge/tools/check_scripts.tscn     # compile every script
+godot --headless --path . res://forge/tools/check_scripts.tscn     # compile every script; list warnings
 godot --headless --path . res://forge/tools/procgen_test.tscn      # generate + validate levels
 godot --path . res://forge/tools/hazard_test.tscn                  # fire, gas, shock, traps, elevator, music
 godot --path . res://forge/tools/gameplay_test.tscn                # movement, Reflex, weapons, melee, abilities, enemies, reactions, blood, ragdolls
@@ -1623,8 +1786,10 @@ godot --path . res://forge/tools/stealth_test.tscn                 # being notic
 godot --path . res://forge/tools/weather_test.tscn                 # kinds of weather and what they do, lightning, fires, warmth, food and water; whiteout to the end
 godot --path . res://forge/tools/waves_test.tscn                   # who comes in a wave, points, buying, perks, going down and helped up; the graveyard shift
 godot --path . res://forge/tools/match_test.tscn                   # match modes, Capture the Flag, bots that play it; twin yards
-godot --path . res://forge/tools/royale_test.tscn                  # battle royale: the rules, the ring, the jump, loot, being out, pairs, a whole one played by bots, bots nobody can see, fifty at once; the sample's three maps
-godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags, a battle royale, slow loading. Starts the second one by itself
+godot --path . res://forge/tools/royale_test.tscn                  # battle royale: the rules, the ring, the jump, loot, the item bar, tiers, guns that are one of a kind, being out, pairs, a whole one played by bots, bots nobody can see, fifty at once; the sample's four maps
+godot --path . res://forge/tools/land_test.tscn                    # hills and what stands on them, roads, grounds, who walks up where; maps made to order, in both art styles
+godot --path . res://forge/tools/vehicle_test.tscn                 # getting in and out, driving, hills and water, who gets run over, damage; bots at the wheel; where vehicles stand
+godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags, a battle royale, two in one car, slow loading. Starts the second one by itself
 godot --path . res://forge/tools/saves_test.tscn                   # files that survive a crash, save slots and their menu, the story saving itself
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
@@ -1634,6 +1799,7 @@ godot --path . res://forge/tools/palette_test.tscn                 # colours see
 godot --path . res://game/scenes/level_editor.tscn -- --editor-test
 godot --headless --path . res://forge/tools/lang.tscn              # how far every translation is, and what's wrong with it (§13.12)
 godot --headless --path . res://forge/tools/repo_check.tscn        # a game can't be pushed to the engine's repository
+godot --headless --path . res://forge/tools/new_map.tscn -- --name=<name> --players=<16, 30, 50> --style=<voxel, americano>     # makes a map for a battle royale (§10.17)
 godot --headless --path . -- --check-build                         # is every file there, and does it start? For exported games: <game> --headless -- --check-build
 godot --headless --path . res://forge/tools/level_report.tscn      # how long is every mission? --level=<id or path>, --procgen=<template> --size=<s> --seed=<n>, --min-seconds=<n>
 godot --path . res://game/scenes/mission.tscn -- --level=<path> --runner=<id> --autoplay --autoshot=<png> --wait=<s>
@@ -1752,11 +1918,13 @@ starts is read out as lines, and talking to somebody opens the box for whoever t
 **What it doesn't do:** lag compensation (a hit counts where the shooter saw it), protection against cheats, and joining a match from outside: friends type the host's address.
 
 ### 16.3 Matches, and Capture the Flag (`forge/match/arena_match.gd`, `flag_game.gd`)
-`ArenaMatch`: free-for-all, team deathmatch, duel, Capture the Flag; bots that even out the teams; respawns at the safest spawn; score and time limits; scoreboard (Tab). Modes are rows of `MODES`:
+`ArenaMatch`: free-for-all, team deathmatch, duel, Capture the Flag; bots that even out the teams; respawns at the safest spawn; score and time limits; scoreboard (Tab) and results, both a `ScoreTable`. Modes are rows of `MODES`:
 `name`, `teams`, `max_bots`, `respawn` (seconds), `time` (seconds, 0 without a limit), `score` and `most` (what it takes to win: suggested and at most), `flags` (true for Capture the Flag), `royale` (true for a battle royale, §16.5), `squad` (how many are on one side there), `bots` (how many the menu starts at, and the most there are unless a level says otherwise) and `listed`
 (true: only levels that name this mode in `modes` are offered for it). For a mode with `bots`, a level's `"max_players": 30` is how many it holds: the menu then starts at 29 bots, and `max_bots` (49) is the end of it.
 
 Bots notice who they can see, and shoot by their skill. Close up they put away what would blow them up as well.
+
+Beds, shops and other props to use are only props in a match: nobody sleeps or buys coffee there. A prop that should work all the same says so in its row: `"interact": {"type": "...", "match": true}`.
 
 **Capture the Flag.** Walk into the other team's flag to take it, and bring it to your own, which has to be at home. Whoever falls drops it; its own team sends it back by touching it, anybody of the
 others can pick it up again, and after 20 seconds it goes home by itself. Everybody sees where both flags are, on the picture and on the map. A third of a team's bots stay at home, the others go for the
@@ -1779,7 +1947,7 @@ of the story are for one player. In waves, whoever is out comes back when the wa
 `net_test` starts a second copy of the game and plays a mission, waves and matches with it over the network of this one computer.
 
 ### 16.5 Battle royale (`forge/match/royale_game.gd`, `closing_ring.gd`, `airship.gd`, `royale_bots.gd`, `far_play.gd`, `spectator.gd`)
-Sixteen, thirty or fifty, people or bots, jump from an airship over one big level with nothing but their fists, look for guns, and a ring closes in on them until one is left, or one pair (`royale_pairs`). Whoever
+Sixteen, thirty or fifty, people or bots, jump from an airship over one big level with nothing but their fists, look for guns, choose what to carry in the five places of their item bar (§6.12), and a ring closes in on them until one is left, or one pair (`royale_pairs`). Whoever
 falls is out for good, leaves what they carried, and can watch the others: fire for the next one, aim for the one before. A pair helps each other up like in a mission; online, the lobby's order says who
 is with whom. Players keep their character's abilities.
 
@@ -1793,6 +1961,10 @@ are likelier), `guns` (always one) or `supplies` (never one). What it takes besi
   | `arena_harrow_vale` | 110 x 110 | 330 m | 16 | 10 | 127 | 4 minutes |
   | `arena_larkmoor` | 220 x 220 | 660 m | 30 | 12 | 297 | 6 to 7 minutes |
   | `arena_tarrow_reach` | 330 x 330 | 990 m | 50 | 23 | 535 | 7 to 9 minutes |
+  | `arena_halcyon_ridge` | 330 x 330 | 990 m | 50 | 24 | 538 | 7 to 9 minutes |
+
+  Harrow Vale, Larkmoor and Tarrow Reach are voxels on one level: farmland, a cold heath, dry country. Halcyon Ridge is drawn, and has all of that in one: meadows, heath and desert round a lake and a forest, and a base on a mountain
+  with snow on it (§10.16);
 
 - seven to ten places for loot for every fighter, three (and 24 in all) at the very least; the good ones where it's hard to get to, or where everybody goes;
 - places with names (`areas`, §10.8): they're written on the map, and people say "the mill" and not "left of the third house";
@@ -1800,7 +1972,8 @@ are likelier), `guns` (always one) or `supplies` (never one). What it takes besi
 - for more than sixteen: rules of its own. Longer stages for a longer way, a higher and longer flight (Larkmoor: 120 m and 38 seconds, Tarrow Reach: 160 m and 54), and a smaller `spare`, or half of them are gone before the first
   circle has closed. The airship grows with `max_players` by itself. Read §10.15 as well.
 
-`_harrow_vale()` in `game/tools/gen_levels.gd` builds the sample's, with a `house()` that can be used again: a row for each house, with its doors, furniture and loot.
+**The quickest way to one is to have it made** (§10.17): any size, either art style, hills or none, a choice of biomes. By hand:
+`_harrow_vale()` in `game/tools/gen_levels.gd` builds the sample's smallest, with a `house()` that can be used again: a row for each house, with its doors, furniture and loot.
 `game/tools/gen_places.gd` builds the two large ones: nineteen kinds of places as pieces that can be turned, and `vale()`, which puts them down where a list says and does everything between them: a river, lakes, roads, knolls, huts, crates, hedges,
 woods and places to start. A map like that is a list of names and numbers (`_larkmoor()`, `_tarrow_reach()` in `gen_levels.gd`). The validator counts the places and reads the rules.
 
@@ -1813,24 +1986,48 @@ woods and places to start. A map like that is a list of names and numbers (`_lar
 | `height`, `flight` | how high the airship flies (metres), and how long it takes across (seconds) |
 | `share` | of the places that have something, 0.88 |
 | `loot` | `{"pistol": 10, "rocket": 1}`: which guns there are, and how common each is. Empty: all that lie in levels, alike |
+| `slots` | places on the item bar, 5. With 0 everybody carries all they find |
+| `tiers` | `{"b": 60, "a": 29, "s": 11}`: how common each tier of a gun is. Empty: guns are what they are |
+| `uniques` | how many guns that are one of a kind lie in the whole level, 2 |
+| `aid` | `{"bandage": 10, "medkit": 3}`: what heals and shields, and how common each is. Empty: every item that can be carried (§6.12) |
+| `vehicles` | the share of the level's vehicles (§4.14) that is there, 0.7: others every time. The menu offers none, some and many |
 | `spill` | false: whoever falls leaves nothing |
 | `spare` | the share of their damage that bots do to each other, 0.5. With 1 it's over in two minutes |
 | `far` | false: every bot is real all the time, wherever it is (see below) |
 | `stages` | the ring: `[{"wait": 85, "close": 45, "size": 0.62, "hurt": 2}, ...]`. Seconds it waits and closes, how large it is then (1: half the level's longer side), and the health it costs a second to be outside |
 
-Every circle lies inside the one before, and the last spot is always somewhere that can be stood on and walked to. The ring, the airship's way and the loot all follow from one number, so online the host only
+Every circle lies inside the one before, and the last spot is always somewhere that can be stood on and walked to. The ring, the airship's way, the loot and the vehicles all follow from one number, so online the host only
 sends that number and the time.
 
-**Bots** choose somewhere to come down that isn't where everybody goes, look for a gun first and then for what they lack, leave for the next circle in good time, and help their mate up. At first they notice only
+**Tiers** (`forge/core/tiers.gd`). A gun that's found is a B, an A or an S: a letter as well as a colour, on the item bar, over the gun and on its glow. An A does a tenth more damage, an S a fifth, and both reload quicker, are steadier and more precise; an S
+holds a quarter more rounds. In code it's a key with a tier behind it, `"rifle@s"`, that works wherever a weapon's id does. A game changes the numbers, or adds a tier, with `TIERS` in its weapons table: `{"s": {"damage": 1.3}}`,
+shares and not sums. A row with `"tiers": false` is always found as it is.
+
+**One of a kind.** Rows that say `"tier": "sss"` aren't better versions of anything but guns with an idea of their own, and a `desc` that is read out when they're picked up. Only `uniques` of them lie in a whole level, at `rich` places if there are any. The sample's:
+
+| | |
+|---|---|
+| Magpie | an SMG that gives part of every hit back as shield (`leech`) |
+| Mule Kick | a shotgun that throws over whoever it hits, and whoever fires it: shoot at the ground and fly (`push`, `shove`) |
+| Undertow | a launcher whose shell drags everybody near to where it lands, and then bursts (`pull`) |
+| Stormcaller | lightning that jumps on from one to the next (`chain`) |
+| Long Look | a rail rifle that sees and shoots through walls (`sees`, `through`) |
+
+A new one is a row with `"like": "<the gun it comes from>"`, what's different about it, and a model (§6.1).
+
+**Bots** choose somewhere to come down that isn't where everybody goes, look for a gun first and then for what they lack, swap for better ones, patch themselves up when nobody's near, take a vehicle when it's far, leave for the next circle in good time, and help their mate up. At first they notice only
 who is near, later from further off (`RoyaleBots.SIGHT`), and never who is behind them. A match for sixteen on Normal lasts three to four minutes with bots alone.
 
 **Bots nobody can see are played by numbers** (`FarPlay`). Fifty bodies that walk, look, aim and shoot are too much for one computer, and most of them are half a kilometre away. So whoever is far from everybody's eyes is only a row of
 numbers: their body is switched off, and four times a second they get on along their path, pick up what lies there, and shoot at each other by the chance of a hit, with the gun, the rounds and the skill they have. They want the same things
-as the real ones (`RoyaleBots` decides for both), the ring hurts them the same, mates help each other up, and what they leave lies where they fell.
+as the real ones (`RoyaleBots` decides for both), the ring hurts them the same, mates help each other up, they drive, and what they leave lies where they fell.
 
 - *Who is real:* everybody within 110 m of a player, 240 m where they look, and up to 430 m through a scope; everybody within 45 m of a real one, so that no fight is half and half; and everybody in the air. On a map of 660 or 990 m
   that's 10 to 25 of them. They turn real where they are, with what they have, long before anybody could make them out, and turn into numbers again only 15 % further out.
 - *Whose eyes:* those of every player online too, and of whoever watches after being out. Then it's the one they watch that counts.
+- *Real, but not the closest:* how often somebody looks about and decides goes by their place in the queue. The three closest to anybody's eyes do at every step (120 times a second), the next seven at every other one, and everybody after that at every
+  fifth; further off than 45 m it's every other one at most. In between they go on moving and falling as they were (`ForgePlayer.light`: how many steps). So a crowd costs little more than ten of them, wherever it meets.
+  `FarPlay.FULL` and `HALVES` are the two numbers.
 - *What it can't do:* no jumps, abilities, explosions or wounded walls out there, and shots nobody could see aren't heard. If a mode needs every bot to be real, say `"far": false`, and keep to 16 or so.
 
 `scene.royale.far.real_ones` says how many are real right now. For numbers of your own (a war at the horizon, a herd), `ForgePlayer.set_away(true)` is the switch.
