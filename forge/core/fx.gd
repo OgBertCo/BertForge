@@ -393,6 +393,78 @@ static func flames(from: Node3D, reach: float, sec: float, at := Vector3.ZERO) -
 	tw.tween_callback(p.queue_free)
 
 
+static var _smoke_mats := {}                # drawn or not -> material
+
+static func _smoke_mat() -> StandardMaterial3D:
+	var drawn := AmericanoLook.active
+	if not _smoke_mats.has(drawn):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if drawn:
+			var ink := StandardMaterial3D.new()
+			ink.albedo_color = Color("#4a4148")
+			ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			ink.cull_mode = BaseMaterial3D.CULL_FRONT
+			ink.grow = true
+			ink.grow_amount = 0.05
+			m.next_pass = keep(ink)
+		else:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_smoke_mats[drawn] = keep(m)
+	return _smoke_mats[drawn]
+
+
+## Smoke: `amount` balls of it, up to `size` metres across, that swell, slow down and are gone. Somebody breathing out, or vanishing.
+static func smoke(world: Node, pos: Vector3, dir: Vector3, amount := 12, size := 0.5, speed := 2.0, color := Color("#efe9e0")) -> void:
+	var root := _scene(world)
+	if root == null:
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.86 if amount > 10 else 0.35
+	p.amount = amount
+	p.lifetime = 1.1
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 20
+	ball.rings = 10
+	p.mesh = ball
+	p.direction = dir if dir.length() > 0.1 else Vector3.UP
+	p.spread = 85.0 if amount > 10 else 13.0
+	p.initial_velocity_min = speed * 0.4
+	p.initial_velocity_max = speed
+	p.damping_min = speed * 1.0
+	p.damping_max = speed * 1.6
+	p.gravity = Vector3(0, 0.7, 0)
+	p.scale_amount_min = size * 0.55
+	p.scale_amount_max = size
+	var swell := Curve.new()
+	swell.add_point(Vector2(0.0, 0.25))
+	swell.add_point(Vector2(0.28, 1.0))
+	swell.add_point(Vector2(0.65, 0.85))
+	swell.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = swell
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	g.colors = PackedColorArray([color, color.darkened(0.12), Color(color.darkened(0.25), 0.0 if not AmericanoLook.active else 1.0)])
+	p.color_ramp = g
+	p.material_override = _smoke_mat()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	p.restart()
+	root.get_tree().create_timer(p.lifetime * 2.0 + 0.3, false).timeout.connect(p.queue_free)
+
+
+## One flat colour, not lit.
+static func plain(color: Color) -> StandardMaterial3D:
+	return _mat(color, 0.0)
+
+
 ## A ring that expands along the floor (ground slams, shockwaves).
 static func ring(world: Node, pos: Vector3, radius: float, color: Color, time := 0.35) -> void:
 	var root := _scene(world)

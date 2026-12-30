@@ -27,8 +27,16 @@ var _seen_t := 0.0
 var _react := 0.0
 var _path := PackedVector3Array()
 var _path_i := 0
+
+
+## The next few points of its way.
+func way_ahead() -> PackedVector3Array:
+	return _path.slice(_path_i, mini(_path_i + 3, _path.size())) if _path_i < _path.size() else PackedVector3Array()
+
+
 var _repath := 0.0
 var _goal := Vector3.ZERO
+var waves: WaveBot               # in a game of waves: what it does with its points and between two fights
 var _strafe := 1.0
 var _strafe_t := 0.0
 var _jump_t := 0.0
@@ -77,8 +85,12 @@ func think(input: ActorInput, real: float) -> void:
 	if _scan <= 0.0:
 		_scan = 0.2
 		_pick_target(p)
-	var fighting := target != null and is_instance_valid(target) and _seen_t > 0.0
+	if not is_instance_valid(target):          # it can be gone altogether (Decoy), and nobody should be handed that
+		target = null
+	var fighting := target != null and _seen_t > 0.0
 	_seen_t -= real
+	if waves:
+		waves.use(p)
 	var rides := p.ride.on != null
 	if rides:
 		_path = PackedVector3Array()
@@ -190,7 +202,9 @@ func think(input: ActorInput, real: float) -> void:
 				input.set_held("fire", randf() < float(sk.taps) * real)
 		if randf() < float(sk.ability) * real * 5.0:
 			var slot := randi() % 3
-			input.set_held("ability_%d" % (slot + 1), true)
+			var a: AbilityBase = p.kit.slots[slot]
+			if a and a.bot_would(p.global_position.distance_to(target.global_position)):
+				input.set_held("ability_%d" % (slot + 1), true)
 		_jump_t -= real
 		if _jump_t <= 0.0 and not p.level.drops and randf() < 0.02:
 			_jump_t = 1.2
@@ -435,6 +449,10 @@ func _choose_goal(p: ForgePlayer, fighting: bool) -> Vector3:
 		return f.goal_for(p)
 	if _royale():
 		return _royale().bots.goal_for(p, self, fighting)
+	if waves:
+		var at := waves.goal_for(p, fighting)
+		if at != Vector3.INF:
+			return at
 	if fighting:
 		return target.global_position
 	# hurt or out of ammo: go for a pickup

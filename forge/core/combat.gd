@@ -44,11 +44,12 @@ static func hostile(a: Node, b: Node) -> bool:
 	return ta != tb
 
 
-## The player and their companions don't get in each other's line of fire: what a shot of `a`'s should pass.
+## The player, their companions and what only looks like them (Decoy) don't get in each other's line of fire: what a shot of `a`'s
+## should pass.
 static func friends(a: Node) -> Array:
 	if a == null or not is_instance_valid(a) or not a.is_inside_tree() or not (a.is_in_group("companion") or a.is_in_group("player")):
 		return []
-	var list := a.get_tree().get_nodes_in_group("companion")
+	var list := a.get_tree().get_nodes_in_group("companion") + a.get_tree().get_nodes_in_group("decoy")
 	if list.is_empty() and not (PlayScene.here is MissionScene and PlayScene.here.online):
 		return []
 	return (list + a.get_tree().get_nodes_in_group("player")).filter(func(n: Node) -> bool: return n != a and not hostile(a, n))
@@ -72,6 +73,10 @@ static func apply(target: Node, info: Dictionary) -> Dictionary:
 	if ds != null and float(ds) != 1.0 and info.has("amount"):
 		info = info.duplicate()
 		info["amount"] = float(info["amount"]) * float(ds)
+	if src is ForgePlayer and (src as ForgePlayer).fury != 1.0 and target is Enemy and info.has("amount"):        # a power-up (WaveBoons)
+		var foe := target as Enemy
+		info = info.duplicate()
+		info["amount"] = float(info["amount"]) * (minf((src as ForgePlayer).fury, 2.0) if foe.boss or foe.elite else (src as ForgePlayer).fury)
 	if not PlayScene.mine(target):               # another machine decides about them (§16.2)
 		return PlayScene.here.pass_on(target, info)
 	var r: Variant = target.take_damage(info)

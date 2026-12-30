@@ -58,7 +58,7 @@ func _ready() -> void:
 	hp = float(def.get("hp", opts.get("hp", 60.0)))
 	max_hp = hp
 	collision_layer = Layers.ACTOR
-	collision_mask = Layers.WORLD | Layers.BARRIER | Layers.VEHICLE
+	collision_mask = Layers.WORLD | Layers.BARRIER | Layers.VEHICLE | Layers.BOARDS
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35

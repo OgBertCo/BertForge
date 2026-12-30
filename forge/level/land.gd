@@ -34,13 +34,13 @@ const LOOKS := {
 	"forest": {"name": "Forest floor", "pattern": 13, "a": "#5d8244", "b": "#4b6b38", "accent": "#8a7a48", "grime": 0.1, "grip": 0.8, "cliff": {"pattern": 16, "a": "#827d70", "b": "#625e54", "grime": 0.2}},
 	"heath": {"name": "Heath", "pattern": 13, "a": "#8c9c5c", "b": "#74854e", "accent": "#a68aa6", "grip": 0.8, "cliff": {"pattern": 16, "a": "#8f9296", "b": "#6c6f75", "grime": 0.2}},
 	"dry": {"name": "Dry grass", "pattern": 13, "a": "#bfb27e", "b": "#b2a572", "accent": "#c6ba86", "grip": 0.85, "cliff": {"pattern": 16, "a": "#c49a6c", "b": "#9c7448", "grime": 0.2}},
-	"sand": {"name": "Sand", "pattern": 14, "a": "#ead6a4", "b": "#dcc690", "grip": 0.6, "cliff": {"pattern": 16, "a": "#d0a878", "b": "#a88254", "grime": 0.2}},
-	"snow": {"name": "Snow", "pattern": 14, "a": "#eef3fa", "b": "#dfe8f3", "grip": 0.5, "cliff": {"pattern": 16, "a": "#8c93a0", "b": "#6a717e", "grime": 0.2}},
+	"sand": {"name": "Sand", "steps": "sand", "pattern": 14, "a": "#ead6a4", "b": "#dcc690", "grip": 0.6, "cliff": {"pattern": 16, "a": "#d0a878", "b": "#a88254", "grime": 0.2}},
+	"snow": {"name": "Snow", "steps": "snow", "pattern": 14, "a": "#eef3fa", "b": "#dfe8f3", "grip": 0.5, "cliff": {"pattern": 16, "a": "#8c93a0", "b": "#6a717e", "grime": 0.2}},
 	"rock": {"name": "Bare rock", "pattern": 16, "a": "#a19c94", "b": "#837f78", "grime": 0.2, "grip": 0.9, "cliff": {"pattern": 16, "a": "#8b8780", "b": "#6b6862", "grime": 0.25}},
-	"mud": {"name": "Mud", "pattern": 14, "a": "#7d6a4c", "b": "#69583e", "grip": 0.65},
+	"mud": {"name": "Mud", "steps": "mud", "pattern": 14, "a": "#7d6a4c", "b": "#69583e", "grip": 0.65},
 	"dirt": {"name": "Dirt track", "pattern": 14, "a": "#a58a62", "b": "#927852", "grip": 0.95},
-	"gravel": {"name": "Gravel", "pattern": 14, "a": "#a9a49a", "b": "#949086", "grip": 0.9},
-	"asphalt": {"name": "Asphalt", "pattern": 14, "a": "#74737c", "b": "#6a6972", "grime": 0.2, "grip": 1.0},
+	"gravel": {"name": "Gravel", "steps": "gravel", "pattern": 14, "a": "#a9a49a", "b": "#949086", "grip": 0.9},
+	"asphalt": {"name": "Asphalt", "steps": "stone", "pattern": 14, "a": "#74737c", "b": "#6a6972", "grime": 0.2, "grip": 1.0},
 }
 
 var data: LevelData

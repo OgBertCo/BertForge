@@ -76,6 +76,7 @@ godot --path . res://forge/tools/land_test.tscn
 godot --path . res://forge/tools/vehicle_test.tscn
 godot --path . res://forge/tools/net_test.tscn
 godot --path . res://forge/tools/saves_test.tscn
+godot --path . res://forge/tools/sound_test.tscn
 godot --path . res://forge/tools/settings_test.tscn
 godot --path . res://forge/tools/menu_test.tscn
 godot --path . res://forge/tools/assist_test.tscn

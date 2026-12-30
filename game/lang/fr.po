@@ -18,6 +18,10 @@ msgstr "Centre d'essais 7  ·  modèle de moteur"
 msgid "Fists"
 msgstr "Poings"
 
+#: weapon bun_fu
+msgid "Bun-Fu"
+msgstr "Bun-Fu"
+
 #: weapon drunken_fist  abilitie drunken_fist
 msgid "Drunken Fist"
 msgstr "Poing ivre"
@@ -154,6 +158,14 @@ msgstr "Arme de tourelle"
 msgid "Claws"
 msgstr "Griffes"
 
+#: enemy_weapon enemy_cleaver
+msgid "Cleaver"
+msgstr "Hachoir"
+
+#: enemy_weapon enemy_bleach
+msgid "Bleach"
+msgstr "Eau de Javel"
+
 #: character nova
 msgid "Nova Reyes"
 msgstr "Nova Reyes"
@@ -237,6 +249,18 @@ msgstr "Maître ivre"
 #: character bert
 msgid "An old oni with a gourd that never runs dry. Every drink makes his fists hit harder and the room spin faster. He staggers out of the way, rolls through people like a barrel, and what he can't punch he breathes fire on."
 msgstr "Un vieil oni dont la gourde ne se vide jamais. À chaque gorgée, ses poings frappent plus fort et la pièce tourne plus vite. Il esquive en titubant, roule sur les gens comme un tonneau, et ce qu'il ne peut pas frapper, il lui crache du feu."
+
+#: character orbit
+msgid "Orbit"
+msgstr "Orbit"
+
+#: character orbit
+msgid "Bun-Fu Master"
+msgstr "Maître du Bun-Fu"
+
+#: character orbit
+msgid "A white rabbit with a short temper and a long reach. He bounces off the ground, off walls and off people, stops for a quick smoke when it hurts, and settles arguments with a few hundred fists at once. If that isn't enough, there are suddenly four of him."
+msgstr "Un lapin blanc à la patience courte et au bras long. Il rebondit sur le sol, sur les murs et sur les gens, s'offre une pause clope quand ça fait mal et règle les disputes à coups de centaines de poings à la fois. Si ça ne suffit pas, le voilà soudain en quatre exemplaires."
 
 #: abilitie second_wind
 msgid "Second Wind"
@@ -330,6 +354,26 @@ msgstr "Souffle de feu"
 msgid "Barrel Roll"
 msgstr "Roulé-tonneau"
 
+#: abilitie quick_smoke
+msgid "Quick Smoke"
+msgstr "Pause clope"
+
+#: abilitie moon_hop
+msgid "Moon Hop"
+msgstr "Bond lunaire"
+
+#: abilitie bun_fu_flurry
+msgid "Bun-Fu Fury Flurry"
+msgstr "Déluge de poings Bun-Fu"
+
+#: abilitie multiply
+msgid "Multiply"
+msgstr "Multiplication"
+
+#: abilitie springheel
+msgid "Springheel"
+msgstr "Pieds à ressort"
+
 #: enemie trooper
 msgid "Security Trooper"
 msgstr "Agent de sécurité"
@@ -382,6 +426,18 @@ msgstr "Le Maître des pompes, sous pression"
 msgid "Flow must be maintained. You are a blockage."
 msgstr "Le débit doit être maintenu. Tu es un bouchon."
 
+#: enemie foreman
+msgid "The Foreman"
+msgstr "Le Contremaître"
+
+#: enemie foreman
+msgid "The Foreman, on overtime"
+msgstr "Le Contremaître, en heures sup"
+
+#: enemie foreman
+msgid "Break's over. Yours, I mean."
+msgstr "La pause est finie. La tienne, je veux dire."
+
 #: enemie repo_man
 msgid "Repo Man"
 msgstr "Huissier"
@@ -393,6 +449,58 @@ msgstr "Huissier (fusil à pompe)"
 #: enemie bruiser
 msgid "Repo Bruiser"
 msgstr "Gros bras des saisies"
+
+#: enemie guest
+msgid "Guest"
+msgstr "Client"
+
+#: enemie bellhop
+msgid "Bellhop"
+msgstr "Groom"
+
+#: enemie night_clerk
+msgid "Night Clerk"
+msgstr "Veilleur de nuit"
+
+#: enemie housekeeper
+msgid "Housekeeper"
+msgstr "Femme de chambre"
+
+#: enemie cook
+msgid "The Cook"
+msgstr "Le Cuisinier"
+
+#: enemie landlord
+msgid "The Landlord"
+msgstr "Le Proprio"
+
+#: enemie landlord
+msgid "The Landlord, about the rent"
+msgstr "Le Proprio, au sujet du loyer"
+
+#: enemie landlord
+msgid "Checkout was at eleven. Nobody has ever checked out."
+msgstr "Il fallait rendre la chambre à onze heures. Personne n'est jamais reparti."
+
+#: enemie landlord
+msgid "The Landlord, evicting"
+msgstr "Le Proprio, en pleine expulsion"
+
+#: enemie landlord
+msgid "Then I'll take it out of the deposit!"
+msgstr "Alors je le retiens sur la caution !"
+
+#: enemie head_cook
+msgid "The Head Cook"
+msgstr "Le Chef"
+
+#: enemie head_cook
+msgid "The Head Cook, in the weeds"
+msgstr "Le Chef, en plein coup de feu"
+
+#: enemie head_cook
+msgid "Who sent this back?"
+msgstr "Qui a renvoyé ce plat ?"
 
 #: enemie sentry
 msgid "Sentry Turret"
@@ -1307,8 +1415,16 @@ msgid "Graveyard Shift"
 msgstr "Équipe de nuit"
 
 #: mission graveyard_shift
-msgid "Wave after wave, for as long as you last: earn points, spend them on guns, perks and the doors to the next room, and see how far you get. Better with company."
-msgstr "Vague après vague, aussi longtemps que tu tiens : gagne des points, dépense-les en armes, en atouts et en portes vers la salle suivante, et vois jusqu'où tu vas. C'est mieux à plusieurs."
+msgid "Wave after wave, for as long as you last: board up the windows, earn points, spend them on guns, traps and the doors to the next room, get the power back, and leave by helicopter if you can. Better with company."
+msgstr "Vague après vague, aussi longtemps que tu tiens : barricade les fenêtres, gagne des points, dépense-les en armes, en pièges et en portes vers la salle suivante, rétablis le courant et pars en hélicoptère si tu peux. C'est mieux à plusieurs."
+
+#: mission no_vacancy  level no_vacancy
+msgid "No Vacancy"
+msgstr "Complet"
+
+#: mission no_vacancy
+msgid "Waves again, in the drawn look: a motel over three storeys whose guests never checked out. Board up the windows, start the generator, get the van going, and leave when you've had enough."
+msgstr "Encore des vagues, en version dessinée : un motel sur trois niveaux dont les clients ne sont jamais repartis. Barricade les fenêtres, lance le générateur, remets la camionnette en route et pars quand tu en as assez."
 
 #: mission americano  level americano
 msgid "The Americano"
@@ -1737,7 +1853,7 @@ msgstr "Dot"
 msgid "Four of them, by the cars. There's a scattergun in the back room, behind the flour."
 msgstr "Ils sont quatre, près des voitures. Il y a un fusil à pompe dans l'arrière-boutique, derrière la farine."
 
-#: level americano
+#: level americano  level no_vacancy
 msgid "Rooster"
 msgstr "Rooster"
 
@@ -2198,6 +2314,26 @@ msgid "Glass breaks. So do they."
 msgstr "Le verre se casse. Eux aussi."
 
 #: level graveyard_shift
+msgid "Restore the power, in the pump room"
+msgstr "Rétablis le courant, dans la salle des pompes"
+
+#: level graveyard_shift
+msgid "Hold the cold store"
+msgstr "Tiens la chambre froide"
+
+#: level graveyard_shift
+msgid "Radio for a ride, in the workshop"
+msgstr "Demande un transport par radio, dans l'atelier"
+
+#: level graveyard_shift
+msgid "Keep the yard clear for the helicopter"
+msgstr "Garde la cour dégagée pour l'hélicoptère"
+
+#: level graveyard_shift
+msgid "Everybody to the helicopter"
+msgstr "Tout le monde à l'hélicoptère"
+
+#: level graveyard_shift
 msgid "Open the workshop"
 msgstr "Ouvrir l'atelier"
 
@@ -2220,6 +2356,26 @@ msgstr "Tous les autres sont rentrés chez eux. Tu as le dépôt, un pistolet et
 #: level graveyard_shift
 msgid "Every hit pays. Spend it on a gun, or on a door: one room is a bad place to run in circles."
 msgstr "Chaque coup au but rapporte. Dépense-le pour une arme, ou pour une porte : une seule salle, c'est mauvais pour courir en rond."
+
+#: level graveyard_shift
+msgid "Half your lights are on a circuit somebody tripped. The lever's in the pump room."
+msgstr "La moitié de tes lampes sont sur un circuit que quelqu'un a fait sauter. Le levier est dans la salle des pompes."
+
+#: level graveyard_shift
+msgid "Lights. That also wakes up the workbench, and a few things on the walls I'd rather you didn't lean on."
+msgstr "De la lumière. Ça réveille aussi l'établi, et deux ou trois choses aux murs auxquelles il vaut mieux ne pas t'adosser."
+
+#: level graveyard_shift
+msgid "There's a radio in the workshop. Use it, and I can send you something with rotors."
+msgstr "Il y a une radio dans l'atelier. Sers-t'en, et je pourrai t'envoyer quelque chose avec des rotors."
+
+#: level graveyard_shift
+msgid "It's on its way. It won't land in the middle of that, though. Clear the yard first."
+msgstr "Il arrive. Mais il ne se posera pas au milieu de tout ça. Dégage d'abord la cour."
+
+#: level graveyard_shift
+msgid "It's down. Leave whenever you like. Or don't: I've got money on wave twenty."
+msgstr "Il est posé. Pars quand tu veux. Ou reste : j'ai parié sur la vague vingt."
 
 #: level graveyard_shift
 msgid "Something big just walked past the gatehouse."
@@ -2428,6 +2584,102 @@ msgstr "Quelque chose de gros est garé entre ces wagons."
 #: level night_freight
 msgid "It's down. Your train's on Platform Two, go north."
 msgstr "Il est tombé. Ton train est au quai deux, va au nord."
+
+#: level no_vacancy
+msgid "Get the generator in the cellar going"
+msgstr "Mets en route le générateur de la cave"
+
+#: level no_vacancy
+msgid "Hold the pool"
+msgstr "Tiens la piscine"
+
+#: level no_vacancy
+msgid "Find what's missing from the van"
+msgstr "Trouve ce qui manque à la camionnette"
+
+#: level no_vacancy
+msgid "Keep them off the van while it warms up"
+msgstr "Tiens-les loin de la camionnette le temps qu'elle chauffe"
+
+#: level no_vacancy
+msgid "Everybody into the van"
+msgstr "Tout le monde dans la camionnette"
+
+#: level no_vacancy
+msgid "Open the laundry"
+msgstr "Ouvrir la buanderie"
+
+#: level no_vacancy
+msgid "Open the diner"
+msgstr "Ouvrir le diner"
+
+#: level no_vacancy
+msgid "Open the courtyard"
+msgstr "Ouvrir la cour"
+
+#: level no_vacancy
+msgid "Open the rooms"
+msgstr "Ouvrir les chambres"
+
+#: level no_vacancy
+msgid "Open the garage"
+msgstr "Ouvrir le garage"
+
+#: level no_vacancy
+msgid "Open the upstairs rooms"
+msgstr "Ouvrir les chambres de l'étage"
+
+#: level no_vacancy
+msgid "Open the landlord's flat"
+msgstr "Ouvrir l'appartement du proprio"
+
+#: level no_vacancy
+msgid "That sign's been saying NO VACANCY for thirty years, and nobody's ever seen a car leave."
+msgstr "Cette enseigne affiche COMPLET depuis trente ans, et personne n'a jamais vu repartir une voiture."
+
+#: level no_vacancy
+msgid "They come in at the windows. Hold {key:interact} at one to board it up again, that slows them down."
+msgstr "Ils entrent par les fenêtres. Maintiens {key:interact} devant l'une d'elles pour la barricader, ça les ralentit."
+
+#: level no_vacancy
+msgid "The lights on half that place run off a generator in the cellar. Laundry room, down the stairs."
+msgstr "La moitié des lumières marchent sur un générateur, à la cave. Par la buanderie, en bas de l'escalier."
+
+#: level no_vacancy
+msgid "There she goes. The workbench in the garage will be awake now, and the traps."
+msgstr "C'est parti. L'établi du garage doit être réveillé, maintenant, et les pièges aussi."
+
+#: level no_vacancy
+msgid "There's a van in the garage. I know that van. Somebody took the battery, the belt and the keys out of it."
+msgstr "Il y a une camionnette dans le garage. Je la connais. Quelqu'un a pris la batterie, la courroie et les clés."
+
+#: level no_vacancy
+msgid "That's all of it. She'll need a minute to warm up, and she's loud."
+msgstr "Tout y est. Il lui faudra une minute pour chauffer, et elle est bruyante."
+
+#: level no_vacancy
+msgid "Hear that? You can go whenever you like now. Or stay, if you've grown fond of the pool."
+msgstr "Tu entends ça ? Tu peux partir quand tu veux, maintenant. Ou rester, si tu t'es attaché à la piscine."
+
+#: level no_vacancy
+msgid "Somebody in the kitchen heard you."
+msgstr "Quelqu'un t'a entendu, dans la cuisine."
+
+#: level no_vacancy
+msgid "That's the man who owns the place. Don't sign anything."
+msgstr "C'est le patron des lieux. Ne signe rien."
+
+#: level no_vacancy
+msgid "Cellar"
+msgstr "Cave"
+
+#: level no_vacancy
+msgid "Ground floor"
+msgstr "Rez-de-chaussée"
+
+#: level no_vacancy
+msgid "Gallery"
+msgstr "Galerie"
 
 #: level range
 msgid "Free practice  ({key:pause} to leave)"

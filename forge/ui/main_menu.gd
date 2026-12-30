@@ -545,6 +545,7 @@ func _create_page() -> Control:
 	v.add_child(UiKit.label("Create", 24, UiKit.GOLD))
 	v.add_child(UiKit.button("Level editor", func() -> void: Game.goto(Registry.path("editor_scene", "res://game/scenes/level_editor.tscn"))))
 	v.add_child(UiKit.button("Model viewer", func() -> void: Game.goto(Registry.path("viewer_scene", "res://game/scenes/model_viewer.tscn"))))
+	v.add_child(UiKit.button("Sound board", func() -> void: Game.goto("res://forge/tools/sound_board.tscn")))
 	if FileAccess.file_exists(Registry.path("range_level")):
 		v.add_child(UiKit.button("Firing range", func() -> void: _play_mission(Registry.path("range_level"))))
 	var t := UiKit.label("Levels are text grids plus a JSON sidecar. The editor writes the same files, F5 playtests in the real mission / arena rules and F5 comes back. Voxel models are MagicaVoxel files: regenerate the samples with game/tools/gen_assets.gd or paint your own.", 14, UiKit.DIM)

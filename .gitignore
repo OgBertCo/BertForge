@@ -6,3 +6,5 @@
 *.tmp
 BERT-FORGE.md
 /dist/
+# recordings that may be used in a game but not passed on (docs/SHIPPING.md §5)
+/game/assets/local/

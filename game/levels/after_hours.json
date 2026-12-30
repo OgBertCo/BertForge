@@ -45,7 +45,7 @@
       "storey": 0
     }
   ],
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "env": {
     "ambient": "#6478a8",
     "ambient_energy": 0.52,
@@ -79,7 +79,7 @@
   ],
   "id": "after_hours",
   "mode": "mission",
-  "music": "synth:ambient",
+  "music": "list:tension",
   "name": "After Hours",
   "objectives": [
     {

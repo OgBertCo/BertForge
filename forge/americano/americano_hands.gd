@@ -19,6 +19,8 @@ const KINDS := ["grip", "post", "under", "cup", "bar", "fist"]
 const FINGER := 0.0128             # how thick a finger is, to its middle
 const REACH := 1.55                # sleeves are drawn out so the elbow is never in the picture
 const SLIM := 0.62                 # and forearms slimmed, or they'd hide the gun
+const BROAD := 0.047               # and never broader than this (half, times the size of the hand), or they'd hide the hand
+const WRIST := 0.031               # a bare arm runs into the wrist of the hand that's so wide
 const FIST_ROLL := 0.30            # radians a fist at rest is turned, thumb up
 
 static var _cache := {}
@@ -58,6 +60,10 @@ var _k := 1.0                      # hand size
 var _f := FINGER
 var _hx := 0.0165                  # half the thing being held, across and front to back
 var _hz := 0.023
+var _glove: Array = [Color.WHITE, Color.GRAY]
+var _tips: Array = [Color.WHITE, Color.GRAY]      # the fingers: the same, or bare in gloves without any
+var _hem: Array = [Color.WHITE, Color.GRAY]       # what such a glove is edged with
+var _half := false                                # is it one of those?
 
 
 func _build(id: String, side: String, hold: Dictionary, gun: Transform3D, elbow: Vector3, size: float) -> Dictionary:
@@ -65,7 +71,11 @@ func _build(id: String, side: String, hold: Dictionary, gun: Transform3D, elbow:
 	_k = clampf(float(parts.hand_size), 0.86, 1.2) * size
 	_f = FINGER * _k
 	_s.ink_color = parts.ink_color
-	_s.paint(parts.hand_color[0], parts.hand_color[1])
+	_glove = parts.hand_color
+	_tips = parts.tip_color
+	_hem = parts.hem_color
+	_half = parts.half_gloves
+	_s.paint(_glove[0], _glove[1])
 	var half: Array = hold.get("half", [0.012, 0.04, 0.012])
 	_hx = float(half[0])
 	_hz = float(half[2])
@@ -100,8 +110,17 @@ func _build(id: String, side: String, hold: Dictionary, gun: Transform3D, elbow:
 	var down: Vector3 = parts["wrist_" + side]
 	var long := 1.12 if kind == "fist" else REACH
 	var scale := Vector3(SLIM * size, SLIM * long * size, SLIM * size) * (Vector3(1.12, 1.0, 1.12) if kind == "fist" else Vector3.ONE)
+	var sleeve: ArrayMesh = parts["fore_" + side]
+	var sleeve_ink: ArrayMesh = parts["fore_ink_" + side]
+	if kind != "fist" and kind != "bar":
+		var end := _end(sleeve, down.y)
+		var slim := minf(1.0, BROAD * _k / maxf(end[0] * scale.x, 0.001))
+		scale *= Vector3(slim, 1.0, slim)
+		if slim < 1.0 and (end[1] as Color).is_equal_approx(Color(parts.hand_color[0], (end[1] as Color).a)):
+			sleeve = _tapered(sleeve, down.y, WRIST * _k / (end[0] * scale.x))
+			sleeve_ink = _tapered(sleeve_ink, down.y, WRIST * _k / (end[0] * scale.x))
 	var fore := Basis(Quaternion(Vector3.DOWN, -elbow)) * Basis.from_scale(scale)
-	var out := {"mesh": _s.mesh(false), "ink": _s.ink_mesh(false), "fore": parts["fore_" + side], "fore_ink": parts["fore_ink_" + side],
+	var out := {"mesh": _s.mesh(false), "ink": _s.ink_mesh(false), "fore": sleeve, "fore_ink": sleeve_ink,
 		"fore_at": Transform3D(fore, to * wrist - fore * down), "wrist": to * wrist, "down": down, "scale": scale}
 	if kind == "fist" or kind == "bar":        # these swing about: their sleeve goes on up the arm, and nobody sees where it's cut
 		var more := _upper(parts["fore_" + side], down, parts.ink_color)
@@ -109,6 +128,39 @@ func _build(id: String, side: String, hold: Dictionary, gun: Transform3D, elbow:
 		out["upper_ink"] = more.ink_mesh(false)
 		out["fore"] = _below(parts["fore_" + side], down.y * 0.45)
 		out["fore_ink"] = _below(parts["fore_ink_" + side], down.y * 0.45)
+	return out
+
+
+## How wide an arm is at the wrist (half of it), and its colour there.
+static func _end(m: ArrayMesh, y: float) -> Array:
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var lo := INF
+	var hi := -INF
+	var tone := Color.BLACK
+	for i in v.size():
+		if v[i].y < y * 0.8:
+			lo = minf(lo, v[i].x)
+			hi = maxf(hi, v[i].x)
+			tone = c[i]
+	return [maxf(hi - lo, 0.0) * 0.5, tone]
+
+
+## The same arm, drawn in towards the wrist, to `to` of its width there.
+static func _tapered(m: ArrayMesh, y: float, to: float) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var box := AABB(v[0], Vector3.ZERO)
+	for p in v:
+		box = box.expand(p)
+	var mid := box.get_center()
+	for i in v.size():
+		var k := lerpf(1.0, to, smoothstep(0.35, 1.0, v[i].y / y))
+		v[i] = Vector3(mid.x + (v[i].x - mid.x) * k, v[i].y, mid.z + (v[i].z - mid.z) * k)
+	a[Mesh.ARRAY_VERTEX] = v
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if a[Mesh.ARRAY_CUSTOM0] != null else 0)
 	return out
 
 
@@ -173,14 +225,14 @@ func _fist() -> Vector3:
 	for i in 4:
 		var r: float = 0.0126 * k * fat[i]
 		var at := Vector3(x[i], up[i], far[i])
-		_s.tube([Vector3(at.x * 0.93, at.y - 0.001, at.z + 0.032) * k, at * k, Vector3(at.x * 1.01, -0.004, at.z - 0.0105) * k, Vector3(at.x, -0.0235, at.z - 0.0035) * k, Vector3(at.x * 0.98, -0.0270, at.z + 0.021) * k, Vector3(at.x * 0.96, -0.0180, at.z + 0.034) * k],
-			[r * 0.70, r * 1.18, r * 1.04, r * 1.06, r * 0.98, r * 0.80], {"sides": 13, "sub": 5, "dome": 0.8})
+		_digit([Vector3(at.x * 0.93, at.y - 0.001, at.z + 0.032) * k, at * k, Vector3(at.x * 1.01, -0.004, at.z - 0.0105) * k, Vector3(at.x, -0.0235, at.z - 0.0035) * k, Vector3(at.x * 0.98, -0.0270, at.z + 0.021) * k, Vector3(at.x * 0.96, -0.0180, at.z + 0.034) * k],
+			[r * 0.70, r * 1.18, r * 1.04, r * 1.06, r * 0.98, r * 0.80], {"sides": 13, "sub": 5, "dome": 0.8}, 0.42)
 	# the thumb: along the side, and its last joint across the first two fingers
-	_s.tube([Vector3(-0.0220, -0.0080, 0.0420) * k, Vector3(-0.0420, -0.0120, 0.0140) * k, Vector3(-0.0500, -0.0180, -0.0180) * k, Vector3(-0.0370, -0.0250, -0.0540) * k, Vector3(-0.0100, -0.0290, -0.0620) * k],
-		[0.0150 * k, 0.0185 * k, 0.0158 * k, 0.0145 * k, 0.0118 * k], {"sides": 14, "sub": 6, "dome": 0.85})
+	_digit([Vector3(-0.0220, -0.0080, 0.0420) * k, Vector3(-0.0420, -0.0120, 0.0140) * k, Vector3(-0.0500, -0.0180, -0.0180) * k, Vector3(-0.0370, -0.0250, -0.0540) * k, Vector3(-0.0100, -0.0290, -0.0620) * k],
+		[0.0150 * k, 0.0185 * k, 0.0158 * k, 0.0145 * k, 0.0118 * k], {"sides": 14, "sub": 6, "dome": 0.85}, 1.60)
 	# and what's between it and the first finger
 	_s.ink = 0.0
-	_s.blob(Vector3(-0.0330, -0.0060, -0.0120) * k, Vector3(0.0125, 0.0165, 0.0330) * k, {"sq": 2.2, "sides": 14, "rows": 9})
+	_s.blob(Vector3(-0.0330, -0.0060, 0.0040 if _half else -0.0120) * k, Vector3(0.0125, 0.0165, 0.0170 if _half else 0.0330) * k, {"sq": 2.2, "sides": 14, "rows": 9})
 	_s.ink = 1.0
 	# the wrist
 	var wrist := Vector3(0, -0.002, 0.066) * k
@@ -206,7 +258,38 @@ func _pad(deg: float, out: float, y: float, half: Vector3) -> Vector3:
 
 
 func _finger(pts: Array, thick := 1.0) -> void:
-	_s.tube(pts, [_f * 1.08 * thick, _f * 1.10 * thick, _f * 1.0 * thick, _f * 0.96 * thick, _f * 0.80 * thick], {"sides": 11, "sub": 4, "dome": 0.8})
+	_digit(pts, [_f * 1.08 * thick, _f * 1.10 * thick, _f * 1.0 * thick, _f * 0.96 * thick, _f * 0.80 * thick], {"sides": 11, "sub": 4, "dome": 0.8}, 1.25)
+
+
+## A finger or a thumb. In a glove without fingers it's bare, and a short sleeve of the glove goes along it as far as `cut` (in
+## points of the path) and ends in an edge that stands off it.
+func _digit(pts: Array, radii: Array, opts: Dictionary, cut: float) -> void:
+	if not _half:
+		_s.paint(_tips[0], _tips[1])
+		_s.tube(pts, radii, opts)
+		_s.paint(_glove[0], _glove[1])
+		return
+	_s.paint(_tips[0], _tips[1])
+	_sheath(pts, radii, maxf(cut - 0.25, 0.0), pts.size() - 1.0, 0.93, opts, "round")       # it begins inside the glove
+	_s.paint(_glove[0], _glove[1])
+	_sheath(pts, radii, 0.0, cut, 1.10, opts)
+	_s.paint(_hem[0], _hem[1])
+	_sheath(pts, radii, cut - 0.10, cut + 0.12, 1.20, opts)
+	_s.paint(_glove[0], _glove[1])
+
+
+## Part of a finger's way, drawn `wide` times as thick as the finger is there.
+func _sheath(pts: Array, radii: Array, from: float, to: float, wide: float, opts: Dictionary, end := "flat") -> void:
+	var way := []
+	var fat := []
+	var steps := maxi(roundi((to - from) * 5.0), 2)
+	for i in steps + 1:
+		var t := clampf(lerpf(from, to, float(i) / steps), 0.0, pts.size() - 1.001)
+		var j := int(t)
+		var a: Vector3 = pts[j]
+		way.append(a.cubic_interpolate(pts[j + 1], pts[maxi(j - 1, 0)], pts[mini(j + 2, pts.size() - 1)], t - j))
+		fat.append(lerpf(radii[j], radii[j + 1], t - j) * wide)
+	_s.tube(way, fat, {"sides": opts.sides, "sub": 1, "cap0": "flat", "cap1": end, "dome": opts.get("dome", 0.8)})
 
 
 ## Closed round something upright: palm behind it, knuckles on the outside, fingertips on the inside.
@@ -224,8 +307,8 @@ func _round(trigger: bool) -> Vector3:
 	var palm := _pad(168, 0.013 * _k, 0.0, Vector3(0.030, 0.045, 0.020))
 	_pad(122, 0.012 * _k, 0.0, Vector3(0.026, 0.044, 0.017))
 	# the thumb comes over the top and lies along the inside, pointing where the hand points
-	_s.tube([_on(188, 0.012 * _k, 0.022 * _k), _on(232, 0.013 * _k, 0.034 * _k), _on(272, 0.0135 * _k, 0.036 * _k), _on(302, 0.0125 * _k, 0.034 * _k)],
-		[0.0195 * _k, 0.0175 * _k, 0.0150 * _k, 0.0118 * _k], {"sides": 13, "sub": 5, "dome": 0.85})
+	_digit([_on(188, 0.012 * _k, 0.022 * _k), _on(232, 0.013 * _k, 0.034 * _k), _on(272, 0.0135 * _k, 0.036 * _k), _on(302, 0.0125 * _k, 0.034 * _k)],
+		[0.0195 * _k, 0.0175 * _k, 0.0150 * _k, 0.0118 * _k], {"sides": 13, "sub": 5, "dome": 0.85}, 1.05)
 	return palm
 
 
@@ -239,8 +322,8 @@ func _cup() -> Vector3:
 		_finger([_on(104, o * 1.1, y), _on(72, o * 1.1, y), _on(34, o, y), _on(-14, o, y), _on(-52, o * 0.85, y)], 1.0 if i < 3 else 0.9)
 	var palm := _pad(118, 0.010 * _k, -0.026 * _k, Vector3(0.029, 0.041, 0.018))
 	_pad(92, 0.010 * _k, -0.026 * _k, Vector3(0.024, 0.041, 0.016))
-	_s.tube([_on(122, 0.012 * _k, -0.006 * _k), _on(98, 0.014 * _k, 0.012 * _k), _on(70, 0.012 * _k, 0.021 * _k), _on(48, 0.010 * _k, 0.022 * _k)],
-		[0.0185 * _k, 0.0170 * _k, 0.0145 * _k, 0.0115 * _k], {"sides": 13, "sub": 5, "dome": 0.85})
+	_digit([_on(122, 0.012 * _k, -0.006 * _k), _on(98, 0.014 * _k, 0.012 * _k), _on(70, 0.012 * _k, 0.021 * _k), _on(48, 0.010 * _k, 0.022 * _k)],
+		[0.0185 * _k, 0.0170 * _k, 0.0145 * _k, 0.0115 * _k], {"sides": 13, "sub": 5, "dome": 0.85}, 1.05)
 	return palm
 
 
@@ -257,6 +340,6 @@ func _under() -> Vector3:
 		_finger([at.call(18, o * 1.2, z), at.call(-26, o * 1.15, z - 0.001), at.call(-62, o * 1.05, z - 0.002), at.call(-92, o, z - 0.003), at.call(-122, o * 0.8, z - 0.004)], 1.0 if i < 3 else 0.92)
 	var palm: Vector3 = at.call(12, 0.015 * _k, 0.004 * _k)
 	_s.blob(palm, Vector3(0.036, 0.0185, 0.045) * _k, {"sq": 2.7, "sides": 18, "rows": 10})
-	_s.tube([at.call(48, 0.012 * _k, 0.030 * _k), at.call(82, 0.0125 * _k, 0.006 * _k), at.call(98, 0.0120 * _k, -0.022 * _k), at.call(104, 0.0105 * _k, -0.042 * _k)],
-		[0.0195 * _k, 0.0170 * _k, 0.0145 * _k, 0.0115 * _k], {"sides": 13, "sub": 5, "dome": 0.85})
+	_digit([at.call(48, 0.012 * _k, 0.030 * _k), at.call(82, 0.0125 * _k, 0.006 * _k), at.call(98, 0.0120 * _k, -0.022 * _k), at.call(104, 0.0105 * _k, -0.042 * _k)],
+		[0.0195 * _k, 0.0170 * _k, 0.0145 * _k, 0.0115 * _k], {"sides": 13, "sub": 5, "dome": 0.85}, 1.10)
 	return palm + Vector3(0.004, -0.002, 0.018) * _k

@@ -127,12 +127,12 @@ class Escort:
 
 	## Whoever still has to be found, and then the way out with them.
 	func spots() -> Array:
-		var waiting := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and not n.following and not n.arrived_exit)
+		var waiting := npcs.filter(func(n: Variant) -> bool: return is_instance_valid(n) and not n.following and not n.arrived_exit)
 		return at_nodes(waiting if not waiting.is_empty() else tree().get_nodes_in_group("exit"))
 
 	func progress_text() -> String:
-		var freed := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and (n.following or n.arrived_exit)).size()
-		var safe := npcs.filter(func(n: Node) -> bool: return is_instance_valid(n) and n.arrived_exit).size()
+		var freed := npcs.filter(func(n: Variant) -> bool: return is_instance_valid(n) and (n.following or n.arrived_exit)).size()
+		var safe := npcs.filter(func(n: Variant) -> bool: return is_instance_valid(n) and n.arrived_exit).size()
 		return Lang.later("%s (freed %d/%d, safe %d)", [text, freed, npcs.size(), safe])
 
 
@@ -278,7 +278,7 @@ class Destroy:
 		return at_nodes(targets.filter(func(t: Variant) -> bool: return is_instance_valid(t) and not t.dead))
 
 	func progress_text() -> String:
-		var left := targets.filter(func(t: Node) -> bool: return is_instance_valid(t) and not t.dead).size()
+		var left := targets.filter(func(t: Variant) -> bool: return is_instance_valid(t) and not t.dead).size()
 		return Lang.later("%s (%d/%d)", [text, targets.size() - left, targets.size()])
 
 

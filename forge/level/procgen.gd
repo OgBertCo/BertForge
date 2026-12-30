@@ -415,7 +415,7 @@ static func _build(template: String, seed_: int, size: String, opts: Dictionary)
 		themes.append(tp.theme)
 	d.meta = {"name": Lang.later("%s #%d", [tp.name, posmod(seed_, 10000)]), "id": "procgen_%s" % template, "mode": "mission",
 		"themes": themes, "reward": reward + difficulty * 200, "objectives": objectives, "radio": radio,
-		"waves": waves, "sequential": false, "music": "synth:tension", "combat_music": "synth:combat",
+		"waves": waves, "sequential": false, "music": "list:tension", "combat_music": "list:combat",
 		"opts": d.meta.get("opts", {}), "rots": d.meta.get("rots", {})}
 	if long:
 		d.meta["areas"] = range(sections.size()).map(func(si: int) -> Dictionary:

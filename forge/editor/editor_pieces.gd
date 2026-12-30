@@ -553,6 +553,8 @@ func self_test() -> bool:
 	for f in 2:
 		d.set_ch(10, 5, f, "E")
 		d.set_opts(10, 5, f, {"doors": "sw" if f == 0 else "s"})
+	d.set_ch(6, 5, 0, "Z")
+	d.set_opts(6, 5, 0, {"zone": "z", "w": 3, "dx": 0.5})
 	d.set_ch(5, 8, 0, "|")
 	d.set_ch(5, 8, 1, "_")
 	d.meta["props"] = [{"prop": prop, "pos": [20.0, 0.0, 25.0], "yaw": 30.0}, {"light": [1, 1, 1], "pos": [21.0, 2.6, 16.0]}]
@@ -569,6 +571,8 @@ func self_test() -> bool:
 	check.call("a turned piece is as wide as it was deep", one.width == 6 and one.height == 8)
 	check.call("what faced west faces north", one.ch(2, 5, 0) == foe and one.rot(2, 5, 0) == 0 and one.opts(2, 5, 0).get("tag", "") == "boss")
 	check.call("a ramp east goes south", one.find_all("V").size() == 2 and one.find_all(">").is_empty())
+	check.call("a zone turns with what it's beside", one.rot(4, 2, 0) == 1 and float(one.opts(4, 2, 0).get("dx", 0)) == 0.5
+		and LevelPiece.mirrored(p).opts(5, 1, 0).get("dx") == -0.5)
 	check.call("an elevator's doors turn too", str(one.opts(4, 6, 0).doors) == "nw" and str(one.opts(4, 6, 1).doors) == "w")
 	check.call("and a ladder", (way.call(one) as Vector3).is_equal_approx((way.call(p) as Vector3).rotated(Vector3.UP, -PI / 2.0)))
 	check.call("and an area", one.meta.areas[0].rect == [1, 1, 4, 6])
@@ -608,7 +612,7 @@ func self_test() -> bool:
 	var n := ed.ghost.make()
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	ed.add_child(n)
-	check.call("you see all of it", PreviewRenderer.model_aabb(n).size.y > 8.5 and PreviewRenderer.model_aabb(n).size.x > 23.9 and ed.ghost._things.get_child_count() == 6)
+	check.call("you see all of it", PreviewRenderer.model_aabb(n).size.y > 8.5 and PreviewRenderer.model_aabb(n).size.x > 23.9 and ed.ghost._things.get_child_count() == 7)
 	n.free()
 	ed.ghost.refresh()
 	check.call("and nothing has changed yet", all.call(ed.data) == before and ed._undo.is_empty())

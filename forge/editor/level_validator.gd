@@ -121,7 +121,26 @@ static func check(d: LevelData) -> Array:
 	_check_guards(d, out)
 	_check_games(d, out)
 	_check_sky(d, out)
+	_check_music(d, out)
 	return out
+
+
+## Music that isn't there would only be silence (§13.2).
+static func _check_music(d: LevelData, out: Array) -> void:
+	var named := [d.meta.get("music", ""), d.meta.get("combat_music", "")]
+	if not WaveGame.row_in(d).is_empty():
+		named.append_array((WaveGame.rules_of(WaveGame.row_in(d)).get("music", {}) as Dictionary).values())
+	for z: Dictionary in d.meta.get("music_zones", []):
+		named.append(z.get("track", ""))
+	for k: Variant in (d.meta.get("opts", {}) as Dictionary).values():
+		if k is Dictionary:
+			named.append((k as Dictionary).get("music", ""))
+	var known := EditorZones.tracks()
+	for t: Variant in named:
+		var track := str(t)
+		if track == "" or known.has(track) or track.begins_with("res://") and ResourceLoader.exists(track) or track.begins_with("list:") and not Sfx.music_list(track.substr(5)).is_empty():
+			continue
+		out.append(_w("There's no music called '%s'." % track, Vector3i(-1, -1, -1)))
 
 
 ## Weather nobody has heard of, and cold with nowhere to get warm (§10.14, §7.15).
@@ -258,7 +277,7 @@ static func _check_ropes(d: LevelData, out: Array) -> void:
 static func _check_games(d: LevelData, out: Array) -> void:
 	var flags := {}
 	for p: Dictionary in d.meta.get("props", []):
-		var bad := FlagStand.problem(d, p) if p.has("flag") else (BuySpot.problem(d, p) if p.has("sell") else "")
+		var bad := Stands.problem(d, p)
 		if bad != "":
 			out.append(_w(bad, LevelPiece.cell_of(d, p)))
 		if p.has("flag"):

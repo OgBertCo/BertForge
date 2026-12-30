@@ -231,6 +231,7 @@ func _run() -> void:
 		pusher.queue_free()
 		shut.queue_free()
 		await get_tree().physics_frame
+	await _gone()
 	# 11. Pip's Bull Rush charges forward and hurls what it hits
 	if TestKit.lacks("Bull Rush", {"characters": ["pip"]}):
 		return
@@ -254,3 +255,53 @@ func _run() -> void:
 	check("Bull Rush charges forward and hits (moved %.1f m, enemy hp %d -> %d)" % [pip.global_position.x - start_x, int(bull_hp), int(bull.hp)],
 		rush != null and pip.global_position.x - start_x > 3.0 and bull.hp < bull_hp)
 	pip.queue_free()
+
+
+## Whoever did it can be gone by the time it matters: dead and taken away, a copy gone up in smoke, a player who has left. Godot stops
+## at a freed object that's cast or handed on, so whatever remembers somebody has to ask first.
+func _gone() -> void:
+	var at := func(x: int, y: int) -> Enemy:
+		var e := _enemy(LevelData.cell_center(x, y, 0) + Vector3.UP * 0.1)
+		e.material = "organic"
+		e.hp = 1000.0
+		return e
+	for n in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("puddle"):
+		n.queue_free()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var by: Enemy = at.call(1, 1)
+	var first: Enemy = at.call(3, 3)
+	var beside := _enemy(first.global_position + Vector3(0.8, 0, 0))
+	beside.material = "organic"
+	beside.hp = 1000.0
+	var cut: Enemy = at.call(3, 5)
+	var pool := LiquidPuddle.new()
+	level.entities.add_child(pool)
+	pool.global_position = LevelData.cell_center(6, 5, 0)
+	FireSystem.ignite(first, by)
+	pool.light(by)
+	cut.take_damage({"amount": 1.0, "kind": "bullet", "bleed": 5.0, "source": by})
+	cut.frozen = false                         # a frozen one doesn't bleed either
+	cut.def = cut.def.merged({"speed": 0.0}, true)
+	by.free()
+	await get_tree().create_timer(0.2, false).timeout
+	var hp := cut.hp
+	var late := _enemy(pool.global_position + Vector3.UP * 0.1)
+	late.material = "organic"
+	late.hp = 1000.0
+	await get_tree().create_timer(2.4, false).timeout
+	check("who started a fire is gone: it burns and spreads all the same", FireSystem.is_burning(beside) and beside.hp < 1000.0)
+	check("so does a burning pool", FireSystem.is_burning(late) and late.hp < 1000.0)
+	check("a wound bleeds on without whoever dealt it (%.1f)" % (hp - cut.hp), hp - cut.hp > 5.0)
+	var held: Enemy = at.call(5, 3)
+	var who := Node3D.new()
+	level.entities.add_child(who)
+	held.def = held.def.merged({"takedown": 0.5}, true)
+	held.seize(who)
+	who.free()
+	await get_tree().create_timer(0.5, false).timeout
+	check("and a blow from behind lands", held.hp < 1000.0 and not held._seized)
+	for e: Enemy in [first, beside, cut, late, held]:
+		e.queue_free()
+	pool.queue_free()
+	await get_tree().physics_frame

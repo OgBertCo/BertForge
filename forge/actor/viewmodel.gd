@@ -32,6 +32,7 @@ var muzzles := {}
 var guns := {}
 var aim_at := {}                # "r" / "l" -> where the grip goes to put the sights on the crosshair
 var _arms := {}                 # {"r": Mesh, "l": Mesh, "hand_r": Vector3, "hand_l": Vector3}
+var _lips: Node3D                  # what's between their lips (WeaponHandler.take)
 var _hold_l := Vector3.INF        # where on the gun a drawn left hand has hold, INF = it goes its own way
 var _sleeves := {}                # "r" / "l" -> {node, wrist, down, scale} of a drawn arm that hits: its sleeve follows the elbow
 var _arm_scale := Vector3.ONE * ARM_SCALE
@@ -115,6 +116,16 @@ func rebuild() -> void:
 	muzzles.clear()
 	_sleeves.clear()
 	_hold_l = Vector3.INF
+	if _lips:
+		_lips.queue_free()
+		_lips = null
+	if handler.item.has("lips"):
+		_lips = BodyUtil.weapon_model({"model": handler.item.lips}, 0.012, AmericanoLook.active or _arms.has("ink_r"))
+		_lips.visible = false
+		add_child(_lips)
+		for g in [_lips] + _lips.find_children("*", "GeometryInstance3D", true, false):
+			if g is GeometryInstance3D:
+				_make_vm(g, _lips.has_meta("recipe"))
 	var r_key := handler.right
 	var l_key := handler.left
 	var rd := handler.def_of(r_key) if handler.item.is_empty() else handler.item
@@ -354,6 +365,8 @@ func _process(delta: float) -> void:
 	_rect.visible = shown
 	for h in anchors:
 		(anchors[h] as Node3D).visible = shown
+	if _lips:
+		_lips.visible = shown
 	if cam == null:
 		return
 	global_transform = cam.global_transform
@@ -378,12 +391,22 @@ func _process(delta: float) -> void:
 		var pos: Vector3
 		var rot := Vector3.ZERO
 		var side := 1.0 if h == "r" else -1.0
-		if not handler.item.is_empty():                 # up to the mouth, head back, and down again
+		if handler.at_mouth():                          # up to the mouth, head back, and down again
 			var u := 1.0 - handler.holding / maxf(handler.item_len, 0.05)
 			var up := smoothstep(0.0, 0.30, u) * (1.0 - smoothstep(0.82, 1.0, u))
 			var tip := smoothstep(0.22, 0.48, u) * (1.0 - smoothstep(0.74, 0.92, u))
+			var bends := tip * float(handler.item.get("tip", 1.0))
+			if _lips:                                   # a light for what's between their lips, and the hand is gone again
+				var lit := smoothstep(0.05, 0.20, u) * (1.0 - smoothstep(0.42, 0.58, u))
+				pos = Vector3(0.26, -0.52, -0.40).lerp(Vector3(0.055, -0.185, -0.355), lit) if h == "r" else Vector3(-0.32, -0.60, -0.36)
+				rot = Vector3(0.20, 0.35, 0.45) * lit if h == "r" else Vector3.ZERO
+				if h == "r":
+					_smokes(u)
+				a.position = a.position.lerp(pos, minf(delta * 18.0, 1.0))
+				a.rotation = a.rotation.lerp(rot, minf(delta * 18.0, 1.0))
+				continue
 			pos = Vector3(0.24, -0.42, -0.44).lerp(Vector3(0.10, -0.17, -0.36), up).lerp(Vector3(0.02, -0.125 + sin(u * 38.0) * 0.003, -0.31), tip) if h == "r" else Vector3(-0.32, -0.46, -0.36)
-			rot = Vector3(0.10 + 1.75 * tip, 0.0, 0.12 * up * (1.0 - tip)) if h == "r" else Vector3.ZERO
+			rot = Vector3(0.10 + 1.75 * bends, 0.0, 0.12 * up * (1.0 - tip)) if h == "r" else Vector3.ZERO
 		elif melee:
 			pos = Vector3(0.17 * side, -0.2, -0.36)
 			rot = Vector3(0.35, 0.15 * side, 0.0)
@@ -463,6 +486,13 @@ func _process(delta: float) -> void:
 		a.rotation = a.rotation.lerp(rot, minf(delta * 20.0, 1.0))
 		if _sleeves.has(h):
 			_follow_elbow(a, _sleeves[h], side)
+
+
+## What's between their lips sticks out below the middle of the picture, dips while they draw on it, and is gone with the hand's last move.
+func _smokes(u: float) -> void:
+	var there := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.90, 1.0, u))
+	_lips.position = Vector3(0.012, lerpf(-0.24, -0.128, there) + sin(u * 17.0) * 0.004, -0.235)
+	_lips.rotation = Vector3(0.10 + sin(u * 17.0) * 0.05, PI + 0.10, 0.0)
 
 
 ## The sleeve of an arm that hits runs from the wrist to where the elbow is, however the hand is turned.

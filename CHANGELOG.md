@@ -8,6 +8,42 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.22.0
+
+- **Endless waves that differ** (`docs/ENGINE.md` §7.14). Every third wave is another kind of trouble: a rush, a firing line, a blackout, or a few elites. They take turns, and a game adds its own as rows.
+- **More to spend points on.** A workbench makes the gun in your hand better, twice. Traps run for a while: walk them through a gate of lightning. And windows and doorways can be boarded up, plank by plank; enemies tear the planks off again. Between two waves there are 24 seconds for all that, and after a boss's wave everything is boarded up again by itself.
+- **Power-ups** that enemies leave lying: double points, one hit is enough, everything loaded, a clean sweep, everything patched up, half price. Whoever takes one has it for everybody.
+- **Goals during a run,** and a way out. Any objective beside the waves is one: it starts with a wave, pays points or a power-up, can run out and come back. Restore the power, find the parts, hold the place, and get out alive. The menu remembers your best wave, and that you got out.
+- **No Vacancy,** a second map for waves, drawn in Chibi no Americano: a motel on three storeys round a pool, at night, with its staff at the windows. Three goals to the van in the garage, two bosses, and always another way round.
+- **Graveyard Shift** is a new map, really: boarded windows all round, the workbench and traps, power to restore, a helicopter to call, and three bosses that take turns.
+- **Lights out** (§10.18): `level.blackout(true)` for any level, with red emergency lamps and a torch for everybody.
+- **Lightning gates** (§6.11), for switches and clocks as well as for traps.
+- **For drawn levels:** `stars` and `cloud_color` in a theme's `env`, a pillbox hat and a cook's hat, and enemies with their melee weapon in the hand (`"model"`).
+- **Orbit,** a new character in Chibi no Americano: a white rabbit who fights in the Bun-Fu style. He hops as if on the moon, springs off people instead of kicking them across the room, stops for a quick smoke when it hurts, fills the air with fists for five seconds, and when that isn't enough there are four of him.
+- **Better sounds, and more of them** (§13.2). Guns, reloading, blows and explosions are made anew; every gun has its own shot and its own way to reload, and an enemy's sounds different from yours. Steps depend on what's underfoot: stone, tiles, wood, metal, gratings, carpet, grass, dirt, gravel, sand, snow, mud. Health, armour, ammunition, guns, keys, finds and items each sound different when picked up. And whatever is heard often has several takes: never the same one twice in a row.
+- **Twenty-two pieces of music** instead of four short loops, in lists that take turns: `list:calm`, `list:chill`, `list:tension`, `list:combat`, `list:eerie`, `list:siege`, `list:boss`. Two fights in a row don't have the same music, and nor does a long walk.
+- **Music that goes with the waves** (§7.14, §13.2). Between two waves something builds up slowly and is at its worst exactly when they come; then it's a fight, and a boss has music of their own. It's a row in the rules, `"music"`, with a track or a list for each. `Sfx.rise_music()` does the same for a countdown of yours.
+- **A sound board** to hear all of it at a click (main menu, Create).
+- **A game's own sounds, pieces and lists** are rows in `game/defs/sounds.gd`. Recordings: several takes (`<key>_2.ogg`), music in `game/assets/music/` named after its list (`calm_1.ogg`), and `game/assets/local/` for files that may be used but not passed on: git leaves it alone, and `repo_check` watches.
+- **To build abilities from** (§8.3): copies that enemies fall for (`Decoy`), a hail of fists (`FistStorm`), smoke (`Fx.smoke`), something between the lips (`lips`), busy fists (`weapons.box`), a hit that only shoves (`shove`) or is one of many (`light`). A bot asks an ability whether it makes sense just now (`bot_would`).
+- **More for drawn bodies** (§9.7): rabbit ears, a hood, sneakers with socks, half gloves, patches, tufts at the cheeks, a tail, a nose, a broader jaw.
+- **Exits, zones and triggers can sit beside the middle of their cell** (`dx`, `dz` in metres, §10.2): at a door, round a vehicle.
+- **A bot that can play waves:** `--autoplay` buys, boards up and goes after the goals, to try out a map or its numbers.
+- **Enemies go round what's in their way.** Whoever walked straight into a planter or a barrel stayed there for good, in every mode. Now they take a few steps to the side. And those who fight up close run straight at you only where they fit through; otherwise they take the way through the door.
+- **Enemies in waves come in where the way to you is short on foot,** not as the crow flies: right overhead can be a long way round.
+- **Fixed: enemies who stood at exactly the same spot threw each other into the sky,** hundreds of metres up, and a wave couldn't end. They come apart to the side, and whoever comes in takes a free place.
+- **Fixed: a wave of one enemy was over before the enemy was there.**
+- **Fixed: a wave could end with enemies left on the map.** Those a boss sends for were nobody's: not counted, and still there in the break. They belong to the wave now, and it isn't over before the last of them is gone.
+- **Fixed: big hands and guns.** In first person the sleeve of a broad arm hid the hand and half the gun; seen from outside a big fist swallowed a small gun whole. Such arms get narrower towards the wrist now, and big fists hold bigger guns.
+- **Fixed: a crash when somebody's target was gone altogether,** like a copy that has gone up in smoke: a bot at the wheel still looked for it. The same went for fire and wounds whose cause was gone, a blow from behind, prompts, and the count of survivors to lead out.
+- **Fixed: music that stopped for good** after two or three quick changes in a row.
+- **Fixed: a wall flickered** where water on an upper storey lies right behind it, or stairs stand on top of it.
+- **Fixed: water on an upper storey** was hidden where there was a wall underneath.
+- **Fixed: small things that flickered,** where two parts lay in the same plane: the frames of elevator doors, seen from inside, the corners of blinking platforms, targets on a post, the grip of a zipline. `longlevel_test` looks at everything in the palette for that now.
+
+**For your game:** nothing has to change. Levels that say `synth:ambient` or `synth:combat` still play those short loops; write `list:calm` and `list:combat` instead for music that doesn't repeat so soon. Your recordings go on replacing what they replaced, and a recording of `footstep` or `pickup` stands for all the finer ones too. New table: `sounds`, which may be missing. Waves have their own music only where `"music"` says so, in the objective's row or in `RULES` of the `waves` table: `{"rest": "list:dread", "wave": "list:siege", "boss": "list:boss"}`. If abilities or enemies of yours keep a target, ask `is_instance_valid()` before using it, and before `as`, `is` or handing it to a function too: a copy of somebody can be gone altogether. A level with `{"type": "waves"}` has different waves and power-ups from now on; `"round_every": 0` and `"drop": 0` in its row, or in `RULES` of the `waves` table, leave them out. In such a level, an objective of the same stage that has
+`wave`, `after`, `pay`, `boon` or `ends` is a goal, and isn't needed to win. New tables: `ROUNDS` and `POWERUPS` in `game/defs/waves.gd`, `MARKS` in `game/defs/weapons.gd`; all three may be missing. `W` cells do best outside now, with boarded windows for the way in.
+
 ## 1.21.0
 
 - **An item bar for battle royales** (`docs/ENGINE.md` §6.12). Five places, gone through with the wheel, for guns and for what heals: whoever finds a sixth thing has to choose. G puts something down, interact swaps it for what lies there.

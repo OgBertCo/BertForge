@@ -104,6 +104,8 @@ var dead := false
 var kills := 0
 var deaths := 0
 var score := 0                     # points to spend (a wave game)
+var fury := 1.0                    # how many times as much what they do hurts enemies, for a while (WaveBoons)
+var _using := INF                  # seconds until the key that's held uses the same thing again
 var perks := {}                    # what they've bought with them: id -> row
 var recover := 0.0                 # health a second that comes back by itself...
 var recover_after := 5.0           # ...once nothing has hurt them for so many seconds (a wave game)
@@ -1135,6 +1137,7 @@ func _landing(pre_vel: Vector3) -> void:
 	if on and not _was_floor:
 		if pre_vel.y < -4.0 and wading.depth < 0.2:
 			Sfx.play_at("land", global_position, clampf((-pre_vel.y - 4.0) * 0.8 - 6.0, -8.0, 4.0))
+			Sfx.play_at(_step_sound(), global_position, clampf((-pre_vel.y - 4.0) * 0.8, 0.0, 6.0))
 			if level:
 				level.stealth.step(self, 1.5)
 		if pre_vel.y < -14.0 and level:
@@ -1149,6 +1152,17 @@ func _landing(pre_vel: Vector3) -> void:
 	_was_floor = on
 
 
+## By what they stand on: the floor of the level, or something that moves and is made of metal.
+func _step_sound() -> String:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		if hit.get_normal().y > 0.7:
+			var on := hit.get_collider()
+			if on is AnimatableBody3D or on is RigidBody3D or on is Vehicle:
+				return Sfx.step("metal")
+	return Sfx.step(level.underfoot(global_position)) if level else "footstep"
+
+
 func _footsteps(real: float) -> void:
 	var s := hspeed()
 	if is_on_floor() and not sliding and s > 1.0:
@@ -1156,7 +1170,7 @@ func _footsteps(real: float) -> void:
 		bob_t += real * s * 1.2
 		if step_t <= 0.0:
 			step_t = 3.0 / maxf(s, 1.0)
-			Sfx.play_at("footstep", global_position, (-4.0 if not sprint_on() else -1.0) - 7.0 * crouch_amt)
+			Sfx.play_at(_step_sound(), global_position, (-4.0 if not sprint_on() else -1.0) - 7.0 * crouch_amt)
 			if level:
 				level.stealth.step(self, 2.0 if sprint_on() else 1.0)
 
@@ -1282,7 +1296,7 @@ func _update_body_model(real: float) -> void:
 	body_model.tipsy = tipsy.seen
 	body_model.rotation.z = tipsy.lean() if not ride.on and climb.on == null and not swim.active else 0.0
 	if not puppet:
-		body_model.drinks = weapons != null and not weapons.item.is_empty()
+		body_model.drinks = weapons != null and weapons.at_mouth()
 	_tuck()
 	if climb.on:
 		climb.pose(body_model)
@@ -1397,11 +1411,16 @@ func _update_interact() -> void:
 			best = find
 	focus = best
 	focus_prompt = best.interact_prompt(self) if best else ""
+	_using -= Game.real_delta(get_physics_process_delta_time())
 	if input.just_pressed("interact"):
 		interact_pressed.emit()
 		_reached = Time.get_ticks_msec()
 		if focus:
 			_use(focus)
+			_using = float(focus.keep_using) if "keep_using" in focus else INF
+	elif focus and "keep_using" in focus and _using <= 0.0 and input.is_held("interact"):         # planks go up one after another
+		_use(focus)
+		_using = float(focus.keep_using)
 	elif focus is Zipline and not is_on_floor() and Time.get_ticks_msec() - _reached < REACH_BUFFER:
 		focus.interact(self)                  # a moment too early is early enough
 	_keep_helping(Game.real_delta(get_physics_process_delta_time()))
@@ -1500,6 +1519,9 @@ func take_damage(info: Dictionary) -> Dictionary:
 	if launch.length() > 0.1:
 		velocity += launch.limit_length(18.0) * 0.45
 		momentum = true
+	if info.has("shove"):
+		velocity += info.shove as Vector3
+		momentum = true
 	if info.has("stun"):
 		stun(float(info.stun))
 	if src != null and src != self:
@@ -1509,7 +1531,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 	damaged.emit(amt, from)
 	_bleed(info, amt)
 	if body_model:
-		body_model.flash()
+		body_model.flash(0.45 if info.get("light") == true else 1.0)
 		body_model.flinch()
 	if is_local:
 		Sfx.play("hurt", -4.0)
@@ -2008,7 +2030,7 @@ func _puppet_update(delta: float) -> void:
 
 
 func net_flags() -> int:
-	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9) | (int(away) << 11) | (roundi(tipsy.level * 3.0) << 12) | (int(weapons != null and not weapons.item.is_empty()) << 14) | (int(rolling) << 15)
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9) | (int(away) << 11) | (roundi(tipsy.level * 3.0) << 12) | (int(weapons != null and weapons.at_mouth()) << 14) | (int(rolling) << 15)
 
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character

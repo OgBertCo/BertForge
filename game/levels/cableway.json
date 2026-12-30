@@ -58,7 +58,7 @@
   ],
   "auto_light_step": 4,
   "auto_lights": true,
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "hints": [
     {
       "do": "zipline",
@@ -84,7 +84,7 @@
   ],
   "id": "cableway",
   "mode": "mission",
-  "music": "synth:ambient",
+  "music": "list:calm",
   "name": "Cableway",
   "objectives": [
     {

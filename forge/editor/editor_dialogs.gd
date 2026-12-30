@@ -89,7 +89,7 @@ static func settings(ed: LevelEditor) -> void:
 	f.response_eta = _row(g, "Response squad after first shot (s, 0 = off)", _line(d.meta.get("response_eta", 0)))
 	f.response = _row(g, "Response squad wave name", _line(d.meta.get("response", "response")))
 	f.pickup_respawn = _row(g, "Pickup respawn (s, 0 = once)", _line(d.meta.get("pickup_respawn", 0)))
-	f.music = _row(g, "Music (res:// path or synth:ambient / chill / tension / combat)", _line(d.meta.get("music", "")))
+	f.music = _row(g, "Music (list:calm / chill / tension / eerie / combat, or a res:// path)", _line(d.meta.get("music", "")))
 	f.combat_music = _row(g, "Music while enemies hunt you", _line(d.meta.get("combat_music", "")))
 	f.auto_lights = _row(g, "Auto-lights in roofed areas", _check(bool(d.meta.get("auto_lights", false))))
 	f.stealth = _row(g, "Made for sneaking: enemies need to see you properly, hear steps, find bodies", _check(Stealth.sneaking(d)))

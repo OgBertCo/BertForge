@@ -233,7 +233,7 @@ func _build() -> void:
 		"target":
 			add_to_group("damageable")
 			collision_layer = Layers.WORLD | Layers.BARRIER
-			Elevator._box(self, Vector3(0.12, 0.12, 0.16), at + Vector3(0, 0, -0.08), dark)
+			Elevator._box(self, Vector3(0.12, 0.12, 0.2), at + Vector3(0, 0, -0.08), dark)
 			_arm = Node3D.new()
 			_arm.position = at + Vector3(0, 0, -0.18)
 			add_child(_arm)

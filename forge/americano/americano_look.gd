@@ -40,6 +40,9 @@ static func environment(en: Environment, e: Dictionary) -> void:
 		m.set_shader_parameter("horizon", Color(e.get("sky_horizon", "#ffbf82")))
 		m.set_shader_parameter("ground", Color(e.get("ground", "#d89a70")))
 		m.set_shader_parameter("clouds", float(e.get("clouds", 0.5)))
+		m.set_shader_parameter("stars", float(e.get("stars", 0.0)))
+		if e.has("cloud_color"):
+			m.set_shader_parameter("cloud_color", Color(str(e.cloud_color)))
 		if en.sky == null:
 			en.sky = Sky.new()
 		en.sky.sky_material = m

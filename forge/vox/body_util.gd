@@ -83,6 +83,40 @@ static func placeholder(color := Color(0.6, 0.6, 0.65), height := 1.8) -> MeshIn
 ## Chibi no Americano sculpt called "gun_" + the model's name, if the game has one; else the voxel
 ## file; else a plain box.
 static func weapon_model(w: Dictionary, voxel := 0.012, drawn := AmericanoLook.active) -> Node3D:
+	var n := _plain_weapon(w, voxel, drawn)
+	if n and w.has("glow"):                        # somebody has worked on it (Tiers.MARKS)
+		var m := _sheen(Color(str(w.glow)))
+		for g: Node in ([n] as Array[Node]) + n.find_children("*", "GeometryInstance3D", true, false):
+			if g is GeometryInstance3D:
+				(g as GeometryInstance3D).material_overlay = m
+	return n
+
+
+static var _sheens := {}
+
+## Edges that glow in this colour, and a band that runs along the gun now and then.
+static func _sheen(c: Color) -> ShaderMaterial:
+	if _sheens.has(c):
+		return _sheens[c]
+	var s := Shader.new()
+	s.code = """shader_type spatial;
+render_mode unshaded, blend_add, shadows_disabled;
+uniform vec3 tone;
+varying vec3 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	float rim = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+	float band = smoothstep(0.03, 0.0, abs(at.z - mix(-0.5, 0.9, fract(TIME * 0.28))));
+	ALBEDO = tone * (0.025 + rim * 0.22 + band * 0.3);
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = s
+	m.set_shader_parameter("tone", Vector3(c.r, c.g, c.b))
+	_sheens[c] = m
+	return m
+
+
+static func _plain_weapon(w: Dictionary, voxel: float, drawn: bool) -> Node3D:
 	var sculpt := "gun_" + str(w.get("model", w.get("key", "")))
 	if (drawn or not FileAccess.file_exists(Registry.vox("weapons", w.get("model", w.get("key", ""))))) and AmericanoProp.has(sculpt):
 		var g := AmericanoProp.make(sculpt)
@@ -106,9 +140,16 @@ static func warm_guns(ids: Array) -> void:
 		weapon_model(Registry.weapon(id), 0.012, AmericanoLook.active).free()
 
 
-## The gun a body should hold: a drawn character carries drawn guns wherever they go.
+## The gun a body should hold: a drawn character carries drawn guns wherever they go, and a big fist one that's big enough
+## for it, held so that the fist doesn't swallow it.
 static func gun_for(body: Node, w: Dictionary) -> Node3D:
-	return weapon_model(w, 0.012, AmericanoLook.active or body is AmericanoCharacter)
+	var g := weapon_model(w, 0.012, AmericanoLook.active or body is AmericanoCharacter)
+	if g and body is AmericanoCharacter and w.get("type", "melee") != "melee":
+		var big := AmericanoBody.hand_of((body as AmericanoCharacter).body_id) - 1.2
+		if big > 0.0:
+			g.scale *= 1.0 + big * 0.6
+			g.position += Vector3(0, 0.045, 0.135) * big
+	return g
 
 
 ## Where a weapon model's shots leave it, and the point the eye looks along to aim it: {muzzle:

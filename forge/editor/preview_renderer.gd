@@ -184,7 +184,7 @@ static func build_model(entry: Dictionary, thumb := false) -> Node3D:
 				(root.get_child(-1) as Node3D).rotation.y += PI
 		"stand":
 			var row: Dictionary = m.get("row", {})
-			root.add_child(FlagStand.stand_in(row) if row.has("flag") else BuySpot.stand_in(row))
+			root.add_child(Stands.stand_in(row))
 			if thumb and row.has("sell"):
 				(root.get_child(-1) as Node3D).rotation.y += PI
 		"mark":
@@ -250,10 +250,8 @@ static func free_thing(p: Dictionary, d: LevelData = null) -> Node3D:
 		n = WatchCamera.stand_in(p, d)
 	elif p.has("alarm"):
 		n = AlarmPanel.stand_in()
-	elif p.has("flag"):
-		n = FlagStand.stand_in(p)
-	elif p.has("sell"):
-		n = BuySpot.stand_in(p)
+	elif Stands.is_one(p):
+		n = Stands.stand_in(p)
 	else:
 		n = Node3D.new()
 		var art := Prop.build_model(Registry.prop(p.get("prop", "")))

@@ -10,6 +10,7 @@ extends PlayScene
 const SAY_EVERY := 0.25             # seconds between two looks at how the mission stands, for the guests
 
 static var _kept := {}              # with others: what we had on us at the last checkpoint. It's the host who goes back to it
+static var current: MissionScene
 
 var player: ForgePlayer
 var director: MissionDirector
@@ -18,6 +19,10 @@ var hints: Hints
 var way: Wayfinder
 var data: LevelData
 var waves := {}                 # the rules if this is a game in waves (WaveGame), {} if not
+var boons: WaveBoons             # its power-ups; null if it isn't one
+var _round := ""                 # what's different about the wave, as far as this machine has seen to it
+var _sky := ""                   # the weather there was before that
+var _planks := {}                # player -> planks they've been paid for in this wave
 var begun := false               # with others: everybody is there, or we've stopped waiting
 var _wait := 0.0
 var _said := {}
@@ -33,6 +38,7 @@ var earned := 0                 # experience so far; it only counts once the mis
 
 
 func _ready() -> void:
+	current = self
 	online = Game.params.get("online", false) == true and Net.is_online()
 	local_id = Net.my_id() if online else 1
 	level_path = Game.params.get("level", Game.args.get("level", Registry.path("default_mission", "")))
@@ -100,9 +106,20 @@ func _set_up() -> void:
 	director.mission_failed.connect(_on_failed)
 	director.checkpoint_reached.connect(_save_checkpoint)
 	director.wave_cleared.connect(_on_wave_cleared)
+	director.goal_reached.connect(_on_goal)
 	if online:
 		player.downs = true
 	if not waves.is_empty():
+		boons = WaveBoons.new()
+		boons.scene = self
+		add_child(boons)
+		for o: ObjectiveBase in director.objectives:
+			if o is WaveGame:
+				(o as WaveGame).boons = boons
+		var tally := WaveView.new()
+		tally.scene = self
+		tally.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hud.extra.add_child(tally)
 		_best = Campaign.wave_best(_wave_key())
 		_breathes(player)
 		player.struck.connect(_pay)
@@ -149,6 +166,10 @@ func _process(delta: float) -> void:
 		if _wait <= 0.0 or Net.roster.keys().all(func(id: int) -> bool: return entries.has(id)):
 			tell(&"_go", [])
 			_begin()
+	if director.round_id != _round:
+		_follow_round()
+	if boons and Engine.get_process_frames() % 15 == 0:
+		_marks()
 	if player.downs or online:
 		_mind_each_other(real)
 	if hosting():
@@ -167,6 +188,8 @@ func _physics_process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	super()
+	if current == self:
+		current = null
 	BuySpot.open = false
 	SaveSlots.touch()
 
@@ -218,6 +241,8 @@ func _spawn_player(at := Vector3.INF, face := 0.0) -> void:
 	if Game.flag("autoplay"):
 		var bb := BotBrain.new()
 		bb.difficulty = 2
+		if not waves.is_empty():
+			bb.waves = WaveBot.new()
 		brain = bb
 	player.setup(runner, brain, true)
 	Progress.equip(player.profile, runner)
@@ -450,10 +475,111 @@ func _pay(target: Node, r: Dictionary) -> void:
 	if not killed and _paid.has(id):
 		return
 	_paid[id] = true
-	player.earn(WaveGame.pay_hit(waves, r.get("headshot", false) == true, killed, killed and player.weapons.is_melee()))
+	_earned(WaveGame.pay_hit(waves, r.get("headshot", false) == true, killed, killed and player.weapons.is_melee()))
+
+
+## Points for our own player, as many as they're worth just now.
+@rpc("authority", "reliable")
+func _earned(n: int) -> void:
+	if player and is_instance_valid(player):
+		player.earn(roundi(n * (boons.factor("points") if boons else 1.0) * float(WaveRounds.row(director.round_id).get("pay", 1.0))))
+
+
+## Host: points for somebody, whichever machine they're at.
+func pay(p: ForgePlayer, n: int) -> void:
+	if waves.is_empty() or n <= 0 or p == null or p is Companion:
+		return
+	if p.puppet:
+		_earned.rpc_id(int(entries[id_of(p)].peer), n)
+	else:
+		_earned(n)
+
+
+## Host: `p` has put a plank back (Boards).
+func plank_up(p: ForgePlayer) -> void:
+	if waves.is_empty() or int(_planks.get(p, 0)) >= int(waves.planks):
+		return
+	_planks[p] = int(_planks.get(p, 0)) + 1
+	pay(p, int(waves.plank))
+
+
+## Between two waves?
+func in_pause() -> bool:
+	for o: ObjectiveBase in director.objectives:
+		if o is WaveGame:
+			return (o as WaveGame).pause > 0.0
+	return director.round_id == "" and hud.timer_value > 0.0
+
+
+## A wave that's different has begun, or is over: what goes with it, here.
+func _follow_round() -> void:
+	_round = director.round_id
+	var r := WaveRounds.row(_round)
+	level.blackout(r.get("dark", false) == true)
+	if guest() or not level.weather.on:
+		return
+	if str(r.get("weather", "")) != "":
+		_sky = level.weather.kind if _sky == "" else _sky
+		level.weather.change(str(r.weather), 4.0)
+	elif _sky != "":
+		level.weather.change(_sky, 8.0)
+		_sky = ""
+
+
+## In a game of waves the disc of a zone or of the way out is only there while there's something to do in it.
+func _marks() -> void:
+	for z: TriggerZone in get_tree().get_nodes_in_group("zone") + get_tree().get_nodes_in_group("exit"):
+		if z.mark:
+			z.mark.visible = director.objectives.any(func(o: ObjectiveBase) -> bool:
+				return o.active and (o.def.get("type", "") == "reach" if z.is_exit else str(o.def.get("zone", "")) == z.trigger_id))
+
+
+## Host: something there was to do is done.
+func _on_goal(o: ObjectiveBase) -> void:
+	var n := int(o.def.get("pay", 0))
+	if n > 0:
+		tell(&"_goal_paid", [n])
+		_goal_paid(n)
+	if o.def.has("boon") and boons:
+		boons.give(str(o.def.boon))
+
+
+@rpc("authority", "reliable")
+func _goal_paid(n: int) -> void:
+	if player and is_instance_valid(player):
+		player.earn(n)
+		HUD.toast(Lang.n("+%d point", "+%d points", n), UiKit.GOLD)
+
+
+@rpc("authority", "reliable")
+func _boon_lies(key: int, id: String, at: Vector3) -> void:
+	if boons:
+		boons.lie(key, id, at)
+
+
+@rpc("authority", "reliable")
+func _boon_gone(key: int) -> void:
+	if boons:
+		boons.gone(key)
+
+
+@rpc("authority", "reliable")
+func _boon_works(id: String, by: String) -> void:
+	if boons:
+		boons.works(id, by)
+
+
+## Somebody has come in later: what's running, and what's lying about.
+@rpc("authority", "reliable")
+func _boons_now(on: Dictionary, lying: Array) -> void:
+	if boons:
+		boons.on = on
+		for b: Array in lying:
+			boons.lie(b[0], b[1], b[2])
 
 
 func _on_wave_cleared(n: int) -> void:
+	_planks.clear()
 	_everybody_back()
 	tell(&"_wave_over", [n])
 	_wave_over(n)
@@ -462,22 +588,24 @@ func _on_wave_cleared(n: int) -> void:
 @rpc("authority", "reliable")
 func _wave_over(n: int) -> void:
 	if player and player.is_alive():
-		player.earn(int(waves.get("cleared", 0)))
+		_earned(int(waves.get("cleared", 0)))
 	if not from_editor:
 		Campaign.note_wave(_wave_key(), n)
 
 
-## A game without an end is over: what it was worth.
-func _waves_end() -> void:
+## A game without an end is over: what it was worth. `out`: they've found the way out.
+func _waves_end(out := false) -> void:
 	var n := maxi(_wave_now(), 1)
 	var got := _bank()
 	if not from_editor:
 		Campaign.note_wave(_wave_key(), n)
-	var line := Lang.t("You got to wave %d.", n)
+		if out:
+			Campaign.note_escape(_wave_key(), n)
+	var line := Lang.t("You got to wave %d.", n) if not out else Lang.t("You got out in wave %d.", n)
 	if _best > 0:
 		line += "  " + (Lang.t("Your best before: %d.", _best) if n > _best else Lang.t("Your best: %d.", _best))
 	var b := _end_buttons(false)
-	hud.end_screen(Lang.t("WAVE %d", n), "%s\n%s%s%s" % [Lang.t(data.meta.get("name", "")), line, _who_did_what(), got], n > _best, b)
+	hud.end_screen(Lang.t("OUT OF THERE") if out else Lang.t("WAVE %d", n), "%s\n%s%s%s" % [Lang.t(data.meta.get("name", "")), line, _who_did_what(), got], out or n > _best, b)
 
 
 # ------------------------------------------------------------------ the end
@@ -520,6 +648,12 @@ func _over(success: bool, reason: String, elapsed: float, kills: Dictionary) -> 
 
 func _on_complete() -> void:
 	_tell_end(true, "")
+	if director.got_out and not waves.is_empty():
+		_waves_end(true)
+		get_tree().paused = false
+		player.brain.set("enabled", false)
+		_report(true)
+		return
 	var reward := int(data.meta.get("reward", 0))
 	var t := "%d:%02d" % [int(director.elapsed) / 60, int(director.elapsed) % 60]
 	Game.state_for(player.char_id)["hp"] = player.hp
@@ -729,6 +863,8 @@ func _client_ready() -> void:
 	_welcome(to)
 	foes.welcome(to)
 	_mission.rpc_id(to, director.told())
+	if boons:
+		_boons_now.rpc_id(to, boons.on, boons.lying.keys().filter(func(k: int) -> bool: return is_instance_valid(boons.lying[k])).map(func(k: int) -> Array: return [k, boons.lying[k].id, boons.lying[k].global_position]))
 	if begun:
 		_go.rpc_id(to)
 

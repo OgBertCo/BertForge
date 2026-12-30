@@ -59,7 +59,7 @@
   ],
   "auto_light_step": 5,
   "auto_lights": true,
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "companions": [
     [
       "mox",
@@ -84,7 +84,7 @@
   ],
   "id": "waterworks",
   "mode": "mission",
-  "music": "synth:ambient",
+  "music": "list:calm",
   "music_zones": [
     {
       "rect": [
@@ -94,7 +94,7 @@
         30
       ],
       "storey": 1,
-      "track": "synth:tension"
+      "track": "list:tension"
     }
   ],
   "name": "Waterworks",

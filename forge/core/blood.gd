@@ -89,6 +89,8 @@ static func hit(victim: Node3D, info: Dictionary, amount: float, heavy := false,
 		Fx.burst(victim, point, -dir + Vector3.UP * 0.3, Color(0.92, 0.90, 0.86), 7 if heavy else 4, 3.0, 0.04, 0.0, 9.0, 0.35)
 		return
 	spray(victim, point, -dir + Vector3.UP * 0.3, heavy, color)
+	if info.get("light") == true and randf() > 0.15:      # one of ten a second
+		return
 	# a blast of pellets is one wound, not eight
 	var frame := Engine.get_physics_frames()
 	if how == "shotgun" and int(victim.get_meta("bled_frame", -1)) == frame:

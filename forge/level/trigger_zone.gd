@@ -12,6 +12,7 @@ var trigger_id := ""
 var size := Vector3(3, 4.5, 3)
 var once := true
 var is_zone := false
+var mark: MeshInstance3D         # the disc on the floor of a hold zone or an exit
 var is_exit := false
 var cutscene := ""              # a scene to play when it fires
 var checkpoint := false          # a mission saves its checkpoint when it fires (§7.8)
@@ -59,6 +60,7 @@ func _ready() -> void:
 		mi.material_override = m
 		mi.position.y = 0.03
 		add_child(mi)
+		mark = mi
 	body_entered.connect(_on_enter)
 	body_exited.connect(_on_exit)
 
@@ -98,8 +100,8 @@ func load_state(_d: Dictionary) -> void:
 
 
 func players_inside() -> Array:
-	return inside.filter(func(b: Node) -> bool: return is_instance_valid(b) and b.is_in_group("player") and (not b.has_method("is_alive") or b.is_alive()))
+	return inside.filter(func(b: Variant) -> bool: return is_instance_valid(b) and b.is_in_group("player") and (not b.has_method("is_alive") or b.is_alive()))
 
 
 func enemies_inside() -> Array:
-	return inside.filter(func(b: Node) -> bool: return is_instance_valid(b) and b.is_in_group("enemy") and b.is_alive())
+	return inside.filter(func(b: Variant) -> bool: return is_instance_valid(b) and b.is_in_group("enemy") and b.is_alive())

@@ -1,5 +1,5 @@
 {
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "fence": true,
   "ground": true,
   "id": "americano",
@@ -181,7 +181,7 @@
     }
   ],
   "mode": "mission",
-  "music": "synth:chill",
+  "music": "list:diner",
   "name": "The Americano",
   "objectives": [
     {

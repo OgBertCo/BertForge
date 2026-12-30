@@ -41,6 +41,15 @@ const KINDS := {
 		"phases": [
 			{"at": 0.5, "name": "The Pumpkeeper, under pressure", "say": "Flow must be maintained. You are a blockage.", "tint": "#ffb050", "speed": 4.8, "cooldown": 1.1,
 				"wave": {"count": 3, "kinds": ["skitter"]}, "moves": [{"move": "leap", "first": 2.0, "every": 7.0}, {"move": "volley", "first": 5.0, "count": 14}]}]},
+	# runs the loading bay, and runs at whoever's in the way of it
+	"foreman": {"name": "The Foreman", "group": "Bosses", "model": "brute", "rig": "realistic.rig.json", "tint": "#ffb347",
+		"scale": 1.5, "height": 2.65, "radius": 0.62, "boss": true, "hp": 480.0, "speed": 5.0,
+		"weapon": "enemy_claws", "melee": true, "damage": 26.0, "cooldown": 1.2, "burst": 1, "accuracy": 1.0, "range": 2.8, "windup": 0.5,
+		"armor": 0.75, "dazable": true, "material": "synthetic", "drop_chance": 0.0,
+		"moves": [{"move": "charge", "first": 3.0}, {"move": "slam", "first": 6.0}],
+		"phases": [
+			{"at": 0.5, "name": "The Foreman, on overtime", "say": "Break's over. Yours, I mean.", "tint": "#ff6a3a", "speed": 6.0, "cooldown": 0.9,
+				"wave": {"count": 3, "kinds": ["skitter"]}, "moves": [{"move": "charge", "first": 1.0, "every": 6.0}, {"move": "barrage", "first": 4.0, "count": 8}]}]},
 	# the repo crew (Chibi no Americano bodies): people, not machines
 	"repo_man": {"name": "Repo Man", "group": "Repo crew", "model": "repo",
 		"hp": 36.0, "speed": 4.6, "weapon": "enemy_smg", "damage": 5.0, "cooldown": 1.1, "burst": 4,
@@ -52,6 +61,41 @@ const KINDS := {
 		"hp": 240.0, "speed": 4.4, "weapon": "enemy_claws", "melee": true, "damage": 22.0, "cooldown": 1.1,
 		"burst": 1, "accuracy": 1.0, "range": 2.3, "windup": 0.45, "armor": 0.8, "dazable": true, "material": "organic", "drop_chance": 0.0,
 		"moves": [{"move": "charge", "every": 10.0, "damage": 24.0, "length": 12.0}]},
+	# the motel's night staff, and the guests who never checked out
+	"guest": {"name": "Guest", "group": "Night staff", "model": "guest", "height": 1.7,
+		"hp": 34.0, "speed": 5.4, "weapon": "enemy_claws", "melee": true, "damage": 13.0, "cooldown": 0.9,
+		"burst": 1, "accuracy": 1.0, "range": 2.0, "windup": 0.35, "material": "organic"},
+	"bellhop": {"name": "Bellhop", "group": "Night staff", "model": "bellhop", "height": 1.7,
+		"hp": 26.0, "speed": 7.4, "weapon": "enemy_claws", "melee": true, "damage": 10.0, "cooldown": 0.7,
+		"burst": 1, "accuracy": 1.0, "range": 2.0, "windup": 0.28, "material": "organic",
+		"moves": [{"move": "leap", "first": 2.0, "every": 9.0, "damage": 14.0, "radius": 2.2, "range": [5.0, 12.0]}]},
+	"night_clerk": {"name": "Night Clerk", "group": "Night staff", "model": "night_clerk",
+		"hp": 38.0, "speed": 4.2, "weapon": "enemy_pistol", "damage": 7.0, "cooldown": 1.2, "burst": 3,
+		"accuracy": 0.5, "range": 24.0, "material": "organic", "patrol": true},
+	"housekeeper": {"name": "Housekeeper", "group": "Night staff", "model": "housekeeper",
+		"hp": 48.0, "speed": 3.8, "weapon": "enemy_bleach", "damage": 0.0, "cooldown": 2.6, "burst": 1,
+		"accuracy": 0.6, "range": 22.0, "material": "organic"},
+	"cook": {"name": "The Cook", "group": "Night staff", "rank": "miniboss", "model": "cook", "height": 2.0, "radius": 0.5,
+		"hp": 210.0, "speed": 4.2, "weapon": "enemy_cleaver", "melee": true, "damage": 24.0, "cooldown": 1.1,
+		"burst": 1, "accuracy": 1.0, "range": 2.4, "windup": 0.45, "armor": 0.8, "dazable": true, "material": "organic", "drop_chance": 0.0,
+		"moves": [{"move": "charge", "every": 11.0, "damage": 24.0, "length": 11.0}]},
+	"landlord": {"name": "The Landlord", "group": "Bosses", "model": "landlord", "height": 2.15, "radius": 0.5, "boss": true,
+		"hp": 500.0, "speed": 3.9, "weapon": "enemy_shotgun", "damage": 13.0, "cooldown": 1.3, "burst": 1, "accuracy": 0.62,
+		"range": 18.0, "armor": 0.78, "dazable": true, "material": "organic", "drop_chance": 0.0,
+		"moves": [{"move": "slam", "first": 3.0}, {"move": "summon", "first": 9.0, "kinds": ["bellhop"], "count": 2}],
+		"phases": [
+			{"at": 0.6, "name": "The Landlord, about the rent", "say": "Checkout was at eleven. Nobody has ever checked out.", "speed": 4.8, "cooldown": 1.0,
+				"wave": {"count": 3, "kinds": ["guest"]}, "moves": [{"move": "leap", "first": 2.0}, {"move": "volley", "first": 6.0, "count": 14}]},
+			{"at": 0.25, "name": "The Landlord, evicting", "say": "Then I'll take it out of the deposit!", "speed": 5.6, "burst": 2,
+				"moves": [{"move": "barrage", "first": 1.0, "count": 8}, {"move": "slam"}]}]},
+	# the big one of the house, for a boss wave in between
+	"head_cook": {"name": "The Head Cook", "group": "Bosses", "model": "cook", "scale": 1.22, "height": 2.4, "radius": 0.58, "boss": true,
+		"hp": 460.0, "speed": 4.8, "weapon": "enemy_cleaver", "melee": true, "damage": 26.0, "cooldown": 1.1, "burst": 1, "accuracy": 1.0,
+		"range": 2.7, "windup": 0.45, "armor": 0.75, "dazable": true, "material": "organic", "drop_chance": 0.0,
+		"moves": [{"move": "charge", "first": 2.5}, {"move": "slam", "first": 6.0}],
+		"phases": [
+			{"at": 0.5, "name": "The Head Cook, in the weeds", "say": "Who sent this back?", "speed": 5.8,
+				"wave": {"count": 2, "kinds": ["housekeeper"]}, "moves": [{"move": "barrage", "first": 1.0}, {"move": "charge", "first": 4.0, "every": 6.0}]}]},
 	"sentry": {"name": "Sentry Turret", "group": "Machines", "model": "turret", "turret": true, "height": 1.3,
 		"hp": 120.0, "speed": 0.0, "weapon": "turret_gun", "damage": 5.0, "cooldown": 1.6, "burst": 8,
 		"accuracy": 0.45, "range": 32.0, "traverse": 0.85, "material": "machine", "armored": true, "drop_chance": 0.0},
@@ -60,4 +104,4 @@ const KINDS := {
 		"accuracy": 0.6, "range": 40.0, "material": "synthetic", "drop_chance": 0.0},
 }
 
-const GROUPS := ["Security", "Repo crew", "Heavy", "Machines", "Bosses"]
+const GROUPS := ["Security", "Repo crew", "Night staff", "Heavy", "Machines", "Bosses"]

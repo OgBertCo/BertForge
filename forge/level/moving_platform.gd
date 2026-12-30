@@ -515,7 +515,7 @@ func _build() -> void:
 			return
 		"blinking":
 			for part: Array in [[Vector3(w - 0.12, 0.07, d - 0.12), Vector3(0, -0.055, 0), 0.55], [Vector3(w, 0.1, 0.07), Vector3(0, -0.05, d * 0.5 - 0.035), 1.0],
-					[Vector3(w, 0.1, 0.07), Vector3(0, -0.05, 0.035 - d * 0.5), 1.0], [Vector3(0.07, 0.1, d), Vector3(w * 0.5 - 0.035, -0.05, 0), 1.0], [Vector3(0.07, 0.1, d), Vector3(0.035 - w * 0.5, -0.05, 0), 1.0]]:
+					[Vector3(w, 0.1, 0.07), Vector3(0, -0.05, 0.035 - d * 0.5), 1.0], [Vector3(0.07, 0.1, d - 0.14), Vector3(w * 0.5 - 0.035, -0.05, 0), 1.0], [Vector3(0.07, 0.1, d - 0.14), Vector3(0.035 - w * 0.5, -0.05, 0), 1.0]]:
 				var m := Elevator._lamp(color.darkened(1.0 - float(part[2])), 1.6)
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				_mats.append(m)

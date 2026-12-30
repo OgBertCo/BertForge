@@ -1,7 +1,9 @@
 {
   "auto_lights": true,
+  "combat_music": "list:combat",
   "id": "breach",
   "mode": "mission",
+  "music": "list:tension",
   "name": "Containment Breach",
   "objectives": [
     {

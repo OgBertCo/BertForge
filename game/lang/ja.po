@@ -18,6 +18,10 @@ msgstr "第7試験施設  ·  エンジンのひな形"
 msgid "Fists"
 msgstr "素手"
 
+#: weapon bun_fu
+msgid "Bun-Fu"
+msgstr "バンフー"
+
 #: weapon drunken_fist  abilitie drunken_fist
 msgid "Drunken Fist"
 msgstr "酔拳"
@@ -154,6 +158,14 @@ msgstr "タレット銃"
 msgid "Claws"
 msgstr "爪"
 
+#: enemy_weapon enemy_cleaver
+msgid "Cleaver"
+msgstr "肉切り包丁"
+
+#: enemy_weapon enemy_bleach
+msgid "Bleach"
+msgstr "漂白剤"
+
 #: character nova
 msgid "Nova Reyes"
 msgstr "ノヴァ・レイエス"
@@ -237,6 +249,18 @@ msgstr "酔拳の達人"
 #: character bert
 msgid "An old oni with a gourd that never runs dry. Every drink makes his fists hit harder and the room spin faster. He staggers out of the way, rolls through people like a barrel, and what he can't punch he breathes fire on."
 msgstr "決して空にならない瓢箪を持つ老いた鬼。飲むたびに拳は重くなり、部屋はますます回る。千鳥足で攻撃をかわし、樽のように転がって人をなぎ倒し、殴れない相手には火を吹く。"
+
+#: character orbit
+msgid "Orbit"
+msgstr "オービット"
+
+#: character orbit
+msgid "Bun-Fu Master"
+msgstr "バンフーの達人"
+
+#: character orbit
+msgid "A white rabbit with a short temper and a long reach. He bounces off the ground, off walls and off people, stops for a quick smoke when it hurts, and settles arguments with a few hundred fists at once. If that isn't enough, there are suddenly four of him."
+msgstr "気は短いがリーチは長い白ウサギ。床でも壁でも人の上でも跳ね回り、痛めば一服して、もめごとは何百もの拳でいっぺんに片づける。それでも足りなければ、いつの間にか四人に増えている。"
 
 #: abilitie second_wind
 msgid "Second Wind"
@@ -330,6 +354,26 @@ msgstr "火吹き"
 msgid "Barrel Roll"
 msgstr "樽転がり"
 
+#: abilitie quick_smoke
+msgid "Quick Smoke"
+msgstr "ひと休みの一服"
+
+#: abilitie moon_hop
+msgid "Moon Hop"
+msgstr "ムーンホップ"
+
+#: abilitie bun_fu_flurry
+msgid "Bun-Fu Fury Flurry"
+msgstr "バンフー怒りの連打"
+
+#: abilitie multiply
+msgid "Multiply"
+msgstr "大増殖"
+
+#: abilitie springheel
+msgid "Springheel"
+msgstr "バネ足"
+
 #: enemie trooper
 msgid "Security Trooper"
 msgstr "警備兵"
@@ -382,6 +426,18 @@ msgstr "圧力のかかったポンプ番"
 msgid "Flow must be maintained. You are a blockage."
 msgstr "流れは保たれねばならない。お前は詰まりだ。"
 
+#: enemie foreman
+msgid "The Foreman"
+msgstr "現場監督"
+
+#: enemie foreman
+msgid "The Foreman, on overtime"
+msgstr "現場監督、残業中"
+
+#: enemie foreman
+msgid "Break's over. Yours, I mean."
+msgstr "休憩は終わりだ。おまえのな。"
+
 #: enemie repo_man
 msgid "Repo Man"
 msgstr "差し押さえ屋"
@@ -393,6 +449,58 @@ msgstr "差し押さえ屋(ショットガン)"
 #: enemie bruiser
 msgid "Repo Bruiser"
 msgstr "差し押さえの用心棒"
+
+#: enemie guest
+msgid "Guest"
+msgstr "宿泊客"
+
+#: enemie bellhop
+msgid "Bellhop"
+msgstr "ベルボーイ"
+
+#: enemie night_clerk
+msgid "Night Clerk"
+msgstr "夜勤のフロント係"
+
+#: enemie housekeeper
+msgid "Housekeeper"
+msgstr "客室係"
+
+#: enemie cook
+msgid "The Cook"
+msgstr "料理人"
+
+#: enemie landlord
+msgid "The Landlord"
+msgstr "家主"
+
+#: enemie landlord
+msgid "The Landlord, about the rent"
+msgstr "家主、家賃の件で"
+
+#: enemie landlord
+msgid "Checkout was at eleven. Nobody has ever checked out."
+msgstr "チェックアウトは11時だった。だが、出ていった客はひとりもいない。"
+
+#: enemie landlord
+msgid "The Landlord, evicting"
+msgstr "家主、強制退去を執行中"
+
+#: enemie landlord
+msgid "Then I'll take it out of the deposit!"
+msgstr "なら、敷金から差し引いておく!"
+
+#: enemie head_cook
+msgid "The Head Cook"
+msgstr "料理長"
+
+#: enemie head_cook
+msgid "The Head Cook, in the weeds"
+msgstr "料理長、てんてこ舞い"
+
+#: enemie head_cook
+msgid "Who sent this back?"
+msgstr "この皿を突き返したのは誰だ?"
 
 #: enemie sentry
 msgid "Sentry Turret"
@@ -1307,8 +1415,16 @@ msgid "Graveyard Shift"
 msgstr "深夜勤務"
 
 #: mission graveyard_shift
-msgid "Wave after wave, for as long as you last: earn points, spend them on guns, perks and the doors to the next room, and see how far you get. Better with company."
-msgstr "倒れるまで続くウェーブ。ポイントを稼ぎ、銃や強化、次の部屋へのドアに使い、どこまで行けるか試そう。仲間がいるともっといい。"
+msgid "Wave after wave, for as long as you last: board up the windows, earn points, spend them on guns, traps and the doors to the next room, get the power back, and leave by helicopter if you can. Better with company."
+msgstr "倒れるまで続くウェーブ。窓に板を打ち付け、ポイントを稼いで銃や罠、次の部屋へのドアに使い、電源を復旧し、できればヘリで脱出しよう。仲間がいるともっといい。"
+
+#: mission no_vacancy  level no_vacancy
+msgid "No Vacancy"
+msgstr "満室"
+
+#: mission no_vacancy
+msgid "Waves again, in the drawn look: a motel over three storeys whose guests never checked out. Board up the windows, start the generator, get the van going, and leave when you've had enough."
+msgstr "今度は手描き調のウェーブ。客が誰もチェックアウトしなかった三層のモーテルだ。窓に板を打ち付け、発電機を動かし、バンを直して、もう十分だと思ったら出ていこう。"
 
 #: mission americano  level americano
 msgid "The Americano"
@@ -1737,7 +1853,7 @@ msgstr "ドット"
 msgid "Four of them, by the cars. There's a scattergun in the back room, behind the flour."
 msgstr "車のそばに四人。奥の部屋、小麦粉の後ろにショットガンがあるよ。"
 
-#: level americano
+#: level americano  level no_vacancy
 msgid "Rooster"
 msgstr "ルースター"
 
@@ -2198,6 +2314,26 @@ msgid "Glass breaks. So do they."
 msgstr "ガラスは割れる。奴らもな。"
 
 #: level graveyard_shift
+msgid "Restore the power, in the pump room"
+msgstr "ポンプ室で電源を復旧する"
+
+#: level graveyard_shift
+msgid "Hold the cold store"
+msgstr "冷蔵倉庫を守る"
+
+#: level graveyard_shift
+msgid "Radio for a ride, in the workshop"
+msgstr "作業場の無線で迎えを呼ぶ"
+
+#: level graveyard_shift
+msgid "Keep the yard clear for the helicopter"
+msgstr "ヘリのために中庭を確保する"
+
+#: level graveyard_shift
+msgid "Everybody to the helicopter"
+msgstr "全員ヘリへ"
+
+#: level graveyard_shift
 msgid "Open the workshop"
 msgstr "作業場を開ける"
 
@@ -2220,6 +2356,26 @@ msgstr "ほかはみんな帰った。残っているのは貨物駅と、拳銃
 #: level graveyard_shift
 msgid "Every hit pays. Spend it on a gun, or on a door: one room is a bad place to run in circles."
 msgstr "当てるたびに稼げる。銃に使うか、ドアに使え。一部屋だけで逃げ回るのはつらいぞ。"
+
+#: level graveyard_shift
+msgid "Half your lights are on a circuit somebody tripped. The lever's in the pump room."
+msgstr "明かりの半分は、誰かが落とした回路につながっている。レバーはポンプ室だ。"
+
+#: level graveyard_shift
+msgid "Lights. That also wakes up the workbench, and a few things on the walls I'd rather you didn't lean on."
+msgstr "明かりがついた。作業台も、壁のいくつかの装置も目を覚ます。そっちには寄りかからないほうがいい。"
+
+#: level graveyard_shift
+msgid "There's a radio in the workshop. Use it, and I can send you something with rotors."
+msgstr "作業場に無線機がある。使ってくれれば、ローター付きのものを送れる。"
+
+#: level graveyard_shift
+msgid "It's on its way. It won't land in the middle of that, though. Clear the yard first."
+msgstr "今向かっている。だが、その騒ぎの真ん中には降りられない。まず中庭を片付けてくれ。"
+
+#: level graveyard_shift
+msgid "It's down. Leave whenever you like. Or don't: I've got money on wave twenty."
+msgstr "着陸した。好きなときに出ていい。残ってもいいぞ、ウェーブ20に賭けてるんでな。"
 
 #: level graveyard_shift
 msgid "Something big just walked past the gatehouse."
@@ -2428,6 +2584,102 @@ msgstr "貨車の間に、何か大きなものがいる。"
 #: level night_freight
 msgid "It's down. Your train's on Platform Two, go north."
 msgstr "倒れた。列車は二番ホームだ。北へ行け。"
+
+#: level no_vacancy
+msgid "Get the generator in the cellar going"
+msgstr "地下室の発電機を動かす"
+
+#: level no_vacancy
+msgid "Hold the pool"
+msgstr "プールを守る"
+
+#: level no_vacancy
+msgid "Find what's missing from the van"
+msgstr "バンに足りないものを探す"
+
+#: level no_vacancy
+msgid "Keep them off the van while it warms up"
+msgstr "暖機が終わるまでバンを守る"
+
+#: level no_vacancy
+msgid "Everybody into the van"
+msgstr "全員バンに乗る"
+
+#: level no_vacancy
+msgid "Open the laundry"
+msgstr "洗濯室を開ける"
+
+#: level no_vacancy
+msgid "Open the diner"
+msgstr "ダイナーを開ける"
+
+#: level no_vacancy
+msgid "Open the courtyard"
+msgstr "中庭を開ける"
+
+#: level no_vacancy
+msgid "Open the rooms"
+msgstr "客室を開ける"
+
+#: level no_vacancy
+msgid "Open the garage"
+msgstr "ガレージを開ける"
+
+#: level no_vacancy
+msgid "Open the upstairs rooms"
+msgstr "2階の客室を開ける"
+
+#: level no_vacancy
+msgid "Open the landlord's flat"
+msgstr "家主の部屋を開ける"
+
+#: level no_vacancy
+msgid "That sign's been saying NO VACANCY for thirty years, and nobody's ever seen a car leave."
+msgstr "あの看板は30年間ずっと「満室」のままだ。なのに、車が出ていくところを見た者はいない。"
+
+#: level no_vacancy
+msgid "They come in at the windows. Hold {key:interact} at one to board it up again, that slows them down."
+msgstr "やつらは窓から入ってくる。窓のそばで{key:interact}を長押しすれば板を打ち直せる。時間稼ぎになるぞ。"
+
+#: level no_vacancy
+msgid "The lights on half that place run off a generator in the cellar. Laundry room, down the stairs."
+msgstr "あそこの明かりの半分は地下室の発電機で動いている。洗濯室から階段を下りたところだ。"
+
+#: level no_vacancy
+msgid "There she goes. The workbench in the garage will be awake now, and the traps."
+msgstr "よし、動いた。これでガレージの作業台も罠も使えるはずだ。"
+
+#: level no_vacancy
+msgid "There's a van in the garage. I know that van. Somebody took the battery, the belt and the keys out of it."
+msgstr "ガレージにバンがある。あのバンなら知っている。誰かがバッテリーとベルトと鍵を持っていったんだ。"
+
+#: level no_vacancy
+msgid "That's all of it. She'll need a minute to warm up, and she's loud."
+msgstr "それで全部だ。温まるまで少しかかる。それに、うるさいぞ。"
+
+#: level no_vacancy
+msgid "Hear that? You can go whenever you like now. Or stay, if you've grown fond of the pool."
+msgstr "聞こえるか? もういつでも出発できる。プールが気に入ったなら、残ってもいい。"
+
+#: level no_vacancy
+msgid "Somebody in the kitchen heard you."
+msgstr "厨房の誰かに気づかれたな。"
+
+#: level no_vacancy
+msgid "That's the man who owns the place. Don't sign anything."
+msgstr "あれがここの持ち主だ。何にもサインするなよ。"
+
+#: level no_vacancy
+msgid "Cellar"
+msgstr "地下室"
+
+#: level no_vacancy
+msgid "Ground floor"
+msgstr "1階"
+
+#: level no_vacancy
+msgid "Gallery"
+msgstr "2階の回廊"
 
 #: level range
 msgid "Free practice  ({key:pause} to leave)"

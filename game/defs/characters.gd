@@ -1,7 +1,7 @@
 extends RefCounted
 ## Playable characters (BERT-FORGE §8.1). Two are drawn in the realistic neon style
 ## (realistic.rig.json, 36 x 66 x 20 voxels at 0.03 m), two in the big-head chibi style
-## (chibi.rig.json, 34 x 64 x 22 voxels at 0.031 m) and three in Chibi no Americano (bodies.gd, no
+## (chibi.rig.json, 34 x 64 x 22 voxels at 0.031 m) and four in Chibi no Americano (bodies.gd, no
 ## voxels at all). Voxel models: game/tools/gen_assets.gd.
 
 const PROFILES := {
@@ -67,6 +67,15 @@ const PROFILES := {
 		"signature": "fists", "start_weapons": ["fists", "shotgun"], "start_weapon": "fists",
 		"abilities": ["gourd", "stagger_step", "fire_breath", "tumble", "drunken_fist"],
 	},
+	"orbit": {
+		"name": "Orbit", "role": "Bun-Fu Master", "style": "americano", "color": "#e0705c",
+		"body": "orbit",
+		"desc": "A white rabbit with a short temper and a long reach. He bounces off the ground, off walls and off people, stops for a quick smoke when it hurts, and settles arguments with a few hundred fists at once. If that isn't enough, there are suddenly four of him.",
+		"gauge": 100.0, "hp": 95.0, "armor": 1.0, "speed": 1.14, "melee": 1.15, "kick": 22.0,
+		"fists": "bun_fu",
+		"signature": "fists", "start_weapons": ["fists", "smg"], "start_weapon": "fists",
+		"abilities": ["quick_smoke", "moon_hop", "bun_fu_flurry", "multiply", "springheel"],
+	},
 }
 
-const ORDER := ["nova", "silas", "pip", "juniper", "mox", "ida", "bert"]
+const ORDER := ["nova", "silas", "pip", "juniper", "mox", "ida", "bert", "orbit"]

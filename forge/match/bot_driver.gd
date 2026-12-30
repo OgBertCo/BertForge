@@ -186,7 +186,7 @@ func _had_enough(p: ForgePlayer, v: Vehicle) -> bool:
 	if v.hp < v.max_hp() * WORRY:
 		return true
 	var g := BotBrain._royale()
-	var foe := brain.target as Node3D
+	var foe := brain.target                                        # no cast: they can be gone altogether (Decoy)
 	return p.hp < _hp - 20.0 and is_instance_valid(foe) and brain._seen_t > 0.0 and foe.global_position.distance_to(p.global_position) < 45.0 and RoyaleBots.armed(p) and not (g and g.bots.late(p))
 
 
@@ -219,7 +219,7 @@ func _steer(p: ForgePlayer, v: Vehicle, input: ActorInput, real: float) -> void:
 	if map.cost_at(path[k]) > 3.0:
 		most = minf(most, 11.0)
 	most = minf(most, 4.0 + sqrt(12.0 * maxf(flat(here, path[path.size() - 1]) - THERE, 0.0)))
-	var foe := brain.target as Node3D                                       # somebody in the way, and nothing between: over them
+	var foe := brain.target                                                 # somebody in the way, and nothing between: over them
 	if brain.difficulty > 0 and is_instance_valid(foe) and brain._seen_t > 0.0:
 		var t := foe.global_position - here
 		var off := wrapf(atan2(-t.x, -t.z) - v.heading, -PI, PI)

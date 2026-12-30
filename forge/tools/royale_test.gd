@@ -657,7 +657,7 @@ func _pairs() -> void:
 	await frames(3)
 	_bot(0).iframe_t = 0.0
 	_bot(0).take_damage({"amount": 9999.0, "source": _bot(1)})
-	await frames(6)
+	await until(0.5, func() -> bool: return arena.entries[arena.local_id].has("out"))          # looked at every 0.05 s
 	check("nobody left to help: both are out", arena.entries[arena.local_id].has("out") and arena.entries[ArenaMatch.BOT_ID].has("out") and g.still_in().size() == 4)
 	check("and share a place", int(arena.entries[arena.local_id].place) == 3 and int(arena.entries[ArenaMatch.BOT_ID].place) == 3)
 	for i: int in [1, 2]:

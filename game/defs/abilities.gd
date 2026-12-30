@@ -55,6 +55,17 @@ const ABILITIES := {
 		"script": "res://game/abilities/fire_breath.gd"},
 	"tumble": {"name": "Barrel Roll", "glyph": "BR", "color": "#e0b060", "cooldown": 7.0, "active": 0.55, "damage": 32.0,
 		"script": "res://game/abilities/tumble.gd"},
+	# Orbit (Bun-Fu Master)
+	"quick_smoke": {"name": "Quick Smoke", "glyph": "QS", "color": "#c9bfb2", "cooldown": 14.0, "active": 1.7, "heal": 45.0,
+		"model": "lighter", "lips": "cigarette", "tip": 0.0, "body_scale": 1.5, "script": "res://game/abilities/quick_smoke.gd"},
+	"moon_hop": {"name": "Moon Hop", "glyph": "MH", "color": "#ffe9a8", "cooldown": 5.0, "charges": 2,
+		"script": "res://game/abilities/moon_hop.gd"},
+	"bun_fu_flurry": {"name": "Bun-Fu Fury Flurry", "glyph": "BF", "color": "#ff5a4a", "cooldown": 18.0, "active": 5.0, "damage": 7.0, "last": 45.0, "reach": 3.4,
+		"script": "res://game/abilities/bun_fu_flurry.gd"},
+	"multiply": {"name": "Multiply", "glyph": "X3", "color": "#b9d8e8", "cooldown": 20.0, "active": 1.2, "count": 3, "life": 8.0, "damage": 25.0,
+		"script": "res://game/abilities/multiply.gd"},
+	"springheel": {"name": "Springheel", "glyph": "SH", "color": "#8fd3b6", "passive": true, "shove": 5.0,
+		"script": "res://game/abilities/springheel.gd"},
 	"drunken_fist": {"name": "Drunken Fist", "glyph": "DF", "color": "#e5483a", "passive": true, "per_cup": 0.2, "numb": 0.05,
 		"script": "res://game/abilities/drunken_fist.gd"},
 }

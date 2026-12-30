@@ -191,6 +191,12 @@ Windows warns about programs that aren't signed ("Windows protected your PC"). P
 
 ---
 
+**Recordings and their licences.** Before a sound or a piece of music goes into a repository others can read, look at what its licence allows. Many shops, and
+most services that generate audio, let you use a file *in a game* but not hand the file itself on, and a public repository does just that. Such files go into
+`game/assets/local/sfx/` and `game/assets/local/music/`. They work like those in `game/assets/sfx/` and end up in the builds you make on this computer, but
+git ignores the folder, and `repo_check` fails if one of them got into a commit after all. (GitHub's builds don't have them, for the same reason: build at home, §4, or
+keep the game's repository private and put them in `game/assets/sfx/`.)
+
 ## 6. Other platforms
 
 Only Windows and Linux builds are set up and checked. **None of these has been tried with this engine:**

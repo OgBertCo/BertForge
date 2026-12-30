@@ -23,6 +23,7 @@ const HEAD_H := 1.5
 const REACTION := {"minion": 0.80, "miniboss": 0.50, "boss": 0.28}
 const BLINK := 0.25                 # out of sight for less than this doesn't count
 const FAR := 60.0                   # metres from every player before an idle enemy goes to sleep
+const ELITE := {"hp": 2.6, "damage": 1.3, "scale": 1.14}
 
 var kind := ""
 var def := {}
@@ -33,7 +34,7 @@ var hp := 30.0
 var max_hp := 30.0
 var damage_scale: float:            # everything it does to others (Combat.apply)
 	get:
-		return Difficulty.of("foe_damage")
+		return Difficulty.of("foe_damage") * (float(ELITE.damage) if elite else 1.0)
 var _tough := 1.0                   # the difficulty its health was made for
 var material := "organic"           # organic | synthetic | machine
 var armored := false                # kicks bounce off (mechs)
@@ -47,6 +48,13 @@ var weapon := {}
 var frozen := false
 var wave := false
 var boss := false
+var elite := false                  # one of the best they have ("elite" in its options): ELITE, and a crown to know it by
+var by_trap: Node                   # the trap that has just hurt it, until something else does
+var _held_t := 0.0                  # up against something that has to come down first (Boards)
+var _held_by: Node3D
+var _over := 0.0                    # how high it's stepping, over a window sill
+var _over_to := 0.0
+var _over_t := 0.0
 var placed := Vector3i(-1, -1, -1)  # the cell of the level it was placed in, if it was
 var area := ""                      # the level area it was placed in (§10.8)
 var phase := 1                      # 1 from the start, 2 after the first of its "phases", and so on
@@ -79,6 +87,13 @@ var _laser_t := 0.0
 var _laser: MeshInstance3D
 var _melee_t := 0.0
 var _stuck_t := 0.0
+var _through_t := 0.0            # in a window or a boarded-up doorway: on it goes
+var _line_t := 0.0
+var _line := false               # room to run straight at somebody
+var _going := Vector3.ZERO       # where it's off to in this tick, and how fast
+var _aside := Vector3.ZERO       # round something that stands in the way, for...
+var _aside_t := 0.0              # ...so many seconds
+var _asides := 0
 var _last_pos := Vector3.ZERO
 var _sight_t := 0.0
 var _strafe := 1.0
@@ -138,14 +153,16 @@ func _ready() -> void:
 	add_to_group("enemy")
 	add_to_group("combatant")
 	collision_layer = Layers.ACTOR
-	collision_mask = Layers.WORLD | Layers.ACTOR | Layers.BARRIER | Layers.PLAYER | Layers.VEHICLE
+	collision_mask = Layers.WORLD | Layers.ACTOR | Layers.BARRIER | Layers.PLAYER | Layers.VEHICLE | Layers.BOARDS
+	platform_floor_layers = Layers.WORLD | Layers.VEHICLE      # nobody rides along on somebody's head
 	if opts.has("role"):
 		var rd: Dictionary = Registry.enemy(opts.role)
 		if not rd.is_empty():
 			def = rd
 			kind = opts.role
+	elite = opts.get("elite", false) == true
 	_tough = _toughness()
-	hp = float(def.get("hp", 30.0)) * float(opts.get("hp_mult", 1.0)) * _tough
+	hp = float(def.get("hp", 30.0)) * float(opts.get("hp_mult", 1.0)) * (float(ELITE.hp) if elite else 1.0) * _tough
 	max_hp = hp
 	material = def.get("material", "organic")
 	armored = bool(def.get("mech", false)) or bool(def.get("armored", false))
@@ -210,13 +227,33 @@ func _build_model() -> void:
 	body_model = BodyUtil.make_body(vk, model, def.get("rig", ""))
 	if body_model:
 		_model_root.add_child(body_model)
-		if float(def.get("scale", 1.0)) != 1.0:
-			_model_root.scale = Vector3.ONE * float(def.scale)
+		if float(def.get("scale", 1.0)) != 1.0 or elite:
+			_model_root.scale = Vector3.ONE * float(def.get("scale", 1.0)) * (float(ELITE.scale) if elite else 1.0)
+		if elite:
+			_crown()
 		if def.has("tint"):
 			body_model.call_deferred("set_tint", Color(def.tint))
 		_arm()
 	else:
 		_model_root.add_child(BodyUtil.placeholder(Color(def.get("color", "#a04040")), float(def.get("height", 1.8))))
+
+
+## Five points of gold over its head.
+func _crown() -> void:
+	var c := Node3D.new()
+	c.position.y = float(def.get("height", 1.8)) * float(ELITE.scale) + 0.28
+	add_child(c)
+	var gold := Elevator._lamp(Color("#ffcf4a"), 1.4)
+	for i in 5:
+		var tip := MeshInstance3D.new()
+		var m := PrismMesh.new()
+		m.size = Vector3(0.12, 0.2, 0.05)
+		tip.mesh = m
+		tip.material_override = gold
+		tip.position = Vector3(0, 0, 0.17).rotated(Vector3.UP, TAU * i / 5.0)
+		tip.rotation.y = TAU * i / 5.0
+		tip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.add_child(tip)
 
 
 ## Puts its weapon in its hand, and what was there before away.
@@ -226,13 +263,13 @@ func _arm() -> void:
 	if is_instance_valid(_gun):
 		_gun.queue_free()
 	_gun = null
-	if weapon.is_empty() or weapon.get("type", "") == "melee":
+	if weapon.is_empty() or weapon.get("type", "") == "melee" and not weapon.has("model"):
 		return
 	_gun = Node3D.new()
 	var gun := BodyUtil.gun_for(body_model, weapon)
 	_gun.add_child(gun)
 	_muzzle = Node3D.new()
-	_muzzle.position = gun.position + (BodyUtil.gun_points(gun, weapon).muzzle as Vector3)
+	_muzzle.position = gun.transform * (BodyUtil.gun_points(gun, weapon).muzzle as Vector3)
 	_gun.add_child(_muzzle)
 	body_model.call_deferred("attach", "hand_r", _gun)
 
@@ -242,6 +279,8 @@ func _arm() -> void:
 func _physics_process(delta: float) -> void:
 	if state == "dead":
 		return
+	if _over_t > 0.0 or _over > 0.0:
+		_step(delta)
 	if puppet:
 		_puppet(delta)
 		return
@@ -249,16 +288,18 @@ func _physics_process(delta: float) -> void:
 	if frozen:
 		velocity.x = 0
 		velocity.z = 0
-		move_and_slide()
+		_slide()
 		return
 	_timers(delta)
+	if not is_instance_valid(target):          # who they were after can be gone altogether (Decoy)
+		target = null
 	if _ride and _on_ladder(delta):
 		return
 	if _sleeping(delta):
 		return
 	if _shift_t > 0.0 and _stun <= 0.0:
 		_stand(delta)
-		move_and_slide()
+		_slide()
 		_animate(delta)
 		return
 	if _stun > 0.0:
@@ -267,13 +308,13 @@ func _physics_process(delta: float) -> void:
 			_move = null
 		velocity.x = move_toward(velocity.x, 0, 12.0 * delta)
 		velocity.z = move_toward(velocity.z, 0, 12.0 * delta)
-		move_and_slide()
+		_slide()
 		_animate(delta)
 		return
 	if _panic_t > 0.0:
 		_panic(delta)
 		_mind_the_edge()
-		move_and_slide()
+		_slide()
 		_animate(delta)
 		return
 	_perceive(delta)
@@ -281,9 +322,16 @@ func _physics_process(delta: float) -> void:
 		if not _move.tick(delta):
 			_move = null
 		_mind_the_edge()
-		move_and_slide()
+		_slide()
 		_animate(delta)
 		return
+	if _held_t > 0.0 and state == "chase":
+		_held(delta)
+		_mind_the_edge()
+		_slide()
+		_animate(delta)
+		return
+	_going = Vector3.ZERO
 	match state:
 		"idle", "patrol":
 			_idle(delta)
@@ -299,9 +347,19 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0
 		velocity.z = 0
 	_mind_the_edge()
-	move_and_slide()
+	_slide()
 	_unstick(delta)
 	_animate(delta)
+
+
+## move_and_slide(), but not out over somebody's head: two at the very same spot would push each other up by a whole body's
+## height every tick, and be gone in the sky. They're put side by side instead.
+func _slide() -> void:
+	var was := global_position
+	move_and_slide()
+	if global_position.y - was.y > 0.9 + maxf(velocity.y, 0.0) * get_physics_process_delta_time() * 2.0:
+		global_position = was + Vector3(randf_range(-0.35, 0.35), 0, randf_range(-0.35, 0.35))
+		velocity.y = 0.0
 
 
 ## A level can hold hundreds of enemies because only the ones near the action cost anything. Checked a
@@ -344,6 +402,7 @@ func _timers(delta: float) -> void:
 	_cool = maxf(_cool - delta, 0.0)
 	_stun = maxf(_stun - delta, 0.0)
 	_blind = maxf(_blind - delta, 0.0)
+	_through_t = maxf(_through_t - delta, 0.0)
 	_flinch = maxf(_flinch - delta, 0.0)
 	_slow_t = maxf(_slow_t - delta, 0.0)
 	_panic_t = maxf(_panic_t - delta, 0.0)
@@ -370,7 +429,7 @@ func _timers(delta: float) -> void:
 		_bleed_t -= delta
 		if int(_bleed_t * 3.0) != int((_bleed_t + delta) * 3.0):       # a trail behind them
 			Blood.splatter(self, aim_point(), Vector3.DOWN, 0.1, "fists", blood_color())
-		_apply_raw(_bleed_dps * delta, _bleed_src, Vector3.ZERO)
+		_apply_raw(_bleed_dps * delta, _bleed_src if is_instance_valid(_bleed_src) else null, Vector3.ZERO)
 
 
 ## The player changed how hard this is: the same share of its health is left.
@@ -776,7 +835,7 @@ func _chase(delta: float) -> void:
 			_stand(delta)          # taken by surprise: it stops and looks before anything else
 			return
 		var rng := float(def.get("range", 24.0))
-		if d <= rng:
+		if d <= rng and _through_t <= 0.0:
 			# in range: strafe a little and shoot in bursts
 			_strafe_t -= delta
 			if _strafe_t <= 0.0:
@@ -797,6 +856,75 @@ func _chase(delta: float) -> void:
 	else:
 		_laser.visible = false
 		_go_look(speed, delta)
+
+
+## Something is in the way that it's taking apart. Whoever has a gun and sees somebody goes on shooting meanwhile.
+func _held(delta: float) -> void:
+	_held_t -= delta
+	_stand(delta)
+	_set_path_throttled(target.global_position if is_instance_valid(target) else last_seen)
+	var seeing := target != null and is_instance_valid(target) and _sight_t <= 0.12 and _can_see_cached()
+	var is_ready := _ready_for(seeing, delta)
+	if seeing and def.get("melee", false) != true:
+		_face(target.global_position, delta, 8.0)
+		if is_ready and _facing_target() > 0.9:
+			_shoot_logic(delta)
+	elif is_instance_valid(_held_by):
+		_laser.visible = false
+		_face(_held_by.global_position, delta, 10.0)
+
+
+## Boards say so, again and again while it's up against them.
+func held_up(by: Node3D, sec: float) -> void:
+	_held_by = by
+	_held_t = maxf(_held_t, sec)
+
+
+## Boards say this one: it's in the opening. It doesn't stop there to shoot, or nobody else gets in.
+func go_through() -> void:
+	_through_t = 0.3
+
+
+## It has a plank off.
+func claw() -> void:
+	if body_model:
+		body_model.slash("slash_r" if randf() < 0.5 else "slash_l")
+	if PlayScene.hosting():
+		PlayScene.here.show_all("claw", [PlayScene.id_of(self)])
+
+
+## How much room it takes, from its middle.
+func wide() -> float:
+	return float(def.get("radius", 0.38))
+
+
+## Where it's on its way to: the next few points of its path, or straight at somebody.
+func way_ahead() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in range(_path_i, mini(_path_i + 3, _path.size())):
+		out.append(_path[i])
+	if out.is_empty() and is_instance_valid(target):
+		out.append(target.global_position)
+	elif def.get("melee", false) == true and is_instance_valid(target) and _seen_now():
+		out = [target.global_position]
+	return out
+
+
+func _seen_now() -> bool:
+	return Combat.line_clear(get_world_3d().direct_space_state, eye(), target.global_position + Vector3.UP, [self, target])
+
+
+## Up and over something as high as this, for as long as it's said.
+func step_over(h: float) -> void:
+	_over_to = h
+	_over_t = 0.2
+
+
+func _step(delta: float) -> void:
+	_over_t -= delta
+	_over = move_toward(_over, _over_to if _over_t > 0.0 else 0.0, delta * 4.0)
+	if _model_root:
+		_model_root.position.y = _over
 
 
 ## To where they were last seen, or where somebody said they are.
@@ -865,15 +993,26 @@ func _melee_behaviour(delta: float, speed: float, seeing: bool, is_ready: bool) 
 		Sfx.play_at("swing", eye(), -4.0)
 		return
 	_face(tp, delta, 10.0)
-	if Combat.line_clear(get_world_3d().direct_space_state, eye(), tp + Vector3.UP, [self, target]):
+	if _straight_there(tp, delta):
 		var dir: Vector3 = (tp - global_position)
 		dir.y = 0
-		dir = dir.normalized()
-		velocity.x = move_toward(velocity.x, dir.x * speed, 30.0 * delta)
-		velocity.z = move_toward(velocity.z, dir.z * speed, 30.0 * delta)
+		_head(dir.normalized(), speed, 30.0 * delta)
 	else:
 		_set_path_throttled(tp)
 		_follow_path(speed, delta)
+
+
+## Is there room to run straight at them, for the whole of its width? Otherwise it goes by the path: through the door, not at its frame.
+func _straight_there(to: Vector3, delta: float) -> bool:
+	_line_t -= delta
+	if _line_t <= 0.0:
+		_line_t = 0.12
+		var space := get_world_3d().direct_space_state
+		var side := (to - global_position).cross(Vector3.UP).normalized() * (wide() + 0.08)
+		_line = Combat.line_clear(space, eye(), to + Vector3.UP, [self, target])
+		for k: float in ([-1.0, 1.0] if global_position.distance_to(to) > 2.5 else []):      # nearly there: whoever has their back to a wall is no way round
+			_line = _line and Combat.ray(space, global_position + Vector3.UP * 0.6 + side * k, to + Vector3.UP * 0.6 + side * k, [self, target], Layers.WORLD | Layers.BOARDS).is_empty()
+	return _line
 
 
 func _melee_strike() -> void:
@@ -915,7 +1054,7 @@ func _shoot_logic(delta: float) -> void:
 
 
 func _draw_laser() -> void:
-	if target == null:
+	if not is_instance_valid(target):
 		return
 	var a := eye()
 	_laser.visible = true
@@ -1026,15 +1165,23 @@ func _follow_path(speed: float, delta: float) -> void:
 	var wp := _path[_path_i]
 	var dir := wp - global_position
 	dir.y = 0
-	dir = dir.normalized()
-	velocity.x = move_toward(velocity.x, dir.x * speed, 25.0 * delta)
-	velocity.z = move_toward(velocity.z, dir.z * speed, 25.0 * delta)
+	dir = _head(dir.normalized(), speed, 25.0 * delta)
 	_face(global_position + dir, delta, 8.0)
+
+
+## Off that way, or round what's there. Returns the way it takes.
+func _head(dir: Vector3, speed: float, more: float) -> Vector3:
+	_going = dir * speed
+	if _aside_t > 0.0:
+		dir = (_aside + dir * 0.25).normalized()
+	velocity.x = move_toward(velocity.x, dir.x * speed, more)
+	velocity.z = move_toward(velocity.z, dir.z * speed, more)
+	return dir
 
 
 ## What it can do to get somewhere: climb ladders and take ziplines (unless its row says "climbs": false), swim ("swims": true).
 func _can_do() -> int:
-	return (GridLevel.CLIMB | GridLevel.ZIP if def.get("climbs", true) == true else 0) | (GridLevel.SWIM if def.get("swims", false) == true else 0) | (GridLevel.RIDE if level.ai_elevators else 0)
+	return GridLevel.BREAK | (GridLevel.CLIMB | GridLevel.ZIP if def.get("climbs", true) == true else 0) | (GridLevel.SWIM if def.get("swims", false) == true else 0) | (GridLevel.RIDE if level.ai_elevators else 0)
 
 
 ## True while it's busy with a ladder or a zipline. A blow that stuns or throws it knocks it off.
@@ -1149,17 +1296,39 @@ func set_facing(y: float) -> void:
 func _unstick(delta: float) -> void:
 	var moved := global_position.distance_to(_last_pos)
 	_last_pos = global_position
-	var want := Vector2(velocity.x, velocity.z).length()
+	var push := _going if _going != Vector3.ZERO else Vector3(velocity.x, 0, velocity.z)      # head on into something there's no speed left to go by
+	var want := push.length()
+	_aside_t = maxf(_aside_t - delta, 0.0)
 	if want > 1.0 and moved < want * delta * 0.2:
 		_stuck_t += delta
-		if _stuck_t > 0.8:
+		if _stuck_t > 0.25 and _aside_t <= 0.0 and _asides < 3:
 			_stuck_t = 0.0
+			_step_aside(push.normalized())
+		elif _stuck_t > 0.8:
+			_stuck_t = 0.0
+			_asides = 0
 			_repath = 0.0
 			velocity += Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * 3.0
 			if is_on_floor():
 				velocity.y = 4.5
 	else:
 		_stuck_t = 0.0
+		if _aside_t <= 0.0:
+			_asides = 0
+
+
+## Something the path knows nothing about is in the way (a planter, a barrel, somebody else): a few steps to the side there's
+## room on, and then on. The third time it goes the other way.
+func _step_aside(on: Vector3) -> void:
+	var side := Vector3(-on.z, 0, on.x)
+	if _asides == 0:
+		_aside = side * (1.0 if randf() < 0.5 else -1.0)
+		if test_move(global_transform.translated(Vector3.UP * 0.1), _aside * 0.9):
+			_aside = -_aside
+	elif _asides == 2:
+		_aside = -_aside
+	_asides += 1
+	_aside_t = 0.35 + 0.25 * _asides
 
 
 func _animate(delta: float) -> void:
@@ -1286,6 +1455,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 	var src: Node = info.get("source", null)
 	if src != null:
 		_pushed_by = src
+	by_trap = info.get("trap")
 	# 1. shield from the front, except blasts and kicks
 	if _shield > 0.0 and kind_d != "blast" and kind_d != "kick" and (-global_basis.z).dot(dir) < -0.3:
 		_shield -= amt
@@ -1334,6 +1504,8 @@ func take_damage(info: Dictionary) -> Dictionary:
 		if state != "chase":
 			_become_alert()
 	var killed := _apply_raw(amt, src, info.get("launch", Vector3.ZERO))
+	if info.has("shove") and not killed and not armored and not bool(def.get("dazable", false)):
+		velocity += info.shove as Vector3          # out of the way, and no more than that
 	return {"headshot": head, "killed": killed, "dealt": amt, "surprised": sneaky}
 
 
@@ -1383,6 +1555,8 @@ func seize(by: Node) -> void:
 	if state == "dead":
 		return
 	_seized = false
+	if not is_instance_valid(by):              # gone in that moment
+		by = null
 	var share := takedown_share()
 	Sfx.play_at("punch", eye(), -8.0, 14.0)
 	level.stealth.takedowns += 1
@@ -1423,7 +1597,7 @@ func _apply_raw(amt: float, src: Node, launch: Vector3) -> bool:
 func _react(p: Vector3, dir: Vector3, amt: float, head: bool, info := {}) -> void:
 	_flinch = 0.25
 	if body_model:
-		body_model.flash()
+		body_model.flash(0.45 if info.get("light") == true else 1.0)
 		if amt > 10.0:
 			body_model.flinch()
 	match material:
@@ -1538,7 +1712,7 @@ func alert_to(pos: Vector3) -> void:
 
 
 func _spd() -> float:
-	return float(def.get("speed", 4.0)) * (_slow_k if _slow_t > 0.0 else 1.0) * (wading.mult() if wading and def.get("swims", false) != true else 1.0) * (level.weather.pace(global_position) if level and level.weather else 1.0)
+	return float(def.get("speed", 4.0)) * float(opts.get("quick", 1.0)) * (_slow_k if _slow_t > 0.0 else 1.0) * (wading.mult() if wading and def.get("swims", false) != true else 1.0) * (level.weather.pace(global_position) if level and level.weather else 1.0)
 
 
 func slow(sec: float, k: float) -> void:
@@ -1681,6 +1855,9 @@ func _shove(radius: float) -> void:
 ## spawns, elsewhere from round about. Returns how many are coming.
 func call_wave(wave_: Variant, tag_ := "") -> int:
 	if MissionDirector.current:
+		var waves := MissionDirector.current.wave_game()
+		if waves and wave_ is Dictionary:                # there they belong to the wave that's on, and it isn't over without them
+			return waves.call_in(wave_, tag_)
 		return MissionDirector.current.spawn_wave(wave_, "", tag_)
 	if not wave_ is Dictionary or level == null:
 		return 0

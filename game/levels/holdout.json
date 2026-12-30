@@ -1,6 +1,8 @@
 {
+  "combat_music": "list:combat",
   "id": "holdout",
   "mode": "mission",
+  "music": "list:tension",
   "name": "Hold the Line",
   "objectives": [
     {

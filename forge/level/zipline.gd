@@ -245,7 +245,7 @@ static func handle(on: Node3D, at: Vector3, way: Vector3, lamp: Material) -> Nod
 	for z: float in [-0.1, 0.1]:
 		Elevator._box(h, Vector3(0.05, 0.1, 0.1), Vector3(0, 0.03, z), mat)
 	Elevator._box(h, Vector3(0.09, 0.05, 0.34), Vector3(0, 0.1, 0), lamp)
-	Elevator._box(h, Vector3(0.04, 0.34, 0.05), Vector3(0.06, -0.1, 0), mat)
+	Elevator._box(h, Vector3(0.04, 0.34, 0.036), Vector3(0.06, -0.1, 0), mat)
 	Elevator._box(h, Vector3(0.42, 0.05, 0.05), Vector3(0, -0.28, 0), lamp)
 	return h
 

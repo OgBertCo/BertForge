@@ -152,6 +152,8 @@ func _add_owned(key: String) -> void:
 ## Picks up a weapon. A second copy of a pairable gun lets you dual it; otherwise ammo. `rounds`: what's still in one that
 ## somebody has put down, -1: it's a new one, with a magazine to spare.
 func give(key: String, auto_switch := true, rounds := -1) -> bool:
+	if belt == null and variant(key) != "":            # the one they've had worked on (improve) is the same gun
+		key = variant(key)
 	var d := def_of(key)
 	if d.is_empty():
 		return false
@@ -183,6 +185,56 @@ func give(key: String, auto_switch := true, rounds := -1) -> bool:
 	return true
 
 
+## Which one like `key` they have, whatever has been done to it: "rifle" finds "rifle@mk2". "": none.
+func variant(key: String) -> String:
+	if owned.has(key):
+		return key
+	for k: String in owned:
+		if Tiers.base(k) == Tiers.base(key):
+			return k
+	return ""
+
+
+## A workbench's work: the gun becomes the next mark of itself, with full magazines. Returns what it is now, "" if there was
+## nothing to do.
+func improve(key: String) -> String:
+	var to := Tiers.next_mark(key)
+	if to == "" or not owned.has(key):
+		return ""
+	_cancel_reloads()
+	var copies: int = owned[key]
+	owned.erase(key)
+	for h: String in ["r", "l"]:
+		mags.erase(key + "|" + h)
+		mags[to + "|" + h] = int(def_of(to).get("mag", 0))
+	owned[to] = copies
+	for k: String in partner.keys():
+		if partner[k] == key:
+			partner[k] = to
+	if partner.has(key):
+		partner[to] = partner[key]
+		partner.erase(key)
+	right = to if right == key else right
+	left = to if left == key else left
+	signature = to if signature == key else signature
+	_refresh_models()
+	weapon_changed.emit(right, left)
+	ammo_changed.emit()
+	return to
+
+
+## Every gun they carry loaded, and all the ammunition they can take.
+func fill_all() -> void:
+	_cancel_reloads()
+	for key: String in owned:
+		var size := int(def_of(key).get("mag", 0))
+		for h: String in ["r", "l"]:
+			if mags.has(key + "|" + h):
+				mags[key + "|" + h] = size
+		fill(key)
+	ammo_changed.emit()
+
+
 ## Would ammunition for this one be of any use?
 func wants_ammo(key: String) -> bool:
 	var ammo := str(def_of(key).get("ammo", ""))
@@ -211,9 +263,9 @@ func order() -> Array:
 		var on := belt.slots.filter(func(k: String) -> bool: return k != "")
 		return on if not on.is_empty() else ["fists"]
 	var out := []
-	for k in Registry.weapon_order:
-		if owned.has(k):
-			out.append(k)
+	for k: String in Registry.weapon_order:
+		if variant(k) != "":
+			out.append(variant(k))
 	for k in owned:
 		if not out.has(k):
 			out.append(k)
@@ -453,7 +505,7 @@ func _update_hand(h: String, wdelta: float) -> void:
 				if int(reserve.get(ammo, 0)) > 0 and int(mags[mk]) < int(d.mag):
 					mags[mk] = int(mags[mk]) + 1
 					reserve[ammo] = int(reserve[ammo]) - 1
-					Sfx.by(player, "reload_in", -6.0)
+					Sfx.by(player, "shell_in", -6.0)
 					ammo_changed.emit()
 				if int(mags[mk]) >= int(d.mag) or int(reserve.get(ammo, 0)) <= 0:
 					hs.reloading = false
@@ -787,7 +839,9 @@ func strikes() -> bool:
 	return is_melee() or _quick
 
 
-## Something in the right hand for `sec` seconds in place of the weapon, raised to the mouth: {"model"} as on a weapon's row.
+## Something in the right hand for `sec` seconds in place of the weapon, raised to the mouth: {"model"} as on a weapon's row, "tip" (how
+## far it's tipped up, 1 to drink from), "body_scale" (how much bigger it's shown from outside) and "lips" (the model of something they
+## have between their lips meanwhile, which the hand only sees to at first).
 func take(what: Dictionary, sec: float) -> void:
 	_cancel_reloads()
 	melee.phase = "idle"
@@ -796,6 +850,24 @@ func take(what: Dictionary, sec: float) -> void:
 	item_len = sec
 	item = what
 	_refresh_models()
+
+
+## Nothing in either hand for `sec` seconds: they're fists, and busy (an ability that hits by itself).
+func box(sec: float) -> void:
+	take({"type": "melee"}, sec)
+
+
+## Is there something at their mouth?
+func at_mouth() -> bool:
+	return str(item.get("model", "")) != ""
+
+
+## Before the time is up: they have their weapon back.
+func let_go() -> void:
+	holding = 0.0
+	if not item.is_empty():
+		item = {}
+		_refresh_models()
 
 
 func _update_melee(wdelta: float, real: float, d: Dictionary) -> void:
@@ -888,6 +960,11 @@ func _melee_hit(d: Dictionary, mv: Dictionary) -> void:
 			var r := Combat.apply(t, info)
 			player.report_hit(t, r)
 			landed += 1
+	if landed == 0:
+		for b: Boards in get_tree().get_nodes_in_group("boards"):
+			if b.up > 0 and b.in_reach(origin, dir, reach):
+				b.struck(player)
+				break
 	if landed > 0:
 		Sfx.play_at(d.get("hit_sound", "punch"), origin + dir, 2.0)
 		if dmg >= 35.0 or charged:
@@ -936,14 +1013,14 @@ func on_view_changed(tp: bool) -> void:
 	_refresh_models()
 
 
-## A copy of somebody who plays on another machine drinks: what, their abilities know.
+## A copy of somebody who plays on another machine has something at their mouth: what, their abilities know.
 func copy_drink(on: bool) -> void:
 	if on == not item.is_empty():
 		return
 	item = {}
 	if on:
 		for a: AbilityBase in player.kit.each():
-			if a.row.has("drink"):
+			if str(a.row.get("model", "")) != "":
 				item = a.row
 	_refresh_models()
 
@@ -989,14 +1066,18 @@ func _refresh_models() -> void:
 		var holder := Node3D.new()
 		var model := BodyUtil.gun_for(bm, d)
 		model.rotation.y = 0.0
-		if d.has("drink"):                   # big enough to see what it is from outside, and the neck to the mouth
+		if d == item:                        # big enough to see what it is from outside, and the neck to the mouth
 			model.scale *= float(d.get("body_scale", 1.6))
-			model.rotation.x = 0.35
+			model.rotation.x = 0.35 * float(d.get("tip", 1.0))
 		holder.add_child(model)
 		var mz := Node3D.new()
 		mz.name = "Muzzle"
-		mz.position = model.position + (BodyUtil.gun_points(model, d).muzzle as Vector3)
+		mz.position = model.transform * (BodyUtil.gun_points(model, d).muzzle as Vector3)
 		holder.add_child(mz)
 		bm.attach("hand_r" if h == "r" else "hand_l", holder)
 		_body_holders.append(holder)
+	if item.has("lips"):
+		var stick := BodyUtil.weapon_model({"model": item.lips}, 0.012, AmericanoLook.active or bm is AmericanoCharacter)
+		stick.scale *= float(item.get("body_scale", 1.0))
+		bm.put_in_mouth(stick)
 	player._set_body_visible(player.camera_mode == "tp" or not player.is_local)

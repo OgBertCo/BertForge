@@ -3,7 +3,9 @@ extends RefCounted
 ## the points that hits and kills pay.
 
 ## Numbers for every such level here, instead of the engine's (WaveGame.RULES). A level's objective can have its own again.
-const RULES := {}
+const RULES := {
+	"music": {"rest": "list:dread", "wave": "list:siege", "boss": "list:boss"},
+}
 
 ## What a buying point with "sell": "perk" can have. A perk lasts until the game is over and works like an upgrade: "add",
 ## "mult", "set", "weapons", "abilities", and "perk" for an ability that runs without a slot (upgrades.gd).

@@ -179,7 +179,8 @@ func _fit() -> void:
 	var m: Dictionary = ArenaMatch.MODES.get(w, {})
 	_map.clear()
 	for l: Dictionary in _for(w):
-		_map.add_item(Lang.t(l.name) + ("  ·  " + Lang.t("for %d", int(l.holds)) if m.has("bots") and int(l.holds) > 1 else ""))
+		var beside := Lang.t("for %d", int(l.holds)) if m.has("bots") and int(l.holds) > 1 else _so_far(l) if w == WAVES else ""
+		_map.add_item(Lang.t(l.name) + ("  ·  " + beside if beside != "" else ""))
 		_map.set_item_metadata(_map.item_count - 1, l.path)
 		if l.path == choice.map.get(w, ""):
 			_map.selected = _map.item_count - 1
@@ -199,6 +200,14 @@ func _fit() -> void:
 	_score.max_value = int(m.get("most", 100))
 	_score.set_value_no_signal(int(choice.score.get(w, m.get("score", 15))))
 	changed.emit()
+
+
+## How far they've come there, in waves.
+static func _so_far(l: Dictionary) -> String:
+	var key := str(l.mission) if str(l.get("mission", "")) != "" else str(l.path).get_file().get_basename()
+	var out := Campaign.escapes(key)
+	var n := Campaign.wave_best(key)
+	return Lang.t("your best: wave %d, and you've got out", n) if not out.is_empty() else Lang.t("your best: wave %d", n) if n > 0 else ""
 
 
 # ------------------------------------------------------------------ what comes of it

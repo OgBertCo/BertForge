@@ -43,6 +43,7 @@ func on_enemy_kick(enemy: Node) -> bool: return false   # true = replaced the ki
 func on_jump_pressed() -> bool: return false             # true = consumed
 func gauge_drain() -> float: return 0.0                  # per second while on
 func wants_reflex() -> bool: return false                # forces Reflex Time on (guided shots, volleys)
+func bot_would(_far: float) -> bool: return true         # would a bot use it now, with somebody that many metres away?
 func hides_player() -> bool: return false                # cloak: enemies can't see past ~1.3 m
 func pose_fp() -> String: return ""                      # first-person presentation cue
 func pose_tp() -> String: return ""                      # third-person presentation cue

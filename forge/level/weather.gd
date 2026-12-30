@@ -257,6 +257,11 @@ func grip(at: Vector3) -> float:
 	return lerpf(1.0, _out("grip", at), clampf(cover * 2.0, 0.0, 1.0))
 
 
+## What the ground is covered with, once there's enough of it: snow, or the sand of a storm.
+func lies() -> String:
+	return "sand" if row(kind).get("falls", "") == "sand" else "snow"
+
+
 func pace(at: Vector3) -> float:
 	return _out("pace", at)
 
@@ -668,8 +673,8 @@ func _light() -> void:
 		(m as ShaderMaterial).set_shader_parameter("top", a)
 		(m as ShaderMaterial).set_shader_parameter("horizon", b)
 		(m as ShaderMaterial).set_shader_parameter("overcast", grey)
-	level.sun.light_energy = float(_base.sun) * clampf(1.0 - dim, 0.0, 2.0) + flash * 1.1
-	en.ambient_light_energy = float(_base.energy) * (1.0 - dim * 0.3) + flash * 0.5
+	level.sun.light_energy = float(_base.sun) * clampf(1.0 - dim, 0.0, 2.0) * level.shine + flash * 1.1
+	en.ambient_light_energy = float(_base.energy) * (1.0 - dim * 0.3) * level.shine + flash * 0.5
 	en.ambient_light_color = (_base.ambient as Color).lerp(Color(cloud.lerp(Color.WHITE, 0.3)), grey * 0.25)
 	var thick := num("fog") * lerpf(1.0, 0.3, _under_roof)
 	_put(en, "fog_enabled", _base.fog_on == true or thick > 0.0004)

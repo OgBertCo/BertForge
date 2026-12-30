@@ -66,7 +66,8 @@ const MISSIONS := {
 	"after_hours": {"name": "After Hours", "level": "res://game/levels/after_hours.txt", "desc": "Sneaking: an office at night, ten guards, four cameras and one ledger. Creep, put out the lights, take them from behind, hide who you leave lying, and be gone before anybody rings the alarm."},
 	"whiteout": {"name": "Whiteout", "level": "res://game/levels/whiteout.txt", "desc": "A weather station in the snow has gone quiet. Cold, hunger and thirst count here: go from fire to fire, get the beacon going, and walk back out through what it brings down on you."},
 	"night_freight": {"name": "Night Freight", "level": "res://game/levels/night_freight.txt", "desc": "The long one: a freight depot in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch."},
-	"graveyard_shift": {"name": "Graveyard Shift", "level": "res://game/levels/graveyard_shift.txt", "desc": "Wave after wave, for as long as you last: earn points, spend them on guns, perks and the doors to the next room, and see how far you get. Better with company."},
+	"graveyard_shift": {"name": "Graveyard Shift", "level": "res://game/levels/graveyard_shift.txt", "desc": "Wave after wave, for as long as you last: board up the windows, earn points, spend them on guns, traps and the doors to the next room, get the power back, and leave by helicopter if you can. Better with company."},
+	"no_vacancy": {"name": "No Vacancy", "level": "res://game/levels/no_vacancy.txt", "desc": "Waves again, in the drawn look: a motel over three storeys whose guests never checked out. Board up the windows, start the generator, get the van going, and leave when you've had enough."},
 	"americano": {"name": "The Americano", "level": "res://game/levels/americano.txt", "desc": "A diner, a sunset and a repo crew, in the drawn Chibi no Americano look: ink lines, two flat tones and people who act with their faces."},
 }
 

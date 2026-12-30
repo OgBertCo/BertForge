@@ -415,7 +415,7 @@ func _cells(f: int, lo: Vector3i, hi: Vector3i) -> void:
 				if not _full_wall(x - 1, y, f): faces |= 2
 				if not _full_wall(x, y + 1, f): faces |= 16
 				if not _full_wall(x, y - 1, f): faces |= 32
-				if f == max_storey or data.ch(x, y, f + 1) != "#" and not _floor_on(x, y, f + 1): faces |= 4
+				if f == max_storey or data.ch(x, y, f + 1) != "#" and not _floor_on(x, y, f + 1) and not LevelData.is_water(data.ch(x, y, f + 1)): faces |= 4
 				var stands := _on_wall(x, y, f)
 				if not stands and not (f > 0 and LevelData.is_window(data.ch(x, y, f - 1))): faces |= 8
 				box(Vector3(mn.x, y0 if stands else y0 - SLAB, mn.z), mx, wall, roof, wall, faces)
@@ -558,7 +558,7 @@ func _pool(x: int, y: int, f: int, st: Faces, wall: Faces, ceiling: Faces) -> vo
 				quad(st, a, b, tb, ta, normal)
 			else:
 				quad(st, b, a, ta, tb, normal)
-	if f > 0:
+	if f > 0 and not _full_wall(x, y, f - 1):          # in a wall there's nothing of it to see
 		var faces := 8
 		var bits := {1: Vector2i(1, 0), 2: Vector2i(-1, 0), 16: Vector2i(0, 1), 32: Vector2i(0, -1)}
 		for bit: int in bits:
@@ -725,7 +725,7 @@ func _ramp(x: int, y: int, f: int, c: String, wall: Faces, top: Faces) -> void:
 	else:
 		quad(top, p00, p10, p11, p01, n)
 	# solid underneath: two side walls and the back, down to the storey floor
-	var base := f * H - SLAB
+	var base := f * H - (0.0 if _on_wall(x, y, f) else SLAB)
 	var b00 := Vector3(p00.x, base, p00.z)
 	var b01 := Vector3(p01.x, base, p01.z)
 	var b10 := Vector3(p10.x, base, p10.z)
@@ -740,7 +740,7 @@ func _ramp(x: int, y: int, f: int, c: String, wall: Faces, top: Faces) -> void:
 
 ## A vertical quad facing away from the ramp's centre.
 func _side(st: Faces, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	var n := (b - a).cross(d - a).normalized()
+	var n := (c - a).cross(d - b).normalized()          # by its diagonals: two corners may be in one place, where a ramp starts
 	if n.length() < 0.5:
 		return
 	quad(st, a, b, c, d, n)

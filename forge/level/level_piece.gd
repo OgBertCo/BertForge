@@ -258,6 +258,8 @@ static func _moved(p: LevelData, mirror: bool) -> LevelData:
 				var n: Vector3i = to.call(Vector3i(x, y, f))
 				if has_way(c):
 					q.set_rot(n.x, n.y, n.z, -p.rot(x, y, f) if mirror else p.rot(x, y, f) + 1)
+					if mirror and c in [";", "Z", "X"] and p.opts(x, y, f).has("dx"):
+						q.opts(n.x, n.y, n.z)["dx"] = -float(p.opts(x, y, f).dx)
 				elif c == MovingPlatform.CHAR:
 					var o := q.opts(n.x, n.y, n.z)
 					if o.has("stops"):

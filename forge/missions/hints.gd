@@ -320,6 +320,7 @@ func _is(when: String) -> bool:
 	if p == null:
 		return false
 	var w := p.weapons
+	var focus: Node = p.focus if is_instance_valid(p.focus) else null          # taken or used up since they last looked
 	match when:
 		"hurt":
 			return p.hp < p.max_hp * 0.35
@@ -330,15 +331,15 @@ func _is(when: String) -> bool:
 		"ladder":
 			return _near_ladder(p)
 		"zipline":
-			return p.focus is Zipline and (p.focus as Zipline).runs()
+			return focus is Zipline and (focus as Zipline).runs()
 		"hook":
-			return p.focus is GrapplePoint
+			return focus is GrapplePoint
 		"noticed":                       # somebody has begun to, in a level for sneaking
 			return p.level.stealth.on and p.level.stealth.watch.any(func(x: Dictionary) -> bool: return float(x.amount) > 0.15)
 		"behind":
-			return p.focus is Enemy
+			return focus is Enemy
 		"body":
-			return p.focus is Stealth.Body
+			return focus is Stealth.Body
 		"cold":
 			return p.survival.stage("warmth") < 0
 		"hot":

@@ -72,7 +72,7 @@ func _recipes() -> void:
 	check("every sculpt recipe is sound" + names(bad), bad.is_empty())
 	bad = []
 	for id: String in Registry.sculpts:
-		if id.begins_with("gun_") and not (Registry.weapons.values() + Registry.abilities.values()).any(func(w: Dictionary) -> bool: return "gun_" + str(w.get("model", "")) == id) \
+		if id.begins_with("gun_") and not (Registry.weapons.values() + Registry.enemy_weapons.values() + Registry.abilities.values()).any(func(w: Dictionary) -> bool: return id in ["gun_" + str(w.get("model", "")), "gun_" + str(w.get("lips", ""))]) \
 				and not Belt.every_aid().keys().any(func(i: String) -> bool: return "gun_" + str(Belt.aid(i).get("model", i)) == id):
 			bad.append(id)
 	check("every drawn gun belongs to a weapon, or to something carried like one" + names(bad), bad.is_empty())

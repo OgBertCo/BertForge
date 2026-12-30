@@ -18,6 +18,7 @@ var level: GridLevel
 var _on := {}                   # wire -> true
 var _held := {}                 # wire -> {who's standing on a plate: true}
 var _passing := {}              # wire -> true: on for a while only, so no checkpoint keeps it
+var paid_by := {}               # wire -> the player who has paid for it to be on (BuySpot "trap")
 var _links: Array = []          # [what it works (a node or a Callable), option "on", any, what it was last told]
 var _clocks := {}
 var _t := 0.0
@@ -151,6 +152,17 @@ func test(on: Variant, any := false) -> bool:
 	return n > 0 if any else n == all.size()
 
 
+## Who has paid for what's making `n` go, null if nobody has.
+func payer(n: Node) -> ForgePlayer:
+	for l: Array in _links:
+		if is_same(l[0], n):
+			for w: String in heard({"on": l[1]}):
+				var p: Variant = paid_by.get(w)
+				if is_on(w) and is_instance_valid(p):
+					return p
+	return null
+
+
 ## A lamp, or a prop with lamps in it, has no set_power() of its own: its lights go out and its glass turns dark.
 static func light_up(n: Node, yes: bool) -> void:
 	for x: Node in ([n] as Array[Node]) + n.find_children("*", "", true, false):
@@ -219,6 +231,8 @@ static func of(d: LevelData) -> Dictionary:
 			at.call(str(p.wire)).from.append(LevelPiece.cell_of(d, p))
 		for w in heard(p):
 			at.call(w).to.append(LevelPiece.cell_of(d, p))
+		if str(p.get("needs", "")) != "":                 # a buying point that waits for power
+			at.call(str(p.needs)).to.append(LevelPiece.cell_of(d, p))
 	for w: String in _spoken_of(d):
 		at.call(w)
 	return out

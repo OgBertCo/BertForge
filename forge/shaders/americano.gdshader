@@ -25,6 +25,9 @@ uniform float stubble = 0.0;            // a beard shadow tone, 0 = none
 uniform float freckles = 0.0;
 uniform vec4 iris : source_color = vec4(0.0);          // coloured eyes instead of black ovals (alpha: on)
 uniform float lid = 0.0;                // and how much of them the upper lid always covers, 0 to 0.8
+uniform float lid_tilt = 0.0;           // the lid hangs this much lower towards the nose
+uniform float pupil = 1.0;              // of a coloured eye, 0 = none
+uniform vec2 nose = vec2(0.0, -0.08);   // a small stroke: half its width (0 = none), y
 uniform vec4 brow_color : source_color = vec4(0.0);    // bushy brows of a colour of their own (alpha: on)
 uniform vec3 tongue_color : source_color = vec3(0.80, 0.33, 0.32);
 
@@ -125,14 +128,15 @@ void draw_face(vec2 p, inout vec3 lit, inout vec3 shade) {
 		} else if (up < -eye.w * 0.80) {
 			black = max(black, cover(segment(o, vec2(-eye.z, -eye.w * 0.35), vec2(eye.z, -eye.w * 0.35)) - 0.0055, aa));
 		} else {
-			float d = max(ellipse(o, vec2(eye.z, eye.w)), o.y - up);
+			float cut = up + o.x * side * lid_tilt;
+			float d = max(ellipse(o, vec2(eye.z, eye.w)), o.y - cut);
 			float wide = eye.z * sqrt(max(1.0 - (up / eye.w) * (up / eye.w), 0.0));
 			black = max(black, cover(d - 0.0055, aa));
-			black = max(black, cover(segment(o, vec2(-wide, up), vec2(wide, up)) - 0.0080, aa));
+			black = max(black, cover(segment(o, vec2(-wide, up - wide * side * lid_tilt), vec2(wide, up + wide * side * lid_tilt)) - 0.0080, aa));
 			float hangs = (up + eye.w) * 0.42;
 			vec2 at = vec2(eyes_now.z * eye.z * 0.45 + eye.z * 0.10, up + eyes_now.w * 0.008);
-			float pupil = segment(o, at, at - vec2(0.0, hangs)) - eye.z * 0.17;
-			colored = cover(d + 0.0015, aa) * (1.0 - cover(o.y * -1.0 + up - 0.0070, aa)) * (1.0 - cover(pupil, aa));
+			float dot_ = segment(o, at, at - vec2(0.0, hangs)) - eye.z * 0.17 * pupil;
+			colored = cover(d + 0.0015, aa) * (1.0 - cover(o.y * -1.0 + cut - 0.0070, aa)) * (pupil > 0.0 ? 1.0 - cover(dot_, aa) : 1.0);
 		}
 	} else {
 		float oval = ellipse(e, vec2(rx, ry));
@@ -167,6 +171,9 @@ void draw_face(vec2 p, inout vec3 lit, inout vec3 shade) {
 		} else {
 			black = max(black, cover(segment(m, b0, b1) - brow.y * mix(0.62, 0.40, t), aa));
 		}
+	}
+	if (nose.x > 0.0) {
+		black = max(black, cover(arc(p - vec2(mouth.x * 0.5, nose.y), nose.x, 0.0035, 0.0042), aa));
 	}
 	// mouth: one stroke, or a small dark shape with a tongue when it opens
 	float w = mouth.z * (1.0 + mouth_now.z);

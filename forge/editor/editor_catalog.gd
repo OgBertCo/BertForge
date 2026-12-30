@@ -74,7 +74,7 @@ static func entries() -> Array:
 	for w: Dictionary in WatchCamera.palette():
 		out.append({"id": w.id, "label": w.label, "cat": "Gameplay", "sub": "Guards", "kind": "watch", "row": w.row, "high": w.high, "model": {"type": "watch", "row": w.row}, "color": w.color, "glyph": "", "desc": w.desc})
 	# --- flags, and what points buy in a game of waves
-	for w: Dictionary in FlagStand.palette() + BuySpot.palette():
+	for w: Dictionary in Stands.palette():
 		out.append({"id": w.id, "label": w.label, "cat": "Gameplay", "sub": w.sub, "kind": "stand", "row": w.row, "model": {"type": "stand", "row": w.row}, "color": w.color, "glyph": "", "desc": w.desc})
 	# --- enemies, sorted by group then hp
 	var en_ids: Array = Registry.enemies.keys()
@@ -231,14 +231,14 @@ static func _core_desc(c: String) -> String:
 		"R", "B": return "Team spawn for team arena modes."
 		"W": return "Reinforcement wave spawn (waves table in Objectives)."
 		"P": return "Response squad / boss spawn."
-		"X": return "Exit: the 'reach' objective and escorts' destination."
+		"X": return "Exit: the 'reach' objective and escorts' destination. Options: dx, dz (metres off the middle of the cell)."
 		";": return "Trigger volume: fires trigger:<id> for radio dialogue and quests; can play a cutscene or switch the music."
 		"?": return "E-to-interact spot: prompt, dialogue or action (sleep, eat:<item>, shop:<id>, job_board, save, cutscene:<id>)."
 		"N": return "NPC (pick one in the NPCs category)."
 		"H": return "Escort / hostage (pick one in the NPCs category)."
 		"%": return "Terminal: hack / defend objectives, can unlock a keycard colour."
 		"K": return "Destroy target with health (destroy objective). Options: hp, tag."
-		"Z": return "Hold / defend zone. Options: zone id, w, d (cells)."
+		"Z": return "Hold / defend zone. Options: zone id, w, d (cells), dx, dz (metres off the middle of the cell)."
 		"L": return "Collectible (collect objective)."
 		"!", "@", "$": return "Keycard."
 		"T": return "Training dummy: shows damage numbers."

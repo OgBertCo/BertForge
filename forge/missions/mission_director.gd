@@ -29,6 +29,8 @@ signal objectives_changed
 signal checkpoint_reached(label: String, area: String)
 ## A game in waves (WaveGame): wave `n` is dead.
 signal wave_cleared(n: int)
+## Something there was to do in a game of waves is done: what it pays, and which power-up comes with it.
+signal goal_reached(o: ObjectiveBase)
 
 static var current: MissionDirector      # the mission being played, for whoever wants to send for a wave
 
@@ -36,6 +38,10 @@ var level: GridLevel
 var player: ForgePlayer          # the one at this machine
 var mirror := false              # a guest's: the host runs the mission and says how it stands (take)
 var objectives: Array = []
+var wave := 0                    # in a game of waves: which it is...
+var round_id := ""               # ...what's different about it (WaveRounds)...
+var got_out := false             # ...and whether they've found the way out
+var _resting := false            # a guest's: it's between two waves
 var sequential := true
 var stage := 0
 var finished := false
@@ -45,6 +51,8 @@ var _fired_radio := {}
 var _queue: Array = []          # wave enemies still to come: {t, kind, tag, pos, area}
 var _response_t := -1.0
 var _alarm := false
+var _hush := 0.0                # seconds before another goal is announced
+var _news: Array[ObjectiveBase] = []
 
 
 func _exit_tree() -> void:
@@ -76,6 +84,13 @@ func setup(lv: GridLevel, p: ForgePlayer) -> void:
 		o.setup(self, r, i)
 		objectives.append(o)
 		i += 1
+	var held: Array = rows.filter(func(r: Dictionary) -> bool: return r.get("type", "") == "waves")
+	for o: ObjectiveBase in objectives:
+		o.is_goal = not held.is_empty() and o.def.get("type", "") != "waves" and (o.def.has("wave") or o.def.has("after") or o.def.has("pay") or o.def.has("boon") or o.def.get("ends", false) == true)
+		if o.is_goal:
+			for w: ObjectiveBase in objectives:
+				if w.def.get("type", "") == "waves":
+					o.stage = w.stage
 	_radio = (meta.get("radio", []) as Array).duplicate(true)
 	TriggerZone.get_bus().fired.connect(func(id: String, _b: Node, z: TriggerZone) -> void:
 		if z.checkpoint:
@@ -143,18 +158,83 @@ func radio_line(speaker: String, text: String, secs: float) -> void:
 
 
 func wave_over(n: int) -> void:
+	round_id = ""
 	wave_cleared.emit(n)
+	for o: ObjectiveBase in objectives:
+		if o.is_goal and o.active and o.due_wave >= 0 and n >= o.due_wave:
+			o.active = false
+			o.failed = true
+			say(Lang.later("Too late: %s", o.text), UiKit.WARN)
+			_comes_back(o)
+
+
+func wave_starts(n: int, round_: String) -> void:
+	wave = n
+	round_id = round_
+	_hush = 3.5
+
+
+## The objectives that wait for a wave, or for another to be done first. What's new is said one after another, and once the
+## wave has had its say.
+func _start_waiting(real: float) -> void:
+	_hush -= real
+	if _hush <= 0.0 and not _news.is_empty():
+		_hush = 3.5
+		var o: ObjectiveBase = _news.pop_front()
+		if o.active:
+			sound("goal")
+			banner(Lang.later("New goal"), o.text, UiKit.ACCENT)
+	for o: ObjectiveBase in objectives:
+		if o.active or o.done or o.failed or o.at_end or o.stage != stage or not _waits(o) or not _may_start(o):
+			continue
+		if o.def.has("within"):
+			o.due_wave = maxi(wave, int(o.def.get("wave", 0))) + int(o.def.within) - 1
+		o.start()
+		if o.active:
+			radio_event("goal:" + o.id)
+			if o.is_goal:
+				_news.append(o)
+
+
+func _waits(o: ObjectiveBase) -> bool:
+	return o.def.has("after") or o.is_goal and o.def.has("wave")
+
+
+func _may_start(o: ObjectiveBase) -> bool:
+	if o.is_goal and wave < int(o.def.get("wave", 0)):
+		return false
+	var first := str(o.def.get("after", ""))
+	return first == "" or objectives.any(func(b: ObjectiveBase) -> bool: return b.id == first and b.done)
+
+
+## A goal with "again" is there once more after so many waves: a new one takes its place.
+func _comes_back(o: ObjectiveBase) -> void:
+	if not o.def.has("again"):
+		return
+	var row := o.def.duplicate()
+	row["wave"] = wave + int(o.def.again)
+	var i := objectives.find(o)
+	var n: ObjectiveBase = (load(row.script) as GDScript).new() if row.has("script") else Objectives.create(row.get("type", ""))
+	n.setup(self, row, i)
+	n.id = o.id
+	n.stage = o.stage
+	n.is_goal = true
+	objectives[i] = n
 
 
 ## How the mission stands, for the guests.
 func told() -> Dictionary:
 	var list := []
 	for o: ObjectiveBase in objectives:
-		list.append([o.active, o.done, o.failed, o.progress_text() if o.active else o.text, _told_spots(o) if o.active else []])
+		list.append([o.active, o.done, o.failed, _with_due(o), _told_spots(o) if o.active else []])
 	var out := {"stage": stage, "timer": ceilf(HUD.current.timer_value) if HUD.current else -1.0, "objectives": list}
-	for o: ObjectiveBase in objectives:
-		if o is WaveGame:
-			out["wave"] = (o as WaveGame).wave
+	if wave > 0:
+		out["wave"] = wave
+		out["round"] = round_id
+	if wave_game() and wave_game().pause > 0.0:
+		out["rest"] = true
+	if got_out:
+		out["out"] = true
 	return out
 
 
@@ -179,6 +259,10 @@ static func _told_spots(o: ObjectiveBase) -> Array:
 ## The same on a guest's side.
 func take(d: Dictionary) -> void:
 	stage = int(d.stage)
+	wave = int(d.get("wave", 0))
+	round_id = str(d.get("round", ""))
+	got_out = d.get("out", false) == true
+	_resting = d.get("rest", false) == true
 	hud_timer(float(d.timer))
 	for i in mini(objectives.size(), (d.objectives as Array).size()):
 		var o := objectives[i] as Objectives.Told
@@ -218,6 +302,7 @@ func resume(s: Dictionary) -> void:
 	_fired_radio = (s.radio as Dictionary).duplicate()
 	_queue = (s.queue as Array).duplicate(true)
 	stage = int(s.stage)
+	wave = int(s.get("wave", 0))
 	for o: ObjectiveBase in objectives:
 		var was: Dictionary = s.objectives.get(o.id, {})
 		o.done = was.get("done", false) == true
@@ -226,6 +311,7 @@ func resume(s: Dictionary) -> void:
 		var was: Dictionary = s.objectives.get(o.id, {})
 		if was.get("active", false) == true:
 			o.start()
+			o.due_wave = int(was.get("due", -1))
 			if o.active and was.has("state"):
 				o.load_state(was.state)
 	_push_hud()
@@ -237,7 +323,8 @@ func save_state() -> Dictionary:
 		objs[o.id] = {"done": o.done, "failed": o.failed, "active": o.active}
 		if o.active:
 			objs[o.id]["state"] = o.save_state()
-	return {"stage": stage, "elapsed": elapsed, "alarm": _alarm, "response": _response_t, "radio": _fired_radio.duplicate(),
+			objs[o.id]["due"] = o.due_wave
+	return {"stage": stage, "wave": wave, "elapsed": elapsed, "alarm": _alarm, "response": _response_t, "radio": _fired_radio.duplicate(),
 		"queue": _queue.duplicate(true), "objectives": objs}
 
 
@@ -266,7 +353,7 @@ func _first_stage() -> int:
 func _start_stage(s: int) -> void:
 	stage = s
 	for o: ObjectiveBase in objectives:
-		if o.stage == s and not o.active and not o.done and not o.failed:
+		if o.stage == s and not o.active and not o.done and not o.failed and not _waits(o):
 			o.start()
 	radio_event("stage:%d" % s)
 	if s != _first_stage():
@@ -281,8 +368,9 @@ func _process(delta: float) -> void:
 	if mirror:
 		return
 	_send_waves(delta)
-	for o: ObjectiveBase in objectives:
-		if o.active:
+	_start_waiting(real)
+	for o: ObjectiveBase in objectives.duplicate():
+		if o.active and not finished:
 			o.tick(real)
 	_tick_radio_timers()
 	if _response_t > 0.0:
@@ -364,15 +452,23 @@ func on_objective_done(o: ObjectiveBase) -> void:
 	say(Lang.later("Objective complete: %s", o.text), UiKit.OK)
 	radio_event("objective:" + o.id)
 	level.wires.turn(str(o.def.get("wire", "")) if o.def.get("type", "") != "switch" else "", true)
-	Story.emit_event("objective_done", {"id": o.id, "mission": level.data.meta.get("id", ""), "optional": o.optional})
-	_everywhere(&"_done", [o.id, o.optional])
+	Story.emit_event("objective_done", {"id": o.id, "mission": level.data.meta.get("id", ""), "optional": o.optional or o.is_goal})
+	_everywhere(&"_done", [o.id, o.optional or o.is_goal])
+	if o.is_goal:
+		goal_reached.emit(o)
+		if o.def.get("ends", false) == true:
+			got_out = true
+			_complete()
+			return
+		_comes_back(o)
 	_check_stage()
 	objectives_changed.emit()
 
 
 func on_objective_failed(o: ObjectiveBase, reason: String) -> void:
-	if o.optional:
-		say(Lang.later("Optional objective failed: %s", o.text), UiKit.WARN)
+	if o.optional or o.is_goal:
+		say(Lang.later("Optional objective failed: %s", o.text) if not o.is_goal else Lang.later("Too late: %s", o.text), UiKit.WARN)
+		_comes_back(o)
 		_check_stage()
 		return
 	_fail(reason if reason != "" else Lang.later("Objective failed: %s", o.text))
@@ -380,11 +476,11 @@ func on_objective_failed(o: ObjectiveBase, reason: String) -> void:
 
 func _check_stage() -> void:
 	for o: ObjectiveBase in objectives:
-		if o.stage == stage and not o.optional and not o.done and not o.at_end:
+		if o.stage == stage and not o.optional and not o.is_goal and not o.done and not o.at_end:
 			return
 	var next := 9999
 	for o: ObjectiveBase in objectives:
-		if o.stage > stage and not o.done and not o.at_end:
+		if o.stage > stage and not o.done and not o.at_end and not o.is_goal:
 			next = mini(next, o.stage)
 	if next == 9999:
 		_complete()
@@ -419,11 +515,18 @@ func _fail(reason: String) -> void:
 func _push_hud() -> void:
 	var lines := []
 	for o: ObjectiveBase in objectives:
-		if o.stage > stage and not o.done and not o.at_end:
+		if o.stage > stage and not o.done and not o.at_end or o.is_goal and not o.active:
 			continue
 		if o.active or o.done or (o.failed and not o.optional):
-			lines.append({"text": o.progress_text() if o.active else o.text, "done": o.done, "failed": o.failed, "optional": o.optional})
+			lines.append({"text": _with_due(o), "done": o.done, "failed": o.failed, "optional": o.optional or o.is_goal})
 	HUD.set_objectives(lines)
+
+
+func _with_due(o: ObjectiveBase) -> String:
+	var t := o.progress_text() if o.active else o.text
+	if o.due_wave < 0 or not o.active:
+		return t
+	return Lang.later("%s (until wave %d is over)", [t, o.due_wave])
 
 
 func hud_timer(t: float) -> void:
@@ -455,6 +558,22 @@ func _send_for_help() -> void:
 
 func waves_pending() -> int:
 	return _queue.size()
+
+
+## The game of waves that's being played here, null in any other mission.
+func wave_game() -> WaveGame:
+	for o in objectives:
+		if o is WaveGame and o.active:
+			return o
+	return null
+
+
+## How a game of waves stands: {"rest": seconds until the next one comes, 0 in the middle of one}. {} in any other mission, or once it's over.
+func wave_stands() -> Dictionary:
+	if mirror:
+		return {"rest": maxf(HUD.current.timer_value - 0.5, 0.05) if _resting and HUD.current else 0.0} if _resting or wave > 0 else {}
+	var w := wave_game()
+	return {"rest": w.pause} if w else {}
 
 
 ## Spawns a wave by name from the sidecar "waves" table: at the W markers of the area the player is in if
@@ -499,7 +618,8 @@ func _how_many(count: int) -> int:
 
 ## Are any with this tag still on their way?
 func expects(tag: String) -> bool:
-	return _queue.any(func(q: Dictionary) -> bool: return q.tag == tag)
+	var w := wave_game()
+	return _queue.any(func(q: Dictionary) -> bool: return q.tag == tag) or w != null and w.coming.any(func(c: Dictionary) -> bool: return c.get("tag", "") == tag)
 
 
 ## A wave that has to cross a long level to reach you is no wave: once a level has areas, the one you're

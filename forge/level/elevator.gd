@@ -439,7 +439,7 @@ func _travel(delta: float) -> void:
 	_hum -= delta
 	if _hum <= 0.0:
 		_hum = 0.6
-		Sfx.play_at("lift_hum" if car else "footstep", _platform.global_position + Vector3.UP * 2.0, -6.0, 24.0)
+		Sfx.play_at("lift_hum" if car else "step_metal", _platform.global_position + Vector3.UP * 2.0, -6.0, 24.0)
 	if car:
 		_show_floor()
 	if is_equal_approx(_y, want):
@@ -681,12 +681,13 @@ class Landing:
 					put.call(-1.5, 1.5, low, high, 1.4, 1.5, wall)
 				continue
 			var half := WIDE * 0.5
-			put.call(-1.5, -half, low, high, 1.4, 1.5, wall)
-			put.call(half, 1.5, low, high, 1.4, 1.5, wall)
-			put.call(-half, half, TALL, high, 1.4, 1.5, wall)
-			put.call(-half, half, -0.12, 0.0, 1.3, 1.5, steel)                 # the sill
+			var in_ := half + 0.03                                             # the wall ends inside the frame: level with it, the two would flicker
+			put.call(-1.5, -in_, low, high, 1.4, 1.5, wall)
+			put.call(in_, 1.5, low, high, 1.4, 1.5, wall)
+			put.call(-in_, in_, TALL + 0.03, high, 1.4, 1.5, wall)
+			put.call(-in_, in_, -0.12, 0.0, 1.3, 1.5, steel)                   # the sill
 			if low < 0.0:
-				put.call(-half, half, low, -0.12, 1.4, 1.5, wall)
+				put.call(-in_, in_, low, -0.12, 1.4, 1.5, wall)
 			# a frame that stands out from the wall, and the strip that says whether the car is here
 			put.call(-half - 0.14, -half, 0.0, TALL + 0.14, 1.36, 1.55, steel)
 			put.call(half, half + 0.14, 0.0, TALL + 0.14, 1.36, 1.55, steel)

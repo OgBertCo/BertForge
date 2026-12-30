@@ -140,7 +140,8 @@ static func material(inf: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("eye", Vector4(f.eye_x, f.eye_y, f.eye_w, f.eye_h))
 	m.set_shader_parameter("brow", Vector4(f.brow_len, f.brow_thick, f.brow_gap, float(f.brow_tilt)))
 	m.set_shader_parameter("mouth", Vector4(f.mouth_x, f.mouth_y, f.mouth_w, f.mouth_thick))
-	for k in ["lash", "blush", "stubble", "freckles", "lid"]:
+	m.set_shader_parameter("nose", Vector2(f.nose, f.nose_y))
+	for k in ["lash", "blush", "stubble", "freckles", "lid", "pupil", "lid_tilt"]:
 		m.set_shader_parameter(k, float(f[k]))
 	for k in ["iris", "brow_color"]:
 		if str(f[k]) != "":
@@ -179,6 +180,10 @@ func set_mood(m: String) -> void:
 func head_box() -> AABB:
 	var b: AABB = info.get("boxes", {}).get("head", AABB(Vector3(-0.3, 1.2, -0.3), Vector3(0.6, 0.6, 0.6)))
 	return AABB(b.position - (info.pivots.head as Vector3), b.size)
+
+
+func mouth() -> Vector3:
+	return (info.mouth as Vector3) - (info.pivots.head as Vector3)
 
 
 func animate(delta: float) -> void:

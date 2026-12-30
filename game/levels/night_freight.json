@@ -106,7 +106,7 @@
   ],
   "auto_light_step": 5,
   "auto_lights": true,
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "env": {
     "ambient": "#7c8cb8",
     "ambient_energy": 0.78,
@@ -124,7 +124,7 @@
   },
   "id": "night_freight",
   "mode": "mission",
-  "music": "synth:ambient",
+  "music": "list:calm",
   "music_zones": [
     {
       "rect": [
@@ -134,7 +134,7 @@
         28
       ],
       "storey": 0,
-      "track": "synth:tension"
+      "track": "list:tension"
     },
     {
       "rect": [
@@ -144,7 +144,7 @@
         42
       ],
       "storey": -1,
-      "track": "synth:tension"
+      "track": "list:tension"
     }
   ],
   "name": "Night Freight",

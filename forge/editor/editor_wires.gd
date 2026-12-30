@@ -50,22 +50,22 @@ func put(t: Variant, opt: String, v: Variant) -> void:
 
 func turns(t: Variant) -> bool:
 	if t is int:
-		return opts_of(t).has("camera") or opts_of(t).has("alarm") or opts_of(t).get("sell", "") == "wire"
+		return opts_of(t).has("camera") or opts_of(t).has("alarm") or opts_of(t).get("sell", "") in ["wire", "trap"]
 	return t is Vector3i and Wires.can_turn(ed.data.ch(t.x, t.y, t.z))
 
 
 func is_workable(t: Variant) -> bool:
 	if t is int:
 		var p := opts_of(t)
-		return p.has("light") or p.has("grapple") or p.has("camera") or p.has("alarm") or Registry.prop(str(p.get("prop", ""))).has("light")
+		return p.has("light") or p.has("grapple") or p.has("camera") or p.has("alarm") or p.has("arc") or Registry.prop(str(p.get("prop", ""))).has("light")
 	return t is Vector3i and Wires.can_be_worked(ed.data.ch(t.x, t.y, t.z))
 
 
 func title(t: Variant) -> String:
 	if t is int and opts_of(t).has("grapple"):
 		return str(GrapplePoint.KINDS.get(str(opts_of(t).grapple), {}).get("name", "Grapple point"))
-	if t is int and opts_of(t).has("sell"):
-		return BuySpot.name_of(opts_of(t))
+	if t is int and Stands.is_one(opts_of(t)):
+		return Stands.title(opts_of(t))
 	if t is int and turns(t):
 		return "Alarm" if opts_of(t).has("alarm") else str(WatchCamera.KINDS.get(str(opts_of(t).camera), {}).get("name", "Camera"))
 	if t is int:
@@ -95,7 +95,7 @@ func ends(wire: String) -> Dictionary:
 			out.to.append(LevelData.parse_key(k))
 	var props: Array = ed.data.meta.get("props", [])
 	for i in props.size():
-		if Wires.heard(props[i]).has(wire):
+		if Wires.heard(props[i]).has(wire) or str(props[i].get("needs", "")) == wire:
 			out.to.append(i)
 		if str(props[i].get("wire", "")) == wire:
 			out.from.append(i)

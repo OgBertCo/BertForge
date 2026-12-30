@@ -4,6 +4,11 @@ extends RefCounted
 ## Patterns: 0 concrete 1 tiles 2 planks 3 brick 4 lab panels 5 tread 6 grate 7 carpet 8 hazard
 ## 9 padding 10 checker 11 corrugated 12 ceiling panels 13 grass 14 dirt 15 clapboard (drawn levels)
 
+## The sky and the light of a violet night, for the motel and what is below it.
+const NIGHT := {"sky_top": "#12123a", "sky_horizon": "#6d3f86", "ground": "#4a3a62", "ambient": "#bfb2e0", "ambient_energy": 0.74,
+	"sun": "#c4ccff", "sun_energy": 0.5, "sun_angle": [-38, 215], "glow": true, "fog": "#3d2c62", "fog_density": 0.002,
+	"clouds": 0.35, "stars": 1.0, "cloud_color": "#4a3a78"}
+
 const DEFAULT := "facility"
 
 const THEMES := {
@@ -152,6 +157,25 @@ const THEMES := {
 		"env": {"sky_top": "#56749c", "sky_horizon": "#c2cede", "ground": "#8a929c", "ambient": "#a8b8d0",
 			"ambient_energy": 0.62, "sun": "#ffe6c8", "sun_energy": 0.75, "sun_angle": [-28, 62], "glow": true},
 		"light": {"color": "#ffd9a0", "energy": 2.2, "range": 10.0}},
+	# the same road by night: a motel in aqua and cream under a violet sky, and what's below it
+	"motel": {"name": "Motel by night", "look": "americano",
+		"wall": {"pattern": 15, "a": "#f1dfc9", "b": "#ab8fa0", "accent": "#e07a6a", "band_h": 1.05},
+		"floor": {"pattern": 10, "a": "#e9dcd6", "b": "#4e9a9c"},
+		"ground": {"pattern": 14, "a": "#b58a86", "b": "#7d5f7c"},
+		"ceiling": {"pattern": 2, "a": "#d9c4b8", "b": "#93798e"},
+		"roof": {"pattern": 1, "a": "#7d5a78", "b": "#553e62"},
+		"low_wall": {"pattern": 3, "a": "#4e9a9c", "b": "#33667c"},
+		"door": {"color": "#d95f4e", "strip": "#ffe7b0", "glow": 0.25},
+		"env": NIGHT,
+		"light": {"color": "#ffd9a0", "energy": 1.8, "range": 10.0}},
+	"motel_cellar": {"name": "Motel cellar", "look": "americano",
+		"wall": {"pattern": 3, "a": "#a8776a", "b": "#6d4a58", "accent": "#d98a52", "band_h": 0.4},
+		"floor": {"pattern": 1, "a": "#8f8496", "b": "#5f566e"},
+		"ceiling": {"pattern": 2, "a": "#7a5c5c", "b": "#4c3a48"},
+		"low_wall": {"pattern": 3, "a": "#a8776a", "b": "#6d4a58"},
+		"door": {"color": "#8a6a4c", "strip": "#ffd9a0", "glow": 0.2},
+		"env": NIGHT,
+		"light": {"color": "#ffc890", "energy": 2.0, "range": 10.0}},
 	# the drawn one: two flat tones, ink on the corners, desert at sunset ("look" says so)
 	"roadside": {"name": "Roadside Diner", "look": "americano",
 		"wall": {"pattern": 15, "a": "#f4e4c4", "b": "#b99a8c", "accent": "#7cc4b0", "band_h": 1.05},

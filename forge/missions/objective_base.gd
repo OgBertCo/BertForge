@@ -3,6 +3,13 @@ extends RefCounted
 ## One mission objective. The MissionDirector runs objectives in stages: every objective with the
 ## same "stage" runs together, and the next stage starts when all required ones are done.
 ## Def keys (level sidecar "objectives"): type, id, text, stage, optional, plus per-type keys.
+##
+## For any type: "after": "<id>" (it starts once that one is done, though they're of the same stage).
+## In a game of waves (§7.14) the others of its stage are goals. Nobody has to do them, and they can also have
+##   "wave": n        starts when that wave comes (with "after": and not before that)
+##   "within": n      waves to do it in, then it's gone        "again": n   and back so many waves after it's done or gone
+##   "pay": n         points for each player                   "boon": id   a power-up for everybody (WaveBoons)
+##   "ends": true     when it's done the game is over, and won: the way out
 
 var director: MissionDirector
 var def := {}
@@ -14,6 +21,8 @@ var active := false
 var done := false
 var failed := false
 var at_end := false              # runs from start to finish, and counts as done when the mission is over
+var is_goal := false                # something to do in a game of waves: nobody has to
+var due_wave := -1                    # the wave a goal has to be done by, -1: whenever
 
 
 func setup(d: MissionDirector, row: Dictionary, index: int) -> void:

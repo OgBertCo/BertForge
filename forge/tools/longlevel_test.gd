@@ -1,7 +1,7 @@
 extends Node
 ## Scripted checks for what long levels need (BERT-FORGE §7.8, §7.9, §10.8): enemies that sleep till you
 ## get there, areas and their sealed doors, checkpoints, campaigns and the level report.
-##   godot --path . res://forge/tools/longlevel_test.tscn [-- --only=areas|checkpoints|campaigns|report|wide|faces|walk]
+##   godot --path . res://forge/tools/longlevel_test.tscn [-- --only=areas|checkpoints|campaigns|report|wide|faces|things|walk]
 ## "walk" plays whole missions along the report's route: doors, cards, terminals, fights and all. Pick one
 ## with --walk=<n>. Every level listed in WALKS has to be finishable.
 
@@ -46,6 +46,8 @@ func _ready() -> void:
 		await _wide()
 	if only == "" or only == "faces":
 		_faces()
+	if only == "" or only == "things":
+		_things()
 	if only == "" or only == "walk":
 		for i in WALKS.size():
 			if (not Game.args.has("walk") or int(Game.args.walk) == i) and not (WALKS[i].has("level") and TestKit.lacks("a walk", {"levels": [WALKS[i].level]})):
@@ -333,6 +335,28 @@ const HOUSE := """
 ~~~~~~~~~~~~~
 """
 
+## And of all that can be put into a level: nothing has two faces in the same place.
+func _things() -> void:
+	var many := 0
+	var bad: Array[String] = []
+	for e: Dictionary in EditorCatalog.entries():
+		if e.get("model", {}).get("type", "") in ["room", "character", "vox"]:
+			continue
+		var m := PreviewRenderer.build_model(e)
+		add_child(m)
+		many += 1
+		for l in TestKit.flickers(m):
+			bad.append("%s %s" % [e.id, l])
+		m.free()
+	check("nothing in the palette flickers (%d looked at)%s" % [many, "" if bad.is_empty() else ": %d, %s" % [bad.size(), "; ".join(bad.slice(0, 12))]], many > 30 and bad.is_empty())
+	var two := Node3D.new()
+	add_child(two)
+	for i in 2:
+		Elevator._box(two, Vector3(1, 1, 0.1 + 0.1 * i), Vector3(0.5 * i, 1.0 + 0.1 * i, -0.05 * i), Elevator._metal(Color.RED))
+	check("one that does would be found", TestKit.flickers(two).size() == 1)
+	two.free()
+
+
 func _faces() -> void:
 	var themes: Array = Registry.themes.keys()
 	var d := LevelData.parse(HOUSE)
@@ -374,6 +398,22 @@ func _faces() -> void:
 	whole.tools["of its own|floor"] = extra
 	whole.quad(extra, Vector3(6, 0, 6), Vector3(6, 0, 9), Vector3(9, 0, 9), Vector3(9, 0, 6), Vector3.UP)
 	check("one too many would be found", whole.doubled().size() == 1 and whole.doubled()[0][0] == Vector3i(2, 2, 0))
+	# stairs on top of a wall have both of their sides, all the way down: a triangle and what comes after it, seen from both ways
+	var stairs := LevelData.blank(6, 6, 3, "#")
+	for x in 6:
+		for y in 6:
+			stairs.set_ch(x, y, 1, ">" if y == 2 and x in [2, 3] else ",")
+			stairs.set_ch(x, y, 2, "~")
+	var steps := LevelMesher.new(stairs)
+	steps.build()
+	var sides := 0.0
+	for k: String in steps.tools:
+		var st: LevelMesher.Faces = steps.tools[k]
+		for i in range(0, st.at.size(), 3):
+			var mid := (st.at[i] + st.at[i + 1] + st.at[i + 2]) / 3.0
+			if absf(st.out[i].z) > 0.99 and mid.y > LevelData.STOREY and mid.x > 6.0 and mid.x < 12.0 and mid.z > 5.9 and mid.z < 9.1:
+				sides += (st.at[i + 1] - st.at[i]).cross(st.at[i + 2] - st.at[i]).length() * 0.5
+	check("stairs on a wall have whole sides (%.1f m²)" % sides, absf(sides - 54.0) < 0.1)
 	for p: String in MatchSetup.level_files():
 		if p.begins_with("res://"):
 			var m := LevelMesher.new(LevelData.load_file(p))

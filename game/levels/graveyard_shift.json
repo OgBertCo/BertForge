@@ -1,6 +1,6 @@
 {
   "checkpoints": false,
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "env": {
     "ambient": "#a8acd0",
     "ambient_energy": 1.0,
@@ -18,12 +18,14 @@
   },
   "id": "graveyard_shift",
   "mode": "mission",
-  "music": "synth:ambient",
+  "music": "list:eerie",
   "name": "Graveyard Shift",
   "objectives": [
     {
       "bosses": [
-        "warden"
+        "warden",
+        "foreman",
+        "pumpkeeper"
       ],
       "id": "waves",
       "kinds": [
@@ -59,6 +61,56 @@
       ],
       "text": "Hold out",
       "type": "waves"
+    },
+    {
+      "boon": "full",
+      "id": "power",
+      "pay": 500,
+      "text": "Restore the power, in the pump room",
+      "type": "switch",
+      "wave": 2,
+      "wire": "power"
+    },
+    {
+      "again": 5,
+      "boon": "double",
+      "id": "stock",
+      "pay": 750,
+      "text": "Hold the cold store",
+      "time": 20.0,
+      "type": "hold",
+      "wave": 5,
+      "within": 2,
+      "zone": "stock"
+    },
+    {
+      "after": "power",
+      "boon": "mend",
+      "id": "call",
+      "pay": 750,
+      "tag": "call",
+      "text": "Radio for a ride, in the workshop",
+      "time": 25.0,
+      "type": "hack",
+      "wave": 6
+    },
+    {
+      "after": "call",
+      "boon": "clear",
+      "id": "pad",
+      "pay": 1000,
+      "text": "Keep the yard clear for the helicopter",
+      "time": 40.0,
+      "type": "hold",
+      "wave": 8,
+      "zone": "pad"
+    },
+    {
+      "after": "pad",
+      "ends": true,
+      "id": "out",
+      "text": "Everybody to the helicopter",
+      "type": "reach"
     }
   ],
   "opts": {
@@ -77,13 +129,56 @@
       "energy": 3.4,
       "range": 12.0
     },
+    "0:11:11": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
     "0:11:13": {
-      "color": "#ffe2b8",
+      "on": "workshop"
+    },
+    "0:11:14": {
+      "color": "#ffd8a0",
       "energy": 3.4,
       "range": 12.0
     },
     "0:11:16": {
       "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:11:2": {
+      "tag": "call"
+    },
+    "0:11:21": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:11:23": {
+      "on": "pumps"
+    },
+    "0:11:24": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:11:29": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
+    "0:12:22": {
+      "switch": "lever",
+      "wire": "power"
+    },
+    "0:13:26": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
+    "0:14:10": {
+      "color": "#ffd8a0",
       "energy": 3.4,
       "range": 12.0
     },
@@ -93,8 +188,109 @@
     "0:14:23": {
       "on": "store"
     },
+    "0:14:29": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
     "0:14:4": {
       "on": "yard"
+    },
+    "0:14:7": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:15:15": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:15:17": {
+      "on": "workshop"
+    },
+    "0:15:18": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:15:20": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:15:25": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:15:27": {
+      "on": "pumps"
+    },
+    "0:15:28": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:15:6": {
+      "tag": "call"
+    },
+    "0:16:26": {
+      "switch": "lever",
+      "wire": "power"
+    },
+    "0:17:30": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
+    "0:18:11": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:18:14": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:18:17": {
+      "on": "yard"
+    },
+    "0:18:27": {
+      "on": "store"
+    },
+    "0:18:8": {
+      "on": "yard"
+    },
+    "0:19:10": {
+      "tag": "call"
+    },
+    "0:19:19": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:19:21": {
+      "on": "workshop"
+    },
+    "0:19:22": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:19:24": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:19:29": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:19:31": {
+      "on": "pumps"
     },
     "0:20:19": {
       "color": "#bfe6ff",
@@ -106,14 +302,150 @@
       "energy": 3.4,
       "range": 13.0
     },
+    "0:20:30": {
+      "switch": "lever",
+      "wire": "power"
+    },
+    "0:22:12": {
+      "on": "yard"
+    },
+    "0:22:15": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:22:18": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:22:21": {
+      "on": "yard"
+    },
+    "0:22:31": {
+      "on": "store"
+    },
+    "0:23:14": {
+      "tag": "call"
+    },
+    "0:23:23": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:23:25": {
+      "on": "workshop"
+    },
+    "0:23:26": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:23:28": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:24:23": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:24:27": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
     "0:24:7": {
       "energy": 2.4,
       "range": 10.0
     },
+    "0:25:10": {
+      "d": 3,
+      "w": 3
+    },
+    "0:25:11": {
+      "d": 4,
+      "w": 5,
+      "zone": "pad"
+    },
     "0:25:15": {
       "on": "store"
     },
+    "0:25:20": {
+      "d": 4,
+      "w": 5,
+      "zone": "stock"
+    },
     "0:25:21": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:26:16": {
+      "on": "yard"
+    },
+    "0:26:19": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:26:22": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:26:25": {
+      "on": "yard"
+    },
+    "0:27:18": {
+      "tag": "call"
+    },
+    "0:27:27": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:27:29": {
+      "on": "workshop"
+    },
+    "0:27:30": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:28:11": {
+      "energy": 2.4,
+      "range": 10.0
+    },
+    "0:28:27": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:28:31": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:29:14": {
+      "d": 3,
+      "w": 3
+    },
+    "0:29:15": {
+      "d": 4,
+      "w": 5,
+      "zone": "pad"
+    },
+    "0:29:19": {
+      "on": "store"
+    },
+    "0:29:24": {
+      "d": 4,
+      "w": 5,
+      "zone": "stock"
+    },
+    "0:29:25": {
       "color": "#bfe6ff",
       "energy": 3.4,
       "range": 13.0
@@ -123,10 +455,113 @@
       "energy": 3.4,
       "range": 13.0
     },
+    "0:30:20": {
+      "on": "yard"
+    },
     "0:30:23": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:30:26": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:30:29": {
+      "on": "yard"
+    },
+    "0:31:22": {
+      "tag": "call"
+    },
+    "0:31:31": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:32:15": {
+      "energy": 2.4,
+      "range": 10.0
+    },
+    "0:32:31": {
       "color": "#bfe6ff",
       "energy": 3.4,
       "range": 13.0
+    },
+    "0:33:18": {
+      "d": 3,
+      "w": 3
+    },
+    "0:33:19": {
+      "d": 4,
+      "w": 5,
+      "zone": "pad"
+    },
+    "0:33:23": {
+      "on": "store"
+    },
+    "0:33:28": {
+      "d": 4,
+      "w": 5,
+      "zone": "stock"
+    },
+    "0:33:29": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:34:23": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:34:24": {
+      "on": "yard"
+    },
+    "0:34:27": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:34:30": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:35:26": {
+      "tag": "call"
+    },
+    "0:36:19": {
+      "energy": 2.4,
+      "range": 10.0
+    },
+    "0:37:22": {
+      "d": 3,
+      "w": 3
+    },
+    "0:37:23": {
+      "d": 4,
+      "w": 5,
+      "zone": "pad"
+    },
+    "0:37:27": {
+      "on": "store"
+    },
+    "0:38:27": {
+      "color": "#bfe6ff",
+      "energy": 3.4,
+      "range": 13.0
+    },
+    "0:38:28": {
+      "on": "yard"
+    },
+    "0:38:31": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:39:30": {
+      "tag": "call"
     },
     "0:3:13": {
       "color": "#ffe2b8",
@@ -158,6 +593,11 @@
       "energy": 3.4,
       "range": 12.0
     },
+    "0:7:10": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
+    },
     "0:7:12": {
       "color": "#ffe2b8",
       "energy": 3.4,
@@ -170,6 +610,26 @@
     },
     "0:7:19": {
       "on": "pumps"
+    },
+    "0:7:20": {
+      "color": "#ffe2b8",
+      "energy": 3.4,
+      "range": 12.0
+    },
+    "0:7:25": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
+    "0:7:28": {
+      "color": "#9adcff",
+      "energy": 3.2,
+      "range": 12.0
+    },
+    "0:7:7": {
+      "color": "#ffd8a0",
+      "energy": 3.4,
+      "range": 12.0
     },
     "0:7:9": {
       "on": "workshop"
@@ -185,9 +645,9 @@
     {
       "id": "smg",
       "pos": [
-        13.5,
+        25.5,
         0.0,
-        30.12
+        42.12
       ],
       "price": 900,
       "sell": "weapon",
@@ -196,9 +656,9 @@
     {
       "id": "pistol",
       "pos": [
-        3.12,
+        15.12,
         0.0,
-        43.5
+        55.5
       ],
       "price": 300,
       "sell": "weapon",
@@ -206,18 +666,18 @@
     },
     {
       "pos": [
-        31.5,
+        43.5,
         0.0,
-        30.42
+        42.42
       ],
       "sell": "ammo",
       "yaw": 180.0
     },
     {
       "pos": [
-        13.5,
+        25.5,
         0.0,
-        56.58
+        68.58
       ],
       "sell": "health",
       "yaw": 0.0
@@ -225,9 +685,9 @@
     {
       "name": "Open the workshop",
       "pos": [
-        25.5,
+        37.5,
         0.0,
-        30.42
+        42.42
       ],
       "price": 750,
       "sell": "wire",
@@ -237,9 +697,9 @@
     {
       "name": "Open the pump room",
       "pos": [
-        25.5,
+        37.5,
         0.0,
-        56.58
+        68.58
       ],
       "price": 750,
       "sell": "wire",
@@ -249,9 +709,9 @@
     {
       "name": "Open the yard",
       "pos": [
-        41.58,
+        53.58,
         0.0,
-        43.5
+        55.5
       ],
       "price": 1250,
       "sell": "wire",
@@ -261,9 +721,9 @@
     {
       "id": "shotgun",
       "pos": [
-        16.5,
+        28.5,
         0.0,
-        3.12
+        15.12
       ],
       "price": 1200,
       "sell": "weapon",
@@ -271,10 +731,11 @@
     },
     {
       "id": "fast_hands",
+      "needs": "power",
       "pos": [
-        28.5,
+        40.5,
         0.0,
-        3.42
+        15.42
       ],
       "sell": "perk",
       "yaw": 180.0
@@ -282,9 +743,9 @@
     {
       "name": "Open the yard",
       "pos": [
-        41.58,
+        53.58,
         0.0,
-        19.5
+        31.5
       ],
       "price": 1250,
       "sell": "wire",
@@ -294,18 +755,18 @@
     {
       "id": "long_stride",
       "pos": [
-        13.5,
+        25.5,
         0.0,
-        80.58
+        92.58
       ],
       "sell": "perk",
       "yaw": 0.0
     },
     {
       "pos": [
-        25.5,
+        37.5,
         0.0,
-        80.58
+        92.58
       ],
       "sell": "armor",
       "yaw": 0.0
@@ -313,14 +774,32 @@
     {
       "name": "Open the cold store",
       "pos": [
-        41.58,
+        53.58,
         0.0,
-        64.5
+        76.5
       ],
       "price": 1500,
       "sell": "wire",
       "wire": "store",
       "yaw": 90.0
+    },
+    {
+      "boards": 2,
+      "pos": [
+        85.5,
+        0.0,
+        31.5
+      ],
+      "yaw": 0
+    },
+    {
+      "boards": 2,
+      "pos": [
+        88.5,
+        0.0,
+        37.5
+      ],
+      "yaw": 0
     },
     {
       "energy": 3.6,
@@ -330,7 +809,52 @@
         0.6
       ],
       "pos": [
-        52.5,
+        64.5,
+        3.6,
+        34.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "on": "power",
+      "pos": [
+        106.5,
+        3.6,
+        31.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "on": "power",
+      "pos": [
+        88.5,
+        3.6,
+        49.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "on": "power",
+      "pos": [
+        88.5,
         3.6,
         22.5
       ],
@@ -343,8 +867,38 @@
         0.82,
         0.6
       ],
+      "on": "power",
       "pos": [
-        94.5,
+        67.5,
+        3.6,
+        49.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "pos": [
+        109.5,
+        3.6,
+        49.5
+      ],
+      "range": 15.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.82,
+        0.6
+      ],
+      "on": "power",
+      "pos": [
+        67.5,
         3.6,
         19.5
       ],
@@ -358,87 +912,17 @@
         0.6
       ],
       "pos": [
-        76.5,
+        109.5,
         3.6,
-        37.5
-      ],
-      "range": 15.0
-    },
-    {
-      "energy": 3.6,
-      "light": [
-        1.0,
-        0.82,
-        0.6
-      ],
-      "pos": [
-        76.5,
-        3.6,
-        10.5
-      ],
-      "range": 15.0
-    },
-    {
-      "energy": 3.6,
-      "light": [
-        1.0,
-        0.82,
-        0.6
-      ],
-      "pos": [
-        55.5,
-        3.6,
-        37.5
-      ],
-      "range": 15.0
-    },
-    {
-      "energy": 3.6,
-      "light": [
-        1.0,
-        0.82,
-        0.6
-      ],
-      "pos": [
-        97.5,
-        3.6,
-        37.5
-      ],
-      "range": 15.0
-    },
-    {
-      "energy": 3.6,
-      "light": [
-        1.0,
-        0.82,
-        0.6
-      ],
-      "pos": [
-        55.5,
-        3.6,
-        7.5
-      ],
-      "range": 15.0
-    },
-    {
-      "energy": 3.6,
-      "light": [
-        1.0,
-        0.82,
-        0.6
-      ],
-      "pos": [
-        97.5,
-        3.6,
-        7.5
+        19.5
       ],
       "range": 15.0
     },
     {
       "pos": [
-        80.58,
+        92.58,
         0.0,
-        22.5
+        34.5
       ],
       "sell": "random",
       "yaw": 90.0
@@ -446,9 +930,9 @@
     {
       "id": "rifle",
       "pos": [
-        85.5,
+        97.5,
         0.0,
-        3.12
+        15.12
       ],
       "price": 1600,
       "sell": "weapon",
@@ -456,19 +940,20 @@
     },
     {
       "id": "thick_skin",
+      "needs": "power",
       "pos": [
-        104.58,
+        116.58,
         0.0,
-        13.5
+        25.5
       ],
       "sell": "perk",
       "yaw": 90.0
     },
     {
       "pos": [
-        61.5,
+        73.5,
         0.0,
-        44.58
+        56.58
       ],
       "sell": "ammo",
       "yaw": 0.0
@@ -476,9 +961,9 @@
     {
       "name": "Open the cold store",
       "pos": [
-        79.5,
+        91.5,
         0.0,
-        44.58
+        56.58
       ],
       "price": 1500,
       "sell": "wire",
@@ -487,20 +972,22 @@
     },
     {
       "id": "hot_loads",
+      "needs": "power",
       "pos": [
-        104.58,
+        116.58,
         0.0,
-        64.5
+        76.5
       ],
       "sell": "perk",
       "yaw": 90.0
     },
     {
       "id": "second_wind",
+      "needs": "power",
       "pos": [
-        61.5,
+        73.5,
         0.0,
-        48.42
+        60.42
       ],
       "sell": "perk",
       "yaw": 180.0
@@ -508,9 +995,9 @@
     {
       "id": "grenade_launcher",
       "pos": [
-        88.5,
+        100.5,
         0.0,
-        48.12
+        60.12
       ],
       "price": 2400,
       "sell": "weapon",
@@ -518,12 +1005,348 @@
     },
     {
       "pos": [
-        85.5,
+        97.5,
         0.0,
-        80.58
+        92.58
       ],
       "sell": "health",
       "yaw": 0.0
+    },
+    {
+      "needs": "power",
+      "pos": [
+        15.42,
+        0.0,
+        28.5
+      ],
+      "sell": "upgrade",
+      "yaw": -90.0
+    },
+    {
+      "needs": "power",
+      "pos": [
+        31.5,
+        0.0,
+        42.42
+      ],
+      "sell": "trap",
+      "wire": "zap_shop",
+      "yaw": 180.0
+    },
+    {
+      "arc": true,
+      "on": "zap_shop",
+      "pos": [
+        34.5,
+        0.0,
+        43.5
+      ],
+      "width": 2.6,
+      "yaw": 0
+    },
+    {
+      "needs": "power",
+      "pos": [
+        57.42,
+        0.0,
+        49.5
+      ],
+      "sell": "trap",
+      "wire": "zap_yard",
+      "yaw": -90.0
+    },
+    {
+      "arc": true,
+      "on": "zap_yard",
+      "pos": [
+        58.5,
+        0.0,
+        52.5
+      ],
+      "width": 2.6,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        13.5,
+        0.0,
+        46.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        13.5,
+        0.0,
+        64.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        13.5,
+        0.0,
+        22.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        22.5,
+        0.0,
+        13.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        43.5,
+        0.0,
+        13.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        13.5,
+        0.0,
+        79.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        31.5,
+        0.0,
+        94.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        46.5,
+        0.0,
+        94.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        67.5,
+        0.0,
+        13.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        85.5,
+        0.0,
+        13.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        109.5,
+        0.0,
+        13.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        118.5,
+        0.0,
+        37.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        118.5,
+        0.0,
+        67.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        118.5,
+        0.0,
+        85.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        109.5,
+        0.0,
+        94.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        85.5,
+        0.0,
+        94.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        64.5,
+        0.0,
+        94.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "energy": 2.2,
+      "light": [
+        0.62,
+        0.72,
+        1.0
+      ],
+      "pos": [
+        7.5,
+        4.0,
+        28.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.2,
+      "light": [
+        0.62,
+        0.72,
+        1.0
+      ],
+      "pos": [
+        7.5,
+        4.0,
+        73.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.2,
+      "light": [
+        0.62,
+        0.72,
+        1.0
+      ],
+      "pos": [
+        43.5,
+        4.0,
+        7.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.2,
+      "light": [
+        0.62,
+        0.72,
+        1.0
+      ],
+      "pos": [
+        97.5,
+        4.0,
+        7.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.2,
+      "light": [
+        0.62,
+        0.72,
+        1.0
+      ],
+      "pos": [
+        124.5,
+        4.0,
+        49.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.2,
+      "light": [
+        0.62,
+        0.72,
+        1.0
+      ],
+      "pos": [
+        124.5,
+        4.0,
+        94.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.2,
+      "light": [
+        0.62,
+        0.72,
+        1.0
+      ],
+      "pos": [
+        73.5,
+        4.0,
+        100.5
+      ],
+      "range": 14.0
+    },
+    {
+      "energy": 2.2,
+      "light": [
+        0.62,
+        0.72,
+        1.0
+      ],
+      "pos": [
+        25.5,
+        4.0,
+        100.5
+      ],
+      "range": 14.0
     }
   ],
   "radio": [
@@ -539,6 +1362,51 @@
         ]
       ],
       "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Half your lights are on a circuit somebody tripped. The lever's in the pump room."
+        ]
+      ],
+      "on": "goal:power"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "Lights. That also wakes up the workbench, and a few things on the walls I'd rather you didn't lean on."
+        ]
+      ],
+      "on": "objective:power"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "There's a radio in the workshop. Use it, and I can send you something with rotors."
+        ]
+      ],
+      "on": "goal:call"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "It's on its way. It won't land in the middle of that, though. Clear the yard first."
+        ]
+      ],
+      "on": "objective:call"
+    },
+    {
+      "lines": [
+        [
+          "Control",
+          "It's down. Leave whenever you like. Or don't: I've got money on wave twenty."
+        ]
+      ],
+      "on": "objective:pad"
     },
     {
       "lines": [
@@ -578,6 +1446,33 @@
     }
   ],
   "rots": {
+    "0:10:18": 1,
+    "0:10:19": 1,
+    "0:11:18": 1,
+    "0:11:19": 1,
+    "0:11:2": 2,
+    "0:12:22": 3,
+    "0:14:22": 1,
+    "0:14:23": 1,
+    "0:15:22": 1,
+    "0:15:23": 1,
+    "0:15:6": 2,
+    "0:16:26": 3,
+    "0:18:26": 1,
+    "0:18:27": 1,
+    "0:19:10": 2,
+    "0:19:26": 1,
+    "0:19:27": 1,
+    "0:20:30": 3,
+    "0:22:30": 1,
+    "0:22:31": 1,
+    "0:23:14": 2,
+    "0:23:30": 1,
+    "0:23:31": 1,
+    "0:27:18": 2,
+    "0:31:22": 2,
+    "0:35:26": 2,
+    "0:39:30": 2,
     "0:6:14": 1,
     "0:6:15": 1,
     "0:7:14": 1,

@@ -97,6 +97,20 @@ static func note_wave(key: String, n: int) -> void:
 		_save()
 
 
+## They've found the way out of a game of waves: in which wave the first time, and how often. {}: never yet.
+static func escapes(key: String) -> Dictionary:
+	return (_load().get("escapes", {}) as Dictionary).get(key, {})
+
+
+static func note_escape(key: String, n: int) -> void:
+	var d := _load()
+	if not d.has("escapes"):
+		d["escapes"] = {}
+	var was: Dictionary = d.escapes.get(key, {})
+	d.escapes[key] = {"times": int(was.get("times", 0)) + 1, "wave": mini(n, int(was.get("wave", n)))}
+	_save()
+
+
 ## A mission was won: called by the mission scene.
 static func finished(p: Dictionary, stats: Dictionary, player: Dictionary) -> void:
 	var m := str(p.get("mission", ""))

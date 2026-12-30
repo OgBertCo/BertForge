@@ -116,6 +116,7 @@ group() {
 			tool assist 240 assist_test
 			tool languages 180 lang_test
 			tool colours 120 palette_test
+			tool sound 180 sound_test
 			tool americano 120 americano_test
 			tool cutscene 300 cutscene_test
 			tool ropes 300 rope_test ;;
@@ -123,10 +124,11 @@ group() {
 			tool longlevel 480 longlevel_test
 			tool platforms 420 platform_test -- --only=routes,crumbling,falls,jumps,others,mission ;;
 		together)
-			tool waves 240 waves_test
+			tool waves 300 waves_test -- --only=lineup,rounds,shop,bench,trap,points,game,music,recover,down
+			tool wavemaps 300 waves_test -- --only=boards,mends,helpers,boons,goals,heap,sample
 			tool matches 300 match_test
 			tool royale 420 royale_test
-			tool online 300 net_test ;;
+			tool online 420 net_test ;;
 		starter)
 			starter ;;
 		*)

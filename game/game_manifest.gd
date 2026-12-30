@@ -27,6 +27,7 @@ const DEFS := {
 	"sculpts": "res://game/defs/sculpts.gd",
 	"settings": "res://game/defs/settings.gd",
 	"waves": "res://game/defs/waves.gd",
+	"sounds": "res://game/defs/sounds.gd",
 }
 
 const VOX := {

@@ -42,9 +42,14 @@ func _ready() -> void:
 	body_entered.connect(_on_body)
 
 
+## Whoever lit it, if they're still there.
+func _by() -> Node:
+	return _source if is_instance_valid(_source) else null
+
+
 func _on_body(b: Node) -> void:
 	if lit:
-		FireSystem.ignite(b, _source, global_position)
+		FireSystem.ignite(b, _by(), global_position)
 	elif PlayScene.mine(b) and (b.is_in_group("combatant") or b.is_in_group("npc")):
 		FireSystem.soak(b, FireSystem.SOAK_TIME)
 
@@ -74,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		_mat.albedo_color = Color(0.15, 0.08, 0.03, clampf(_burn_t / 10.0, 0.2, 0.85))
 		for b in get_overlapping_bodies():
 			if not FireSystem.is_burning(b):
-				FireSystem.ignite(b, _source, global_position)
+				FireSystem.ignite(b, _by(), global_position)
 		if _burn_t <= 0.0:
 			queue_free()
 		return

@@ -141,7 +141,7 @@ func _hurt(t: Node, amount: float) -> void:
 	if not is_instance_valid(t) or not PlayScene.mine(t):
 		return
 	Combat.apply(t, {"amount": amount, "point": (t as Node3D).global_position + Vector3.UP * 0.3, "dir": Vector3.UP,
-		"source": null, "kind": "melee", "headshot_ok": false})
+		"source": null, "kind": "melee", "headshot_ok": false, "trap": self})
 
 
 func net_state() -> Dictionary:

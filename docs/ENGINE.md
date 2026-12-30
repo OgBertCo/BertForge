@@ -34,7 +34,7 @@ or both:
 ```
 res://
   forge/            the engine: never put game content here
-    core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), music_synth.gd,
+    core/           game.gd (autoload Game), registry.gd (Registry), sfx.gd (Sfx), sound_synth.gd, music_pieces.gd, music_synth.gd,
                     fx.gd, blood.gd, combat.gd, layers.gd, settings_table.gd, keys.gd, video.gd, tiers.gd (how good a gun is),
                     save_slots.gd and safe_file.gd (saves), lang.gd (texts in the player's language), palette.gd (what colours mean)
     actor/          forge_player.gd, weapon_handler.gd, viewmodel.gd, projectile.gd,
@@ -48,13 +48,14 @@ res://
                     wires.gd and switch.gd (what works what), moving_platform.gd, falls.gd (who drops out of the level),
                     zipline.gd, grapple_point.gd, ways.gd (every way that isn't walking, for whoever plans a route),
                     stealth.gd (who notices whom, light, alarm, bodies), watch_camera.gd, alarm_panel.gd,
-                    weather.gd, open_fire.gd (campfires and the like),
+                    weather.gd, blackout.gd (lights out), open_fire.gd (campfires and the like),
+                    buy_spot.gd, boards.gd, boon.gd (games of waves), arc_gate.gd (lightning),
                     vehicle.gd, drive_map.gd (where wheels can go), land.gd (hills, roads and what grows where), wilds.gd (makes whole maps),
                     seen_map.gd (what the player has seen), level_piece.gd (copying, turning and placing parts of a level),
                     emblem.gd (the sign beside every colour that means something)
     missions/       mission_scene.gd, mission_director.gd, objectives, checkpoints, campaigns,
                     progress.gd (experience and upgrades), hints.gd (tutorial prompts), wayfinder.gd (directions),
-                    wave_game.gd (endless waves), coop.gd (playing missions together)
+                    wave_game.gd (endless waves) with wave_rounds.gd, wave_boons.gd and wave_bot.gd, coop.gd (playing missions together)
     story/          story.gd (autoload Story), dialogue_runner.gd, cutscene.gd with its actors and overlay
     life/           life_sim.gd (autoload Life), hub_scene.gd
     match/          arena_match.gd, flag_game.gd (Capture the Flag), bot_brain.gd, royale_game.gd (battle royale) with closing_ring.gd,
@@ -70,18 +71,19 @@ res://
     vox/            vox_loader.gd, vox_writer.gd, vox_model.gd, voxel_character.gd, body_util.gd, still.gd (§9.9)
     shaders/        voxel, voxel_viewmodel, pixel_surface, water*, americano*
     lang/           the engine's own texts in other languages, one .po file each
-    tools/          check_scripts, contact_sheet, model_viewer, hazard_test, gameplay_test, systems_test, procgen_test,
+    tools/          check_scripts, contact_sheet, model_viewer, sound_board, hazard_test, gameplay_test, systems_test, procgen_test,
                     cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test, rope_test,
-                    stealth_test, weather_test, waves_test, match_test, royale_test, land_test, vehicle_test, net_test, saves_test, settings_test, menu_test, assist_test, lang_test, palette_test, build_check, repo_check, lang (translations), see_as, level_report, turnaround, gun_sheet, gen_icons, gen_blood, new_map
+                    stealth_test, weather_test, waves_test, match_test, royale_test, land_test, vehicle_test, net_test, saves_test, sound_test, settings_test, menu_test, assist_test, lang_test, palette_test, build_check, repo_check, lang (translations), see_as, level_report, turnaround, gun_sheet, gen_icons, gen_blood, new_map
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
     defs/           weapons, characters, abilities, ability_icons, enemies, themes, props, vehicles, level_chars, items,
-                    npcs, companions, dialogue, quests, cutscenes, upgrades, hints, bodies, sculpts, settings
+                    npcs, companions, dialogue, quests, cutscenes, upgrades, hints, bodies, sculpts, settings, waves, sounds
     abilities/      AbilityBase scripts
     assets/vox/     characters/ (+ rigs), weapons/, props/
-    assets/sfx/     optional recorded sounds (<key>.ogg) that replace synthesized ones
+    assets/sfx/     optional recorded sounds (<key>.ogg) that replace synthesized ones; assets/music/ the same for music
+    assets/local/   recordings that stay on this computer (sfx/, music/): git ignores them
     levels/         *.txt + *.json
     scenes/         main_menu, mission, hub, arena, level_editor, model_viewer, cutscene
     lang/           the game's texts in other languages, one .po file each: these are the languages it offers (§13.12)
@@ -183,7 +185,7 @@ speed you hit it at are remembered for 0.25 s, so a jump pressed just after cont
 
 ### 4.6 Kicks off enemies and doors
 Jump at a hostile within 1.8 m in front: they take the profile's `kick` damage and are launched;
-you bounce like a wall kick. Abilities can replace it (`on_enemy_kick`). A closed swing door
+you bounce like a wall kick. Abilities can replace it (`on_enemy_kick`; the sample's Springheel makes a trampoline of them). A closed swing door
 within 2 m bursts open.
 
 ### 4.7 Mantle
@@ -305,7 +307,8 @@ Every player and bot has `tipsy`: how drunk they are, 0 to 1. `tipsy.drink(0.2)`
 - *What it does by itself:* the picture swims, doubles, blurs and glows at the edges, but stays put round the crosshair (`tipsy.gdshader`, `hud.gd`); the camera leans; they walk in slight curves; shots go up to 2.2 degrees wider; the body sways and a drawn face shows it.
   Other machines see that too.
 - *What it's good for* is up to your abilities, which read `player.tipsy.level`. The sample's Bert lives off it (§8.4): copy `game/abilities/gourd.gd` and `drunken_fist.gd`.
-- *Drinking:* `player.weapons.take(row, seconds)` puts something in the right hand in place of the weapon and raises it to the mouth. `row` needs a `model`, as a weapon does. An ability row with `drink` in it tells other machines what that is, and puts the setting on the page.
+- *Drinking:* `player.weapons.take(row, seconds)` puts something in the right hand in place of the weapon and raises it to the mouth. `row` needs a `model`, as a weapon does; other machines know it from there. `tip` is how far it's tipped up (1, to drink),
+  `body_scale` how much bigger it's shown from outside, and `lips` the model of something between their lips, which the hand only sees to: a cigarette and its lighter. `drink` in an ability's row puts the setting on the page.
 - *The setting* **Drunken view** turns the swimming, doubling and leaning down; at 0 only the colours change. It's there once an ability has `drink`.
 
 A roll (`dodge_roll`, or `player.start_roll(way, seconds, speed, safe)` from an ability) now goes head over heels in third person.
@@ -384,12 +387,14 @@ set); Aim blocks from the front. F is a quick fist strike with any gun out. The 
 `jab, cross, hook, hook_l, uppercut, flail, flail_l, palms, headbutt` for hands, `slash_r, slash_l, backhand, thrust, overhead, slam`
 for what's in them. Somebody who boxes in a way of their own has `"fists": "<weapon row>"` in their profile, a melee row without a model:
 the sample's `drunken_fist`. `player.weapons.strikes()` is true while what hits is melee or fists, for abilities that only help those.
+An enemy whose melee weapon has a `model` has it in the hand: the sample's cook and `enemy_cleaver`.
 
 ### 6.8 Damage pipeline
 Every damageable implements `take_damage(info: Dictionary) -> Dictionary` (returns
 `headshot`, `killed`, `dealt`). `info`: `amount, point, dir, source, kind (bullet | pellet |
-melee | blast | kick | fire | energy | heavy | gas | fall), launch, weapon, stun, mark, bleed,
-headshot_ok`. `Combat.apply()` enforces teams. Enemies: shield from the front → headshot ×2 →
+melee | blast | kick | fire | energy | heavy | gas | fall), launch, shove, weapon, stun, mark, bleed,
+headshot_ok, light`. A `launch` of more than 9 throws an enemy, a smaller one does nothing to them; `shove` (m/s) only
+moves them aside. `light` is for ten hits a second: a fainter flash and less blood. `Combat.apply()` enforces teams. Enemies: shield from the front → headshot ×2 →
 marks → armour → machine plating (×0.25 bullets, ×2.4 blasts) → react → ragdoll. Players:
 profile armour × ability multipliers → block → `on_damaged` → armour points → `on_lethal` saves.
 
@@ -438,6 +443,8 @@ Voxel bodies split into jointed rigid bodies by their rig on death; dropped guns
   25 damage, knockback, 1.5 s stun, re-arms).
 - **Traps**: spike plate (28 + slow, re-arms), caltrops (slow + cuts), tripwire mine (4 m blast). A switch or a clock
   can work spikes, tripwires and fixtures (§10.11).
+- **Lightning gates** (`forge/level/arc_gate.gd`): two posts with lightning between them while a wire is on, `{"arc": true, "on": "zap", "pos": [x, y, z], "yaw": 0, "width": 2.6}` in the sidecar's `props`. Each
+  shock takes 55 % of an enemy's health and stuns (2 % of a boss's, 22 from a player), so it's as good in the thirtieth wave as in the third.
 - **Explosive barrels** chain; **breakable walls** fall to blasts; **windows** shatter.
 - Level cell `:` with `opts.hazard` = `oil | gas_pipe | steam_valve | shock_box | spike_trap |
   caltrops | tripwire`.
@@ -670,32 +677,63 @@ The sample's `after_hours` has all of it, and `stealth_test` plays it from the b
 
 ### 7.14 Waves, points and what they buy (`forge/missions/wave_game.gd`, `forge/level/buy_spot.gd`)
 A level with the objective `{"type": "waves"}` is a game of its own: wave after wave, each bigger and tougher than the last, until everybody
-is on the floor. The wave they got to is the score, and the best one is kept. Alone, with companions or online (§16.4) it's the same level.
+is on the floor, or they've found the way out. The wave they got to is the score, and the best one is kept. Alone, with companions or online (§16.4) it's the same level.
 
 ```json
 "objectives": [{"type": "waves", "bosses": ["warden"], "kinds": ["skitter", {"kind": "gunner", "from": 4, "share": 1.5}]}]
 ```
 
 `kinds` says who comes: an enemy's id, or a row with the first wave they're in (`from`) and how many of them there are beside the others
-(`share`). Without it every ordinary enemy of the game may come. `bosses` take turns. Enemies step out at `W` cells: one that can be
-reached from where the players are, not too near, and round a corner if there is one. So a `W` in a part of the level that is still shut
-sends nobody until its door is open. Whoever gets lost comes in again somewhere better.
+(`share`). Without it every ordinary enemy of the game may come. `bosses` take turns. Enemies step out at `W` cells: one from where the
+players are a short way off on foot (`GridLevel.way_length()`), not too near, and round a corner if there is one. So a `W` in a part of the level that is still shut
+sends nobody until its door is open. A boarded window counts as a detour of five cells. Whoever gets lost comes in again somewhere better.
 
 The numbers are `WaveGame.RULES`. An objective can have its own of any of them, and `RULES` in the manifest's **`waves`** table changes them
 for the whole game:
 
 | | |
 |---|---|
-| `first`, `break` | seconds before the first wave (10) and between two (14) |
+| `first`, `break` | seconds before the first wave (10) and between two (24) |
 | `count`, `grow`, `most`, `at_once` | how many come first (6), how many more each time (1.7), and at most in a wave (60) or on their feet together (14) |
 | `every`, `hurry` | seconds between two of them (1.3), and how much shorter that gets (0.06) |
 | `health` | tougher by this share each wave (0.05) |
 | `players` | a wave is bigger by this share for every other player (0.55) |
 | `boss_every`, `until` | a boss every so many waves (5); the last wave, or 0 for no end |
+| `round_from`, `round_every`, `rounds` | the first wave that's different (3), then every so many (3; 0: none), and which of them there are (all) |
+| `drop`, `drops` | how likely somebody leaves a power-up (0.025, more so the longer nobody has), and how many there may be in a wave (3) |
 | `recover`, `recover_after` | health a second that comes back by itself (9), and after how many seconds without being hurt (5) |
 | `start`, `hit`, `kill`, `headshot`, `melee`, `help`, `cleared` | points: to begin with (500), and for what they do (10, 50, 30 and 30 on top, 100, 50) |
+| `trap`, `plank`, `planks` | points for each one a trap of theirs gets (25), for a plank put back (10), and how many of those a wave pays for (12) |
+| `boss_mends` | once a boss's wave is over, every window and doorway is boarded up again by itself, and nobody is paid for it (true) |
+| `music` | tracks of its own: `{"rest": "list:dread", "wave": "list:siege", "boss": "list:boss"}`. `rest` is a build-up that reaches its highest point exactly when the next wave comes. What isn't there is the level's music as anywhere else ({}) |
 
-The difficulty's wave sizes and enemy health count as well (§13.10). The radio can wait for `wave:<n>` and `cleared_wave:<n>`.
+The difficulty's wave sizes and enemy health count as well (§13.10). The radio can wait for `wave:<n>`, `cleared_wave:<n>`, `round:<id>` and `goal:<id>` (a goal has begun).
+
+**Waves that are different** (`forge/missions/wave_rounds.gd`) take turns, and never fall on a boss's wave:
+
+| `rounds` | |
+|---|---|
+| `rush` | only those who bite and hit: half as many again, quicker, weaker, and all at once |
+| `line` | only those who shoot, from wave 4 on |
+| `blackout` | the lights are out until it's over (§10.18), and points are worth half as much again |
+| `elite` | a third as many, and every one an elite, from wave 6 on: 2.6 times the health, hits harder, wears a crown. Points as in the dark |
+
+`ROUNDS` in the `waves` table changes a row or adds one: `who` (`"melee"`, `"ranged"` or a list of ids), `count`, `health`, `at_once`, `every`, `speed`, `elite` (the share of them), `dark`, `weather`, `pay`, `from`,
+with a `name` and a `hint` for the banner; `"off": true` takes one away. A round nobody of the level's `kinds` fits isn't played. Whoever falls last in one leaves a power-up. An elite anywhere else: `"elite": true` in an enemy's options.
+
+**Power-ups** (`forge/missions/wave_boons.gd`) lie where somebody fell, for 26 seconds. Whoever walks over one has it for everybody: `double` (points, 30 s), `fury` (one hit is enough, 20 s; bosses and elites take twice as much),
+`full` (every gun loaded), `clear` (everybody who's up drops), `mend` (boards and health), `sale` (half price, 30 s). They're rows too, a game's own in `POWERUPS`: `time`, `points`, `damage`, `price`, `fill`, `heal`, `armor`, `mend`, `clear`, `bounty`, `share`, `glyph`, `color`.
+
+**Goals.** Other objectives (§7.4) beside the waves are things to do meanwhile. Nobody has to, they stand on the screen in grey, and there's something in it for whoever does:
+
+```json
+{"type": "switch", "id": "power", "text": "Restore the power", "wire": "power", "wave": 2, "pay": 1000},
+{"type": "hold", "id": "pool", "text": "Hold the pool", "zone": "pool", "time": 20, "after": "power", "within": 2, "again": 4, "pay": 750, "boon": "double"},
+{"type": "reach", "id": "out", "text": "Get out", "after": "van", "ends": true}
+```
+
+`wave`: not before that one. `after`: when that goal is done. `within`: so many waves, then it's gone, and `again`: back so many later. `pay`: points for each player, `boon`: a power-up. **`ends`**: the way out. The game is over and won, and
+the menu remembers that they got out. Discs of zones and exits only show while there's something to do there. The van in `no_vacancy` is a chain of four: power, three things to find, a place to hold, and off they go.
 
 **Buying points** are rows in the sidecar's `props`, with their back to a wall:
 
@@ -710,8 +748,17 @@ The difficulty's wave sizes and enemy health count as well (§13.10). The radio 
 | `random` | a gun they don't have; they find out which | 950 |
 | `perk` | the perk `id`, until the game is over | the perk's `price`, or 1500 |
 | `wire` | turns on `wire` for everybody (§10.11): a door, a lift, a light. Then the point is gone | 750 |
+| `upgrade` | a workbench: the gun in hand becomes its next mark, II and then III | 2500, then 5000 |
+| `trap` | turns `wire` on for `for` seconds (20), then has to rest for `rest` (35). What's killed on that wire meanwhile pays a little | 1000 |
 
-`name` is what stands on it. Everybody pays from their own points (`ForgePlayer.score`, `earn(points)`). In a level without waves the points are shut.
+`name` is what stands on it, and with `"needs": "power"` it's dead until that wire is on. Everybody pays from their own points (`ForgePlayer.score`, `earn(points)`). In a level without waves the points are shut.
+
+**Marks** are the workbench's tiers (§16.5): `"rifle@mk2"` hits 1.9 times as hard and holds more, `"rifle@mk3"` 3.2 times, and both glow. `Tiers.MARKS` are the numbers, a game's own go into `MARKS` of its weapons table,
+`"marks": false` in a weapon's row leaves it as it is. Whoever sells the gun knows it by any mark.
+
+**Boards** (`forge/level/boards.gd`) go across a gap one cell wide: `{"boards": 6, "pos": [4.5, 0, 12], "yaw": 0}`. Enemies who want through pull the planks off one by one, shots go between them, and whoever holds the use key puts them back for a few points.
+With `"window": true` there's a sill: enemies climb in over it, players never get out that way. In a doorway a player's punch or blade takes a plank off, so nobody shuts themselves in. The way to build a level for this: `W` cells in a
+ring outside, and windows all round. The opening is 2.8 m high: an enemy with more `height` than that doesn't fit. Keep furniture out of the straight way from a window into the room. A trap needs something on its wire: a **lightning gate** (§6.11), spikes, anything that hurts.
 
 **Perks** are `PERKS` in the `waves` table: `name`, `price`, `desc`, `glyph` and `color` of its cabinet, and what it does, in the words of an upgrade
 (§7.10): `add`, `mult`, `set`, `weapons`, `abilities`, `perk`.
@@ -720,8 +767,8 @@ The difficulty's wave sizes and enemy health count as well (§13.10). The radio 
 a little while their time runs out. A friend who holds the key for using things beside them gets them up again. Companions do that by themselves, and can be helped
 the same way. When nobody is left standing it's over. `"downs": true` in a level's sidecar has it in any mission with companions; the times are in `Coop.RULES` (§16.4).
 
-The sample's `graveyard_shift` starts in one room with four more to open up. `waves_test` plays a small level of its own, and checks that every buying point in the
-sample can be got at.
+The sample has two. `graveyard_shift` (voxels) starts in one room of a depot with four more to open up; `no_vacancy` (Chibi no Americano) is a motel on three storeys round a pool, with the night staff at the windows. Both have the power to restore and a
+way out. `waves_test` plays a small level of its own, and checks that every buying point and every window in the sample can be got at. With `--autoplay` a bot plays that knows what waves are about (`forge/missions/wave_bot.gd`): it buys, boards up and goes after the goals.
 
 ### 7.15 Warmth, food and water (`forge/actor/survival.gd`)
 Optional, and off unless somebody asks: `"survival": true` in a level's sidecar, or `const SURVIVAL := {"everywhere": true}` in the manifest for
@@ -779,8 +826,19 @@ in `ability_icons.gd` (§13.1); `glyph` letters stand in until there is one.
 ### 8.3 Hooks (`AbilityBase`)
 `use()`, `release()`, `tick(real)`, `info()`; overrides `move_mult`, `damage_mult_vs`,
 `damage_taken_mult`, `on_kill`, `on_hit`, `on_damaged`, `on_lethal`, `on_enemy_kick`,
-`on_jump_pressed`, `gauge_drain`, `wants_reflex`, `hides_player`, `pose_fp`, `pose_tp`;
-helpers `ready_to_use`, `pay`, `start_cooldown`, `start_active`.
+`on_jump_pressed`, `gauge_drain`, `wants_reflex`, `hides_player`, `pose_fp`, `pose_tp`, `bot_would(metres)`
+(would a bot use it now, with somebody that far away?); helpers `ready_to_use`, `pay`, `start_cooldown`, `start_active`.
+
+To build abilities from, all of them online too:
+
+| | |
+|---|---|
+| `Decoy.put(player, count, seconds, damage)` | copies of somebody, who hop round the spot where they stood. Enemies and bots take them for the real one; the first hit sends one up in smoke, which hurts and knocks over whoever is close by |
+| `FistStorm.start(player, reach, seconds)`, `.finish(player, reach)` | a cone full of fists, and one as big as a door. Only the picture and the sound; hitting is up to you. Tell the others with `send_built("fists", [id, reach, seconds])` and `"last_fist"` |
+| `Fx.smoke(node, pos, dir, amount, size, speed)` | smoke in balls: more than ten go off in all directions, fewer are breathed out. `send_built("smoke", [pos, dir, amount, size, speed])` |
+| `player.weapons.box(seconds)`, `.take(row, seconds)`, `.let_go()` | both hands busy as bare fists, or with something at the mouth (§4.15); and before the time is up |
+
+`send_built` is `PlayScene.here.send_built(what, [...])`, where there is a `PlayScene.here`; `id` is `PlayScene.id_of(player)`. `Decoy.put` does it by itself.
 
 `player` can be a bot fifty metres away. So sounds of the hands go through `Sfx.by(player, key)`, never `Sfx.play()`, and shaking and
 stopping the picture through `Game.shake(0.3, player)` and `Game.hitstop(0.05, player)` (§13.2, §6.9).
@@ -794,6 +852,8 @@ knives, cloak, deflection, dodge roll), Striker (hammer, charged jump, ground sl
 instinct), Engineer (arc staff, EMP, sentry, barrier, haymaker, anti-machine bonus), Courier (SMG, knives, dash, dodge roll),
 Marshal (rifle, scattergun, overwatch, barrier) and Drunken Master, who is Bert, an oni who boxes: a gourd (up to five cups, each worth a fifth more to his fists;
 it wears off), a stagger step with a harder blow after it, fire breath that costs a cup, a barrel roll that bowls people over, and the fists themselves.
+Bun-Fu Master, who is Orbit, a rabbit: a quick smoke that heals, a hop as if on the moon (twice, and on for as long as the key is down), five seconds of fists in a cone, three more of himself,
+and people as something to jump off: a shove for them, higher for him, and a hop back.
 
 ---
 
@@ -854,16 +914,16 @@ modelling tool, no add-on, no textures.
 
 | Key | What it sets |
 |---|---|
-| `build` | `height, head, shoulders, girth, torso, legs, arms, arm_width, fore_width, hands, feet, stance` (how far apart the feet are), all 1.0 |
+| `build` | `height, head, shoulders, girth, torso, legs, arms, arm_width, fore_width, hands, feet, stance` (how far apart the feet are), `jaw` (how broad the lower half of the head is), all 1.0. Hands far bigger than others' hold bigger guns (`BodyUtil.gun_for`) |
 | `colors` | name -> `"#lit"` or `["#lit", "#shade"]` |
-| `face` | `eye_x/y/w/h, brow_len/thick/gap/tilt, mouth_x/y/w/thick, lash, blush, stubble, freckles`; `iris` (a coloured eye with a pupil instead of a plain one), `lid` (how far the upper lid hangs, 0 to 1), `brow_color` (bushy brows in that colour) |
-| `ears` | for others than round ones: `{"kind": "pointed", "length", "lift", "back", "inner"}` |
+| `face` | `eye_x/y/w/h, brow_len/thick/gap/tilt, mouth_x/y/w/thick, lash, blush, stubble, freckles`; `iris` (a coloured eye with a pupil instead of a plain one), `lid` (how far the upper lid hangs, 0 to 1), `lid_tilt` (its outer end lower or higher), `pupil`, `brow_color` (bushy brows in that colour), `nose`, `nose_y` (a small one, for animals) |
+| `ears` | for others than round ones: `{"kind": "pointed", "length", "lift", "back", "inner"}`, or `{"kind": "rabbit", "length", "width", "lean", "back", "apart", "turn": [right, left], "inner", "sway"}` |
 | `hair` | `color, volume, top, edge` (hairline, `[[degrees, height, point]...]`), `locks`, `puffs` (balls `[degrees, height, radius, how far out]`, or eggs with combed lines `{at, size, turn, lines}`), `braids`, `hang`, `sway`. With `from` (where it begins, like `edge`) it's a ring of hair round a bald head that runs into a beard: `bulge`, `taper`, `strokes` |
 | `wear` | `[[piece, {options}]...]` from the inside out |
 | `ink, sway, arm_out, moods` | optional: outline colour, how much cloth trails, arm rest angle, changed expressions |
 
 Pieces: `shirt, trousers, legs, skirt, jacket, boots, gloves, collar, belt, panel` (aprons, bibs),
-`strap, bag, scarf, buttons, badge, bow, tie, hat, glasses` (round or `square`), `moustache, beard, horns, tusks, strays` (single hairs), `line, raw`. Each is a
+`strap, bag, scarf, buttons, badge, bow, tie, hat` (`cap, beanie, helmet, brim, paper, pillbox, toque`), `glasses` (round or `square`), `moustache, beard, horns, tusks, strays` (single hairs), `sneakers` (with socks), `patch` (on a sleeve or a trouser leg), `tufts` (at the cheeks), `tail`, `line, raw`. A `collar` can be a `hood`, and `gloves` with `tips_color` have no fingers (`hem_color`: their edges, in first person). Each is a
 `wear_` function in `americano_body.gd`; add one there for a new kind of garment. Angles go round
 the body: 0 front, 90 its own left, 180 back.
 
@@ -903,10 +963,10 @@ points of at least 3.5 cm or none.
 level this way: flat two-tone walls, ink on every edge, a banded sky with flat clouds. Levels
 that don't ask for it are untouched. Voxel models inside a drawn level are toned to match. The edge
 ink needs the Forward+ renderer; on the others, characters and props keep their outlines and walls
-go without. Theme `env` takes `drawn_sky` (true) and `clouds` (0 to 1).
+go without. Theme `env` takes `drawn_sky` (true), `clouds` (0 to 1), `cloud_color`, and `stars` (0 to 1) for a night. The sky of a level is that of the first of its `themes`.
 
 Check new work with `turnaround.tscn` (§9.8). Sample: theme `roadside`, level `americano`, bodies
-`mox, bert, dot, rooster, ida, repo, bruiser`.
+`mox, bert, orbit, dot, rooster, ida, repo, bruiser`.
 
 ### 9.8 Tools
 - **Model viewer:** every `.vox`, body and sculpt on a turntable, with buttons for animations and
@@ -951,7 +1011,7 @@ starting with `---`; all rows and storeys the same size. Cell centre:
 | `! @ $` | keycards | `( [ {` | windows: full / ¾ / half sill |
 | `S` | player start / FFA spawn | `R B` | team spawns |
 | `W` | wave spawn | `P` | response / boss spawn |
-| `X` | exit | `;` | trigger volume (`trigger`, `once`, `w`, `d`, `music`) |
+| `X` | exit (it, `Z` and `;` take `dx`, `dz`: metres off the middle of the cell) | `;` | trigger volume (`trigger`, `once`, `w`, `d`, `music`) |
 | `?` | interact spot (`prompt`, `dialogue`, `action`) | `N` | NPC (`npc`, `dialogue`) |
 | `H` | escort | `%` | terminal (`tag`, `unlocks`, `dialogue`) |
 | `K` | destroy target (`hp`, `tag`) | `Z` | hold zone (`zone`, `w`, `d`) |
@@ -1000,7 +1060,7 @@ storey can have its own theme.
 
 ### 10.6 Building (`GridLevel`)
 Parse → mesh with one list of faces per material (`LevelMesher`; walls cull hidden faces, and of two cells that touch only one makes the surface
-between them, because two in the same place flicker: between storeys it's the upper one, if it has a floor there. `mesher.doubled()` lists mistakes) → environment → entities
+between them, because two in the same place flicker: between storeys it's the upper one, if it has a floor there. `mesher.doubled()` lists mistakes; for what's built of boxes, `TestKit.flickers()` does, and `longlevel_test -- --only=things` looks at all there is in the palette) → environment → entities
 (doors, glass, lamps, hazards and pickups by `GridLevel.fitting`, which the editor uses too)
 → props → lights → elevators → path graph (A*, ramps link storeys) → room graph → music director. What is different when a level is wide: §10.15.
 
@@ -1346,6 +1406,11 @@ common each is, how many to a hundred cells, and the themes its houses can have.
 
 `Wilds.park(level_data, seed, count)` leaves vehicles on any level that has room for them: beside the places people go to and along the roads. Its houses (`house()`, `tower()`, `container()`, `blueprint(kind, rng)`) can be used by themselves too.
 
+### 10.18 Lights out (`forge/level/blackout.gd`)
+`level.blackout(true)` puts every lamp of a level out, with a flicker, and takes most of the sky's light. One lamp in four turns to a dim red so there's something to go by, buying points keep their glow, and
+every player has a torch. `level.blackout(false)` brings it all back, `level.is_dark()` says how it is. Waves use it for a round (§7.14); a mission can from its scripts. Online each
+machine does it for itself, so call it on all of them.
+
 ---
 
 ## 11. Level editor (`forge/editor/`)
@@ -1434,6 +1499,7 @@ a marker shows the ledge it puts you on. Click one with Q for its reach, its kin
 Cameras and alarms are under Gameplay, *Guards*. They go on the nearest wall by themselves; what a camera sees is drawn on the floor, through
 its whole turn. N connects them like anything else: a switch that works a camera, a camera or an alarm that works a gate.
 
+Boards, windows and lightning gates are under *Waves: to hold*, in the middle of their cell and across the gap by themselves; the validator says if one stands in a wall, or there's no wall beside it.
 Flags and buying points are under Gameplay as well, *Capture the Flag* and *Waves: to buy*. There's one flag for each team, so putting a second one down moves it;
 buying points go against the nearest wall. Q and a click for whose flag it is, or what is sold, for how much and what stands on it. A *Way to open* is a switch: N, then the door.
 Places for loot (§16.5) are under Gameplay, *Logic*, one for each kind. Which modes an arena is made for is in the level's Settings, and F5 plays the first of them.
@@ -1486,14 +1552,38 @@ clockwise with the seconds left, charging passives fill with colour from the bot
 bright frame.
 
 ### 13.2 Audio and music
-`Sfx.play(key)`, `Sfx.play_at(key, pos)`: every key has a synthesized recipe; a file at
-`game/assets/sfx/<key>.ogg|wav` replaces it. The recipes are worked out on another thread as soon as the game runs, so no
-shot has to wait for its sound. Buses World / Voice / Music / UI; World and
+`Sfx.play(key)`, `Sfx.play_at(key, pos)`: every key has a recipe and is made in code (`SoundSynth`); a file at
+`game/assets/sfx/<key>.ogg|wav|mp3` replaces it. Buses World / Voice / Music / UI; World and
 UI play through Effects, which has the player's volume. `Sfx.muffle()` ducks World.
-Music: `Sfx.play_music(path | "synth:ambient" | "synth:chill" | "synth:tension" |
-"synth:combat")` crossfades; `Sfx.beat_phase()` drives beat-synced lights. Per level, the
-`MusicDirector` plays `music`, switches inside `music_zones` and on `;` cells with `music`, and
-plays `combat_music` while enemies hunt the player.
+**`forge/tools/sound_board.tscn`** (in the main menu under Create) plays everything there is: each gun the way it shoots and reloads,
+steps, pickups, every piece of music.
+
+- *Takes.* What is heard often has several (`Sfx.TAKES`), and never the same one twice in a row. Recordings: `<key>_2.ogg`, `<key>_3.ogg`...
+- *Higher, lower.* A key can carry its pitch: `"sound": "smg*0.85"` in a weapon's row is the same gun, but not yours.
+- *Steps* depend on what's underfoot (`GridLevel.underfoot`): `step_` stone, tile, wood, metal, grate, soft, grass, dirt, gravel, sand, snow, mud.
+  It follows from a surface's pattern; `"steps": "wood"` in a theme's `floor` or `ground`, or in a ground's row (§10.16), says otherwise. Lying snow counts.
+- *Pickups* have one each: `pickup_health`, `_armor`, `_ammo`, `_gun`, `_key`, `_find` (collectibles), `_item`; `"sound"` in an item's row; `pickup_rare`
+  on top for a gun of tier S or better.
+- *Reloading.* `reload_cues` in a weapon's row: `[[share of the time, key]...]`. There are `reload_out`, `reload_in`, `bolt`, `shell_in`, `cell_out`, `cell_in`, `pump`.
+- A game with a recording of `footstep`, `pickup`, `reload_in`... but none of the newer, finer keys keeps hearing its own (`Sfx.INSTEAD`).
+- *When they're made.* On another thread as soon as the game runs, the first time on each computer; then they're kept in `user://made` and only read back.
+
+**Music.** `Sfx.play_music(what)` crossfades to a `res://` file, to a piece made in code, `"synth:drift"` (`MusicPieces.PIECES`: twenty-two, of half a minute to a
+minute, in sections; the four short loops of old, `ambient`, `chill`, `tension` and `combat`, are still there), or best to a **list**, `"list:calm"`: its pieces
+take turns in no particular order, each for a minute and a half or so, and the next time it goes on with one that hasn't been heard. Lists: `calm`, `chill`, `tension`,
+`combat`, `eerie`, and for nights that get worse `siege` (fights in a horror game), `boss` and `dread`. `Sfx.beat_phase()` drives beat-synced lights; for recordings, say how fast they are: `Sfx.music_bpm[path] = 120`.
+Per level, the `MusicDirector` plays `music`, switches inside `music_zones` and on `;` cells with `music`, and
+plays `combat_music` while enemies hunt the player. A game in waves can have music of its own for the time between two waves, for a wave and for a boss (`music`, §7.14).
+
+**Build-ups** (`list:dread`) rise from almost nothing to one point and end there. `Sfx.rise_music(what, seconds)` starts one so that it gets there in so many seconds,
+from somewhere in the middle if there's no time for all of it; it says `false` while it's still too early, so ask again. A piece is one with `"rise": true`. A recording
+has its highest point two seconds before its end (`Sfx.RING_OUT`), and about half a minute is a good length. In the lists `dread`, `siege` and `boss` the pieces made in
+code step back as soon as there's a recording (`dread_1.ogg`); in the others both take turns.
+
+**A game's own** go into its `sounds` table (`game/defs/sounds.gd`): `RECIPES` (new keys, or others for the engine's), `PIECES`, and `LISTS`, which may mix pieces and
+files. A file in `game/assets/music/` also joins the list its name begins with, without a row anywhere: `calm_forest.ogg`, `combat_2.ogg`.
+**Recordings you may use but not pass on** (bought, or made by a service whose terms say so) go into `game/assets/local/sfx/` and `game/assets/local/music/`:
+they're heard and end up in builds, but git leaves them alone (`docs/SHIPPING.md` §5).
 
 **Who hears what.** A sound with a place gets quieter with distance and then stops: small ones within 10 to 25 metres, the rest within 40, an explosion within 75 (`Sfx.CARRY`, or the fourth argument of `play_at`).
 
@@ -1791,6 +1881,7 @@ godot --path . res://forge/tools/land_test.tscn                    # hills and w
 godot --path . res://forge/tools/vehicle_test.tscn                 # getting in and out, driving, hills and water, who gets run over, damage; bots at the wheel; where vehicles stand
 godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags, a battle royale, two in one car, slow loading. Starts the second one by itself
 godot --path . res://forge/tools/saves_test.tscn                   # files that survive a crash, save slots and their menu, the story saving itself
+godot --path . res://forge/tools/sound_test.tscn                   # sounds and music made in code, takes, steps by what's underfoot, lists that take turns
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
 godot --path . res://forge/tools/menu_test.tscn                    # every control of every menu reached with a controller; using them; nothing leaking into the game
 godot --path . res://forge/tools/assist_test.tscn                  # the map of what you've seen, directions, aim help and rumble, difficulty

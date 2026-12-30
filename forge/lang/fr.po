@@ -10,7 +10,7 @@ msgstr ""
 msgid "Game"
 msgstr "Jeu"
 
-#: SettingsTable.PAGES  forge/ui/main_menu.gd:321
+#: SettingsTable.PAGES  forge/ui/main_menu.gd:322
 msgid "Difficulty"
 msgstr "Difficulté"
 
@@ -650,7 +650,7 @@ msgstr "Regarder au stick ou au clavier"
 msgid "Forward"
 msgstr "Avancer"
 
-#: action move_back  forge/ui/main_menu.gd:362  forge/ui/main_menu.gd:648
+#: action move_back  forge/ui/main_menu.gd:363  forge/ui/main_menu.gd:650
 msgid "Back"
 msgstr "Reculer"
 
@@ -750,7 +750,7 @@ msgstr "Changer d'épaule"
 msgid "Get your bearings"
 msgstr "Te repérer"
 
-#: action map  forge/match/arena_match.gd:437  forge/missions/mission_scene.gd:657
+#: action map  forge/match/arena_match.gd:437  forge/missions/mission_scene.gd:791
 msgid "Map"
 msgstr "Carte"
 
@@ -766,7 +766,7 @@ msgstr "Inventaire"
 msgid "Scoreboard"
 msgstr "Tableau des scores"
 
-#: action pause  forge/ui/main_menu.gd:63
+#: action pause  forge/ui/main_menu.gd:62
 msgid "Menu"
 msgstr "Menu"
 
@@ -1241,6 +1241,62 @@ msgstr "Pluie acide"
 msgid "Acid rain. Get under a roof"
 msgstr "Pluie acide. Trouve un toit"
 
+#: round of waves rush
+msgid "Rush"
+msgstr "Ruée"
+
+#: round of waves rush
+msgid "No guns. A great many teeth."
+msgstr "Pas d'armes. Beaucoup de dents."
+
+#: round of waves line
+msgid "Firing line"
+msgstr "Ligne de tir"
+
+#: round of waves line
+msgid "They're all armed. Find something to stand behind."
+msgstr "Ils sont tous armés. Trouve de quoi t'abriter."
+
+#: round of waves blackout
+msgid "Blackout"
+msgstr "Panne de courant"
+
+#: round of waves blackout
+msgid "The lights are out until they are."
+msgstr "Pas de lumière tant qu'il en reste un debout."
+
+#: round of waves elite
+msgid "Elite guard"
+msgstr "Garde d'élite"
+
+#: round of waves elite
+msgid "Only a few, and every one of them the best they have."
+msgstr "Peu nombreux, mais ce sont leurs meilleurs."
+
+#: power-up double
+msgid "Double points"
+msgstr "Points doublés"
+
+#: power-up fury
+msgid "One hit is enough"
+msgstr "Un seul coup suffit"
+
+#: power-up full
+msgid "Everything loaded"
+msgstr "Tout est chargé"
+
+#: power-up clear
+msgid "Clean sweep"
+msgstr "Grand ménage"
+
+#: power-up mend
+msgid "Patched up"
+msgstr "Tout est réparé"
+
+#: power-up sale
+msgid "Half price"
+msgstr "Moitié prix"
+
 #: what a guard says: wonder
 msgid "Huh?"
 msgstr "Hein ?"
@@ -1675,27 +1731,27 @@ msgstr "Merci ! Je reste près de toi."
 msgid "Okay, I'll wait here."
 msgstr "D'accord, j'attends ici."
 
-#: forge/actor/forge_player.gd:1359  forge/level/stealth.gd:457
+#: forge/actor/forge_player.gd:1373  forge/level/stealth.gd:457
 msgid "Put the body down"
 msgstr "Poser le corps"
 
-#: forge/actor/forge_player.gd:1636
+#: forge/actor/forge_player.gd:1658
 msgid "You're down"
 msgstr "Tu es à terre"
 
-#: forge/actor/forge_player.gd:1636
+#: forge/actor/forge_player.gd:1658
 msgid "Somebody has to help you up"
 msgstr "Quelqu'un doit t'aider à te relever"
 
-#: forge/actor/forge_player.gd:1699
+#: forge/actor/forge_player.gd:1721
 msgid "%s has helped you up"
 msgstr "%s t'a aidé à te relever"
 
-#: forge/actor/forge_player.gd:1741
+#: forge/actor/forge_player.gd:1763
 msgid "Helping %s up  %d%%"
 msgstr "Tu relèves %s  %d%%"
 
-#: forge/actor/forge_player.gd:1754
+#: forge/actor/forge_player.gd:1776
 msgid "Help %s up (hold)"
 msgstr "Relever %s (maintenir)"
 
@@ -1721,7 +1777,7 @@ msgstr "{key:interact} descendre  ·  {key:jump} frein à main  ·  {key:melee} 
 msgid "{key:interact} get out  ·  {key:jump} take the wheel, if nobody has it"
 msgstr "{key:interact} descendre  ·  {key:jump} prendre le volant, s'il est libre"
 
-#: forge/actor/weapon_handler.gd:261
+#: forge/actor/weapon_handler.gd:313
 msgid "Twin %s"
 msgstr "Double %s"
 
@@ -1769,7 +1825,7 @@ msgstr[1] "%d missions terminées"
 msgid "in the middle of %s"
 msgstr "au milieu de %s"
 
-#: forge/core/save_slots.gd:137  forge/ui/main_menu.gd:279
+#: forge/core/save_slots.gd:137  forge/ui/main_menu.gd:280
 msgid "level %d"
 msgstr "niveau %d"
 
@@ -1809,11 +1865,11 @@ msgstr "%s, copie"
 msgid "On"
 msgstr "Oui"
 
-#: forge/enemies/enemy.gd:1363
+#: forge/enemies/enemy.gd:1535
 msgid "Take down"
 msgstr "Neutraliser"
 
-#: forge/enemies/enemy.gd:1363
+#: forge/enemies/enemy.gd:1535
 msgid "Strike from behind"
 msgstr "Frapper par-derrière"
 
@@ -1825,63 +1881,99 @@ msgstr "Arrêter l'alarme"
 msgid "Cut the alarm's wires"
 msgstr "Couper les fils de l'alarme"
 
+#: forge/level/boards.gd:206
+msgid "Board it up (hold)"
+msgstr "Barricader (maintenir)"
+
 #: forge/level/burning.gd:39
 msgid "You're on fire! Roll, slide or find water"
 msgstr "Tu brûles ! Roule, glisse ou trouve de l'eau"
 
-#: forge/level/buy_spot.gd:69
+#: forge/level/buy_spot.gd:79
 msgid "Ammunition"
 msgstr "Munitions"
 
-#: forge/level/buy_spot.gd:71
+#: forge/level/buy_spot.gd:81
 msgid "First aid"
 msgstr "Premiers soins"
 
-#: forge/level/buy_spot.gd:73
+#: forge/level/buy_spot.gd:83
 msgid "Armour"
 msgstr "Armure"
 
-#: forge/level/buy_spot.gd:75
+#: forge/level/buy_spot.gd:85
 msgid "Lucky dip"
 msgstr "Pochette-surprise"
 
-#: forge/level/buy_spot.gd:78
+#: forge/level/buy_spot.gd:89
+msgid "Workbench"
+msgstr "Établi"
+
+#: forge/level/buy_spot.gd:91
+msgid "Trap"
+msgstr "Piège"
+
+#: forge/level/buy_spot.gd:92
 msgid "Open the way"
 msgstr "Ouvrir le passage"
 
-#: forge/level/buy_spot.gd:139
+#: forge/level/buy_spot.gd:189
+msgid "no power yet"
+msgstr "pas encore de courant"
+
+#: forge/level/buy_spot.gd:191
+msgid "nothing more can be done with it"
+msgstr "on ne peut rien en tirer de plus"
+
+#: forge/level/buy_spot.gd:193
+msgid "it's running"
+msgstr "en marche"
+
+#: forge/level/buy_spot.gd:195
+msgid "ready in %d s"
+msgstr "prêt dans %d s"
+
+#: forge/level/buy_spot.gd:197
 msgid "you have %d"
 msgstr "tu en as %d"
 
-#: forge/level/buy_spot.gd:143
+#: forge/level/buy_spot.gd:201
 msgid "you have it, and it's full"
 msgstr "tu l'as déjà, et elle est pleine"
 
-#: forge/level/buy_spot.gd:146
+#: forge/level/buy_spot.gd:204
 msgid "you're full"
 msgstr "tu as fait le plein"
 
-#: forge/level/buy_spot.gd:149
+#: forge/level/buy_spot.gd:207
 msgid "you're fine"
 msgstr "tu vas bien"
 
-#: forge/level/buy_spot.gd:152
+#: forge/level/buy_spot.gd:210
 msgid "you're wearing one"
 msgstr "tu en portes déjà une"
 
-#: forge/level/buy_spot.gd:155
+#: forge/level/buy_spot.gd:213
 msgid "you have them all"
 msgstr "tu les as tous"
 
-#: forge/level/buy_spot.gd:158
+#: forge/level/buy_spot.gd:216
 msgid "you have it"
 msgstr "tu l'as déjà"
 
-#: forge/level/buy_spot.gd:168
+#: forge/level/buy_spot.gd:226
 msgid "Ammunition for the %s"
 msgstr "Munitions : %s"
 
-#: forge/level/buy_spot.gd:172
+#: forge/level/buy_spot.gd:230
+msgid "Make it a %s"
+msgstr "En faire : %s"
+
+#: forge/level/buy_spot.gd:232
+msgid "Workbench: %s"
+msgstr "Établi : %s"
+
+#: forge/level/buy_spot.gd:238
 msgid "%s: %d point"
 msgid_plural "%s: %d points"
 msgstr[0] "%s : %d point"
@@ -1971,7 +2063,7 @@ msgstr "Les portes sont ouvertes"
 msgid "Light the fire"
 msgstr "Allumer le feu"
 
-#: forge/level/pickup.gd:232
+#: forge/level/pickup.gd:235
 msgid "Take: %s   Leave: %s"
 msgstr "Prendre : %s   Laisser : %s"
 
@@ -2055,7 +2147,7 @@ msgstr "Le passage vers {0} est verrouillé. Quelqu'un là-dedans a la carte {1}
 msgid "Section %d"
 msgstr "Section %d"
 
-#: forge/level/prop.gd:98  forge/ui/inventory_ui.gd:73
+#: forge/level/prop.gd:99  forge/ui/inventory_ui.gd:73
 msgid "Use"
 msgstr "Utiliser"
 
@@ -2155,15 +2247,15 @@ msgstr "HORS LIGNE"
 msgid "Use terminal"
 msgstr "Utiliser le terminal"
 
-#: forge/level/vehicle.gd:259
+#: forge/level/vehicle.gd:261
 msgid "Drive the %s"
 msgstr "Conduire : %s"
 
-#: forge/level/vehicle.gd:259
+#: forge/level/vehicle.gd:261
 msgid "Get in, beside the driver"
 msgstr "Monter à côté du conducteur"
 
-#: forge/level/vehicle.gd:259
+#: forge/level/vehicle.gd:261
 msgid "Get on behind"
 msgstr "Monter derrière"
 
@@ -2191,7 +2283,7 @@ msgstr "Sauvegarder"
 msgid "Change operator"
 msgstr "Changer de personnage"
 
-#: forge/life/hub_scene.gd:88  forge/match/arena_match.gd:443  forge/missions/mission_scene.gd:654
+#: forge/life/hub_scene.gd:88  forge/match/arena_match.gd:443  forge/missions/mission_scene.gd:788
 msgid "Back to editor"
 msgstr "Retour à l'éditeur"
 
@@ -2255,7 +2347,7 @@ msgstr "%s gagne"
 msgid "Rematch"
 msgstr "Revanche"
 
-#: forge/match/arena_match.gd:281  forge/match/royale_game.gd:624  forge/missions/mission_scene.gd:599
+#: forge/match/arena_match.gd:281  forge/match/royale_game.gd:624  forge/missions/mission_scene.gd:733
 msgid "Main menu"
 msgstr "Menu principal"
 
@@ -2263,7 +2355,7 @@ msgstr "Menu principal"
 msgid "You win!"
 msgstr "Tu as gagné !"
 
-#: forge/match/arena_match.gd:313  forge/missions/mission_scene.gd:358
+#: forge/match/arena_match.gd:313  forge/missions/mission_scene.gd:383
 msgid "Back in %d"
 msgstr "Retour dans %d"
 
@@ -2450,7 +2542,7 @@ msgstr "Entre dedans"
 msgid "Inside"
 msgstr "Dedans"
 
-#: forge/match/royale_game.gd:578  forge/missions/mission_scene.gd:73
+#: forge/match/royale_game.gd:578  forge/missions/mission_scene.gd:79
 msgid "Waiting for the host"
 msgstr "En attente de l'hôte"
 
@@ -2518,7 +2610,7 @@ msgstr "Regarder la suite"
 msgid "Play again"
 msgstr "Rejouer"
 
-#: forge/match/royale_game.gd:626  forge/missions/mission_scene.gd:615  forge/ui/lobby_ui.gd:60
+#: forge/match/royale_game.gd:626  forge/missions/mission_scene.gd:749  forge/ui/lobby_ui.gd:60
 msgid "Leave"
 msgstr "Partir"
 
@@ -2564,7 +2656,7 @@ msgctxt "royale"
 msgid "still in"
 msgstr "en jeu"
 
-#: forge/missions/campaign.gd:171  forge/ui/main_menu.gd:415
+#: forge/missions/campaign.gd:185  forge/ui/main_menu.gd:416
 msgid "Procedural contract"
 msgstr "Contrat aléatoire"
 
@@ -2584,127 +2676,153 @@ msgstr "Ce n'est pas une mission"
 msgid "Sneaking is for one player"
 msgstr "L'infiltration est pour un seul joueur"
 
-#: forge/missions/mission_director.gd:100
+#: forge/missions/mission_director.gd:113
 msgid "You were killed"
 msgstr "Tu es mort"
 
-#: forge/missions/mission_director.gd:100
+#: forge/missions/mission_director.gd:113
 msgid "Nobody is left standing"
 msgstr "Plus personne n'est debout"
 
-#: forge/missions/mission_director.gd:340
+#: forge/missions/mission_director.gd:166  forge/missions/mission_director.gd:466
+msgid "Too late: %s"
+msgstr "Trop tard : %s"
+
+#: forge/missions/mission_director.gd:185
+msgid "New goal"
+msgstr "Nouvel objectif"
+
+#: forge/missions/mission_director.gd:423
 msgid "Your map has something new"
 msgstr "Il y a du nouveau sur ta carte"
 
-#: forge/missions/mission_director.gd:365
+#: forge/missions/mission_director.gd:448
 msgid "Objective complete: %s"
 msgstr "Objectif accompli : %s"
 
-#: forge/missions/mission_director.gd:376
+#: forge/missions/mission_director.gd:466
 msgid "Optional objective failed: %s"
 msgstr "Objectif facultatif raté : %s"
 
-#: forge/missions/mission_director.gd:379
+#: forge/missions/mission_director.gd:470
 msgid "Objective failed: %s"
 msgstr "Objectif raté : %s"
 
-#: forge/missions/mission_director.gd:454
+#: forge/missions/mission_director.gd:525
+msgid "%s (until wave %d is over)"
+msgstr "%s (jusqu'à la fin de la vague %d)"
+
+#: forge/missions/mission_director.gd:552
 msgid "Shots fired: response squad en route"
 msgstr "Coups de feu : une équipe arrive"
 
-#: forge/missions/mission_scene.gd:114
+#: forge/missions/mission_scene.gd:131
 msgid "Waiting for the others"
 msgstr "En attente des autres"
 
-#: forge/missions/mission_scene.gd:331  forge/missions/mission_scene.gd:786
+#: forge/missions/mission_scene.gd:356  forge/missions/mission_scene.gd:922
 msgid "Checkpoint"
 msgstr "Point de contrôle"
 
-#: forge/missions/mission_scene.gd:356
+#: forge/missions/mission_scene.gd:381
 msgid "Hold on: %d"
 msgstr "Tiens bon : %d"
 
-#: forge/missions/mission_scene.gd:358
+#: forge/missions/mission_scene.gd:383
 msgid "You're back when this wave is over"
 msgstr "Tu reviens à la fin de cette vague"
 
-#: forge/missions/mission_scene.gd:476
+#: forge/missions/mission_scene.gd:551
+msgid "+%d point"
+msgid_plural "+%d points"
+msgstr[0] "+%d point"
+msgstr[1] "+%d points"
+
+#: forge/missions/mission_scene.gd:604
 msgid "You got to wave %d."
 msgstr "Tu es arrivé à la vague %d."
 
-#: forge/missions/mission_scene.gd:478
+#: forge/missions/mission_scene.gd:604
+msgid "You got out in wave %d."
+msgstr "Tu es sorti à la vague %d."
+
+#: forge/missions/mission_scene.gd:606
 msgid "Your best before: %d."
 msgstr "Ton record jusqu'ici : %d."
 
-#: forge/missions/mission_scene.gd:478
+#: forge/missions/mission_scene.gd:606
 msgid "Your best: %d."
 msgstr "Ton record : %d."
 
-#: forge/missions/mission_scene.gd:480
+#: forge/missions/mission_scene.gd:608
+msgid "OUT OF THERE"
+msgstr "SORTI DE LÀ"
+
+#: forge/missions/mission_scene.gd:608
 msgid "WAVE %d"
 msgstr "VAGUE %d"
 
-#: forge/missions/mission_scene.gd:488
+#: forge/missions/mission_scene.gd:616
 msgid "Kills %d"
 msgstr "Tués : %d"
 
-#: forge/missions/mission_scene.gd:529
+#: forge/missions/mission_scene.gd:663
 msgid "CAMPAIGN COMPLETE"
 msgstr "CAMPAGNE TERMINÉE"
 
-#: forge/missions/mission_scene.gd:529
+#: forge/missions/mission_scene.gd:663
 msgid "MISSION COMPLETE"
 msgstr "MISSION ACCOMPLIE"
 
-#: forge/missions/mission_scene.gd:529
+#: forge/missions/mission_scene.gd:663
 msgid "Time %s   Kills %d"
 msgstr "Temps %s   Tués %d"
 
-#: forge/missions/mission_scene.gd:529
+#: forge/missions/mission_scene.gd:663
 msgid "Reward %d"
 msgstr "Récompense : %d"
 
-#: forge/missions/mission_scene.gd:554
+#: forge/missions/mission_scene.gd:688
 msgid "+%d experience"
 msgstr "+%d d'expérience"
 
-#: forge/missions/mission_scene.gd:554
+#: forge/missions/mission_scene.gd:688
 msgid "Level %d!"
 msgstr "Niveau %d !"
 
-#: forge/missions/mission_scene.gd:570
+#: forge/missions/mission_scene.gd:704
 msgid "Difficulty: %s"
 msgstr "Difficulté : %s"
 
-#: forge/missions/mission_scene.gd:572
+#: forge/missions/mission_scene.gd:706
 msgid "MISSION FAILED"
 msgstr "MISSION ÉCHOUÉE"
 
-#: forge/missions/mission_scene.gd:588
+#: forge/missions/mission_scene.gd:722
 msgid "Back to editor  [F5]"
 msgstr "Retour à l'éditeur  [F5]"
 
-#: forge/missions/mission_scene.gd:591  forge/missions/mission_scene.gd:609  forge/ui/main_menu.gd:469
+#: forge/missions/mission_scene.gd:725  forge/missions/mission_scene.gd:743  forge/ui/main_menu.gd:470
 msgid "Next: %s"
 msgstr "Suite : %s"
 
-#: forge/missions/mission_scene.gd:593  forge/missions/mission_scene.gd:612  forge/missions/mission_scene.gd:656
+#: forge/missions/mission_scene.gd:727  forge/missions/mission_scene.gd:746  forge/missions/mission_scene.gd:790
 msgid "Back to the checkpoint"
 msgstr "Retour au point de contrôle"
 
-#: forge/missions/mission_scene.gd:595
+#: forge/missions/mission_scene.gd:729
 msgid "Restart mission"
 msgstr "Recommencer la mission"
 
-#: forge/missions/mission_scene.gd:595
+#: forge/missions/mission_scene.gd:729
 msgid "Retry"
 msgstr "Réessayer"
 
-#: forge/missions/mission_scene.gd:598  forge/ui/main_menu.gd:306
+#: forge/missions/mission_scene.gd:732  forge/ui/main_menu.gd:307
 msgid "Continue"
 msgstr "Continuer"
 
-#: forge/missions/mission_scene.gd:613
+#: forge/missions/mission_scene.gd:747
 msgid "Again from the start"
 msgstr "Depuis le début"
 
@@ -2842,27 +2960,43 @@ msgstr[1] "Coûte %d points"
 msgid "Costs %d"
 msgstr "Coûte %d"
 
-#: forge/missions/wave_game.gd:45
+#: forge/missions/wave_boons.gd:147
+msgid "thanks to %s"
+msgstr "grâce à %s"
+
+#: forge/missions/wave_game.gd:59
 msgid "Hold out"
 msgstr "Tiens bon"
 
-#: forge/missions/wave_game.gd:122
+#: forge/missions/wave_game.gd:173
 msgid "Wave %d"
 msgstr "Vague %d"
 
-#: forge/missions/wave_game.gd:134
+#: forge/missions/wave_game.gd:175
+msgid "Wave %d: %s"
+msgstr "Vague %d : %s"
+
+#: forge/missions/wave_game.gd:192
 msgid "Wave %d is over"
 msgstr "La vague %d est finie"
 
-#: forge/missions/wave_game.gd:250
+#: forge/missions/wave_game.gd:192
+msgid "Everything is boarded up again"
+msgstr "Tout est de nouveau barricadé"
+
+#: forge/missions/wave_game.gd:366
 msgid "%s: wave %d is coming"
 msgstr "%s : la vague %d arrive"
 
-#: forge/missions/wave_game.gd:252
+#: forge/missions/wave_game.gd:369
+msgid "%s: wave %d (%s), %d left"
+msgstr "%s : vague %d (%s), reste %d"
+
+#: forge/missions/wave_game.gd:370
 msgid "%s: wave %d of %d, %d left"
 msgstr "%s : vague %d sur %d, reste %d"
 
-#: forge/missions/wave_game.gd:252
+#: forge/missions/wave_game.gd:370
 msgid "%s: wave %d, %d left"
 msgstr "%s : vague %d, reste %d"
 
@@ -3096,7 +3230,7 @@ msgstr "Sur toi"
 msgid "Nothing."
 msgstr "Rien."
 
-#: forge/ui/inventory_ui.gd:79  forge/ui/main_menu.gd:65  forge/ui/main_menu.gd:297
+#: forge/ui/inventory_ui.gd:79  forge/ui/main_menu.gd:64  forge/ui/main_menu.gd:298
 msgid "Story"
 msgstr "Histoire"
 
@@ -3245,161 +3379,165 @@ msgstr "équipe rouge"
 msgid "Connecting..."
 msgstr "Connexion..."
 
-#: forge/ui/main_menu.gd:65  forge/ui/main_menu.gd:381
+#: forge/ui/main_menu.gd:64  forge/ui/main_menu.gd:382
 msgid "Missions"
 msgstr "Missions"
 
-#: forge/ui/main_menu.gd:65  forge/ui/main_menu.gd:494
+#: forge/ui/main_menu.gd:64  forge/ui/main_menu.gd:495
 msgid "Multiplayer"
 msgstr "Multijoueur"
 
-#: forge/ui/main_menu.gd:65  forge/ui/main_menu.gd:544
+#: forge/ui/main_menu.gd:64  forge/ui/main_menu.gd:545
 msgid "Create"
 msgstr "Créer"
 
-#: forge/ui/main_menu.gd:65  forge/ui/main_menu.gd:582
+#: forge/ui/main_menu.gd:64  forge/ui/main_menu.gd:584
 msgid "Scenes"
 msgstr "Scènes"
 
-#: forge/ui/main_menu.gd:65  forge/ui/pause_menu.gd:35  forge/ui/settings_menu.gd:22
+#: forge/ui/main_menu.gd:64  forge/ui/pause_menu.gd:35  forge/ui/settings_menu.gd:22
 msgid "Settings"
 msgstr "Réglages"
 
-#: forge/ui/main_menu.gd:89
+#: forge/ui/main_menu.gd:88
 msgid "Quit"
 msgstr "Quitter"
 
-#: forge/ui/main_menu.gd:135
+#: forge/ui/main_menu.gd:134
 msgid "Save slot: %s"
 msgstr "Sauvegarde : %s"
 
-#: forge/ui/main_menu.gd:272
+#: forge/ui/main_menu.gd:273
 msgid "Signature: %s"
 msgstr "Arme fétiche : %s"
 
-#: forge/ui/main_menu.gd:298
+#: forge/ui/main_menu.gd:299
 msgid "A third-person hub with a main story, side quests and life-sim systems (money, shops, needs, a day cycle, relationships). Missions launch from the job board into first-person play and report back."
 msgstr "Une base à la troisième personne avec une histoire principale, des quêtes secondaires et une vie quotidienne (argent, boutiques, besoins, jours et nuits, relations). Les missions partent du tableau des contrats, se jouent à la première personne et comptent au retour."
 
-#: forge/ui/main_menu.gd:304
+#: forge/ui/main_menu.gd:305
 msgid "The save is damaged and can't be read."
 msgstr "La sauvegarde est abîmée et illisible."
 
-#: forge/ui/main_menu.gd:311
+#: forge/ui/main_menu.gd:312
 msgid "New game"
 msgstr "Nouvelle partie"
 
-#: forge/ui/main_menu.gd:351
+#: forge/ui/main_menu.gd:352
 msgid "There is a story in this slot"
 msgstr "Il y a déjà une histoire à cet emplacement"
 
-#: forge/ui/main_menu.gd:352
+#: forge/ui/main_menu.gd:353
 msgid "A new one takes its place the next time the game is saved."
 msgstr "Une nouvelle prendra sa place à la prochaine sauvegarde."
 
-#: forge/ui/main_menu.gd:355
+#: forge/ui/main_menu.gd:356
 msgid "Start in %s, which is empty"
 msgstr "Commencer dans %s, qui est vide"
 
-#: forge/ui/main_menu.gd:359
+#: forge/ui/main_menu.gd:360
 msgid "Start over in this one"
 msgstr "Recommencer dans celui-ci"
 
-#: forge/ui/main_menu.gd:386  forge/ui/upgrades_ui.gd:28  forge/ui/upgrades_ui.gd:126
+#: forge/ui/main_menu.gd:387  forge/ui/upgrades_ui.gd:28  forge/ui/upgrades_ui.gd:126
 msgid "Upgrades"
 msgstr "Améliorations"
 
-#: forge/ui/main_menu.gd:388
+#: forge/ui/main_menu.gd:389
 msgid "First person by default (V toggles third person). Pick an operator on the right."
 msgstr "Première personne par défaut (V passe à la troisième). Choisis un personnage à droite."
 
-#: forge/ui/main_menu.gd:390
+#: forge/ui/main_menu.gd:391
 msgid "Continue  ·  %s"
 msgstr "Continuer  ·  %s"
 
-#: forge/ui/main_menu.gd:404
+#: forge/ui/main_menu.gd:405
 msgid "Single missions"
 msgstr "Missions seules"
 
-#: forge/ui/main_menu.gd:409
+#: forge/ui/main_menu.gd:410
 msgid "best %s"
 msgstr "record %s"
 
-#: forge/ui/main_menu.gd:414
+#: forge/ui/main_menu.gd:415
 msgid "Open a level file..."
 msgstr "Ouvrir un fichier de niveau..."
 
-#: forge/ui/main_menu.gd:430
+#: forge/ui/main_menu.gd:431
 msgid "%d storey"
 msgid_plural "%d storeys"
 msgstr[0] "%d étage"
 msgstr[1] "%d étages"
 
-#: forge/ui/main_menu.gd:433  forge/ui/new_map.gd:63
+#: forge/ui/main_menu.gd:434  forge/ui/new_map.gd:63
 msgid "Seed"
 msgstr "Graine"
 
-#: forge/ui/main_menu.gd:434
+#: forge/ui/main_menu.gd:435
 msgid "The same number builds the same level again. Empty: a random one."
 msgstr "Le même nombre reconstruit le même niveau. Vide : une au hasard."
 
-#: forge/ui/main_menu.gd:438  forge/ui/match_setup.gd:91
+#: forge/ui/main_menu.gd:439  forge/ui/match_setup.gd:91
 msgid "Play"
 msgstr "Jouer"
 
-#: forge/ui/main_menu.gd:469
+#: forge/ui/main_menu.gd:470
 msgid "Start: %s"
 msgstr "Commencer : %s"
 
-#: forge/ui/main_menu.gd:471
+#: forge/ui/main_menu.gd:472
 msgid "Start over"
 msgstr "Tout recommencer"
 
-#: forge/ui/main_menu.gd:499
+#: forge/ui/main_menu.gd:500
 msgid "Play against bots"
 msgstr "Jouer contre des bots"
 
-#: forge/ui/main_menu.gd:499
+#: forge/ui/main_menu.gd:500
 msgid "Play without others"
 msgstr "Jouer sans les autres"
 
-#: forge/ui/main_menu.gd:503
+#: forge/ui/main_menu.gd:504
 msgid "Online (direct IP, or in the same network)"
 msgstr "En ligne (IP directe ou même réseau)"
 
-#: forge/ui/main_menu.gd:506
+#: forge/ui/main_menu.gd:507
 msgid "Your name"
 msgstr "Ton nom"
 
-#: forge/ui/main_menu.gd:524
+#: forge/ui/main_menu.gd:525
 msgid "Host"
 msgstr "Héberger"
 
-#: forge/ui/main_menu.gd:527
+#: forge/ui/main_menu.gd:528
 msgid "Join"
 msgstr "Rejoindre"
 
-#: forge/ui/main_menu.gd:545
+#: forge/ui/main_menu.gd:546
 msgid "Level editor"
 msgstr "Éditeur de niveaux"
 
-#: forge/ui/main_menu.gd:546
+#: forge/ui/main_menu.gd:547
 msgid "Model viewer"
 msgstr "Visionneuse de modèles"
 
 #: forge/ui/main_menu.gd:548
+msgid "Sound board"
+msgstr "Table de sons"
+
+#: forge/ui/main_menu.gd:550
 msgid "Firing range"
 msgstr "Stand de tir"
 
-#: forge/ui/main_menu.gd:549
+#: forge/ui/main_menu.gd:551
 msgid "Levels are text grids plus a JSON sidecar. The editor writes the same files, F5 playtests in the real mission / arena rules and F5 comes back. Voxel models are MagicaVoxel files: regenerate the samples with game/tools/gen_assets.gd or paint your own."
 msgstr "Les niveaux sont des grilles de texte avec un fichier JSON à côté. L'éditeur écrit les mêmes fichiers : F5 les essaie avec les vraies règles, et F5 ramène ici. Les modèles en voxels sont des fichiers MagicaVoxel : régénère les exemples avec game/tools/gen_assets.gd ou peins les tiens."
 
-#: forge/ui/main_menu.gd:583
+#: forge/ui/main_menu.gd:585
 msgid "Watch any cutscene, with the operator picked on the right. Watching one here never touches a save."
 msgstr "Regarde n'importe quelle cinématique avec le personnage choisi à droite. Les regarder ici ne touche jamais à une sauvegarde."
 
-#: forge/ui/main_menu.gd:634
+#: forge/ui/main_menu.gd:636
 msgid "Open a level file"
 msgstr "Ouvrir un fichier de niveau"
 
@@ -3451,7 +3589,7 @@ msgstr "Véhicules"
 msgid "Companions"
 msgstr "Compagnons"
 
-#: forge/ui/match_setup.gd:129  forge/ui/match_setup.gd:198
+#: forge/ui/match_setup.gd:129  forge/ui/match_setup.gd:199
 msgid "First to"
 msgstr "Premier à"
 
@@ -3459,39 +3597,47 @@ msgstr "Premier à"
 msgid "for %d"
 msgstr "pour %d"
 
-#: forge/ui/match_setup.gd:198
+#: forge/ui/match_setup.gd:199
 msgid "Flags to win"
 msgstr "Drapeaux pour gagner"
 
-#: forge/ui/match_setup.gd:261
+#: forge/ui/match_setup.gd:210
+msgid "your best: wave %d, and you've got out"
+msgstr "ton record : vague %d, et tu en es sorti"
+
+#: forge/ui/match_setup.gd:210
+msgid "your best: wave %d"
+msgstr "ton record : vague %d"
+
+#: forge/ui/match_setup.gd:270
 msgid "the last one wins"
 msgstr "le dernier debout gagne"
 
-#: forge/ui/match_setup.gd:261
+#: forge/ui/match_setup.gd:270
 msgid "first to %d"
 msgstr "premier à %d"
 
-#: forge/ui/match_setup.gd:261
+#: forge/ui/match_setup.gd:270
 msgid "%d bot"
 msgid_plural "%d bots"
 msgstr[0] "%d bot"
 msgstr[1] "%d bots"
 
-#: forge/ui/match_setup.gd:261
+#: forge/ui/match_setup.gd:270
 msgid "no bots"
 msgstr "aucun bot"
 
-#: forge/ui/match_setup.gd:262
+#: forge/ui/match_setup.gd:271
 msgid "%d companion"
 msgid_plural "%d companions"
 msgstr[0] "%d compagnon"
 msgstr[1] "%d compagnons"
 
-#: forge/ui/match_setup.gd:268
+#: forge/ui/match_setup.gd:277
 msgid "There is nothing to play it on"
 msgstr "Il n'y a aucune carte pour ça"
 
-#: forge/ui/match_setup.gd:270
+#: forge/ui/match_setup.gd:279
 msgid "%d can play this together at most"
 msgstr "%d au maximum peuvent y jouer ensemble"
 

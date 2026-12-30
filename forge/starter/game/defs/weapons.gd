@@ -42,3 +42,8 @@ const ORDER := ["fists", "pistol", "shotgun"]
 ##   "duchess": {"like": "pistol", "tier": "sss", "name": "Duchess", "desc": "Part of every hit comes back to you as shield.", "leech": 0.4, "no_pair": true},
 const TIERS := {
 }
+
+## What a workbench makes of a gun for points, in a game of waves (docs/ENGINE.md §7.14): "mk2" and then "mk3". Other numbers, as shares, or a third one:
+##   "mk4": {"sign": "IV", "price": 9000, "damage": 5.0, "mag": 2.2, "glow": "#c87bff"},
+const MARKS := {
+}

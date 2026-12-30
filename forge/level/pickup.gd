@@ -20,6 +20,8 @@ var _glow: OmniLight3D
 const COLORS := {"health": Color(1, 0.3, 0.3), "armor": Color(0.3, 0.6, 1), "ammo": Color(0.9, 0.8, 0.35),
 	"key": Color(1, 1, 1), "collectible": Color(1, 0.85, 0.2), "weapon": Color(0.8, 0.9, 1), "item": Color(0.6, 1, 0.7)}
 
+const SOUNDS := {"health": "pickup_health", "armor": "pickup_armor", "ammo": "pickup_ammo", "weapon": "pickup_gun", "key": "pickup_key", "collectible": "pickup_find", "item": "pickup_item"}
+
 
 func _ready() -> void:
 	add_to_group("pickup")
@@ -238,9 +240,16 @@ func interact(p: ForgePlayer) -> void:
 		p.weapons.belt.swap(self)
 
 
+## An item can have a sound of its own: "sound" in its row.
+func sound() -> String:
+	return str(Registry.item(id).get("sound", SOUNDS.get(kind, "pickup"))) if kind in ["item", "collectible"] else str(SOUNDS.get(kind, "pickup"))
+
+
 func taken_away(b: Node) -> void:
 	taken.emit(b, self)
-	Sfx.play_at("pickup_health" if kind == "health" else "pickup", global_position)
+	Sfx.play_at(sound(), global_position)
+	if kind == "weapon" and Tiers.rank(id) >= 3:
+		Sfx.play_at("pickup_rare", global_position, -4.0)
 	if respawn > 0.0:
 		set_process(true)
 		_away = respawn if not PlayScene.guest() or not shared() else respawn + 5.0        # the host says when it's back

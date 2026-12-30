@@ -3,7 +3,7 @@ extends RefCounted
 ## "group" files them into folders in the editor palette (GROUPS sets the folder order).
 ## Keys: name, group, model, size, collide, solid, cover, body, hp, metal, color, light, interact.
 
-const GROUPS := ["Vehicles", "Diner", "Roadside", "Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
+const GROUPS := ["Vehicles", "Diner", "Motel", "Roadside", "Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
 
 const PROPS := {
 	# Furniture
@@ -87,6 +87,24 @@ const PROPS := {
 	"menu_board": {"name": "Menu board", "group": "Diner", "color": "#33424a", "collide": false},
 	"pendant_lamp": {"name": "Pendant lamp", "group": "Diner", "color": "#d8413c", "collide": false,
 		"light": {"color": "#ffd9a0", "energy": 1.5, "range": 6.0, "y": 2.3}},
+	"motel_bed": {"name": "Motel bed", "group": "Motel", "hp": 90.0, "color": "#5aa7a4", "cover": true},
+	"front_desk": {"name": "Front desk", "group": "Motel", "color": "#8a4a3c", "solid": true, "cover": true},
+	"key_rack": {"name": "Key rack", "group": "Motel", "color": "#b07a4a", "collide": false},
+	"washer": {"name": "Washing machine", "group": "Motel", "color": "#f6ead2", "metal": true, "solid": true, "cover": true},
+	"lounger": {"name": "Sun lounger", "group": "Motel", "hp": 25.0, "color": "#ef9fae"},
+	"parasol": {"name": "Parasol", "group": "Motel", "color": "#d8413c", "collide": false},
+	"generator": {"name": "Generator", "group": "Motel", "color": "#e0a33a", "metal": true, "solid": true, "cover": true,
+		"light": {"color": "#ffcf80", "energy": 0.8, "range": 5.0, "y": 1.2}},
+	"luggage": {"name": "Luggage", "group": "Motel", "hp": 20.0, "color": "#a5573c"},
+	"dresser": {"name": "Dresser with a television", "group": "Motel", "hp": 90.0, "color": "#b07a4a", "cover": true},
+	"ice_machine": {"name": "Ice machine", "group": "Motel", "color": "#8fd3b6", "metal": true, "solid": true, "cover": true,
+		"light": {"color": "#bff2ff", "energy": 1.0, "range": 5.0, "y": 1.4}},
+	"gallery_rail": {"name": "Gallery railing (3 m)", "group": "Motel", "color": "#f6ead2", "metal": true},
+	"gallery_post": {"name": "Gallery post", "group": "Motel", "color": "#f6ead2", "metal": true, "body": [0.24, 4.4, 0.24]},
+	"pool_deck": {"name": "Pool surround (21 x 18 m)", "group": "Motel", "color": "#f6ead2", "collide": false},
+	"getaway_van": {"name": "Van", "group": "Motel", "color": "#ef8f4a", "metal": true, "solid": true, "cover": true},
+	"motel_sign": {"name": "Motel roof sign", "group": "Motel", "color": "#ff8ab0", "collide": false,
+		"light": {"color": "#ff8ab0", "energy": 2.0, "range": 12.0, "y": 1.6}},
 	"diner_awning": {"name": "Striped awning", "group": "Diner", "color": "#d8413c", "collide": false},
 	"diner_sign": {"name": "Diner roof sign", "group": "Diner", "color": "#d8413c", "collide": false,
 		"light": {"color": "#ffcf80", "energy": 1.6, "range": 8.0, "y": 1.0}},

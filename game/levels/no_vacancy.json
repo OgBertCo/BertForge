@@ -1,0 +1,2982 @@
+{
+  "basements": 1,
+  "checkpoints": false,
+  "combat_music": "list:combat",
+  "fence": true,
+  "ground": "motel",
+  "id": "no_vacancy",
+  "look": "americano",
+  "mode": "mission",
+  "music": "list:eerie",
+  "name": "No Vacancy",
+  "objectives": [
+    {
+      "bosses": [
+        "head_cook",
+        "landlord"
+      ],
+      "id": "waves",
+      "kinds": [
+        {
+          "kind": "guest",
+          "share": 3
+        },
+        {
+          "from": 2,
+          "kind": "bellhop",
+          "share": 1.2
+        },
+        {
+          "from": 4,
+          "kind": "night_clerk",
+          "share": 1.0
+        },
+        {
+          "from": 6,
+          "kind": "housekeeper",
+          "share": 0.5
+        },
+        {
+          "from": 8,
+          "kind": "cook",
+          "share": 0.35
+        }
+      ],
+      "text": "Hold out",
+      "type": "waves"
+    },
+    {
+      "boon": "full",
+      "id": "power",
+      "pay": 500,
+      "text": "Get the generator in the cellar going",
+      "type": "switch",
+      "wave": 2,
+      "wire": "power"
+    },
+    {
+      "again": 4,
+      "boon": "double",
+      "id": "pool",
+      "pay": 750,
+      "text": "Hold the pool",
+      "time": 20.0,
+      "type": "hold",
+      "wave": 4,
+      "within": 2,
+      "zone": "pool"
+    },
+    {
+      "after": "power",
+      "boon": "mend",
+      "id": "parts",
+      "item": "van_part",
+      "pay": 750,
+      "text": "Find what's missing from the van",
+      "type": "collect",
+      "wave": 5
+    },
+    {
+      "after": "parts",
+      "boon": "clear",
+      "id": "van",
+      "pay": 1000,
+      "text": "Keep them off the van while it warms up",
+      "time": 45.0,
+      "type": "hold",
+      "wave": 7,
+      "zone": "van"
+    },
+    {
+      "after": "van",
+      "ends": true,
+      "id": "out",
+      "text": "Everybody into the van",
+      "type": "reach"
+    }
+  ],
+  "opts": {
+    "0:13:9": {
+      "color": "#ffc890",
+      "energy": 3.0,
+      "range": 12.0
+    },
+    "0:17:10": {
+      "switch": "lever",
+      "wire": "power"
+    },
+    "0:17:13": {
+      "color": "#ffc890",
+      "energy": 3.0,
+      "range": 12.0
+    },
+    "0:24:14": {
+      "color": "#ffc890",
+      "energy": 3.0,
+      "range": 12.0
+    },
+    "0:29:19": {
+      "color": "#ffc890",
+      "energy": 3.0,
+      "range": 12.0
+    },
+    "0:30:14": {
+      "color": "#ffc890",
+      "energy": 3.0,
+      "range": 12.0
+    },
+    "1:12:15": {
+      "on": "rooms"
+    },
+    "1:12:24": {
+      "on": "rooms"
+    },
+    "1:14:8": {
+      "on": "laundry"
+    },
+    "1:19:11": {
+      "on": "yard"
+    },
+    "1:20:11": {
+      "on": "yard"
+    },
+    "1:21:24": {
+      "d": 3,
+      "w": 5,
+      "zone": "pool"
+    },
+    "1:25:8": {
+      "on": "diner"
+    },
+    "1:27:6": {
+      "item": "van_part"
+    },
+    "1:28:11": {
+      "on": "diner"
+    },
+    "1:31:20": {
+      "on": "garage"
+    },
+    "1:35:11": {
+      "on": "garage"
+    },
+    "1:35:20": {
+      "d": 4,
+      "w": 4,
+      "zone": "van"
+    },
+    "1:36:20": {
+      "dx": -0.2,
+      "dz": 1.2
+    },
+    "1:8:11": {
+      "on": "rooms"
+    },
+    "2:12:15": {
+      "on": "suite"
+    },
+    "2:12:24": {
+      "on": "suite"
+    },
+    "2:19:11": {
+      "on": "flat"
+    },
+    "2:23:9": {
+      "item": "van_part"
+    },
+    "2:7:21": {
+      "item": "van_part"
+    }
+  },
+  "pickup_respawn": 45.0,
+  "props": [
+    {
+      "boards": 3,
+      "pos": [
+        25.5,
+        4.5,
+        58.5
+      ],
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        52.5,
+        4.5,
+        16.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        67.5,
+        4.5,
+        16.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        31.5,
+        4.5,
+        16.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        16.5,
+        4.5,
+        25.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        88.5,
+        4.5,
+        16.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        103.5,
+        4.5,
+        16.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        115.5,
+        4.5,
+        25.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        16.5,
+        4.5,
+        46.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        16.5,
+        4.5,
+        70.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        25.5,
+        4.5,
+        85.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        115.5,
+        4.5,
+        49.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        115.5,
+        4.5,
+        73.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        103.5,
+        4.5,
+        85.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        52.5,
+        4.5,
+        85.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        79.5,
+        4.5,
+        85.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "pos": [
+        58.5,
+        4.5,
+        21.4
+      ],
+      "prop": "front_desk",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        58.5,
+        5.75,
+        18.2
+      ],
+      "prop": "key_rack",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        71.4,
+        4.5,
+        28.6
+      ],
+      "prop": "luggage",
+      "yaw": -30.0
+    },
+    {
+      "pos": [
+        46.8,
+        4.5,
+        19.2
+      ],
+      "prop": "luggage",
+      "yaw": 40.0
+    },
+    {
+      "pos": [
+        51.0,
+        4.5,
+        24.5
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        58.5,
+        4.5,
+        24.5
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        66.0,
+        4.5,
+        24.5
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "pos": [
+        50.0,
+        7.3,
+        24.5
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "pos": [
+        67.0,
+        7.3,
+        24.5
+      ],
+      "range": 19.0
+    },
+    {
+      "id": "pistol",
+      "pos": [
+        46.5,
+        4.5,
+        32.88
+      ],
+      "price": 300,
+      "sell": "weapon",
+      "yaw": 0.0
+    },
+    {
+      "id": "smg",
+      "pos": [
+        73.5,
+        4.5,
+        32.88
+      ],
+      "price": 900,
+      "sell": "weapon",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        73.5,
+        4.5,
+        18.42
+      ],
+      "sell": "ammo",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        46.5,
+        4.5,
+        18.42
+      ],
+      "sell": "health",
+      "yaw": 180.0
+    },
+    {
+      "name": "Open the laundry",
+      "pos": [
+        45.42,
+        4.5,
+        22.5
+      ],
+      "price": 750,
+      "sell": "wire",
+      "wire": "laundry",
+      "yaw": -90.0
+    },
+    {
+      "name": "Open the diner",
+      "pos": [
+        74.58,
+        4.5,
+        22.5
+      ],
+      "price": 750,
+      "sell": "wire",
+      "wire": "diner",
+      "yaw": 90.0
+    },
+    {
+      "name": "Open the courtyard",
+      "pos": [
+        55.5,
+        4.5,
+        32.58
+      ],
+      "price": 1000,
+      "sell": "wire",
+      "wire": "yard",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        19.4,
+        4.5,
+        18.7
+      ],
+      "prop": "washer",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        20.4,
+        4.5,
+        18.7
+      ],
+      "prop": "washer",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        21.4,
+        4.5,
+        18.7
+      ],
+      "prop": "washer",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        24.6,
+        4.5,
+        18.7
+      ],
+      "prop": "washer",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        25.6,
+        4.5,
+        18.7
+      ],
+      "prop": "washer",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        26.6,
+        4.5,
+        18.7
+      ],
+      "prop": "washer",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        34.0,
+        4.5,
+        18.7
+      ],
+      "prop": "washer",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        35.0,
+        4.5,
+        18.7
+      ],
+      "prop": "washer",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        20.0,
+        4.5,
+        31.0
+      ],
+      "prop": "luggage",
+      "yaw": 80.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        0.85,
+        0.95,
+        1.0
+      ],
+      "pos": [
+        21.0,
+        7.3,
+        24.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        0.85,
+        0.95,
+        1.0
+      ],
+      "pos": [
+        36.0,
+        7.3,
+        24.0
+      ],
+      "range": 19.0
+    },
+    {
+      "id": "shotgun",
+      "pos": [
+        37.5,
+        4.5,
+        18.12
+      ],
+      "price": 1200,
+      "sell": "weapon",
+      "yaw": 180.0
+    },
+    {
+      "id": "fast_hands",
+      "needs": "power",
+      "pos": [
+        37.5,
+        4.5,
+        32.58
+      ],
+      "sell": "perk",
+      "yaw": 0.0
+    },
+    {
+      "name": "Open the rooms",
+      "pos": [
+        28.5,
+        4.5,
+        32.58
+      ],
+      "price": 1000,
+      "sell": "wire",
+      "wire": "rooms",
+      "yaw": 0.0
+    },
+    {
+      "needs": "power",
+      "pos": [
+        41.58,
+        4.5,
+        22.5
+      ],
+      "sell": "trap",
+      "wire": "zap_laundry",
+      "yaw": 90.0
+    },
+    {
+      "arc": true,
+      "on": "zap_laundry",
+      "pos": [
+        40.5,
+        4.5,
+        25.5
+      ],
+      "width": 2.6,
+      "yaw": 90
+    },
+    {
+      "pos": [
+        87.0,
+        4.5,
+        21.0
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        90.0,
+        4.5,
+        21.0
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        93.0,
+        4.5,
+        21.0
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        96.0,
+        4.5,
+        21.0
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        99.0,
+        4.5,
+        21.0
+      ],
+      "prop": "diner_counter",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        87.0,
+        4.5,
+        22.3
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        88.9,
+        4.5,
+        22.3
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        90.8,
+        4.5,
+        22.3
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        92.7,
+        4.5,
+        22.3
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        94.6,
+        4.5,
+        22.3
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        96.5,
+        4.5,
+        22.3
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        98.4,
+        4.5,
+        22.3
+      ],
+      "prop": "diner_stool",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        89.0,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_table",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        87.88,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_booth",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        90.12,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_booth",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        95.0,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_table",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        93.88,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_booth",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        96.12,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_booth",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        111.0,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_table",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        109.88,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_booth",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        112.12,
+        4.5,
+        30.6
+      ],
+      "prop": "diner_booth",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        112.2,
+        4.5,
+        28.0
+      ],
+      "prop": "jukebox",
+      "yaw": 270.0
+    },
+    {
+      "pos": [
+        88.0,
+        5.565,
+        20.9
+      ],
+      "prop": "coffee_urn",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        92.4,
+        5.565,
+        20.9
+      ],
+      "prop": "pie_case",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        84.0,
+        4.5,
+        25.5
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        93.0,
+        4.5,
+        25.5
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        102.0,
+        4.5,
+        25.5
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        110.0,
+        4.5,
+        25.5
+      ],
+      "prop": "pendant_lamp",
+      "yaw": 0.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "pos": [
+        84.0,
+        7.3,
+        25.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "pos": [
+        97.0,
+        7.3,
+        25.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "pos": [
+        109.0,
+        7.3,
+        25.0
+      ],
+      "range": 19.0
+    },
+    {
+      "id": "rifle",
+      "pos": [
+        94.5,
+        4.5,
+        18.12
+      ],
+      "price": 1600,
+      "sell": "weapon",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        79.5,
+        4.5,
+        32.58
+      ],
+      "sell": "armor",
+      "yaw": 0.0
+    },
+    {
+      "id": "long_stride",
+      "needs": "power",
+      "pos": [
+        78.42,
+        4.5,
+        19.5
+      ],
+      "sell": "perk",
+      "yaw": -90.0
+    },
+    {
+      "name": "Open the garage",
+      "pos": [
+        103.5,
+        4.5,
+        32.58
+      ],
+      "price": 1250,
+      "sell": "wire",
+      "wire": "garage",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        24.0,
+        4.5,
+        42.0
+      ],
+      "prop": "motel_bed",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        30.4,
+        4.5,
+        42.0
+      ],
+      "prop": "motel_bed",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        24.0,
+        4.5,
+        79.5
+      ],
+      "prop": "motel_bed",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        30.6,
+        4.5,
+        65.0
+      ],
+      "prop": "motel_bed",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        20.0,
+        4.5,
+        50.0
+      ],
+      "prop": "luggage",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        32.5,
+        4.5,
+        78.0
+      ],
+      "prop": "luggage",
+      "yaw": 292.5
+    },
+    {
+      "pos": [
+        27.4,
+        4.5,
+        56.5
+      ],
+      "prop": "dresser",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        33.6,
+        4.5,
+        60.6
+      ],
+      "prop": "dresser",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        30.0,
+        4.5,
+        83.5
+      ],
+      "prop": "dresser",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        21.0,
+        9.0,
+        56.5
+      ],
+      "prop": "dresser",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        27.6,
+        9.0,
+        83.5
+      ],
+      "prop": "dresser",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        56.0,
+        9.0,
+        18.6
+      ],
+      "prop": "dresser",
+      "yaw": 180.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.72,
+        0.6
+      ],
+      "pos": [
+        26.0,
+        7.3,
+        46.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.72,
+        0.6
+      ],
+      "pos": [
+        26.0,
+        7.3,
+        70.0
+      ],
+      "range": 19.0
+    },
+    {
+      "id": "crossbow",
+      "pos": [
+        19.5,
+        4.5,
+        56.88
+      ],
+      "price": 1500,
+      "sell": "weapon",
+      "yaw": 0.0
+    },
+    {
+      "id": "thick_skin",
+      "needs": "power",
+      "pos": [
+        19.5,
+        4.5,
+        83.58
+      ],
+      "sell": "perk",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        35.58,
+        4.5,
+        64.5
+      ],
+      "sell": "ammo",
+      "yaw": 90.0
+    },
+    {
+      "name": "Open the rooms",
+      "pos": [
+        39.42,
+        4.5,
+        49.5
+      ],
+      "price": 1000,
+      "sell": "wire",
+      "wire": "rooms",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        64.5,
+        4.5,
+        60.0
+      ],
+      "prop": "pool_deck",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        42.2,
+        4.5,
+        39.6
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        89.8,
+        4.5,
+        39.6
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        42.2,
+        4.5,
+        50.1
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        89.8,
+        4.5,
+        50.1
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        42.2,
+        4.5,
+        60.6
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        89.8,
+        4.5,
+        60.6
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        42.2,
+        4.5,
+        71.1
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        89.8,
+        4.5,
+        71.1
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        42.2,
+        4.5,
+        81.6
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        89.8,
+        4.5,
+        81.6
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        50.4,
+        4.5,
+        38.8
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        60.4,
+        4.5,
+        38.8
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        70.4,
+        4.5,
+        38.8
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        80.4,
+        4.5,
+        38.8
+      ],
+      "prop": "gallery_post",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        40.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        40.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        43.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        43.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        46.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        46.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        49.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        49.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        52.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        52.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        55.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        58.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        61.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        64.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        67.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        70.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        73.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        73.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        76.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        76.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        79.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        79.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        41.9,
+        9.0,
+        82.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        90.1,
+        9.0,
+        82.5
+      ],
+      "prop": "gallery_rail",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        43.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        46.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        49.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        52.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        55.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        58.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        61.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        64.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        67.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        70.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        73.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        76.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        79.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        82.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        85.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        88.5,
+        9.0,
+        38.9
+      ],
+      "prop": "gallery_rail",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        41.0,
+        9.0,
+        82.4
+      ],
+      "prop": "gallery_rail",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        91.4,
+        9.0,
+        82.4
+      ],
+      "prop": "gallery_rail",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        50.0,
+        9.0,
+        36.6
+      ],
+      "prop": "ice_machine",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        72.0,
+        4.5,
+        83.4
+      ],
+      "prop": "ice_machine",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        51.0,
+        4.5,
+        51.0
+      ],
+      "prop": "lounger",
+      "yaw": 170.0
+    },
+    {
+      "pos": [
+        55.0,
+        4.5,
+        48.4
+      ],
+      "prop": "lounger",
+      "yaw": 100.0
+    },
+    {
+      "pos": [
+        77.5,
+        4.5,
+        55.0
+      ],
+      "prop": "lounger",
+      "yaw": 250.0
+    },
+    {
+      "pos": [
+        77.0,
+        4.5,
+        64.0
+      ],
+      "prop": "lounger",
+      "yaw": 280.0
+    },
+    {
+      "pos": [
+        58.0,
+        4.5,
+        72.4
+      ],
+      "prop": "lounger",
+      "yaw": 10.0
+    },
+    {
+      "pos": [
+        66.0,
+        4.5,
+        72.4
+      ],
+      "prop": "lounger",
+      "yaw": -14.0
+    },
+    {
+      "pos": [
+        52.6,
+        4.5,
+        48.6
+      ],
+      "prop": "parasol",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        78.4,
+        4.5,
+        59.6
+      ],
+      "prop": "parasol",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        62.0,
+        4.5,
+        73.4
+      ],
+      "prop": "parasol",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        48.0,
+        4.5,
+        79.0
+      ],
+      "prop": "cactus",
+      "yaw": 48.0
+    },
+    {
+      "pos": [
+        84.6,
+        4.5,
+        79.6
+      ],
+      "prop": "cactus",
+      "yaw": 84.6
+    },
+    {
+      "energy": 3.4,
+      "light": [
+        0.7,
+        0.9,
+        1.0
+      ],
+      "on": "power",
+      "pos": [
+        53.0,
+        8.4,
+        45.0
+      ],
+      "range": 16.0
+    },
+    {
+      "energy": 3.4,
+      "light": [
+        1.0,
+        0.72,
+        0.86
+      ],
+      "on": "power",
+      "pos": [
+        74.0,
+        8.4,
+        45.0
+      ],
+      "range": 16.0
+    },
+    {
+      "energy": 3.4,
+      "light": [
+        0.7,
+        0.9,
+        1.0
+      ],
+      "on": "power",
+      "pos": [
+        48.0,
+        8.4,
+        66.0
+      ],
+      "range": 16.0
+    },
+    {
+      "energy": 3.4,
+      "light": [
+        1.0,
+        0.72,
+        0.86
+      ],
+      "on": "power",
+      "pos": [
+        83.0,
+        8.4,
+        66.0
+      ],
+      "range": 16.0
+    },
+    {
+      "energy": 3.4,
+      "light": [
+        1.0,
+        0.72,
+        0.86
+      ],
+      "on": "power",
+      "pos": [
+        63.0,
+        8.4,
+        80.0
+      ],
+      "range": 16.0
+    },
+    {
+      "pos": [
+        67.5,
+        4.5,
+        83.58
+      ],
+      "sell": "random",
+      "yaw": 0.0
+    },
+    {
+      "name": "Open the garage",
+      "pos": [
+        92.58,
+        4.5,
+        64.5
+      ],
+      "price": 1250,
+      "sell": "wire",
+      "wire": "garage",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        73.5,
+        4.5,
+        36.42
+      ],
+      "sell": "ammo",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        106.5,
+        4.5,
+        61.5
+      ],
+      "prop": "getaway_van",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        98.0,
+        4.5,
+        82.0
+      ],
+      "prop": "gas_pump",
+      "yaw": 0.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.9,
+        0.7
+      ],
+      "pos": [
+        104.0,
+        7.3,
+        40.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.9,
+        0.7
+      ],
+      "pos": [
+        104.0,
+        7.3,
+        56.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.9,
+        0.7
+      ],
+      "pos": [
+        104.0,
+        7.3,
+        74.0
+      ],
+      "range": 19.0
+    },
+    {
+      "needs": "power",
+      "pos": [
+        113.58,
+        4.5,
+        67.5
+      ],
+      "sell": "upgrade",
+      "yaw": 90.0
+    },
+    {
+      "id": "grenade_launcher",
+      "pos": [
+        113.88,
+        4.5,
+        40.5
+      ],
+      "price": 2400,
+      "sell": "weapon",
+      "yaw": 90.0
+    },
+    {
+      "needs": "power",
+      "pos": [
+        96.42,
+        4.5,
+        58.5
+      ],
+      "sell": "trap",
+      "wire": "zap_garage",
+      "yaw": -90.0
+    },
+    {
+      "arc": true,
+      "on": "zap_garage",
+      "pos": [
+        97.5,
+        4.5,
+        61.5
+      ],
+      "width": 2.6,
+      "yaw": 90
+    },
+    {
+      "pos": [
+        109.5,
+        4.5,
+        83.58
+      ],
+      "sell": "health",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        57.0,
+        0.0,
+        28.0
+      ],
+      "prop": "generator",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        45.0,
+        1.8,
+        49.8
+      ],
+      "prop": "pipes",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        78.0,
+        1.8,
+        46.8
+      ],
+      "prop": "pipes",
+      "yaw": 180.0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        85.5,
+        0.0,
+        52.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        40.5,
+        0.0,
+        55.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "id": "plasma",
+      "pos": [
+        62.88,
+        0.0,
+        31.5
+      ],
+      "price": 2600,
+      "sell": "weapon",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        30.42,
+        0.0,
+        37.5
+      ],
+      "sell": "ammo",
+      "yaw": -90.0
+    },
+    {
+      "pos": [
+        100.0,
+        9.0,
+        62.0
+      ],
+      "prop": "lounger",
+      "yaw": 200.0
+    },
+    {
+      "pos": [
+        104.0,
+        9.0,
+        63.0
+      ],
+      "prop": "lounger",
+      "yaw": 170.0
+    },
+    {
+      "pos": [
+        102.0,
+        9.0,
+        77.0
+      ],
+      "prop": "lounger",
+      "yaw": 30.0
+    },
+    {
+      "pos": [
+        102.0,
+        9.0,
+        60.6
+      ],
+      "prop": "parasol",
+      "yaw": 0.0
+    },
+    {
+      "boards": 3,
+      "pos": [
+        25.5,
+        9.0,
+        58.5
+      ],
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        25.5,
+        9.0,
+        34.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "boards": 6,
+      "pos": [
+        43.5,
+        9.0,
+        25.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        76.5,
+        9.0,
+        25.5
+      ],
+      "window": true,
+      "yaw": 90
+    },
+    {
+      "boards": 6,
+      "pos": [
+        106.5,
+        9.0,
+        34.5
+      ],
+      "window": true,
+      "yaw": 0
+    },
+    {
+      "pos": [
+        24.0,
+        9.0,
+        42.0
+      ],
+      "prop": "motel_bed",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        24.0,
+        9.0,
+        65.0
+      ],
+      "prop": "motel_bed",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        30.4,
+        9.0,
+        65.0
+      ],
+      "prop": "motel_bed",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        53.4,
+        9.0,
+        29.4
+      ],
+      "prop": "front_desk",
+      "yaw": 0.0
+    },
+    {
+      "pos": [
+        72.0,
+        9.0,
+        19.6
+      ],
+      "prop": "motel_bed",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        48.4,
+        9.0,
+        31.0
+      ],
+      "prop": "luggage",
+      "yaw": 30.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.72,
+        0.6
+      ],
+      "pos": [
+        26.0,
+        11.8,
+        46.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.72,
+        0.6
+      ],
+      "pos": [
+        26.0,
+        11.8,
+        70.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.8,
+        0.6
+      ],
+      "pos": [
+        51.0,
+        11.8,
+        24.5
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.8,
+        0.6
+      ],
+      "pos": [
+        67.0,
+        11.8,
+        24.5
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.8,
+        0.62
+      ],
+      "on": "power",
+      "pos": [
+        41.0,
+        11.8,
+        38.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.8,
+        0.62
+      ],
+      "on": "power",
+      "pos": [
+        64.0,
+        11.8,
+        37.5
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.8,
+        0.62
+      ],
+      "on": "power",
+      "pos": [
+        91.0,
+        11.8,
+        38.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.8,
+        0.62
+      ],
+      "on": "power",
+      "pos": [
+        41.0,
+        11.8,
+        74.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.8,
+        0.62
+      ],
+      "on": "power",
+      "pos": [
+        104.0,
+        11.8,
+        50.0
+      ],
+      "range": 19.0
+    },
+    {
+      "energy": 3.6,
+      "light": [
+        1.0,
+        0.8,
+        0.62
+      ],
+      "on": "power",
+      "pos": [
+        104.0,
+        11.8,
+        74.0
+      ],
+      "range": 19.0
+    },
+    {
+      "name": "Open the upstairs rooms",
+      "pos": [
+        39.42,
+        9.0,
+        52.5
+      ],
+      "price": 1000,
+      "sell": "wire",
+      "wire": "suite",
+      "yaw": -90.0
+    },
+    {
+      "name": "Open the landlord's flat",
+      "pos": [
+        52.5,
+        9.0,
+        36.42
+      ],
+      "price": 1500,
+      "sell": "wire",
+      "wire": "flat",
+      "yaw": 180.0
+    },
+    {
+      "id": "second_wind",
+      "needs": "power",
+      "pos": [
+        19.5,
+        9.0,
+        83.58
+      ],
+      "sell": "perk",
+      "yaw": 0.0
+    },
+    {
+      "id": "rail",
+      "pos": [
+        35.88,
+        9.0,
+        64.5
+      ],
+      "price": 2800,
+      "sell": "weapon",
+      "yaw": 90.0
+    },
+    {
+      "pos": [
+        35.58,
+        9.0,
+        40.5
+      ],
+      "sell": "ammo",
+      "yaw": 90.0
+    },
+    {
+      "id": "hot_loads",
+      "needs": "power",
+      "pos": [
+        64.5,
+        9.0,
+        18.42
+      ],
+      "sell": "perk",
+      "yaw": 180.0
+    },
+    {
+      "id": "arc_staff",
+      "pos": [
+        52.5,
+        9.0,
+        18.12
+      ],
+      "price": 3000,
+      "sell": "weapon",
+      "yaw": 180.0
+    },
+    {
+      "needs": "power",
+      "pos": [
+        70.5,
+        9.0,
+        36.42
+      ],
+      "sell": "trap",
+      "wire": "zap_gallery",
+      "yaw": 180.0
+    },
+    {
+      "arc": true,
+      "on": "zap_gallery",
+      "pos": [
+        73.5,
+        9.0,
+        37.5
+      ],
+      "width": 2.6,
+      "yaw": 90
+    },
+    {
+      "on": "power",
+      "pos": [
+        58.5,
+        13.6,
+        16.2
+      ],
+      "prop": "motel_sign",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        40.0,
+        4.5,
+        8.0
+      ],
+      "prop": "mint_sedan",
+      "yaw": 12.0
+    },
+    {
+      "pos": [
+        80.0,
+        4.5,
+        7.4
+      ],
+      "prop": "repo_car",
+      "yaw": -20.0
+    },
+    {
+      "pos": [
+        100.0,
+        4.5,
+        4.0
+      ],
+      "prop": "road_sign",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -56.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -26.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        4.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        34.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        64.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        94.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        124.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        154.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        184.0,
+        4.52,
+        -9.0
+      ],
+      "prop": "road",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -40.0,
+        4.5,
+        -17.0
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -12.0,
+        4.5,
+        -17.0
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        16.0,
+        4.5,
+        -17.0
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        44.0,
+        4.5,
+        -17.0
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        72.0,
+        4.5,
+        -17.0
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        100.0,
+        4.5,
+        -17.0
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        128.0,
+        4.5,
+        -17.0
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        156.0,
+        4.5,
+        -17.0
+      ],
+      "prop": "telephone_pole",
+      "yaw": 180.0
+    },
+    {
+      "pos": [
+        -10.0,
+        4.5,
+        30.0
+      ],
+      "prop": "cactus",
+      "yaw": -70.0
+    },
+    {
+      "pos": [
+        -16.0,
+        4.5,
+        74.0
+      ],
+      "prop": "cactus",
+      "yaw": -112.0
+    },
+    {
+      "pos": [
+        144.0,
+        4.5,
+        20.0
+      ],
+      "prop": "cactus",
+      "yaw": 1008.0
+    },
+    {
+      "pos": [
+        150.0,
+        4.5,
+        66.0
+      ],
+      "prop": "cactus",
+      "yaw": 1050.0
+    },
+    {
+      "pos": [
+        30.0,
+        4.5,
+        116.0
+      ],
+      "prop": "cactus",
+      "yaw": 210.0
+    },
+    {
+      "pos": [
+        96.0,
+        4.5,
+        118.0
+      ],
+      "prop": "cactus",
+      "yaw": 672.0
+    },
+    {
+      "pos": [
+        -8.0,
+        4.5,
+        52.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 572.0
+    },
+    {
+      "pos": [
+        -20.0,
+        4.5,
+        10.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 110.0
+    },
+    {
+      "pos": [
+        140.0,
+        4.5,
+        44.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 484.0
+    },
+    {
+      "pos": [
+        146.0,
+        4.5,
+        90.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 990.0
+    },
+    {
+      "pos": [
+        60.0,
+        4.5,
+        112.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 1232.0
+    },
+    {
+      "pos": [
+        120.0,
+        4.5,
+        110.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 1210.0
+    },
+    {
+      "pos": [
+        6.0,
+        4.5,
+        108.0
+      ],
+      "prop": "sagebrush",
+      "yaw": 1188.0
+    },
+    {
+      "pos": [
+        -90.0,
+        3.5,
+        -120.0
+      ],
+      "prop": "mesa",
+      "yaw": 15.0
+    },
+    {
+      "pos": [
+        50.0,
+        3.5,
+        -180.0
+      ],
+      "prop": "mesa",
+      "yaw": -10.0
+    },
+    {
+      "pos": [
+        190.0,
+        3.5,
+        -110.0
+      ],
+      "prop": "mesa",
+      "yaw": 30.0
+    },
+    {
+      "pos": [
+        260.0,
+        3.5,
+        60.0
+      ],
+      "prop": "mesa",
+      "yaw": 80.0
+    },
+    {
+      "pos": [
+        -170.0,
+        3.5,
+        80.0
+      ],
+      "prop": "mesa",
+      "yaw": 100.0
+    },
+    {
+      "pos": [
+        90.0,
+        3.5,
+        260.0
+      ],
+      "prop": "mesa",
+      "yaw": 12.0
+    }
+  ],
+  "radio": [
+    {
+      "lines": [
+        [
+          "Rooster",
+          "That sign's been saying NO VACANCY for thirty years, and nobody's ever seen a car leave."
+        ],
+        [
+          "Rooster",
+          "They come in at the windows. Hold {key:interact} at one to board it up again, that slows them down."
+        ]
+      ],
+      "on": "start"
+    },
+    {
+      "lines": [
+        [
+          "Rooster",
+          "The lights on half that place run off a generator in the cellar. Laundry room, down the stairs."
+        ]
+      ],
+      "on": "goal:power"
+    },
+    {
+      "lines": [
+        [
+          "Rooster",
+          "There she goes. The workbench in the garage will be awake now, and the traps."
+        ]
+      ],
+      "on": "objective:power"
+    },
+    {
+      "lines": [
+        [
+          "Rooster",
+          "There's a van in the garage. I know that van. Somebody took the battery, the belt and the keys out of it."
+        ]
+      ],
+      "on": "goal:parts"
+    },
+    {
+      "lines": [
+        [
+          "Rooster",
+          "That's all of it. She'll need a minute to warm up, and she's loud."
+        ]
+      ],
+      "on": "objective:parts"
+    },
+    {
+      "lines": [
+        [
+          "Rooster",
+          "Hear that? You can go whenever you like now. Or stay, if you've grown fond of the pool."
+        ]
+      ],
+      "on": "objective:van"
+    },
+    {
+      "lines": [
+        [
+          "Rooster",
+          "Somebody in the kitchen heard you."
+        ]
+      ],
+      "on": "wave:5"
+    },
+    {
+      "lines": [
+        [
+          "Rooster",
+          "That's the man who owns the place. Don't sign anything."
+        ]
+      ],
+      "on": "wave:10"
+    }
+  ],
+  "rots": {
+    "0:17:10": 2,
+    "1:12:15": 1,
+    "1:12:24": 1,
+    "1:14:8": 1,
+    "1:16:7": 1,
+    "1:23:7": 3,
+    "1:25:8": 1,
+    "1:26:12": 2,
+    "1:31:20": 1,
+    "1:37:15": 3,
+    "1:37:18": 3,
+    "2:12:15": 1,
+    "2:12:24": 1,
+    "2:16:9": 1,
+    "2:23:7": 3,
+    "2:33:15": 1,
+    "2:38:13": 1,
+    "2:38:14": 1,
+    "2:38:15": 1,
+    "2:38:16": 1,
+    "2:38:17": 1,
+    "2:38:18": 1,
+    "2:38:19": 1,
+    "2:38:20": 1,
+    "2:38:21": 1,
+    "2:38:22": 1,
+    "2:38:23": 1,
+    "2:38:24": 1,
+    "2:38:25": 1,
+    "2:38:26": 1,
+    "2:38:27": 1
+  },
+  "runner": "bert",
+  "storey_names": [
+    "Cellar",
+    "Ground floor",
+    "Gallery"
+  ],
+  "themes": [
+    "motel_cellar",
+    "motel",
+    "motel"
+  ]
+}

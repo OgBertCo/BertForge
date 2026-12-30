@@ -111,6 +111,10 @@ func _engine_tables() -> void:
 		_walk(engine, ArenaMatch.MODES[id], "mode " + id)
 	for id: String in Weather.KINDS:
 		_walk(engine, Weather.KINDS[id], "weather " + id)
+	for id: String in WaveRounds.ROWS:
+		_walk(engine, WaveRounds.ROWS[id], "round of waves " + id)
+	for id: String in WaveBoons.ROWS:
+		_walk(engine, WaveBoons.ROWS[id], "power-up " + id)
 	for id: String in Stealth.LINES:
 		_walk(engine, {"lines": Stealth.LINES[id]}, "what a guard says: " + id)
 	for id: String in Survival.SAYS:

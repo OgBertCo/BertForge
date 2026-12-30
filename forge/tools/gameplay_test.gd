@@ -39,7 +39,7 @@ func _ready() -> void:
 	cam.position = Vector3(40, 40, 60)
 	cam.look_at(Vector3(40, 0, 30))
 	cam.current = true
-	var only := str(Game.args.get("only", ""))      # --only=movement|weapons|abilities|drink|sounds|enemies|reactions|blood
+	var only := str(Game.args.get("only", ""))      # --only=movement|weapons|abilities|drink|bunfu|sounds|enemies|reactions|blood
 	if only == "" or only == "movement" or only == "weapons":
 		await _movement()
 	if only == "" or only == "weapons":
@@ -49,6 +49,8 @@ func _ready() -> void:
 	if only == "" or only == "abilities" or only == "drink":
 		await _drunk()
 		await _bert()
+	if only == "" or only == "abilities" or only == "bunfu":
+		await _orbit()
 	if only == "" or only == "abilities" or only == "sounds":
 		await _sounds()
 	if only == "" or only == "enemies":
@@ -575,6 +577,129 @@ func _bert() -> void:
 	p.iframe_t = 0.0
 	p.take_damage({"amount": 500.0, "kind": "bullet"})
 	check("nothing stays in his hand when he goes", p.dead and p.weapons.item.is_empty())
+	p.queue_free()
+	await frames(2)
+
+
+## Orbit: what he jumps off, his fists, his copies and his smoke.
+func _orbit() -> void:
+	if TestKit.lacks("Orbit", {"characters": ["orbit"], "enemies": ["trooper"]}):
+		return
+	await _use_level(_flat(20, 20))
+	var c := LevelData.cell_center(10, 14, 0)
+	var p := _player("orbit", c, 0.0)
+	var b := p.brain as ScriptBrain
+	await frames(4)
+	# up, twice, and on for as long as the key is down
+	b.taps.append("ability_2")
+	var top := 0.0
+	var t := 0.0
+	await frames(3)
+	while not p.is_on_floor() and t < 3.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		top = maxf(top, p.global_position.y)
+	check("the moon hop goes high and comes down slowly (%.1f m, %.2f s)" % [top, t], top > 2.3 and top < 3.2 and t > 1.1 and t < 1.6 and p.kit.slots[1].charges == 1)
+	await _reset(p, c, 0.0)
+	b.hold["ability_2"] = true
+	var landed := 0
+	var was_up := false
+	t = 0.0
+	while t < 4.4:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if p.is_on_floor() and was_up:
+			landed += 1
+		was_up = not p.is_on_floor()
+	b.hold = {}
+	check("with the key down he bounces on, twice (%d landings)" % landed, landed == 3)
+	# off somebody: a shove for them, a hop back for him
+	await _reset(p, c, 0.0)
+	var e := _enemy("trooper", c + Vector3(0, 0, -1.1), false)
+	e.hp = 5000.0
+	e._stun = 30.0
+	p.kit.slots[1].charges = 0
+	p.velocity.y = 4.0
+	await frames(5)
+	b.taps.append("jump")
+	await frames(3)
+	var up_at := p.velocity.y
+	check("which gives him a hop back", p.kit.slots[1].charges == 1 and p.kit.slots[4].chain == 1)
+	await secs(0.35)
+	var shoved := c.z - 1.1 - e.global_position.z
+	check("he springs off people higher than others (%.1f m/s), and they're only shoved (%.1f m, hp %d)" % [up_at, shoved, int(e.hp)],
+		up_at > 7.0 and shoved > 0.4 and shoved < 1.8 and e.state != "dead" and e.hp < 5000.0)
+	e.queue_free()
+	await _reset(p, c, 0.0)
+	e = _enemy("trooper", c)
+	e.hp = 5000.0
+	p.global_position = c + Vector3(0.1, 4.0, 0.1)
+	p.velocity = Vector3.ZERO
+	t = 0.0
+	while p.velocity.y <= 0.5 and t < 1.5:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	check("coming down on a head does it too (%.1f m/s, hp %d)" % [p.velocity.y, int(e.hp)], p.velocity.y > 6.0 and e.hp < 5000.0)
+	e.queue_free()
+	await secs(1.2)
+	# a hundred fists
+	await _reset(p, c, 0.0)
+	var foes := [_enemy("trooper", c + Vector3(0.5, 0, -2.4)), _enemy("trooper", c + Vector3(-0.6, 0, -2.6)), _enemy("trooper", c + Vector3(0, 0, 2.0)), _enemy("trooper", c + Vector3(0, 0, -7.0))]
+	for f: Enemy in foes:
+		f.hp = 5000.0
+		f.frozen = false
+		f._stun = 30.0
+	_aim_at(p, c + Vector3(0, 1.2, -2.5))
+	b.taps.append("ability_3")
+	await secs(1.0)
+	var busy: bool = p.weapons.holding > 0.0 and not p.weapons.at_mouth() and p.head.find_children("*", "FistStorm", false, false).size() == 1
+	var one := 5000.0 - (foes[0] as Enemy).hp
+	b.taps.append("fire")
+	await secs(4.7)
+	check("the flurry hits everybody in the cone, over and over (%d after a second, %d in all)" % [int(one), int(5000.0 - foes[0].hp)],
+		busy and one > 30.0 and 5000.0 - foes[0].hp > one * 4.0 and 5000.0 - foes[1].hp > one * 4.0)
+	check("and nobody behind him or too far off", foes[3].hp == 5000.0 and foes[2].hp == 5000.0)
+	check("the last one sends them flying (%.1f m)" % (c.z - foes[0].global_position.z), c.z - foes[0].global_position.z > 3.0 and p.weapons.item.is_empty() and p.kit.slots[2].cooldown_left > 10.0)
+	for f: Enemy in foes:
+		f.queue_free()
+	await frames(3)
+	check("nothing is left of the fists", p.head.find_children("*", "FistStorm", false, false).is_empty() and (p.body_model == null or not p.body_model.punches))
+	# ending it early
+	await _reset(p, c, 0.0)
+	b.taps.append("ability_3")
+	await secs(0.8)
+	b.taps.append("ability_3")
+	await secs(0.2)
+	check("the key again ends it", p.kit.slots[2].active_left == 0.0 and p.weapons.holding <= 0.0 and p.weapons.item.is_empty())
+	# a smoke
+	await _reset(p, c, 0.0)
+	p.hp = 30.0
+	b.taps.append("ability_1")
+	await secs(0.6)
+	check("he has it in his mouth", p.weapons.at_mouth() and (p.body_model == null or p.body_model._held.has("mouth")))
+	await secs(1.4)
+	check("a quick smoke heals (hp %d)" % int(p.hp), p.hp > 74.0 and p.hp < 80.0 and p.weapons.item.is_empty() and p.kit.slots[0].cooldown_left > 10.0)
+	# three more of him
+	await _reset(p, c, 0.0)
+	e = _enemy("trooper", c + Vector3(0, 0, -3.4))
+	e.hp = 5000.0
+	b.taps.append("ability_4")
+	await frames(4)
+	var copies := get_tree().get_nodes_in_group("decoy")
+	check("there are four of him", copies.size() == 3 and copies.all(func(d: Decoy) -> bool: return d.is_alive() and Combat.hostile(e, d) and not Combat.hostile(p, d)) and p.kit.hides_player())
+	await secs(1.0)
+	copies = copies.filter(func(d: Variant) -> bool: return is_instance_valid(d) and d.is_alive())
+	check("which hop about round where he was", copies.size() > 0 and copies.all(func(d: Decoy) -> bool: return d.middle.distance_to(d.global_position) < 5.0 and d.middle.distance_to(d.global_position) > 0.8))
+	if copies.size() > 0:
+		var d: Decoy = copies[0]
+		e.global_position = d.global_position + Vector3(0.9, 0, 0)
+		var had := e.hp
+		Combat.apply(d, {"amount": 5.0, "source": e, "point": d.global_position, "dir": Vector3.LEFT, "kind": "melee"})
+		await frames(3)
+		check("touch one and it goes off in your face (hp %d)" % int(e.hp), not d.is_alive() and e.hp < had - 10.0 and e._stun > 0.3)
+	e.queue_free()
+	await secs(8.0)
+	check("and in the end there's one again", get_tree().get_nodes_in_group("decoy").is_empty())
 	p.queue_free()
 	await frames(2)
 

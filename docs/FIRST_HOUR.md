@@ -279,7 +279,7 @@ To have it on GitHub as well, checked on every push, and built for Windows and L
 
 ## The sample
 
-The engine's own repository has a bigger game in it, *Test Facility 7*: thirteen weapons, seventeen abilities, six
+The engine's own repository has a bigger game in it, *Test Facility 7*: thirteen weapons, twenty-seven abilities, eight
 characters, a hub with a story, an arena, cutscenes, a flooded pump station and a long mission. It's the best place to see how something
 is done. Clone the engine a second time, next to your game, and play it there. To read one of its tables from
 inside your game:

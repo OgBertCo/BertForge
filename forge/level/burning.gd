@@ -88,6 +88,8 @@ func _physics_process(delta: float) -> void:
 	if _host == null or not is_instance_valid(_host):
 		queue_free()
 		return
+	if not is_instance_valid(source):          # whoever lit it can be gone by now
+		source = null
 	_t += delta
 	_spread += delta
 	_light.light_energy = 1.6 + sin(_t * 23.0) * 0.4 + randf() * 0.3

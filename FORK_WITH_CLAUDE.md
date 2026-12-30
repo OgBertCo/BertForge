@@ -98,7 +98,7 @@ question notes what it changes, so you can explain why you're asking.
 6. **Games or films it should *feel* like** (pace and mood only; nothing is copied).
 7. **Single player, multiplayer, or both?**
 8. **Start clean, or from the sample?** Clean (recommended): one character, two guns, two enemies and one level, and
-   everything else is yours. From the sample: thirteen weapons, seven characters, a hub, an arena and a story to
+   everything else is yours. From the sample: thirteen weapons, eight characters, a hub, an arena and a story to
    reshape; good for a game that wants most of that. → Part 3, step 1.
 9. **Where should the project live?** A GitHub repository of its own under the user's account (which name?
    private is the safe default, and can be made public later), or only on this computer for now.
@@ -192,8 +192,8 @@ question notes what it changes, so you can explain why you're asking.
 ### Round 8: Presentation
 1. **HUD style:** colours, tone of text, what's shown. → `UiKit`, `hud.gd`.
 2. **Sound:** keep the synthesized sounds, replace some with recordings (drop `.ogg` files),
-   or both? Weapon sound character?
-3. **Music:** synthesized styles, the user's own tracks, or none? Combat music? Music zones?
+   or both? Weapon sound character? Where do recordings come from, and may they be passed on? (§4.10)
+3. **Music:** the engine's pieces, the user's own tracks, or none? Which lists for which places? Combat music? Music zones?
 4. **Language and naming conventions** for items, abilities, places. Which language are the texts written in, and which others should the game
    come in, now or later? → `LANGUAGE`, `game/lang/` (§13.12). Does the look use colours that mean something? → `COLORS` (§13.13).
 5. **Saves:** how many slots (three by default, 1 for none), and does the story save itself? → `SAVE_SLOTS` (§13.11).
@@ -310,7 +310,8 @@ enemies (`"model": "<name>"`).
    projectiles (`frag_grenade.gd`), movement (`dash.gd`), buffs (`adrenaline.gd`), toggles that
    drain the gauge (`cloak.gd`), passives (`bloodrush.gd`), area attacks (`ground_slam.gd`),
    deployables (`deploy_turret.gd`, `barrier.gd`), kick replacements (`haymaker.gd`), liquid and
-   fire (`incendiary_flask.gd`), something to drink (`gourd.gd`), a cone (`fire_breath.gd`).
+   fire (`incendiary_flask.gd`), something to drink (`gourd.gd`), a cone (`fire_breath.gd`), many hits a second (`bun_fu_flurry.gd`),
+   copies of oneself (`multiply.gd`), a kick that isn't one (`springheel.gd`).
    Bots use it too: sounds of the hands through `Sfx.by(player, key)`, never `Sfx.play()`, and
    `Game.shake(0.3, player)`, or the player hears and feels everybody's (§8.3).
 3. Double jump: `on_jump_pressed()` returning true when airborne with a charge left, setting
@@ -420,8 +421,9 @@ where to go, and give the bots a `goal_for`. Missions and waves need nothing ext
   land between them. Write a place of your own as another kind in `pieces()`, put it on a small map first and walk through it. Then look at the whole from above, count what can't be reached (`royale_test`'s `_map()` does), let bots
   play it, and read `docs/ENGINE.md` §10.15 on what makes big levels slow. Rules in `ROYALE`: fewer stages for a small map, `"start": "own"` if the characters' weapons are the game.
 - **A level for waves** (`{"type": "waves"}`): a first room with a gun on the wall and two doors to buy, rooms in a ring, so that running in circles
-  always works, no dead end without a reason to go there, `W` cells in every room at its edges. Prices so that the first door or the first gun is
-  affordable after the first wave. `_graveyard_shift()` is commented part by part.
+  always works, no dead end without a reason to go there. `W` cells in a ring outside and boarded windows all round (`{"boards": 6, "window": true}`), so people see them come and have something to hold.
+  Prices so that the first door or the first gun is affordable after the first wave; the workbench and a trap further in, dead until the power is on. Goals from the second wave on, and a way out that takes
+  until the eighth or tenth. Ask which rounds, power-ups and bosses the game wants, all of them are rows (`docs/ENGINE.md` §7.14). `_graveyard_shift()` and `_no_vacancy()` are commented part by part, and `--autoplay` plays them.
 - **A mission for several:** wide doors, two ways into a fight, groups of enemies instead of single ones. What only one can carry (a keycard) counts for all.
 - Play it alone first, then with a second copy of the game on the same computer: host in one window, join `127.0.0.1` in the other.
 
@@ -431,12 +433,14 @@ Place `:` cells with `opts.hazard` (§6.11). New hazard: a row in `forge/level/h
 `fire_system.gd`; set `"flammable": true/false` on props.
 
 ### 4.10 Sound and music
-- Replace any sound by dropping `game/assets/sfx/<key>.ogg` (keys are in `forge/core/sfx.gd`
-  `RECIPES`); new keys get a recipe or a file. Weapon rows name their `sound`.
-- Music: a level's `music`, `combat_music`, `music_zones`; tracks are `res://` files or
-  `synth:<style>`. Add a synth style to `forge/core/music_synth.gd` `STYLES` (chords, tempo) and a
-  `match` branch for its instruments, or ship recorded music. For beat-synced lights with
-  recorded tracks set `Sfx.music_bpm[path] = bpm`.
+- Let the user hear what's there first: `forge/tools/sound_board.tscn` (main menu, Create).
+- Replace any sound by dropping `game/assets/sfx/<key>.ogg` (more takes: `<key>_2.ogg`); new keys get a file, or a recipe in
+  `game/defs/sounds.gd` `RECIPES`. Weapon rows name their `sound` (`"smg*0.85"` is the same one, lower) and their `reload_cues`.
+- Music: a level's `music`, `combat_music`, `music_zones`; best a list, `list:calm`, so that nothing repeats at once. The game's own lists and pieces:
+  `game/defs/sounds.gd` `LISTS`, `PIECES`; recordings go into `game/assets/music/`, named after their list (`calm_1.ogg`). For beat-synced
+  lights with recorded tracks set `Sfx.music_bpm[path] = bpm`.
+- Files whose licence doesn't let you pass them on (many shops, most services that generate audio): `game/assets/local/sfx/` and
+  `game/assets/local/music/`, which git ignores (`docs/SHIPPING.md` §5). Ask the user where their files come from.
 
 ### 4.11 Camera-specific games
 - **First-person only:** manifest `CAMERA := "fp"` (or `"camera"` on a profile or level); you may drop body detail but keep
@@ -592,7 +596,7 @@ Only for a game that was started with `--sample`, or before there was a clean st
 
 | Sample | Files |
 |---|---|
-| Operators Nova, Silas, Pip, Juniper, Mox, Ida, Bert | `game/defs/characters.gd` rows, `game/defs/bodies.gd`, `game/assets/vox/characters/{nova,silas,pip,juniper}.vox`, specs in `gen_characters.gd` |
+| Operators Nova, Silas, Pip, Juniper, Mox, Ida, Bert, Orbit | `game/defs/characters.gd` rows, `game/defs/bodies.gd`, `game/assets/vox/characters/{nova,silas,pip,juniper}.vox`, specs in `gen_characters.gd` |
 | NPCs | `game/defs/npcs.gd`, `{director,osei,bram,tink}.vox` |
 | Enemies | `game/defs/enemies.gd`, `{trooper,brute,skitter}.vox`, `props/turret.vox` |
 | Weapons | `game/defs/weapons.gd`, `game/assets/vox/weapons/*` |

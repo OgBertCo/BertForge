@@ -19,7 +19,7 @@ const WORLD_EVERY := 0.05          # a share of the level is looked over each ti
 const WORLD_ROUND := 5
 const HAND := 7.0                  # metres: a guest's player can't work things from further away, going by the host's copy of them
 const FRIEND_ID := 2000            # companions' numbers start here, a match's bots' at ArenaMatch.BOT_ID
-const TOUCHES := [&"stun", &"blind", &"emp", &"slow", &"seize", &"shatter", &"alert_to", &"flashbang"]
+const TOUCHES := [&"stun", &"blind", &"emp", &"slow", &"seize", &"shatter", &"alert_to", &"flashbang", &"struck", &"spring"]
 
 static var here: PlayScene         # the one being played
 
@@ -399,16 +399,16 @@ func route_damage(victim: ForgePlayer, info: Dictionary) -> Dictionary:
 	var amount := float(info.get("amount", 0.0))
 	if amount > 0.0:
 		victim.show_hit(info)
-	tell_owner(vid, &"_hit", [vid, id_of(src), amount, str(info.get("kind", "bullet")), info.get("point", Vector3.ZERO), info.get("dir", Vector3.ZERO), info.get("launch", Vector3.ZERO), float(info.get("stun", 0.0))])
+	tell_owner(vid, &"_hit", [vid, id_of(src), amount, str(info.get("kind", "bullet")), info.get("point", Vector3.ZERO), info.get("dir", Vector3.ZERO), (info.get("launch", Vector3.ZERO) as Vector3) + (info.get("shove", Vector3.ZERO) as Vector3) / 0.45, float(info.get("stun", 0.0)), info.get("light") == true])
 	return {"dealt": amount, "killed": false}
 
 
 @rpc("any_peer", "reliable")
-func _hit(vid: int, aid: int, amount: float, kind: String, point: Vector3, dir: Vector3, launch: Vector3, stun: float) -> void:
+func _hit(vid: int, aid: int, amount: float, kind: String, point: Vector3, dir: Vector3, launch: Vector3, stun: float, light: bool) -> void:
 	var n := body_of(vid)
 	if n == null or n.puppet:
 		return
-	var info := {"amount": amount, "kind": kind, "point": point, "dir": dir, "launch": launch}
+	var info := {"light": light, "amount": amount, "kind": kind, "point": point, "dir": dir, "launch": launch}
 	var src := anybody(aid)
 	if src:
 		info["source"] = src
@@ -425,7 +425,7 @@ func send_hit(target: Node, info: Dictionary) -> Dictionary:
 	if t == null:
 		return {}
 	var small := {}
-	for k: String in ["amount", "kind", "point", "dir", "launch", "stun", "bleed", "mark", "weapon", "headshot_ok", "crit", "status", "slow"]:
+	for k: String in ["amount", "kind", "point", "dir", "launch", "shove", "stun", "light", "bleed", "mark", "weapon", "headshot_ok", "crit", "status", "slow"]:
 		if info.has(k):
 			small[k] = info[k]
 	ask(&"_hit_thing", [t, small, id_of(info.get("source"))])
@@ -835,6 +835,23 @@ func _built(what: String, a: Array) -> void:
 			if who:
 				Fx.flames(who.head, a[1], a[2], a[3])
 				Sfx.play_at("flame", who.head.global_position, 3.0)
+		"smoke":
+			Fx.smoke(self, a[0], a[1], int(a[2]), a[3], a[4])
+			Sfx.play_at("exhale" if float(a[3]) < 0.4 else "poof", a[0], 0.0)
+		"fists", "last_fist":
+			var who := body_of(int(a[0]))
+			if who and what == "fists":
+				FistStorm.start(who, a[1], a[2])
+				Sfx.play_at("kiai", who.head.global_position, 0.0)
+			elif who:
+				for s in who.head.get_children():
+					if s is FistStorm:
+						(s as FistStorm).left = 0.0
+				FistStorm.finish(who, a[1])
+		"decoys":
+			Decoy.put(body_of(int(a[0])), int(a[1]), a[2], a[3], a[4], a[5], str(a[6]))
+		"decoy_gone":
+			Decoy.gone(get_tree(), str(a[0]))
 		"wall":
 			var w := ShieldWall.new()
 			w.copy = true
@@ -952,6 +969,10 @@ func _show(what: String, a: Array) -> void:
 			var e := anybody(int(a[0])) as Enemy
 			if e:
 				e.show_phase(int(a[1]))
+		"claw":
+			var e := anybody(int(a[0])) as Enemy
+			if e:
+				e.claw()
 
 
 ## A guest has shot something of theirs out of the air.

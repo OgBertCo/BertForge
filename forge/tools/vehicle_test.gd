@@ -517,6 +517,23 @@ func _bots() -> void:
 	v.hp = v.max_hp() * 0.2
 	await frames(60)
 	check("out of one that's about to go up it gets", p.ride.on == null)
+	# whom it was after can be gone altogether, not only out of sight: a copy of somebody (Decoy)
+	v.hp = v.max_hp()
+	v.place(Vector3(150, 0.1, 100), -PI / 2.0)
+	p.global_position = Vector3(150, 0.1, 97)
+	await frames(5)
+	b.driver._skip.clear()
+	v.interact(p)
+	b.driver.goal = b.to
+	b.driver._t = 0.0                          # it plans its way at once
+	b.driver._hp = p.hp
+	var copy := Node3D.new()
+	level.entities.add_child(copy)
+	b.target = copy
+	b._seen_t = 1.0
+	copy.free()
+	await frames(240)
+	check("somebody it was after has vanished: it drives on (%.0f m)" % (v.global_position.x - 150.0), v.global_position.x > 165.0)
 
 
 ## Companions go where the player goes, so they get in as well.

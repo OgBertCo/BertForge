@@ -119,7 +119,7 @@ func _shoot(id: String, view: String, ids: PackedStringArray) -> void:
 				o.position.x = (i - (ids.size() - 1) * 0.5) * 1.05
 				o.rotation.y = 0.25
 				_stage.add_child(o)
-		_aim(0, 0.98, 2.2)
+		_aim(0, 1.03, 2.34)
 		await _settle(0.6)
 		await _snap()
 		return

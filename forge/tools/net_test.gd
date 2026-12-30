@@ -1,7 +1,7 @@
 extends Node
 ## Two machines, for real (BERT-FORGE §16): this scene hosts, starts the game a second time without a window to be its guest,
 ## and has that one do things. Then both sides have to agree.
-##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,flags,loading,far,royale,ride]
+##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,rounds,flags,loading,far,royale,ride]
 ## It brings its own levels, so it says the same in every game.
 
 const HALL := """
@@ -117,7 +117,7 @@ func _host() -> void:
 			if id != 1:
 				other = id
 		var only := str(Game.args.get("only", "")).split(",", false)
-		for part: Array in [["mission", _mission], ["waves", _waves], ["flags", _flags], ["loading", _loading], ["far", _far], ["royale", _royale], ["ride", _ride]]:
+		for part: Array in [["mission", _mission], ["waves", _waves], ["rounds", _rounds], ["flags", _flags], ["loading", _loading], ["far", _far], ["royale", _royale], ["ride", _ride]]:
 			if only.is_empty() or only.has(part[0]):
 				await (part[1] as Callable).call()
 		var said := log_file.get_basename() + ".txt"
@@ -170,6 +170,12 @@ func _start(params: Dictionary) -> bool:
 		_take_over(_me())
 		await there("ready")
 	return ok
+
+
+## The guest goes somewhere, and the host has seen it.
+func _goes(at: Vector3) -> void:
+	await there("go", [at])
+	await until(3.0, func() -> bool: return _them().global_position.distance_to(at) < 1.0)
 
 
 func _take_over(p: ForgePlayer) -> Hands:
@@ -298,6 +304,23 @@ func _mission() -> void:
 	barrel.call("take_damage", {"amount": 9999.0})
 	await secs(0.6)
 	check("what blows up is gone for both", not is_instance_valid(barrel) and not await there("stands", [LevelData.key(0, BARREL.x, BARREL.y)]))
+	# somebody's copies, their fists and their smoke
+	await there("go", [_cell(Vector2i(17, 3))])
+	var copies := Decoy.put(_me(), 3, 20.0, 10.0)
+	FistStorm.start(_me(), 3.4, 1.5)
+	PlayScene.here.send_built("fists", [PlayScene.id_of(_me()), 3.4, 1.5])
+	PlayScene.here.send_built("smoke", [_me().global_position, Vector3.UP, 8, 0.4, 2.0])
+	await secs(0.4)
+	how = await there("copies")
+	check("there are as many of somebody at the guest's, and their fists fly there too (%d)" % how.alive, copies.size() == 3 and how.alive == 3 and how.fists)
+	copies[1].take_damage({"amount": 5.0})
+	await secs(0.4)
+	how = await there("copies")
+	check("one that's hit is gone for both", how.alive == 2 and not how.keys.has(copies[1].key))
+	await there("pop")
+	check("whoever hit it", await until(2.0, func() -> bool: return get_tree().get_nodes_in_group("decoy").filter(func(x: Decoy) -> bool: return x.is_alive()).size() == 1))
+	await secs(1.2)
+	check("and the fists stop by themselves", not (await there("copies")).fists)
 	# out
 	e2.queue_free()
 	_put(_me(), _cell(Vector2i(19, 4)))
@@ -370,6 +393,100 @@ func _waves() -> void:
 	await secs(0.4)
 	how = await there("mission")
 	check("for both, and both know how far they got: %s" % how.screen, how.finished and how.screen == "WAVE 2")
+
+
+## What makes waves differ, what else there is to buy, and what's lying about: is it the same for both?
+func _rounds() -> void:
+	var d := LevelData.parse(PIT)
+	d.set_ch(7, 2, 0, ".")
+	d.meta = {"mode": "mission", "name": "Pit", "checkpoints": false, "objectives": [
+		{"type": "waves", "id": "waves", "kinds": [foe], "first": 500.0, "break": 500.0, "count": 2, "grow": 0, "every": 0.1, "boss_every": 0, "start": 5000, "drop": 0.0, "plank": 10, "planks": 5},
+		{"type": "reach", "id": "out", "text": "Get out", "wave": 2, "pay": 700, "boon": "double"}],
+		"props": [{"boards": 0, "pos": [22.5, 0, 7.5], "yaw": 90}, {"sell": "trap", "wire": "zap", "price": 500, "for": 2.0, "rest": 1.0, "pos": [4.5, 0, 3.4]},
+			{"sell": "upgrade", "price": 1000, "pos": [10.5, 0, 3.4]}, {"arc": true, "on": "zap", "pos": [13.5, 0, 13.5], "yaw": 90}]}
+	d.set_ch(14, 4, 0, "X")
+	if not await _start({"scene": "mission_scene", "level_data": d}):
+		check("both are where the rounds are", false)
+		return
+	var s := PlayScene.here as MissionScene
+	var w: WaveGame = s.director.objectives[0]
+	await secs(0.5)
+	w.begin(1, "blackout")
+	await secs(1.0)
+	for f: Enemy in w.alive():
+		f.frozen = true
+	var how: Dictionary = await there("horde")
+	check("the lights go out for both", s.level.is_dark() and how.dark and how.round == "blackout")
+	# boards
+	var b := get_tree().get_first_node_in_group("boards") as Boards
+	await _goes(Vector3(20.6, 0, 7.5))
+	await there("board")
+	check("the guest puts a plank up for both", await until(2.0, func() -> bool: return b.up == 1) and await until(1.0, func() -> bool: return how.score == 5000))
+	await secs(0.6)
+	how = await there("horde")
+	check("and is paid for it (%d)" % how.score, how.up == 1 and how.score > 5000)
+	var had: int = how.score
+	b.struck(_me())
+	await secs(0.6)
+	check("one the host takes off is off for both", b.up == 0 and (await there("horde")).up == 0)
+	# a trap
+	await _goes(Vector3(4.5, 0, 4.8))
+	await there("buy_at", ["trap"])
+	check("the guest sets the trap off for both", await until(2.0, func() -> bool: return s.level.wires.is_on("zap")))
+	await secs(0.4)
+	how = await there("horde")
+	check("and pays for it (%d)" % how.score, how.zap and how.score == had - 500)
+	await secs(2.2)
+	check("it stops for both", not s.level.wires.is_on("zap") and not (await there("horde")).zap)
+	# the bench
+	var gun := ""
+	for k: String in Registry.weapon_order:
+		if gun == "" and Tiers.next_mark(k) != "":
+			gun = k
+	if gun != "":
+		await there("holds", [gun])
+		await _goes(Vector3(10.5, 0, 4.8))
+		await there("buy_at", ["upgrade"])
+		await secs(0.6)
+		how = await there("horde")
+		check("the guest has a gun improved, and the host sees it: %s" % how.gun, how.gun == Tiers.next_mark(gun) and _them().weapons.right == how.gun)
+		check("and pays for that", how.score == had - 1500)
+	# elites, and what they drop
+	for f: Enemy in w.alive():
+		f.take_damage({"amount": 99999.0})
+	w.begin(2, "elite")
+	await until(3.0, func() -> bool: return w.coming.is_empty())
+	await secs(0.5)
+	for f: Enemy in w.alive():
+		f.frozen = true
+	how = await there("horde")
+	check("the light is back", not s.level.is_dark() and not how.dark)
+	check("both see the same elites (%d)" % how.elites, how.elites == w.alive().filter(func(f: Enemy) -> bool: return f.elite).size() and how.elites > 0)
+	check("who falls last in a wave like that leaves something", s.boons.lying.size() == 1 and how.lying == 1)
+	for k: int in s.boons.lying.keys():
+		s.tell(&"_boon_gone", [k])
+		s.boons.gone(k)
+	s.boons.drop(Vector3(4.5, 0, 10.5), "fury")
+	await secs(0.4)
+	check("what's lying there is there for both", s.boons.lying.size() == 1 and (await there("horde")).lying == 1)
+	await _goes(Vector3(4.5, 0, 10.5))
+	await secs(0.5)
+	how = await there("horde")
+	check("one takes it, both have it", s.boons.on.has("fury") and how.on.has("fury") and how.lying == 0 and s.boons.lying.is_empty())
+	# a goal
+	had = how.score
+	var mine := _me().score
+	await _goes(Vector3(43.5, 0, 13.5))
+	_put(_me(), Vector3(43.5, 0, 12.8))
+	check("the way out is there from the second wave on, and it counts", await until(3.0, func() -> bool: return s.director.objectives[1].done))
+	await secs(0.5)
+	how = await there("horde")
+	check("a goal pays both, and what comes with it is for both (%d, %d)" % [_me().score - mine, how.score - had], _me().score == mine + 700 and how.score == had + 700 and how.on.has("double") and s.boons.on.has("double"))
+	await there("hurt", [99999.0])
+	await until(2.0, func() -> bool: return _them().down)
+	_me().iframe_t = 0.0
+	_me().take_damage({"amount": 99999.0})
+	check("and it ends for both", await until(4.0, func() -> bool: return s.director.finished))
 
 
 # ------------------------------------------------------------------ Capture the Flag
@@ -671,6 +788,18 @@ func g_light() -> void:
 	(PlayScene.here.level.placed["prop:0"] as Prop)._fire.interact(_me())
 
 
+func g_copies() -> Dictionary:
+	var up := get_tree().get_nodes_in_group("decoy").filter(func(d: Decoy) -> bool: return d.is_alive())
+	return {"alive": up.size(), "keys": up.map(func(d: Decoy) -> String: return d.key), "fists": not get_tree().root.find_children("*", "FistStorm", true, false).is_empty()}
+
+
+func g_pop() -> void:
+	for d: Decoy in get_tree().get_nodes_in_group("decoy"):
+		if d.is_alive():
+			d.take_damage({"amount": 5.0})
+			return
+
+
 func g_match() -> Dictionary:
 	var a := PlayScene.here as ArenaMatch
 	var kills := {}
@@ -782,6 +911,28 @@ func g_use(key: String) -> void:
 
 func g_buy() -> void:
 	_me()._use(get_tree().get_first_node_in_group("buy_spot"))
+
+
+func g_buy_at(sell: String) -> void:
+	for b: BuySpot in get_tree().get_nodes_in_group("buy_spot"):
+		if b.sell == sell:
+			_me()._use(b)
+
+
+func g_board() -> void:
+	_me()._use(get_tree().get_first_node_in_group("boards"))
+
+
+func g_holds(gun: String) -> void:
+	_me().weapons.give(gun, true)
+	_me().weapons.to_hand(gun)
+
+
+## What there is to know of a game in waves.
+func g_horde() -> Dictionary:
+	var s := PlayScene.here as MissionScene
+	return {"dark": s.level.is_dark(), "round": s.director.round_id, "score": _me().score, "up": (get_tree().get_first_node_in_group("boards") as Boards).up, "zap": s.level.wires.is_on("zap"),
+		"gun": _me().weapons.right, "elites": get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.is_alive() and e.elite).size(), "lying": s.boons.lying.size(), "on": s.boons.on.keys()}
 
 
 func g_stands(key: String) -> bool:

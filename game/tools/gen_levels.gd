@@ -31,6 +31,7 @@ func _ready() -> void:
 	_after_hours().save(DIR + "/after_hours.txt")
 	_twin_yards().save(DIR + "/arena_twin_yards.txt")
 	_graveyard_shift().save(DIR + "/graveyard_shift.txt")
+	_no_vacancy().save(DIR + "/no_vacancy.txt")
 	_whiteout().save(DIR + "/whiteout.txt")
 	for id: String in big:
 		(big[id] as Callable).call().save("%s/%s.txt" % [DIR, id])
@@ -223,7 +224,7 @@ static func _calibration() -> LevelData:
 
 static func _breach() -> LevelData:
 	var d := LevelData.blank(36, 26, 2)
-	d.meta = {"name": "Containment Breach", "id": "breach", "mode": "mission", "themes": ["facility", "warehouse"],
+	d.meta = {"name": "Containment Breach", "id": "breach", "music": "list:tension", "combat_music": "list:combat", "mode": "mission", "themes": ["facility", "warehouse"],
 		"reward": 1200, "response_eta": 0, "auto_lights": true, "sequential": false,
 		"objectives": [
 			{"type": "unlock", "id": "red", "color": "red", "text": "Find the red keycard and open Containment", "stage": 0},
@@ -322,7 +323,7 @@ static func _breach() -> LevelData:
 
 static func _holdout() -> LevelData:
 	var d := LevelData.blank(24, 24, 1)
-	d.meta = {"name": "Hold the Line", "id": "holdout", "mode": "mission", "themes": ["outdoor"],
+	d.meta = {"name": "Hold the Line", "id": "holdout", "music": "list:tension", "combat_music": "list:combat", "mode": "mission", "themes": ["outdoor"],
 		"reward": 800, "pickup_respawn": 15.0, "sequential": false,
 		"objectives": [
 			{"type": "hold", "id": "zone", "zone": "uplink", "time": 45.0, "text": "Hold the uplink zone",
@@ -421,7 +422,7 @@ static func _arena() -> LevelData:
 
 static func _hub() -> LevelData:
 	var d := LevelData.blank(24, 20, 1)
-	d.meta = {"name": "Residential Atrium", "id": "hub", "mode": "hub", "themes": ["atrium"], "auto_lights": true, "camera": "tp",
+	d.meta = {"name": "Residential Atrium", "id": "hub", "mode": "hub", "music": "list:chill", "themes": ["atrium"], "auto_lights": true, "camera": "tp",
 		# it rains now and then, for a while: slow to come, slow to go, and still at it when you come back from a job
 		"weather": {"cycle": ["clear", "overcast", "drizzle", "rain"], "hold": 200, "shift": 40, "shared": true}}
 	room(d, 0, 0, 23, 19, 0)
@@ -486,8 +487,8 @@ static func hz(d: LevelData, x: int, y: int, f: int, kind: String, rot := 0) -> 
 static func _refinery() -> LevelData:
 	var d := LevelData.blank(26, 20, 2)
 	d.meta = {"name": "Refinery", "id": "refinery", "mode": "mission", "themes": ["warehouse", "facility"],
-		"reward": 900, "sequential": false, "music": "synth:tension", "combat_music": "synth:combat",
-		"music_zones": [{"rect": [1, 12, 10, 19], "storey": 1, "track": "synth:ambient"}],
+		"reward": 900, "sequential": false, "music": "list:tension", "combat_music": "list:combat",
+		"music_zones": [{"rect": [1, 12, 10, 19], "storey": 1, "track": "list:calm"}],
 		"objectives": [
 			{"type": "exterminate", "id": "clear", "text": "Clear the refinery floor"},
 			{"type": "reach", "id": "exit", "text": "Take the elevator up to the control room exit", "stage": 1},
@@ -562,7 +563,7 @@ static func _refinery() -> LevelData:
 	put(d, 20, 17, 1, "+")
 	for x in [17, 22]:
 		put(d, x, 14, 1, "l", {"beat": true, "color": "#3de0ff"})
-	d.meta.music_zones = [{"rect": [15, 12, 25, 19], "storey": 1, "track": "synth:ambient"}]
+	d.meta.music_zones = [{"rect": [15, 12, 25, 19], "storey": 1, "track": "list:calm"}]
 	prop(d, "pipes", 30.0, 33.5, 180.0, 3.0)
 	prop(d, "forklift", 64.0, 18.0, 270.0)
 	prop(d, "crate_stack", 47.0, 26.0, 180.0)
@@ -577,7 +578,7 @@ static func _americano() -> LevelData:
 	var d := LevelData.blank(32, 22, 1)
 	d.meta = {"name": "The Americano", "id": "americano", "mode": "mission", "themes": ["roadside"], "look": "americano",
 		"runner": "mox", "reward": 700, "response_eta": 0, "sequential": false, "ground": true, "fence": true,
-		"music": "synth:chill", "combat_music": "synth:combat",
+		"music": "list:diner", "combat_music": "list:combat",
 		"objectives": [
 			{"type": "exterminate", "id": "lot", "tag": "crew", "text": "Clear the repo crew off the lot"},
 			{"type": "exterminate", "id": "second", "tag": "second", "count": 6, "text": "Hold the diner", "stage": 1},
@@ -705,7 +706,7 @@ static func _freight() -> LevelData:
 	var d := LevelData.blank(64, 44, 2)
 	fill(d, 0, 0, 63, 43, 0, "#")
 	d.meta = {"name": "Night Freight", "id": "night_freight", "mode": "mission", "themes": ["warehouse", "facility"],
-		"reward": 2500, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "synth:ambient", "combat_music": "synth:combat",
+		"reward": 2500, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "list:calm", "combat_music": "list:combat",
 		"env": {"sky_top": "#070b18", "sky_horizon": "#24304e", "ground": "#0c0e14", "ambient": "#7c8cb8", "ambient_energy": 0.78, "sun": "#a8c0ff", "sun_energy": 0.5,
 			"sun_angle": [-42, 60], "fog": "#1a2238", "fog_density": 0.004},
 		"areas": [
@@ -719,7 +720,7 @@ static func _freight() -> LevelData:
 			{"id": "sidings", "name": "The Sidings", "rect": [45, 20, 62, 42], "storey": -1, "seal": true, "wave": "sidings"},
 			{"id": "platform", "name": "Platform Two", "rect": [45, 1, 62, 18], "storey": -1},
 		],
-		"music_zones": [{"rect": [22, 16, 42, 28], "storey": 0, "track": "synth:tension"}, {"rect": [45, 20, 62, 42], "storey": -1, "track": "synth:tension"}],
+		"music_zones": [{"rect": [22, 16, 42, 28], "storey": 0, "track": "list:tension"}, {"rect": [45, 20, 62, 42], "storey": -1, "track": "list:tension"}],
 		"objectives": [
 			{"type": "unlock", "id": "cold", "color": "red", "text": "Get into the Cold Store", "stage": 0},
 			{"type": "collect", "id": "tapes", "item": "tape", "count": 3, "text": "Find the dispatcher's tapes", "stage": 0, "optional": true},
@@ -992,7 +993,7 @@ static func _waterworks() -> LevelData:
 	var d := LevelData.blank(46, 32, 2)
 	fill(d, 0, 0, 45, 31, 0, "#")
 	d.meta = {"name": "Waterworks", "id": "waterworks", "mode": "mission", "themes": ["waterworks"],
-		"reward": 1100, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "synth:ambient", "combat_music": "synth:combat",
+		"reward": 1100, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "list:calm", "combat_music": "list:combat",
 		"companions": [["mox", "ida"]],                   # whoever of them isn't the one being played
 		"areas": [
 			{"id": "intake", "name": "Intake", "rect": [1, 1, 9, 8], "storey": 0},
@@ -1001,7 +1002,7 @@ static func _waterworks() -> LevelData:
 			{"id": "hall", "name": "Pump Hall", "rect": [31, 14, 44, 30], "storey": 1, "seal": true},
 			{"id": "outfall", "name": "The Outfall", "rect": [31, 1, 44, 12], "storey": -1},
 		],
-		"music_zones": [{"rect": [31, 14, 44, 30], "storey": 1, "track": "synth:tension"}],
+		"music_zones": [{"rect": [31, 14, 44, 30], "storey": 1, "track": "list:tension"}],
 		"objectives": [
 			{"type": "destroy", "id": "pumps", "tag": "pump", "text": "Shut down the two feed pumps", "stage": 0},
 			{"type": "event", "id": "way", "event": "trigger", "match": {"id": "hall"}, "text": "Find a way into the pump hall", "stage": 1},
@@ -1138,7 +1139,7 @@ static func _high_rise() -> LevelData:
 	d.meta = {"name": "High Rise", "id": "high_rise", "mode": "mission", "themes": ["warehouse", "atrium", "facility", "atrium"],
 		"basements": 1, "storey_names": ["Boiler room", "Lobby", "Offices", "Director's floor"], "ai_elevators": true,
 		"ground": "warehouse", "fence": true, "reward": 1300, "auto_lights": true, "auto_light_step": 5, "sequential": false,
-		"music": "synth:ambient", "combat_music": "synth:combat", "companions": [["mox", "ida"]],
+		"music": "list:calm", "combat_music": "list:combat", "companions": [["mox", "ida"]],
 		"env": {"sky_top": "#0a1024", "sky_horizon": "#33406a", "ground": "#0c0e14", "ambient": "#8c98bc", "ambient_energy": 0.75, "sun": "#a8c0ff", "sun_energy": 0.45, "sun_angle": [-40, 30], "fog": "#1a2238", "fog_density": 0.004},
 		"objectives": [
 			{"type": "event", "id": "down", "event": "elevator", "match": {"storey": "B1"}, "text": "Take an elevator down to the boiler room", "stage": 0},
@@ -1290,7 +1291,7 @@ static func _switchyard() -> LevelData:
 	var d := LevelData.blank(54, 30, 2)
 	fill(d, 0, 0, 53, 29, 0, "#")
 	d.meta = {"name": "Switchyard", "id": "switchyard", "mode": "mission", "themes": ["foundry"],
-		"reward": 1000, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "synth:ambient", "combat_music": "synth:combat",
+		"reward": 1000, "auto_lights": true, "auto_light_step": 5, "sequential": false, "music": "list:calm", "combat_music": "list:combat",
 		"areas": [
 			{"id": "gatehouse", "name": "Gatehouse", "rect": [1, 8, 8, 14], "storey": 0},
 			{"id": "drop", "name": "The First Drop", "rect": [10, 6, 24, 16], "storey": 0},
@@ -1423,7 +1424,7 @@ static func _cableway() -> LevelData:
 	for f in 3:
 		room(d, 0, 0, 59, 29, f, "`" if f == 0 else "~")
 	d.meta = {"name": "Cableway", "id": "cableway", "mode": "mission", "themes": ["outdoor", "outdoor", "foundry"],
-		"reward": 900, "auto_lights": true, "auto_light_step": 4, "music": "synth:ambient", "combat_music": "synth:combat",
+		"reward": 900, "auto_lights": true, "auto_light_step": 4, "music": "list:calm", "combat_music": "list:combat",
 		"pit": {"deep": "#a9c3d6", "glow": 1.0},      # mist at the bottom of the gorge
 		"areas": [
 			{"id": "station", "name": "Upper Station", "rect": [1, 7, 12, 15], "storey": 2},
@@ -1538,7 +1539,7 @@ static func _after_hours() -> LevelData:
 	room(d, 0, 0, 37, 28, 0, ",")
 	room(d, 0, 0, 37, 28, 1, "~")
 	d.meta = {"name": "After Hours", "id": "after_hours", "mode": "mission", "themes": ["facility", "atrium"], "stealth": true,
-		"reward": 1000, "music": "synth:ambient", "combat_music": "synth:combat",
+		"reward": 1000, "music": "list:tension", "combat_music": "list:combat",
 		"env": {"sky_top": "#070b18", "sky_horizon": "#1c2740", "ground": "#0c0f16", "ambient": "#6478a8", "ambient_energy": 0.52,
 			"sun": "#9db4e8", "sun_energy": 0.07, "sun_angle": [-48, 140], "fog": "#0d1424", "fog_density": 0.004},
 		"areas": [
@@ -1773,11 +1774,47 @@ static func _twin_yards() -> LevelData:
 # ------------------------------------------------------------------ waves
 
 ## Something to buy, against the wall on that side of the cell: "n", "e", "s" or "w".
-static func sells(d: LevelData, row: Dictionary, x: int, y: int, wall: String) -> void:
-	var spot := LevelData.cell_center(x, y, 0)
+static func sells(d: LevelData, row: Dictionary, x: int, y: int, wall: String, f := 0) -> void:
+	var spot := LevelData.cell_center(x, y, f)
 	var out: Vector3 = {"n": Vector3(0, 0, -1), "e": Vector3(1, 0, 0), "s": Vector3(0, 0, 1), "w": Vector3(-1, 0, 0)}[wall]
 	spot += out * (LevelData.CELL * 0.5 - (0.12 if row.sell == "weapon" else 0.42))
-	d.meta.props.append(row.merged({"pos": [snappedf(spot.x, 0.01), 0.0, snappedf(spot.z, 0.01)], "yaw": {"n": 180.0, "e": 90.0, "s": 0.0, "w": -90.0}[wall]}))
+	d.meta.props.append(row.merged({"pos": [snappedf(spot.x, 0.01), spot.y, snappedf(spot.z, 0.01)], "yaw": {"n": 180.0, "e": 90.0, "s": 0.0, "w": -90.0}[wall]}))
+
+
+## An opening in a wall with planks across: a window only they come in by, or a doorway anybody uses.
+static func boards(d: LevelData, x: int, y: int, f := 0, window := true, n := 6, floor_ := ".") -> void:
+	put(d, x, y, f, floor_)
+	var along := LevelData.is_solid(d.ch(x - 1, y, f)) and LevelData.is_solid(d.ch(x + 1, y, f))
+	var spot := LevelData.cell_center(x, y, f)
+	var row := {"boards": n, "pos": [spot.x, spot.y, spot.z], "yaw": 0 if along else 90}
+	if window:
+		row["window"] = true
+	d.meta.props.append(row)
+
+
+## Two posts with lightning between them across this cell, for a trap somebody buys.
+static func arc(d: LevelData, wire: String, x: int, y: int, yaw: int, f := 0, width := 2.6) -> void:
+	var spot := LevelData.cell_center(x, y, f)
+	d.meta.props.append({"arc": true, "on": wire, "pos": [spot.x, spot.y, spot.z], "yaw": yaw, "width": width})
+
+
+## The same level with this many cells of open ground round it: somewhere to come from.
+static func ringed(d: LevelData, n: int, c := ",") -> LevelData:
+	var out := LevelData.blank(d.width + n * 2, d.height + n * 2, d.floors())
+	out.meta = d.meta
+	fill(out, 1, 1, out.width - 2, out.height - 2, 0, c)
+	for f in d.floors():
+		for y in d.height:
+			for x in d.width:
+				out.set_ch(x + n, y + n, f, d.ch(x, y, f))
+				if not d.opts(x, y, f).is_empty():
+					out.set_opts(x + n, y + n, f, d.opts(x, y, f))
+				if d.rot(x, y, f) != 0:
+					out.set_rot(x + n, y + n, f, d.rot(x, y, f))
+	for p: Dictionary in out.meta.props:
+		p.pos[0] = snappedf(float(p.pos[0]) + n * LevelData.CELL, 0.01)
+		p.pos[2] = snappedf(float(p.pos[2]) + n * LevelData.CELL, 0.01)
+	return out
 
 
 ## Wave after wave (§7.14): a depot at night. It starts in one hall; points open the doors to the others, until there's a way
@@ -1785,15 +1822,26 @@ static func sells(d: LevelData, row: Dictionary, x: int, y: int, wall: String) -
 static func _graveyard_shift() -> LevelData:
 	var d := LevelData.blank(36, 28)
 	d.meta = {"name": "Graveyard Shift", "id": "graveyard_shift", "mode": "mission", "themes": ["warehouse"], "checkpoints": false,
-		"music": "synth:ambient", "combat_music": "synth:combat", "pickup_respawn": 45.0, "props": [],
+		"music": "list:eerie", "combat_music": "list:combat", "pickup_respawn": 45.0, "props": [],
 		"env": {"sky_top": "#080a16", "sky_horizon": "#2a2440", "ground": "#0c0d14", "ambient": "#a8acd0", "ambient_energy": 1.0,
 			"sun": "#a9b4e8", "sun_energy": 0.4, "sun_angle": [-42, 150], "fog": "#1a1830", "fog_density": 0.004},
-		"objectives": [{"type": "waves", "id": "waves", "text": "Hold out", "bosses": ["warden"],
+		"objectives": [{"type": "waves", "id": "waves", "text": "Hold out", "bosses": ["warden", "foreman", "pumpkeeper"],
 			"kinds": [{"kind": "skitter", "share": 3}, {"kind": "trooper", "from": 2, "share": 1.5}, {"kind": "gunner", "from": 4, "share": 1.5},
-				{"kind": "marksman", "from": 6, "share": 0.5}, {"kind": "brute", "from": 7, "share": 0.5}, {"kind": "mortar", "from": 10, "share": 0.25}]}],
+				{"kind": "marksman", "from": 6, "share": 0.5}, {"kind": "brute", "from": 7, "share": 0.5}, {"kind": "mortar", "from": 10, "share": 0.25}]},
+			{"type": "switch", "id": "power", "wire": "power", "text": "Restore the power, in the pump room", "wave": 2, "pay": 500, "boon": "full"},
+			{"type": "hold", "id": "stock", "zone": "stock", "time": 20.0, "text": "Hold the cold store", "wave": 5, "within": 2, "again": 5, "pay": 750, "boon": "double"},
+			{"type": "hack", "id": "call", "tag": "call", "time": 25.0, "text": "Radio for a ride, in the workshop", "wave": 6, "after": "power", "pay": 750, "boon": "mend"},
+			{"type": "hold", "id": "pad", "zone": "pad", "time": 40.0, "text": "Keep the yard clear for the helicopter", "wave": 8, "after": "call", "pay": 1000, "boon": "clear"},
+			{"type": "reach", "id": "out", "text": "Everybody to the helicopter", "after": "pad", "ends": true},
+		],
 		"radio": [
 			{"on": "start", "lines": [["Control", "Everybody else has gone home. You have the depot, a sidearm, and whatever the walls are selling."],
 				["Control", "Every hit pays. Spend it on a gun, or on a door: one room is a bad place to run in circles."]]},
+			{"on": "goal:power", "lines": [["Control", "Half your lights are on a circuit somebody tripped. The lever's in the pump room."]]},
+			{"on": "objective:power", "lines": [["Control", "Lights. That also wakes up the workbench, and a few things on the walls I'd rather you didn't lean on."]]},
+			{"on": "goal:call", "lines": [["Control", "There's a radio in the workshop. Use it, and I can send you something with rotors."]]},
+			{"on": "objective:call", "lines": [["Control", "It's on its way. It won't land in the middle of that, though. Clear the yard first."]]},
+			{"on": "objective:pad", "lines": [["Control", "It's down. Leave whenever you like. Or don't: I've got money on wave twenty."]]},
 			{"on": "wave:5", "lines": [["Control", "Something big just walked past the gatehouse."]]},
 			{"on": "cleared_wave:5", "lines": [["Control", "Five waves. They're sending more. I'd be flattered."]]},
 			{"on": "wave:10", "lines": [["Control", "Ten. I've stopped telling people what you're doing out there. Nobody believes me."]]},
@@ -1813,8 +1861,6 @@ static func _graveyard_shift() -> LevelData:
 	put(d, 6, 15, 0, "S", {}, 1)
 	put(d, 7, 14, 0, "S", {}, 1)
 	put(d, 7, 15, 0, "S", {}, 1)
-	for c: Array in [[1, 10], [12, 18], [12, 10], [1, 18]]:
-		put(d, c[0], c[1], 0, "W")
 	for c: Array in [[4, 12, "0"], [9, 12, "b"], [10, 12, "b"], [4, 16, "b"], [10, 16, "0"]]:
 		put(d, c[0], c[1], 0, c[2])
 	for c: Array in [[3, 13], [7, 12], [11, 13], [3, 16], [7, 17], [11, 16]]:
@@ -1827,18 +1873,14 @@ static func _graveyard_shift() -> LevelData:
 	sells(d, {"sell": "wire", "wire": "pumps", "price": 750, "name": "Open the pump room"}, 8, 18, "s")
 	sells(d, {"sell": "wire", "wire": "yard", "price": 1250, "name": "Open the yard"}, 13, 14, "e")
 	# the workshop
-	for c: Array in [[1, 1], [12, 1], [1, 8]]:
-		put(d, c[0], c[1], 0, "W")
 	for c: Array in [[4, 4, "d"], [5, 4, "d"], [9, 5, "z"], [9, 3, "b"], [3, 7, "r"], [2, 4, "0"]]:
 		put(d, c[0], c[1], 0, c[2])
 	for c: Array in [[3, 3], [10, 3], [3, 6], [10, 6]]:
 		put(d, c[0], c[1], 0, "l", {"color": "#ffd8a0", "energy": 3.4, "range": 12.0})
 	sells(d, {"sell": "weapon", "id": "shotgun", "price": 1200}, 5, 1, "n")
-	sells(d, {"sell": "perk", "id": "fast_hands"}, 9, 1, "n")
+	sells(d, {"sell": "perk", "id": "fast_hands", "needs": "power"}, 9, 1, "n")
 	sells(d, {"sell": "wire", "wire": "yard", "price": 1250, "name": "Open the yard"}, 13, 6, "e")
 	# the pump room
-	for c: Array in [[1, 25], [12, 26], [1, 20]]:
-		put(d, c[0], c[1], 0, "W")
 	for c: Array in [[4, 22, "x"], [9, 24, "x"], [5, 25, "b"], [10, 21, "0"]]:
 		put(d, c[0], c[1], 0, c[2])
 	for c: Array in [[3, 21], [9, 22], [3, 24], [10, 25]]:
@@ -1847,34 +1889,314 @@ static func _graveyard_shift() -> LevelData:
 	sells(d, {"sell": "armor"}, 8, 26, "s")
 	sells(d, {"sell": "wire", "wire": "store", "price": 1500, "name": "Open the cold store"}, 13, 21, "e")
 	# the yard, under the sky
-	for c: Array in [[33, 1], [34, 13], [24, 1], [16, 14], [33, 7]]:
-		put(d, c[0], c[1], 0, "W")
 	fill(d, 22, 6, 27, 8, 0, "#")
 	fill(d, 23, 7, 26, 7, 0, ".")
 	for c: Array in [[24, 6], [25, 8]]:
-		put(d, c[0], c[1], 0, ".")
+		boards(d, c[0], c[1], 0, false, 2)
 	for c: Array in [[18, 4, "="], [18, 10, "="], [30, 4, "="], [30, 11, "="], [21, 11, "x"], [29, 8, "x"], [20, 2, "b"], [32, 9, "0"]]:
 		put(d, c[0], c[1], 0, c[2])
 	put(d, 24, 7, 0, "l", {"energy": 2.4, "range": 10.0})
 	for c: Array in [[17, 7], [31, 6], [25, 12], [25, 3], [18, 12], [32, 12], [18, 2], [32, 2]]:
-		d.meta.props.append({"light": [1.0, 0.82, 0.6], "energy": 3.6, "range": 15.0, "pos": [c[0] * 3.0 + 1.5, 3.6, c[1] * 3.0 + 1.5]})
+		d.meta.props.append({"light": [1.0, 0.82, 0.6], "energy": 3.6, "range": 15.0, "pos": [c[0] * 3.0 + 1.5, 3.6, c[1] * 3.0 + 1.5], "on": "power"} if c[0] in [31, 25, 18] else {"light": [1.0, 0.82, 0.6], "energy": 3.6, "range": 15.0, "pos": [c[0] * 3.0 + 1.5, 3.6, c[1] * 3.0 + 1.5]})
 	sells(d, {"sell": "random"}, 26, 7, "e")
 	sells(d, {"sell": "weapon", "id": "rifle", "price": 1600}, 28, 1, "n")
-	sells(d, {"sell": "perk", "id": "thick_skin"}, 34, 4, "e")
+	sells(d, {"sell": "perk", "id": "thick_skin", "needs": "power"}, 34, 4, "e")
 	sells(d, {"sell": "ammo"}, 20, 14, "s")
 	sells(d, {"sell": "wire", "wire": "store", "price": 1500, "name": "Open the cold store"}, 26, 14, "s")
 	# the cold store
-	for c: Array in [[33, 16], [34, 26], [16, 26], [24, 26]]:
-		put(d, c[0], c[1], 0, "W")
 	for y: int in [18, 21, 24]:
 		for x: int in [18, 19, 22, 23, 28, 29, 32]:
 			put(d, x, y, 0, "0" if (x + y) % 3 != 0 else "b")
 	for c: Array in [[20, 19], [30, 19], [20, 23], [30, 23], [25, 21]]:
 		put(d, c[0], c[1], 0, "l", {"color": "#bfe6ff", "energy": 3.4, "range": 13.0})
-	sells(d, {"sell": "perk", "id": "hot_loads"}, 34, 21, "e")
-	sells(d, {"sell": "perk", "id": "second_wind"}, 20, 16, "n")
+	sells(d, {"sell": "perk", "id": "hot_loads", "needs": "power"}, 34, 21, "e")
+	sells(d, {"sell": "perk", "id": "second_wind", "needs": "power"}, 20, 16, "n")
 	sells(d, {"sell": "weapon", "id": "grenade_launcher", "price": 2400}, 29, 16, "n")
 	sells(d, {"sell": "health"}, 28, 26, "s")
+	# what the points and the power are for, besides guns and doors
+	sells(d, {"sell": "upgrade", "needs": "power"}, 1, 5, "w")
+	sells(d, {"sell": "trap", "wire": "zap_shop", "needs": "power"}, 6, 10, "n")
+	arc(d, "zap_shop", 7, 10, 0)
+	sells(d, {"sell": "trap", "wire": "zap_yard", "needs": "power"}, 15, 12, "w")
+	arc(d, "zap_yard", 15, 13, 90)
+	put(d, 12, 22, 0, ")", {"switch": "lever", "wire": "power"}, 3)
+	put(d, 11, 2, 0, "%", {"tag": "call"}, 2)
+	put(d, 25, 11, 0, "Z", {"zone": "pad", "w": 5, "d": 4})
+	put(d, 25, 10, 0, "X", {"w": 3, "d": 3})
+	put(d, 25, 20, 0, "Z", {"zone": "stock", "w": 5, "d": 4})
+	# open ground all round, and windows to it: that's how they come in
+	d = ringed(d, 4)
+	for c: Array in [[0, 11], [0, 17], [0, 3], [3, 0], [10, 0], [0, 22], [6, 27], [11, 27], [18, 0], [24, 0], [32, 0], [35, 8], [35, 18], [35, 24], [32, 27], [24, 27], [17, 27]]:
+		boards(d, c[0] + 4, c[1] + 4)
+	for c: Array in [[1, 13], [1, 20], [1, 6], [6, 1], [14, 1], [1, 27], [10, 34], [16, 34], [23, 1], [30, 1], [38, 1], [42, 11], [42, 21], [42, 29], [36, 34], [28, 34], [21, 34]]:
+		put(d, c[0], c[1], 0, "W")
+	for c: Array in [[2, 9], [2, 24], [14, 2], [32, 2], [41, 16], [41, 31], [24, 33], [8, 33]]:
+		d.meta.props.append({"light": [0.62, 0.72, 1.0], "energy": 2.2, "range": 14.0, "pos": [c[0] * 3.0 + 1.5, 4.0, c[1] * 3.0 + 1.5]})
+	return d
+
+
+## Wave after wave, the drawn one: a roadside motel at night, over three storeys. Two stairs up to the gallery, two down to the
+## cellar, and every wing is another way round. Nobody comes out of thin air: they climb in at the windows, unless those
+## are boarded up. There's a generator to start, a van to get going, and that's the way out.
+static func _no_vacancy() -> LevelData:
+	const C := 0                                       # the cellar, the ground floor and the gallery
+	const G := 1
+	const U := 2
+	var d := LevelData.blank(44, 34, 3)
+	d.meta = {"name": "No Vacancy", "id": "no_vacancy", "mode": "mission", "themes": ["motel_cellar", "motel", "motel"], "look": "americano",
+		"basements": 1, "storey_names": ["Cellar", "Ground floor", "Gallery"], "ground": "motel", "fence": true, "runner": "bert", "checkpoints": false,
+		"music": "list:eerie", "combat_music": "list:combat", "pickup_respawn": 45.0, "props": [],
+		"objectives": [
+			{"type": "waves", "id": "waves", "text": "Hold out", "bosses": ["head_cook", "landlord"],
+				"kinds": [{"kind": "guest", "share": 3}, {"kind": "bellhop", "from": 2, "share": 1.2}, {"kind": "night_clerk", "from": 4, "share": 1.0},
+					{"kind": "housekeeper", "from": 6, "share": 0.5}, {"kind": "cook", "from": 8, "share": 0.35}]},
+			{"type": "switch", "id": "power", "wire": "power", "text": "Get the generator in the cellar going", "wave": 2, "pay": 500, "boon": "full"},
+			{"type": "hold", "id": "pool", "zone": "pool", "time": 20.0, "text": "Hold the pool", "wave": 4, "within": 2, "again": 4, "pay": 750, "boon": "double"},
+			{"type": "collect", "id": "parts", "item": "van_part", "text": "Find what's missing from the van", "wave": 5, "after": "power", "pay": 750, "boon": "mend"},
+			{"type": "hold", "id": "van", "zone": "van", "time": 45.0, "text": "Keep them off the van while it warms up", "wave": 7, "after": "parts", "pay": 1000, "boon": "clear"},
+			{"type": "reach", "id": "out", "text": "Everybody into the van", "after": "van", "ends": true},
+		],
+		"radio": [
+			{"on": "start", "lines": [["Rooster", "That sign's been saying NO VACANCY for thirty years, and nobody's ever seen a car leave."],
+				["Rooster", "They come in at the windows. Hold {key:interact} at one to board it up again, that slows them down."]]},
+			{"on": "goal:power", "lines": [["Rooster", "The lights on half that place run off a generator in the cellar. Laundry room, down the stairs."]]},
+			{"on": "objective:power", "lines": [["Rooster", "There she goes. The workbench in the garage will be awake now, and the traps."]]},
+			{"on": "goal:parts", "lines": [["Rooster", "There's a van in the garage. I know that van. Somebody took the battery, the belt and the keys out of it."]]},
+			{"on": "objective:parts", "lines": [["Rooster", "That's all of it. She'll need a minute to warm up, and she's loud."]]},
+			{"on": "objective:van", "lines": [["Rooster", "Hear that? You can go whenever you like now. Or stay, if you've grown fond of the pool."]]},
+			{"on": "wave:5", "lines": [["Rooster", "Somebody in the kitchen heard you."]]},
+			{"on": "wave:10", "lines": [["Rooster", "That's the man who owns the place. Don't sign anything."]]},
+		]}
+	fill(d, 0, 0, 43, 33, C, "#")
+	fill(d, 0, 0, 43, 33, G, ",")
+	# ---- the ground floor: laundry, lobby and diner along the road, rooms to the west, the garage to the east, a pool between
+	room(d, 5, 5, 38, 28, G, ",")
+	for r: Array in [[5, 5, 14, 11], [14, 5, 25, 11], [25, 5, 38, 11], [5, 11, 12, 19], [5, 19, 12, 28], [31, 11, 38, 28]]:
+		room(d, r[0], r[1], r[2], r[3], G)
+	for c: Array in [[14, 8, "laundry"], [25, 8, "diner"], [19, 11, "yard"], [20, 11, "yard"], [28, 11, "diner"], [8, 11, "rooms"], [12, 15, "rooms"], [12, 24, "rooms"], [35, 11, "garage"], [31, 20, "garage"]]:
+		put(d, c[0], c[1], G, "D", {"on": c[2]}, 1 if c[0] in [14, 25, 12, 31] else 0)
+	boards(d, 8, 19, G, false, 3)
+	for c: Array in [[17, 5], [22, 5], [10, 5], [5, 8], [29, 5], [34, 5], [38, 8], [5, 15], [5, 23], [8, 28], [38, 16], [38, 24], [34, 28], [17, 28], [26, 28]]:
+		boards(d, c[0], c[1], G)
+	for c: Array in [[17, 1], [23, 1], [10, 1], [30, 1], [36, 1], [1, 8], [1, 16], [1, 24], [8, 32], [17, 32], [27, 32], [35, 32], [42, 9], [42, 17], [42, 25]]:
+		put(d, c[0], c[1], G, "W")
+	# the lobby
+	for x: int in [18, 19, 20, 21]:
+		put(d, x, 9, G, "S")
+	prop(d, "front_desk", 58.5, 21.4, 180.0, 4.5)
+	prop(d, "key_rack", 58.5, 18.2, 180.0, 5.75)
+	prop(d, "luggage", 71.4, 28.6, -30.0, 4.5)
+	prop(d, "luggage", 46.8, 19.2, 40.0, 4.5)
+	put(d, 16, 7, G, "p", {}, 1)
+	put(d, 16, 10, G, "o")
+	put(d, 22, 10, G, "o")
+	put(d, 23, 7, G, "p", {}, 3)
+	for x: float in [51.0, 58.5, 66.0]:
+		prop(d, "pendant_lamp", x, 24.5, 0.0, 4.5)
+	for x: float in [50.0, 67.0]:
+		d.meta.props.append({"light": [1.0, 0.86, 0.68], "pos": [x, 7.3, 24.5], "energy": 3.6, "range": 19.0})
+	sells(d, {"sell": "weapon", "id": "pistol", "price": 300}, 15, 10, "s", G)
+	sells(d, {"sell": "weapon", "id": "smg", "price": 900}, 24, 10, "s", G)
+	sells(d, {"sell": "ammo"}, 24, 6, "n", G)
+	sells(d, {"sell": "health"}, 15, 6, "n", G)
+	sells(d, {"sell": "wire", "wire": "laundry", "price": 750, "name": "Open the laundry"}, 15, 7, "w", G)
+	sells(d, {"sell": "wire", "wire": "diner", "price": 750, "name": "Open the diner"}, 24, 7, "e", G)
+	sells(d, {"sell": "wire", "wire": "yard", "price": 1000, "name": "Open the courtyard"}, 18, 10, "s", G)
+	# the laundry, with the stairs down
+	for x: float in [19.4, 20.4, 21.4, 24.6, 25.6, 26.6, 34.0, 35.0]:
+		prop(d, "washer", x, 18.7, 180.0, 4.5)
+	prop(d, "luggage", 20.0, 31.0, 80.0, 4.5)
+	for x: float in [21.0, 36.0]:
+		d.meta.props.append({"light": [0.85, 0.95, 1.0], "pos": [x, 7.3, 24.0], "energy": 3.6, "range": 19.0})
+	sells(d, {"sell": "weapon", "id": "shotgun", "price": 1200}, 12, 6, "n", G)
+	sells(d, {"sell": "perk", "id": "fast_hands", "needs": "power"}, 12, 10, "s", G)
+	sells(d, {"sell": "wire", "wire": "rooms", "price": 1000, "name": "Open the rooms"}, 9, 10, "s", G)
+	sells(d, {"sell": "trap", "wire": "zap_laundry", "needs": "power"}, 13, 7, "e", G)
+	arc(d, "zap_laundry", 13, 8, 90, G)
+	# the diner
+	for i in 5:
+		prop(d, "diner_counter", 87.0 + i * 3.0, 21.0, 180.0, 4.5)
+	for i in 7:
+		prop(d, "diner_stool", 87.0 + i * 1.9, 22.3, 180.0, 4.5)
+	for x: float in [89.0, 95.0, 111.0]:
+		prop(d, "diner_table", x, 30.6, 180.0, 4.5)
+		prop(d, "diner_booth", x - 1.12, 30.6, -90.0, 4.5)
+		prop(d, "diner_booth", x + 1.12, 30.6, 90.0, 4.5)
+	prop(d, "jukebox", 112.2, 28.0, 270.0, 4.5)
+	prop(d, "coffee_urn", 88.0, 20.9, 180.0, 5.565)
+	prop(d, "pie_case", 92.4, 20.9, 180.0, 5.565)
+	for x: float in [84.0, 93.0, 102.0, 110.0]:
+		prop(d, "pendant_lamp", x, 25.5, 0.0, 4.5)
+	for x: float in [84.0, 97.0, 109.0]:
+		d.meta.props.append({"light": [1.0, 0.86, 0.68], "pos": [x, 7.3, 25.0], "energy": 3.6, "range": 19.0})
+	put(d, 27, 6, G, "L", {"item": "van_part"})
+	sells(d, {"sell": "weapon", "id": "rifle", "price": 1600}, 31, 6, "n", G)
+	sells(d, {"sell": "armor"}, 26, 10, "s", G)
+	sells(d, {"sell": "perk", "id": "long_stride", "needs": "power"}, 26, 6, "w", G)
+	sells(d, {"sell": "wire", "wire": "garage", "price": 1250, "name": "Open the garage"}, 34, 10, "s", G)
+	# the rooms at the back
+	for c: Array in [[24.0, 42.0, 180.0], [30.4, 42.0, 180.0], [24.0, 79.5, 0.0], [30.6, 65.0, 180.0]]:
+		prop(d, "motel_bed", c[0], c[1], c[2], 4.5)
+	for c: Array in [[20.0, 50.0], [32.5, 78.0]]:
+		prop(d, "luggage", c[0], c[1], c[0] * 9.0, 4.5)
+	for c: Array in [[27.4, 56.5, 0.0, 4.5], [33.6, 60.6, 180.0, 4.5], [30.0, 83.5, 0.0, 4.5], [21.0, 56.5, 0.0, 9.0], [27.6, 83.5, 0.0, 9.0], [56.0, 18.6, 180.0, 9.0]]:
+		prop(d, "dresser", c[0], c[1], c[2], c[3])
+	for c: Array in [[6, 13, G], [10, 17, G], [6, 25, G], [6, 13, U], [10, 26, U], [6, 23, U], [15, 9, U], [24, 9, U]]:
+		put(d, c[0], c[1], c[2], "o")
+	for c: Array in [[16, 9, U, 1], [23, 7, U, 3]]:
+		put(d, c[0], c[1], c[2], "p", {}, c[3])
+	for z: float in [46.0, 70.0]:
+		d.meta.props.append({"light": [1.0, 0.72, 0.6], "pos": [26.0, 7.3, z], "energy": 3.6, "range": 19.0})
+	sells(d, {"sell": "weapon", "id": "crossbow", "price": 1500}, 6, 18, "s", G)
+	sells(d, {"sell": "perk", "id": "thick_skin", "needs": "power"}, 6, 27, "s", G)
+	sells(d, {"sell": "ammo"}, 11, 21, "e", G)
+	sells(d, {"sell": "wire", "wire": "rooms", "price": 1000, "name": "Open the rooms"}, 13, 16, "w", G)
+	# the courtyard and its pool
+	fill(d, 18, 17, 24, 22, G, "'")
+	prop(d, "pool_deck", 64.5, 60.0, 0.0, 4.5)
+	put(d, 21, 24, G, "Z", {"zone": "pool", "w": 5, "d": 3})
+	# posts and railings: what makes a ledge a gallery
+	for i in 5:
+		for x: float in [42.2, 89.8]:
+			prop(d, "gallery_post", x, 39.6 + i * 10.5, 0.0, 4.5)
+	for i in 4:
+		prop(d, "gallery_post", 50.4 + i * 10.0, 38.8, 0.0, 4.5)
+	for i in 15:
+		if i not in [8, 9, 10]:
+			prop(d, "gallery_rail", 41.9, 40.5 + i * 3.0, 90.0, 9.0)
+		if i not in [5, 6, 7]:
+			prop(d, "gallery_rail", 90.1, 40.5 + i * 3.0, 90.0, 9.0)
+	for i in 16:
+		prop(d, "gallery_rail", 43.5 + i * 3.0, 38.9, 0.0, 9.0)
+	for c: Array in [[41.0, 82.4, 180.0], [91.4, 82.4, 180.0]]:
+		prop(d, "gallery_rail", c[0], c[1], c[2], 9.0)
+	prop(d, "ice_machine", 50.0, 36.6, 180.0, 9.0)
+	prop(d, "ice_machine", 72.0, 83.4, 0.0, 4.5)
+	put(d, 26, 12, G, "v", {}, 2)
+	for c: Array in [[16, 13], [27, 13], [16, 26], [27, 26], [16, 19], [27, 18]]:
+		put(d, c[0], c[1], G, "o")
+	for c: Array in [[51.0, 51.0, 170.0], [55.0, 48.4, 100.0], [77.5, 55.0, 250.0], [77.0, 64.0, 280.0], [58.0, 72.4, 10.0], [66.0, 72.4, -14.0]]:
+		prop(d, "lounger", c[0], c[1], c[2], 4.5)
+	for c: Array in [[52.6, 48.6], [78.4, 59.6], [62.0, 73.4]]:
+		prop(d, "parasol", c[0], c[1], 0.0, 4.5)
+	for c: Array in [[48.0, 79.0], [84.6, 79.6]]:
+		prop(d, "cactus", c[0], c[1], c[0], 4.5)
+	for c: Array in [[53.0, 45.0], [74.0, 45.0], [48.0, 66.0], [83.0, 66.0], [63.0, 80.0]]:
+		d.meta.props.append({"light": [1.0, 0.72, 0.86] if c[0] > 60.0 else [0.7, 0.9, 1.0], "energy": 3.4, "range": 16.0, "pos": [c[0], 8.4, c[1]], "on": "power"})
+	sells(d, {"sell": "random"}, 22, 27, "s", G)
+	sells(d, {"sell": "wire", "wire": "garage", "price": 1250, "name": "Open the garage"}, 30, 21, "e", G)
+	sells(d, {"sell": "ammo"}, 24, 12, "n", G)
+	# the garage: the van in the middle of the zone to hold, and the way out at the driver's door
+	prop(d, "getaway_van", 106.5, 61.5, 180.0, 4.5)
+	put(d, 35, 20, G, "Z", {"zone": "van", "w": 4, "d": 4})
+	put(d, 36, 20, G, "X", {"dx": -0.2, "dz": 1.2})
+	prop(d, "gas_pump", 98.0, 82.0, 0.0, 4.5)
+	for c: Array in [[37, 27, "0"], [32, 12, "b"], [37, 15, "r"], [37, 18, "r"], [33, 27, "b"], [32, 24, "0"], [36, 12, "r"], [32, 26, "x"]]:
+		put(d, c[0], c[1], G, c[2], {}, 3 if c[2] == "r" and c[1] != 12 else 0)
+	for z: float in [40.0, 56.0, 74.0]:
+		d.meta.props.append({"light": [1.0, 0.9, 0.7], "pos": [104.0, 7.3, z], "energy": 3.6, "range": 19.0})
+	sells(d, {"sell": "upgrade", "needs": "power"}, 37, 22, "e", G)
+	sells(d, {"sell": "weapon", "id": "grenade_launcher", "price": 2400}, 37, 13, "e", G)
+	sells(d, {"sell": "trap", "wire": "zap_garage", "needs": "power"}, 32, 19, "w", G)
+	arc(d, "zap_garage", 32, 20, 90, G)
+	sells(d, {"sell": "health"}, 36, 27, "s", G)
+	# ---- the cellar: boilers, the generator, and a tunnel under the pool to the garage
+	fill(d, 10, 7, 20, 16, C, ".")
+	fill(d, 21, 13, 32, 15, C, ".")
+	ramp(d, 10, 8, C, "<")
+	ramp(d, 33, 14, C, ">")
+	prop(d, "generator", 57.0, 28.0, 180.0)
+	put(d, 17, 10, C, ")", {"switch": "lever", "wire": "power"}, 2)
+	for c: Array in [[14, 14, "x"], [12, 16, "0"], [19, 7, "0"], [18, 7, "b"], [24, 15, "b"], [30, 13, "0"]]:
+		put(d, c[0], c[1], C, c[2])
+	prop(d, "pipes", 45.0, 49.8, 180.0, 1.8)
+	prop(d, "pipes", 78.0, 46.8, 180.0, 1.8)
+	for c: Array in [[13, 9], [17, 13], [24, 14], [30, 14], [29, 19]]:
+		put(d, c[0], c[1], C, "l", {"color": "#ffc890", "energy": 3.0, "range": 12.0})
+	# where the pipes come in from outside, they do too
+	fill(d, 26, 18, 32, 20, C, ".")
+	boards(d, 28, 17, C)
+	put(d, 28, 16, C, ".")
+	put(d, 27, 19, C, "W")
+	put(d, 31, 19, C, "W")
+	fill(d, 10, 19, 16, 21, C, ".")
+	boards(d, 13, 18, C)
+	put(d, 13, 17, C, ".")
+	put(d, 11, 20, C, "W")
+	put(d, 15, 20, C, "W")
+	sells(d, {"sell": "weapon", "id": "plasma", "price": 2600}, 20, 10, "e", C)
+	sells(d, {"sell": "ammo"}, 10, 12, "w", C)
+	# ---- the gallery: rooms to the west, the landlord's flat over the lobby, and a terrace on the garage
+	fill(d, 0, 0, 43, 33, U, "~")
+	room(d, 5, 11, 12, 19, U)
+	room(d, 5, 19, 12, 28, U)
+	room(d, 14, 5, 25, 11, U)
+	fill(d, 5, 5, 13, 10, U, ",")
+	fill(d, 26, 5, 38, 10, U, ",")
+	fill(d, 31, 12, 38, 28, U, ",")
+	fill(d, 26, 11, 38, 11, U, "#")
+	fill(d, 13, 12, 30, 12, U, ",")
+	for c: Array in [[33, 15], [36, 18], [34, 22], [36, 26]]:
+		put(d, c[0], c[1], U, "=", {}, c[1] % 2)
+	for c: Array in [[100.0, 62.0, 200.0], [104.0, 63.0, 170.0], [102.0, 77.0, 30.0]]:
+		prop(d, "lounger", c[0], c[1], c[2], 9.0)
+	prop(d, "parasol", 102.0, 60.6, 0.0, 9.0)
+	fill(d, 13, 12, 13, 27, U, ",")
+	fill(d, 30, 12, 30, 27, U, ",")
+	put(d, 13, 11, U, "#")
+	for x in range(32, 38):
+		put(d, x, 28, U, "=")
+	for y in range(13, 28):
+		put(d, 38, y, U, "=", {}, 1)
+	ramp(d, 14, 25, G, "^")
+	put(d, 14, 23, U, ",")
+	ramp(d, 29, 22, G, "^")
+	put(d, 29, 20, U, ",")
+	for c: Array in [[12, 15, "suite"], [12, 24, "suite"], [19, 11, "flat"]]:
+		put(d, c[0], c[1], U, "D", {"on": c[2]}, 1 if c[0] == 12 else 0)
+	boards(d, 8, 19, U, false, 3)
+	for c: Array in [[8, 11], [14, 8], [25, 8], [35, 11]]:
+		boards(d, c[0], c[1], U)
+	for c: Array in [[7, 7], [11, 6], [28, 7], [33, 6], [37, 8]]:
+		put(d, c[0], c[1], U, "W")
+	for c: Array in [[24.0, 42.0], [24.0, 65.0], [30.4, 65.0]]:
+		prop(d, "motel_bed", c[0], c[1], 180.0, 9.0)
+	prop(d, "front_desk", 53.4, 29.4, 0.0, 9.0)
+	prop(d, "motel_bed", 72.0, 19.6, 180.0, 9.0)
+	prop(d, "luggage", 48.4, 31.0, 30.0, 9.0)
+	put(d, 7, 21, U, "L", {"item": "van_part"})
+	put(d, 23, 9, U, "L", {"item": "van_part"})
+	for z: float in [46.0, 70.0]:
+		d.meta.props.append({"light": [1.0, 0.72, 0.6], "pos": [26.0, 11.8, z], "energy": 3.6, "range": 19.0})
+	for x: float in [51.0, 67.0]:
+		d.meta.props.append({"light": [1.0, 0.8, 0.6], "pos": [x, 11.8, 24.5], "energy": 3.6, "range": 19.0})
+	for c: Array in [[41.0, 38.0], [64.0, 37.5], [91.0, 38.0], [41.0, 74.0], [104.0, 50.0], [104.0, 74.0]]:
+		d.meta.props.append({"light": [1.0, 0.8, 0.62], "energy": 3.6, "range": 19.0, "pos": [c[0], 11.8, c[1]], "on": "power"})
+	sells(d, {"sell": "wire", "wire": "suite", "price": 1000, "name": "Open the upstairs rooms"}, 13, 17, "w", U)
+	sells(d, {"sell": "wire", "wire": "flat", "price": 1500, "name": "Open the landlord's flat"}, 17, 12, "n", U)
+	sells(d, {"sell": "perk", "id": "second_wind", "needs": "power"}, 6, 27, "s", U)
+	sells(d, {"sell": "weapon", "id": "rail", "price": 2800}, 11, 21, "e", U)
+	sells(d, {"sell": "ammo"}, 11, 13, "e", U)
+	sells(d, {"sell": "perk", "id": "hot_loads", "needs": "power"}, 21, 6, "n", U)
+	sells(d, {"sell": "weapon", "id": "arc_staff", "price": 3000}, 17, 6, "n", U)
+	sells(d, {"sell": "trap", "wire": "zap_gallery", "needs": "power"}, 23, 12, "n", U)
+	arc(d, "zap_gallery", 24, 12, 90, U)
+	# ---- the road, and what's along it
+	prop(d, "motel_sign", 58.5, 16.2, 180.0, 13.6)
+	d.meta.props[-1]["on"] = "power"
+	prop(d, "mint_sedan", 40.0, 8.0, 12.0, 4.5)
+	prop(d, "repo_car", 80.0, 7.4, -20.0, 4.5)
+	prop(d, "road_sign", 100.0, 4.0, 180.0, 4.5)
+	for i in 9:
+		prop(d, "road", -56.0 + i * 30.0, -9.0, 180.0, 4.52)
+	for i in 8:
+		prop(d, "telephone_pole", -40.0 + i * 28.0, -17.0, 180.0, 4.5)
+	for p: Array in [[-10.0, 30.0], [-16.0, 74.0], [144.0, 20.0], [150.0, 66.0], [30.0, 116.0], [96.0, 118.0]]:
+		prop(d, "cactus", p[0], p[1], p[0] * 7.0, 4.5)
+	for p: Array in [[-8.0, 52.0], [-20.0, 10.0], [140.0, 44.0], [146.0, 90.0], [60.0, 112.0], [120.0, 110.0], [6.0, 108.0]]:
+		prop(d, "sagebrush", p[0], p[1], p[1] * 11.0, 4.5)
+	for p: Array in [[-90.0, -120.0, 15.0], [50.0, -180.0, -10.0], [190.0, -110.0, 30.0], [260.0, 60.0, 80.0], [-170.0, 80.0, 100.0], [90.0, 260.0, 12.0]]:
+		prop(d, "mesa", p[0], p[1], p[2], 3.5)
 	return d
 
 
@@ -1883,7 +2205,7 @@ static func _whiteout() -> LevelData:
 	var d := LevelData.blank(50, 38, 2, "~")
 	room(d, 0, 0, 49, 37, 0, ",")
 	d.meta = {"name": "Whiteout", "id": "whiteout", "mode": "mission", "themes": ["snowfield", "snowfield"], "reward": 1100,
-		"auto_lights": true, "auto_light_step": 3, "music": "synth:ambient", "combat_music": "synth:combat",
+		"auto_lights": true, "auto_light_step": 3, "music": "list:cold", "combat_music": "list:combat",
 		"weather": {"kind": "snow", "degrees": -5, "inside": 3, "wind_from": 300, "shift": 22, "when": {"beacon": "blizzard"}},
 		"survival": {"start": {"food": 50, "water": 42}},
 		"areas": [

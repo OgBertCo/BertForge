@@ -25,6 +25,7 @@ func _ready() -> void:
 	await _mission()
 	await _mission_fail()
 	await _leftovers()
+	_gone()
 	if FileAccess.file_exists(TEST_SAVE):
 		SafeFile.remove(TEST_SAVE)
 	for r in results:
@@ -693,3 +694,25 @@ func _come_and_go(look: bool) -> void:
 	for n: Node in [dir, hud, level]:
 		n.queue_free()
 	await frames(3)
+
+
+## Somebody who has been taken out of the game: whoever counts them or looks at them has to notice.
+func _gone() -> void:
+	var o := Objectives.Escort.new()
+	var here := ForgeNPC.new()
+	var gone := ForgeNPC.new()
+	here.following = true
+	o.npcs = [gone, here]
+	gone.free()
+	var said := Lang.open(o.progress_text())
+	check("a survivor who's gone isn't counted, the others are (%s)" % said, said.contains("1/2"))
+	here.free()
+	var h := Hints.new()
+	var p := ForgePlayer.new()
+	var seen := Node3D.new()
+	h.player = p
+	p.focus = seen
+	seen.free()
+	check("nor does a prompt look at what isn't there any more", ["zipline", "hook", "behind", "body"].all(func(w: String) -> bool: return h._is(w) == false))
+	h.free()
+	p.free()

@@ -19,6 +19,7 @@ var combat := false            # fighting stance: knees bent, weight forward
 var blade_guard := false       # a blade held up and across (block)
 var tipsy := 0.0                  # how drunk they look, 0 to 1 (Tipsy)
 var drinks := false               # something raised to the mouth
+var punches := false              # both fists going as fast as they can (FistStorm)
 var sitting := false
 var stance := ""               # the whole body busy with something: raise (about to strike) | climb | swim | hang | down | sit | ride
 var climb_step := 0.0          # metres up the ladder, which moves the hands and feet (climb)
@@ -206,8 +207,8 @@ func slash(kind: String) -> void:
 	_slash_kind = kind
 
 
-func flash() -> void:
-	_flash = 1.0
+func flash(k := 1.0) -> void:
+	_flash = maxf(_flash, k)
 
 
 func flinch() -> void:
@@ -239,6 +240,23 @@ func head_box() -> AABB:
 	if part_mesh.has("head") and is_instance_valid(part_mesh.head) and (part_mesh.head as MeshInstance3D).mesh:
 		return (part_mesh.head as MeshInstance3D).mesh.get_aabb()
 	return AABB(Vector3(-0.13, 0, -0.13), Vector3(0.26, 0.3, 0.26))
+
+
+## Where the mouth is, in the space of the head.
+func mouth() -> Vector3:
+	var b := head_box()
+	return Vector3(b.get_center().x, b.position.y + b.size.y * 0.24, b.end.z)
+
+
+## Something between their lips, pointing away from them. It goes with everything else they hold (detach_all).
+func put_in_mouth(node: Node3D) -> void:
+	if not parts.has("head"):
+		return
+	var holder := Node3D.new()
+	holder.position = mouth()
+	(parts.head as Node3D).add_child(holder)
+	holder.add_child(node)
+	_held["mouth"] = holder
 
 
 ## Off: only the shadow stays (your own body in first person).
@@ -505,7 +523,14 @@ func _pose_actions() -> void:
 	if drinks:                      # hand to the mouth, head back
 		_pose("arm_r", Vector3(-1.65, 0.62, 0.0))
 		_pose("forearm_r", Vector3(-0.85, 0.45, 0))
-		_pose("head", Vector3(-0.32, -0.12, 0))
+		_pose("head", Vector3(-0.32 if not _held.has("mouth") else 0.06, -0.12, 0))
+		return
+	if punches:
+		for x: float in [-1.0, 1.0]:
+			var u := 0.5 + 0.5 * sin(_t * 46.0 + (PI if x < 0.0 else 0.0))
+			var k := "r" if x < 0.0 else "l"
+			parts["arm_" + k].rotation = Vector3(lerpf(-0.75, -1.62, u), lerpf(0.10, -0.24, u) * x, 0.0)
+			parts["forearm_" + k].rotation = Vector3(lerpf(-1.75, -0.05, u), 0, 0)
 		return
 	if blade_guard:
 		_pose("arm_r", Vector3(-1.2, 0.6, 0.1))

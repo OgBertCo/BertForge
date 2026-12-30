@@ -16,6 +16,7 @@ const SWIM := 2
 const RIDE := 4                 # elevators
 const ZIP := 8                  # ziplines
 const HOOK := 16                # grapple points with a ledge
+const BREAK := 32               # in through a boarded-up window (Boards): only enemies do
 
 var data: LevelData
 var markers := {}              # char -> Array of {cell, pos, rot, opts}
@@ -26,6 +27,7 @@ var pickups: PickupMap          # where everything lies that can be picked up; n
 var ziplines: Array[Zipline] = []
 var grapples: Array[GrapplePoint] = []
 var flag_stands: Array[FlagStand] = []
+var _sills := {}                # Vector3i -> true: a window only enemies climb through (Boards)
 var vehicles: Array[Vehicle] = []        # what can be driven (§4.14)
 var _drive: DriveMap
 var room_of := {}              # point id -> room index
@@ -44,6 +46,8 @@ var falls: Falls               # puts back whoever drops out of the level (§10.
 var weather: Weather           # rain, snow, wind (§10.14); its `on` says whether there is any
 var under_water: UnderWater
 var stealth: Stealth           # who has noticed what, the alarm, light and dark (§7.13)
+var shine := 1.0               # how much of the sky's light there is (Blackout)
+var _blackout: Blackout
 var drops := false             # is there anywhere to fall out of it? Then those who think for themselves look where they step
 var land: Land                 # hills and roads (§10.16); null on level ground
 var _broken := {}
@@ -135,6 +139,21 @@ func build() -> void:
 		areas.setup(self)
 
 
+## The lights go out, or come back (§10.18).
+func blackout(yes: bool) -> void:
+	if _blackout == null:
+		if not yes:
+			return
+		_blackout = Blackout.new()
+		_blackout.setup(self)
+		add_child(_blackout)
+	_blackout.turn(yes)
+
+
+func is_dark() -> bool:
+	return _blackout != null and _blackout.out
+
+
 ## More than two pieces across (LevelMesher): what's far away is drawn more simply then.
 func wide() -> bool:
 	return maxi(data.width, data.height) > LevelMesher.PIECE * 2
@@ -216,6 +235,26 @@ func _build_environment() -> void:
 
 static func _ground_material(theme_id: String) -> Material:
 	return LevelMesher.material(theme_id, "ground" if Registry.theme(theme_id).has("ground") else "floor")
+
+
+## What each surface pattern sounds like to walk on (the numbers: themes), where its row has no "steps" of its own.
+const FEET := {0: "stone", 1: "tile", 2: "wood", 3: "stone", 4: "tile", 5: "metal", 6: "grate", 7: "soft", 8: "stone", 9: "soft", 10: "tile", 11: "metal", 12: "tile", 13: "grass", 14: "dirt",
+	15: "wood", 16: "stone"}
+
+
+## What's under somebody's feet, for the sound of their steps: stone, tile, wood, metal, grate, soft, grass, dirt, gravel, sand, snow or mud.
+func underfoot(at: Vector3) -> String:
+	var c := LevelData.world_to_cell(at)
+	var inside := data.roofed(c.x, c.y, c.z)
+	if weather and weather.on and weather.cover > 0.3 and weather.open_at(at + Vector3.UP):
+		return weather.lies()
+	var row := {}
+	if land and not inside:
+		row = Land.ground(land.look_at(at.x, at.z))
+	if row.is_empty():
+		var th: Dictionary = Registry.theme(data.theme_for(c.z))
+		row = th.get("ground", {}) if th.has("ground") and not inside else th.get("floor", {})
+	return str(row.get("steps", FEET.get(int(row.get("pattern", 0)), "stone")))
 
 
 ## The theme of the walls here: the storey's, or that of the last of the sidecar's "walls" the cell is in (§10.4).
@@ -446,6 +485,8 @@ func _spawn_cell(c: String, info: Dictionary) -> void:
 		return
 	node.position = pos
 	node.rotation.y = -info.rot * PI / 2.0
+	if node is TriggerZone:                        # beside something, not in the middle of its cell
+		node.position += node.basis * Vector3(float(o.get("dx", 0.0)), 0.0, float(o.get("dz", 0.0)))
 	node.set_meta("cell", cell)
 	node.set_meta("key", LevelData.key(cell.z, cell.x, cell.y))
 	placed[LevelData.key(cell.z, cell.x, cell.y)] = node
@@ -554,6 +595,12 @@ func _spawn_props() -> void:
 			var b := BuySpot.make(p)
 			b.level = self
 			node = b
+		elif p.has("boards"):
+			var b := Boards.make(p)
+			b.level = self
+			node = b
+		elif p.has("arc"):
+			node = ArcGate.make(p)
 		else:
 			var prop_id := str(p.get("prop", ""))
 			if Registry.vehicles.has(prop_id):
@@ -598,7 +645,7 @@ func pid(x: int, y: int, f: int) -> int:
 
 
 func walkable(x: int, y: int, f: int, how := 0) -> bool:
-	if not data.inside(x, y, f):
+	if not data.inside(x, y, f) or not how & BREAK and _sills.has(Vector3i(x, y, f)):
 		return false
 	var c := data.ch(x, y, f)
 	if c == "," or c == "." or not _broken.is_empty() and _broken.has(LevelData.key(f, x, y)):
@@ -633,6 +680,10 @@ var _deep := false               # is there water to swim in
 
 func build_graph() -> void:
 	_graphs.clear()
+	_sills.clear()
+	for p: Dictionary in data.meta.get("props", []):
+		if p.has("boards") and p.get("window", false) == true:
+			_sills[LevelPiece.cell_of(data, p)] = true
 	_deep = water != null and water.cells.values().any(func(w: Dictionary) -> bool: return w.deep)
 	ai_elevators = bool(data.meta.get("ai_elevators", ProjectSettings.get_setting("bert_forge/ai_elevators", false)))
 	astar = graph_for(CLIMB)
@@ -666,6 +717,8 @@ func graph_for(how: int) -> AStar3D:
 		how &= ~ZIP
 	if not grapples.any(func(g: GrapplePoint) -> bool: return g.lands):
 		how &= ~HOOK
+	if _sills.is_empty():
+		how &= ~BREAK
 	if not _graphs.has(how):
 		_graphs[how] = _make_graph(how)
 		for id: int in _blocked:
@@ -675,6 +728,7 @@ func graph_for(how: int) -> AStar3D:
 
 
 const STEPS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]
+const SILL := 5.0                # a boarded-up window counts for as many cells: rather a few steps round than through another one
 
 func _make_graph(how: int) -> AStar3D:
 	var graph := AStar3D.new()
@@ -690,7 +744,7 @@ func _make_graph(how: int) -> AStar3D:
 					continue
 				if walkable(x, y, f, how):
 					go[pid(x, y, f)] = 2 if LevelData.is_ramp(c) else 3 if LevelData.is_door(c) else 1
-					graph.add_point(pid(x, y, f), _point_pos(x, y, f))
+					graph.add_point(pid(x, y, f), _point_pos(x, y, f), SILL if how & BREAK and _sills.has(Vector3i(x, y, f)) else 1.0)
 	var corners := _taken_corners()
 	for f in data.floors():
 		for y in data.height:
@@ -863,12 +917,27 @@ func leg(from: Vector3, goal: Vector3) -> Vector3:
 	return nearest_floor(Vector3(from.x, data.street() * H, from.z) + to.normalized() * LEG)
 
 
-func reachable(from: Vector3, to: Vector3) -> bool:
-	var a := _nearest_id(astar, from)
-	var b := _nearest_id(astar, to)
+func reachable(from: Vector3, to: Vector3, how := CLIMB) -> bool:
+	var g := astar if how == CLIMB else graph_for(how)
+	var a := _nearest_id(g, from)
+	var b := _nearest_id(g, to)
 	if a < 0 or b < 0:
 		return false
-	return a == b or astar.get_id_path(a, b).size() > 0
+	return a == b or g.get_id_path(a, b).size() > 0
+
+
+## How many metres it is on foot, INF if there's no way.
+func way_length(from: Vector3, to: Vector3, how := CLIMB) -> float:
+	var g := astar if how == CLIMB else graph_for(how)
+	var a := _nearest_id(g, from)
+	var b := _nearest_id(g, to)
+	if a < 0 or b < 0:
+		return INF
+	var way := g.get_point_path(a, b)
+	var out := 0.0 if not way.is_empty() else INF
+	for i in range(1, way.size()):
+		out += way[i - 1].distance_to(way[i])
+	return out
 
 
 ## The middle of the nearest cell somebody could stand in.

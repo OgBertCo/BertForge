@@ -6,7 +6,19 @@ extends Node3D
 
 const COLORS := {"areas": Color("#7dff8a"), "music_zones": Color("#d48cff")}
 const NAMES := {"areas": "Area", "music_zones": "Music zone"}
-const TRACKS := ["synth:ambient", "synth:chill", "synth:tension", "synth:combat"]
+
+
+## What a level can play: the lists of the engine and the game, and then every piece by itself.
+static func tracks() -> Array:
+	var out := []
+	for id: String in MusicPieces.LISTS.keys() + Registry.music_lists.keys():
+		if not out.has("list:" + id):
+			out.append("list:" + id)
+	for id: String in MusicPieces.PIECES.keys() + Registry.music_pieces.keys() + MusicSynth.STYLES.keys():
+		if not out.has("synth:" + id):
+			out.append("synth:" + id)
+	return out
+
 
 var ed: LevelEditor
 var redraw := {}                 # {table, index}: the next rectangle replaces that one's
@@ -115,7 +127,7 @@ func add(table: String, a: Vector3i, b: Vector3i) -> Dictionary:
 		z["id"] = "area_%d" % n
 		z["name"] = "Area %d" % n
 	else:
-		z["track"] = TRACKS[0]
+		z["track"] = tracks()[0]
 	ed.data.meta[table].append(z)
 	return {"type": "zone", "table": table, "index": ed.data.meta[table].size() - 1}
 
@@ -180,10 +192,10 @@ func inspect(sel: Dictionary, box: VBoxContainer) -> void:
 		choose.call("weather", skies, skies.map(func(w: String) -> String: return str(Weather.row(w).get("name", w)) if w != "" else "(no change)"), str(z.get("weather", "")),
 			func(w: String) -> void: put.call("weather", w, ""))
 	else:
-		var tracks: Array = TRACKS.duplicate()
-		if not tracks.has(str(z.get("track", ""))):
-			tracks.append(str(z.get("track", "")))
-		choose.call("track", tracks, tracks, str(z.get("track", "")), func(t: String) -> void: put.call("track", t, null))
+		var those := tracks()
+		if not those.has(str(z.get("track", ""))):
+			those.append(str(z.get("track", "")))
+		choose.call("track", those, those, str(z.get("track", "")), func(t: String) -> void: put.call("track", t, null))
 	var floors: Array = [-1] + range(ed.data.floors())
 	choose.call("storey", floors, floors.map(func(f: int) -> String: return "all" if f < 0 else str(f + 1)), int(z.get("storey", -1)), func(f: int) -> void: put.call("storey", f, null))
 	var row := UiKit.hbox(4)

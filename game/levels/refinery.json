@@ -1,8 +1,8 @@
 {
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "id": "refinery",
   "mode": "mission",
-  "music": "synth:tension",
+  "music": "list:tension",
   "music_zones": [
     {
       "rect": [
@@ -12,7 +12,7 @@
         19
       ],
       "storey": 1,
-      "track": "synth:ambient"
+      "track": "list:calm"
     }
   ],
   "name": "Refinery",

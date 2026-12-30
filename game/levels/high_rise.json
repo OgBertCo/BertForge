@@ -3,7 +3,7 @@
   "auto_light_step": 5,
   "auto_lights": true,
   "basements": 1,
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "companions": [
     [
       "mox",
@@ -38,7 +38,7 @@
   ],
   "id": "high_rise",
   "mode": "mission",
-  "music": "synth:ambient",
+  "music": "list:calm",
   "name": "High Rise",
   "objectives": [
     {

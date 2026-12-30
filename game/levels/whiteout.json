@@ -80,7 +80,7 @@
   ],
   "auto_light_step": 3,
   "auto_lights": true,
-  "combat_music": "synth:combat",
+  "combat_music": "list:combat",
   "hints": [
     {
       "late": 3.0,
@@ -97,7 +97,7 @@
   ],
   "id": "whiteout",
   "mode": "mission",
-  "music": "synth:ambient",
+  "music": "list:cold",
   "name": "Whiteout",
   "objectives": [
     {

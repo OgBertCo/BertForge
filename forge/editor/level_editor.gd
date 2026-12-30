@@ -860,7 +860,7 @@ func watch_row() -> Dictionary:
 ## A flag or a buying point where the cursor is.
 func stand_row() -> Dictionary:
 	var p := _prop_cursor()
-	return FlagStand.put(brush.row, p) if brush.row.has("flag") else BuySpot.put(data, brush.row, p, prop_yaw)
+	return Stands.put(data, brush.row, p, prop_yaw)
 
 
 func _rebuild_grid() -> void:
@@ -1507,8 +1507,8 @@ func _eyedrop() -> void:
 		elif p.has("camera") or p.has("alarm"):
 			select_brush(EditorCatalog.by_id("watch:" + (str(p.camera) if p.has("camera") else "alarm")))
 			prop_yaw = float(p.get("yaw", 0.0))
-		elif p.has("flag") or p.has("sell"):
-			select_brush(EditorCatalog.by_id("flag:" + str(p.flag) if p.has("flag") else "sell:" + str(p.sell)))
+		elif Stands.is_one(p):
+			select_brush(EditorCatalog.by_id(Stands.brush(p)))
 			prop_yaw = float(p.get("yaw", 0.0))
 		return
 	if _hover.x < 0:
@@ -2246,8 +2246,9 @@ func _fields_for(ch: String, o := {}) -> Array:
 				"blinking": [["time", "number", 2], ["gone", "number", 2], ["delay", "number", 0]]}.get(kind, [])
 			return [["platform", "choice", MovingPlatform.KINDS.keys()]] + more + [["height", "number", 0], ["w", "number", 1], ["d", "number", 1]]
 		"N", "H": return [["npc", "choice", [""] + Registry.npcs.keys()], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["name", "text"], ["pose", "choice", ["", "sit"]], ["companion", "choice", [""] + Registry.companions.keys()]]
-		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool", true], ["checkpoint", "bool"], ["hint", "text"], ["hint_do", "text"], ["w", "number"], ["d", "number"], ["music", "choice", ["", "synth:ambient", "synth:chill", "synth:tension", "synth:combat"]]]
-		"Z": return [["zone", "text"], ["w", "number"], ["d", "number"]]
+		";": return [["trigger", "text"], ["cutscene", "choice", [""] + _cutscene_ids()], ["once", "bool", true], ["checkpoint", "bool"], ["hint", "text"], ["hint_do", "text"], ["w", "number"], ["d", "number"], ["dx", "number"], ["dz", "number"], ["music", "choice", [""] + EditorZones.tracks()]]
+		"Z": return [["zone", "text"], ["w", "number"], ["d", "number"], ["dx", "number"], ["dz", "number"]]
+		"X": return [["dx", "number"], ["dz", "number"]]
 		"?": return [["prompt", "text"], ["action", "text"], ["dialogue", "choice", [""] + Registry.dialogues.keys()], ["spot", "text"]]
 		"%": return [["tag", "text"], ["unlocks", "choice", ["", "red", "blue", "gold"]], ["dialogue", "choice", [""] + Registry.dialogues.keys()]]
 		"K": return [["tag", "text"], ["hp", "number"]]
@@ -2340,8 +2341,8 @@ func _inspect_prop(i: int) -> void:
 	var is_light := p.has("light")
 	var is_hook := p.has("grapple")
 	var is_watch := p.has("camera") or p.has("alarm")
-	var is_stand := p.has("flag") or p.has("sell")
-	var title := "Flag" if p.has("flag") else BuySpot.name_of(p) if p.has("sell") else "Light" if is_light else wires.title(i) if is_watch else str(GrapplePoint.KINDS.get(str(p.grapple), {}).get("name", "Grapple point")) if is_hook else str(Registry.prop(p.get("prop", "")).get("name", p.get("prop", "")))
+	var is_stand := Stands.is_one(p)
+	var title := Stands.title(p) if is_stand else "Light" if is_light else wires.title(i) if is_watch else str(GrapplePoint.KINDS.get(str(p.grapple), {}).get("name", "Grapple point")) if is_hook else str(Registry.prop(p.get("prop", "")).get("name", p.get("prop", "")))
 	_inspector.add_child(UiKit.label(title, 17, UiKit.TEXT))
 	var pos: Array = p.get("pos", [0, 0, 0])
 	var g := GridContainer.new()
@@ -2527,10 +2528,22 @@ func _inspect_stand(p: Dictionary, g: GridContainer, set_num: Callable) -> void:
 			mark_dirty(false)
 			_refresh_inspector())
 		g.add_child(b)
+	var number := func(text: String, key: String, now: float, most: float, unit := "", step := 1.0) -> void:
+		g.add_child(UiKit.label(text, 14))
+		var sp := SpinBox.new()
+		sp.max_value = most
+		sp.step = step
+		sp.suffix = unit
+		sp.value = now
+		sp.value_changed.connect(func(v: float) -> void: set_num.call(key, -1, v))
+		g.add_child(sp)
 	var says := ""
 	if p.has("flag"):
 		pick.call("team", "flag", FlagStand.TEAMS, ["Red", "Blue"])
-		says = FlagStand.problem(data, p)
+	elif p.has("boards"):
+		number.call("planks", "boards", float(p.boards), Boards.MOST)
+	elif p.has("arc"):
+		number.call("width", "width", float(p.get("width", 2.6)), 8.0, "m", 0.1)
 	else:
 		if p.sell == "weapon":
 			var guns: Array = Registry.weapon_order.filter(func(id: String) -> bool: return Registry.weapons.has(id))
@@ -2544,6 +2557,11 @@ func _inspect_stand(p: Dictionary, g: GridContainer, set_num: Callable) -> void:
 		cost.value = BuySpot.price_of(p)
 		cost.value_changed.connect(func(v: float) -> void: set_num.call("price", -1, v))
 		g.add_child(cost)
+		if p.sell == "trap":
+			number.call("runs for", "for", float(p.get("for", 20.0)), 300.0, "s")
+			number.call("then rests", "rest", float(p.get("rest", 35.0)), 600.0, "s")
+		var wires_here: Array = [""] + Wires.of(data).keys()
+		pick.call("needs power from", "needs", wires_here, wires_here.map(func(w: String) -> String: return w if w != "" else "-"))
 		g.add_child(UiKit.label("says", 14))
 		var called := LineEdit.new()
 		called.text = str(p.get("name", ""))
@@ -2557,7 +2575,7 @@ func _inspect_stand(p: Dictionary, g: GridContainer, set_num: Callable) -> void:
 				p["name"] = t.strip_edges()
 			mark_dirty(false))
 		g.add_child(called)
-		says = BuySpot.problem(data, p)
+	says = Stands.problem(data, p)
 	if says != "":
 		var l := UiKit.label(says, 14, UiKit.WARN)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
