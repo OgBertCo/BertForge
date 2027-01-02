@@ -8,6 +8,11 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.23.2
+
+- **Fixed: `fights_test` failed now and then,** because rockets from one of its levels came after somebody in the next. Nothing in the game itself has changed.
+- **For your game:** nothing to do.
+
 ## 1.23.1
 
 - **Fixed: the sign for your own pod** wrote an error to the log whenever the pod was exactly level with the camera, such as right after climbing out.

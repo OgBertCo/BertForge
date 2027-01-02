@@ -72,6 +72,8 @@ func _saw(what: String) -> bool:
 
 
 func _stage(meta := {}) -> void:
+	for p in get_tree().get_nodes_in_group("projectile"):
+		p.queue_free()                                 # rockets from before would come after whoever is next
 	if level:
 		level.queue_free()
 		director.queue_free()

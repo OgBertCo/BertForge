@@ -6,4 +6,4 @@ extends RefCounted
 ##   the middle one    something new; games go on as they are
 ##   the first one     something a game has to change, spelled out in the changelog
 
-const VERSION := "1.23.1"
+const VERSION := "1.23.2"
