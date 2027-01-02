@@ -8,6 +8,14 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.23.1
+
+- **Fixed: the sign for your own pod** wrote an error to the log whenever the pod was exactly level with the camera, such as right after climbing out.
+- **Fixed: four checks that didn't hold everywhere.** One wrote into a game's own table of props, which can't be done in a game without the sample;
+  one didn't wait for music that still had to be made; one asked a guest before word could have reached them;
+  one counted on rockets that fan out at random to stay together.
+- **For your game:** nothing to do. Coming from 1.23.0 it's worth taking, or `assist_test` fails in a game without the sample.
+
 ## 1.23.0
 
 - **Exoframes** (`docs/ENGINE.md` §4.16). A pod for one pilot that flies, turns and rolls any way it likes, with the pilot to be seen behind the glass. Two arms to begin with: a tap punches, and held down a claw goes out on its cable. What's loose is fetched, held in front as a shield and thrown; people are squeezed or thrown at a wall; guns and grilles are torn off; panels are worked; and a wall will do to swing by. One key folds the arms away for a laser and for rockets that find up to four at once.

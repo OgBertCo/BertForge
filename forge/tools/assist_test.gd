@@ -287,12 +287,13 @@ func _guide() -> void:
 		narrow.set_ch(4, y, 0, "#")
 	var in_the_way := func() -> bool: return LevelValidator.check(narrow).any(func(w: Dictionary) -> bool: return str(w.text).contains("in front of this door"))
 	check("a door with nothing in front of it is fine", not in_the_way.call())
-	Registry.props["test_cupboard"] = {"name": "Cupboard", "group": "Furniture", "hp": 0.0}
+	var had := Registry.props
+	Registry.props = had.merged({"test_cupboard": {"name": "Cupboard", "group": "Furniture", "hp": 0.0}})
 	narrow.meta["props"] = [{"prop": "test_cupboard", "pos": [10.5, 0.0, 16.6], "yaw": 0.0}]
 	check("nor is something beside the way a problem", not in_the_way.call())
 	narrow.meta.props[0].pos = [10.5, 0.0, 10.5]
 	check("but something right behind a door is mentioned", in_the_way.call())
-	Registry.props.erase("test_cupboard")
+	Registry.props = had
 	var said_ := " ".join(LevelValidator.check(wrong).map(func(w: Dictionary) -> String: return str(w.text)))
 	check("the validator names what can't work", ["\"map\" is", "where it is: objective 'a'", "'b': \"at\"", "'nowhere'", "'d': \"guide\"", "'attic'"].all(func(t: String) -> bool: return said_.contains(t)))
 	check("every objective of this game's missions has a place, or says it has none %s" % [bad], bad.is_empty())

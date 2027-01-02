@@ -608,9 +608,10 @@ func _music() -> void:
 	var had := [Registry.music_pieces, Registry.music_lists]
 	Registry.music_pieces = Registry.music_pieces.merged({"t_up": tiny.merged({"rise": true}), "t_fight": tiny, "t_big": tiny.merged({"bpm": 200}, true)})
 	Registry.music_lists = Registry.music_lists.merged({"t_rest": ["t_up"], "t_wave": ["t_fight"], "t_boss": ["t_big"]})
+	Sfx._to_make.clear()                               # what the levels before this one wanted takes long where nothing has been made yet
 	for id: String in ["t_up", "t_fight", "t_big"]:
 		Sfx.prepare_music("synth:" + id)
-	await until(20.0, func() -> bool: return ["t_up", "t_fight", "t_big"].all(func(id: String) -> bool: return Sfx._made.has(id)))
+	await until(60.0, func() -> bool: return ["t_up", "t_fight", "t_big"].all(func(id: String) -> bool: return Sfx._made.has(id)))
 	check("a build-up doesn't start before it has to", not Sfx.rise_music("synth:t_up", 60.0))
 	await _stage({"first": 3.0, "break": 3.6, "boss_every": 2, "bosses": [foe], "music": {"rest": "list:t_rest", "wave": "list:t_wave", "boss": "list:t_boss"}}, [], {"combat_music": "synth:t_big"})
 	var w := _waves()

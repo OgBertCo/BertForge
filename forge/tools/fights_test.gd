@@ -323,6 +323,10 @@ func _shell() -> void:
 	had = player.hp
 	if not out.is_empty():
 		var p: Projectile = out[0]
+		for i in range(1, mini(out.size(), 3)):            # they fan out as they like: two of them close by
+			(out[i] as Projectile).global_position = p.global_position + Vector3(0.0, 0.5 * i, 0.0)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
 		Combat.apply(p, {"amount": 5.0, "source": player, "point": p.global_position, "dir": Vector3.RIGHT, "kind": "bullet"})
 		await frames(2)
 		check("and can be shot down", not is_instance_valid(p) or p._spent or p.is_queued_for_deletion())

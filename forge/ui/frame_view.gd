@@ -315,6 +315,8 @@ func _own_frame(cam: Camera3D) -> void:
 ## Where something is, and how far: at the edge of the picture if it isn't in it.
 func _point_at(cam: Camera3D, n: Node3D, c: Color, what: String) -> void:
 	var at := FrameArm.middle(n)
+	if absf((at - cam.global_position).dot(cam.global_basis.z)) < 0.01:          # exactly beside the eye there's no place for it in the picture
+		at -= cam.global_basis.z * 0.05
 	var box := Rect2(Vector2(64, 54), size - Vector2(128, 210))          # clear of the bars below
 	var p := cam.unproject_position(at) / hud.scale
 	if cam.is_position_behind(at):

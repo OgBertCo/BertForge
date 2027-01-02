@@ -686,7 +686,13 @@ func _space() -> void:
 	if f == null or mine == null:
 		return
 	var key := str(f.get_meta("key"))
-	check("the guest knows which is theirs", (await there("ride", [key])).mine == 0)
+	var told := -1
+	for i in 40:                                       # it's on its way
+		told = (await there("ride", [key])).mine
+		if told == 0:
+			break
+		await secs(0.1)
+	check("the guest knows which is theirs", told == 0)
 	# flying
 	var from := f.global_position
 	await there("keys", [Vector2(1, 0), []])
