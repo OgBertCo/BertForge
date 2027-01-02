@@ -12,8 +12,11 @@ var floor_ := 0
 var _paper: Paper
 
 
-static func open(m: SeenMap, w: Wayfinder, who: Node3D) -> MapPanel:
-	if m.data.meta.get("map", "") == "off":
+static func open(m: SeenMap, w: Wayfinder, who: Node3D) -> ModalPanel:
+	var deck := Space.on_deck(who.global_position) and not (who is ForgePlayer and (who as ForgePlayer).ride.on)
+	if w and m.data.meta.get("map", "") != "off" and not deck and Space.here.halls and not Space.here.halls.known.is_empty():
+		return HallMap.open_for(Space.here.halls, w, who)
+	if m.data.meta.get("map", "") == "off" or not deck:
 		HUD.toast("There's no map of this place", UiKit.DIM)
 		return null
 	var p := MapPanel.new()
@@ -48,8 +51,8 @@ func _build(root: Control) -> void:
 	_paper.fit()
 	var foot := UiKit.hbox(16)
 	body.add_child(foot)
-	for k: Array in [["You", "you", null], ["Goal", "goal", null], ["Door", "", SeenMap.DOOR], ["Stairs", "stairs", SeenMap.STAIRS], ["Ladder", "ladder", SeenMap.LADDER], ["Elevator", "lift", SeenMap.LIFT],
-			["Platform", "platform", SeenMap.DECK, "\""], ["Switch", "switch", SeenMap.SWITCH, ")"], ["Zipline", "rope", null, Zipline.CHAR], ["Grapple point", "hook", null, "hook"]]:
+	for k: Array in [[Lang.later("You"), "you", null], [Lang.later("Goal"), "goal", null], [Lang.later("Door"), "", SeenMap.DOOR], [Lang.later("Stairs"), "stairs", SeenMap.STAIRS], [Lang.later("Ladder"), "ladder", SeenMap.LADDER], [Lang.later("Elevator"), "lift", SeenMap.LIFT],
+			[Lang.later("Platform"), "platform", SeenMap.DECK, "\""], [Lang.later("Switch"), "switch", SeenMap.SWITCH, ")"], [Lang.later("Zipline"), "rope", null, Zipline.CHAR], [Lang.later("Grapple point"), "hook", null, "hook"]]:
 		if k.size() > 3 and (map.level.grapples.is_empty() if k[3] == "hook" else map.data.find_all(k[3]).is_empty()):
 			continue
 		var pair := UiKit.hbox(5)

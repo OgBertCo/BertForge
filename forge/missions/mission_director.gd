@@ -480,7 +480,7 @@ func _check_stage() -> void:
 			return
 	var next := 9999
 	for o: ObjectiveBase in objectives:
-		if o.stage > stage and not o.done and not o.at_end and not o.is_goal:
+		if o.stage > stage and not o.optional and not o.done and not o.at_end and not o.is_goal:
 			next = mini(next, o.stage)
 	if next == 9999:
 		_complete()
@@ -516,6 +516,8 @@ func _push_hud() -> void:
 	var lines := []
 	for o: ObjectiveBase in objectives:
 		if o.stage > stage and not o.done and not o.at_end or o.is_goal and not o.active:
+			continue
+		if o.done and o.stage < stage - 1:          # long done: the list would fill half the screen
 			continue
 		if o.active or o.done or (o.failed and not o.optional):
 			lines.append({"text": _with_due(o), "done": o.done, "failed": o.failed, "optional": o.optional or o.is_goal})

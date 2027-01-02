@@ -1001,7 +1001,7 @@ func _map(file: String, holds: int) -> void:
 	var spots := lv.spawn_points("O")
 	check("all of its %d places for loot can be got to, and all %d starts" % [spots.size(), starts.size()], spots.size() >= holds * 6 and starts.size() >= holds and (spots + starts).all(func(p: Dictionary) -> bool: return lv.reachable(from, p.pos) or not lv.find_path(from, p.pos, BotBrain.WAYS).is_empty()))
 	check("from a roof there's a way to the ground", spots.all(func(p: Dictionary) -> bool: return lv.open_near(p.pos + Vector3.UP * 12.0) != Vector3.INF))
-	check("vehicles of every kind stand about (%d), and get away from there" % lv.vehicles.size(), lv.vehicles.size() >= holds / 4 and Registry.vehicles.keys().all(func(id: String) -> bool: return id.begins_with("try_") or lv.vehicles.any(func(v: Vehicle) -> bool: return v.id == id)))
+	check("vehicles of every kind stand about (%d), and get away from there" % lv.vehicles.size(), lv.vehicles.size() >= holds / 4 and Registry.vehicles.keys().all(func(id: String) -> bool: return id.begins_with("try_") or float(Registry.vehicles[id].get("common", 0.0)) <= 0.0 or lv.vehicles.any(func(v: Vehicle) -> bool: return v.id == id)))
 	var things := lv.find_children("*", "GeometryInstance3D", true, false)
 	var places := things.filter(func(g: GeometryInstance3D) -> bool: return Still.has_place(g)).size()
 	check("what only stands there takes no place in the shader buffer (%d of %d things do)" % [places, things.size()], places < 200)

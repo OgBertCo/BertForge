@@ -33,6 +33,7 @@ Find out which one this folder is before you commit, push, tag, or open an issue
 - Level files are `game/levels/*.txt` + `*.json` (format in `docs/ENGINE.md` §10). Measure a new one with
   `forge/tools/level_report.tscn -- --level=<id>`: levels tend to come out far too short (pacing guide:
   `FORK_WITH_CLAUDE.md` §4.6). Bigger ones need `areas` (§10.8). Rooms to build with: `game/rooms/`, `LevelPiece` (§11.4).
+- Out in space (asteroids, hulls, guards, ways in): `"space"` in the sidecar (§10.19), hulls in `game/defs/hulls.gd`, the pod that flies there §4.16.
 - Settings and actions are rows (`forge/core/settings_table.gd`, `keys.gd`; a game's own in
   `game/defs/settings.gd`, §13.4). Never write a key into a text: `{key:interact}` shows the one the player has.
 - A new menu extends `ModalPanel`, or calls `MenuNav.add(root)`, so it works with a controller (§13.6).
@@ -74,6 +75,7 @@ godot --path . res://forge/tools/match_test.tscn
 godot --path . res://forge/tools/royale_test.tscn
 godot --path . res://forge/tools/land_test.tscn
 godot --path . res://forge/tools/vehicle_test.tscn
+godot --path . res://forge/tools/space_test.tscn
 godot --path . res://forge/tools/net_test.tscn
 godot --path . res://forge/tools/saves_test.tscn
 godot --path . res://forge/tools/sound_test.tscn

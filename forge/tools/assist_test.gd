@@ -252,6 +252,24 @@ func _guide() -> void:
 	(level.doors["0:8:3"] as Door).open_for(player)
 	await frames(40)
 	check("finding something new ends it", not way.lost())
+	# stuck for five minutes
+	check("looking about isn't getting on", way.stuck > 0.0 and way.helping().is_empty())
+	way.stuck = Wayfinder.patience() * 60.0 - 0.2
+	await frames(40)
+	var h := way.helping()
+	check("five minutes without getting on, and they're shown roughly where", not h.is_empty() and not h.exact and (h.pos as Vector3).distance_to(way.goals[0].pos) < Wayfinder.RADIUS and way.shown().has(h))
+	check("the same when it's loaded again", float(way.save_state().stuck) > 299.0)
+	player.keys["red"] = true                        # progress of a kind: another place, the same objective
+	await frames(20)
+	check("it goes along with what's next", not way.helping().is_empty())
+	(level.doors["0:17:3"] as Door).unlock()
+	await frames(20)
+	check("they've got on with it: gone again", way.helping().is_empty() and way.stuck < 1.0)
+	way.stuck = 9999.0
+	Game.set_setting("guide_stuck", 0)
+	await frames(20)
+	check("unless they'd rather not be told", way.helping().is_empty())
+	Game.set_setting("guide_stuck", 5)
 	var bad := []
 	for id: String in Registry.missions:
 		var path := str(Registry.missions[id].get("level", ""))
@@ -263,6 +281,18 @@ func _guide() -> void:
 	var wrong := LevelData.parse(ART)
 	wrong.meta = {"map": "some", "objectives": [{"type": "event", "id": "a", "event": "mine"}, {"type": "event", "id": "b", "event": "mine", "at": [90, 2, 0]},
 		{"type": "reach", "id": "c", "area": "nowhere"}, {"type": "reach", "id": "d", "guide": "maybe"}], "radio": [{"on": "start", "map": "attic"}]}
+	var narrow := LevelData.blank(9, 7)
+	narrow.set_ch(4, 3, 0, "D")
+	for y in [1, 2, 4, 5]:
+		narrow.set_ch(4, y, 0, "#")
+	var in_the_way := func() -> bool: return LevelValidator.check(narrow).any(func(w: Dictionary) -> bool: return str(w.text).contains("in front of this door"))
+	check("a door with nothing in front of it is fine", not in_the_way.call())
+	Registry.props["test_cupboard"] = {"name": "Cupboard", "group": "Furniture", "hp": 0.0}
+	narrow.meta["props"] = [{"prop": "test_cupboard", "pos": [10.5, 0.0, 16.6], "yaw": 0.0}]
+	check("nor is something beside the way a problem", not in_the_way.call())
+	narrow.meta.props[0].pos = [10.5, 0.0, 10.5]
+	check("but something right behind a door is mentioned", in_the_way.call())
+	Registry.props.erase("test_cupboard")
 	var said_ := " ".join(LevelValidator.check(wrong).map(func(w: Dictionary) -> String: return str(w.text)))
 	check("the validator names what can't work", ["\"map\" is", "where it is: objective 'a'", "'b': \"at\"", "'nowhere'", "'d': \"guide\"", "'attic'"].all(func(t: String) -> bool: return said_.contains(t)))
 	check("every objective of this game's missions has a place, or says it has none %s" % [bad], bad.is_empty())

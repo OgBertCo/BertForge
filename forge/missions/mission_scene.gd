@@ -80,7 +80,9 @@ func _ready() -> void:
 		ask(&"_client_ready", [])
 		return
 	_add_entry(local_id, _runner(), str(Game.settings.player_name), 0, false, local_id)
+	_send_home()
 	_spawn_player()
+	_aboard(player)
 	_spawn_party()
 	_spawn_enemies()
 	_set_up()
@@ -326,6 +328,7 @@ func _spawn_enemies() -> void:
 			e.position = m.pos + Vector3.UP * 0.05
 			e.rotation.y = -int(m.rot) * PI / 2.0
 			level.entities.add_child(e)
+	_spawn_guards()
 	for o: Dictionary in checkpoint.get("others", []):
 		var e := Enemy.create(o.kind, o.opts)
 		e.wave = true
@@ -333,6 +336,51 @@ func _spawn_enemies() -> void:
 		e.position = o.pos + Vector3.UP * 0.05
 		level.entities.add_child(e)
 		e.alert_to(player.global_position)
+
+
+## What guards something out in space: it stands in no cell, so the sidecar says where (§10.19).
+func _spawn_guards() -> void:
+	if level.space == null:
+		return
+	var list: Array = level.space.meta.get("foes", [])
+	for i in list.size():
+		var f: Dictionary = list[i]
+		if int(f.get("crew", 1)) > _crew() or not checkpoint.is_empty() and not (checkpoint.alive as Array).has("space:%d" % i):
+			continue
+		var o := f.duplicate()
+		for k: String in ["kind", "at", "crew"]:
+			o.erase(k)
+		o["guard"] = i
+		var e := Enemy.create(str(f.kind), o)
+		e.position = Space.vec(f.at)
+		if not f.has("up"):
+			e.rotation.y = deg_to_rad(float(f.get("yaw", 0.0)))
+		level.entities.add_child(e)
+
+
+func _crew() -> int:
+	return maxi(Net.roster.size(), 1) if online else 1
+
+
+## Host: what's only there for more people than there are goes away, and whoever begins in an Exoframe gets into it.
+func _send_home() -> void:
+	for k: String in level.placed.keys():
+		var n: Variant = level.placed[k]
+		if is_instance_valid(n) and int((n as Node).get_meta("crew", 1)) > _crew():
+			level.vehicles.erase(n)                # gone at once for whoever gets in next
+			(n as Node).queue_free()
+
+
+func _aboard(p: ForgePlayer) -> void:
+	if guest() or level.space == null or level.space.meta.get("aboard", false) != true:
+		return
+	for v in level.vehicles:
+		var f := v as Exoframe
+		if f == null or f.wrecked or f.rider(0) != null or int(f.get_meta("crew", 1)) > _crew():
+			continue
+		if checkpoint.is_empty() or f.global_position.distance_to(p.global_position) < 4.0:
+			f.put_in(0, p)
+			return
 
 
 # ------------------------------------------------------------------ checkpoints (§7.8)
@@ -660,10 +708,18 @@ func _on_complete() -> void:
 	var got := _bank()
 	Campaign.finished(Game.params, {"time": director.elapsed, "kills": player.kills}, Checkpoint.player_state(player))
 	var last := Campaign.of(Game.params) != "" and Campaign.next(Game.params) == ""
-	_results(Lang.t("CAMPAIGN COMPLETE") if last else Lang.t("MISSION COMPLETE"), "%s\n%s%s%s%s%s" % [Lang.t(data.meta.get("name", "")), Lang.t("Time %s   Kills %d", [t, player.kills]), _who_did_what() if online else "", "   " + Lang.t("Reward %d", reward) if reward > 0 else "", "\n" + level.stealth.summary() if level.stealth.on else "", got])
+	_results(Lang.t("CAMPAIGN COMPLETE") if last else Lang.t("MISSION COMPLETE"), "%s\n%s%s%s%s%s" % [Lang.t(data.meta.get("name", "")), Lang.t("Time %s   Kills %d", [t, player.kills]), _who_did_what() if online else "", "   " + Lang.t("Reward %d", reward) if reward > 0 else "", _told_by_goals() + ("\n" + level.stealth.summary() if level.stealth.on else ""), got])
 	get_tree().paused = false
 	player.brain.set("enabled", false)
 	_report(true)
+
+
+func _told_by_goals() -> String:
+	var out := ""
+	for o: ObjectiveBase in director.objectives:
+		if o.done and o.result() != "":
+			out += "\n" + o.result()
+	return out
 
 
 func _results(head: String, text: String) -> void:
@@ -888,6 +944,7 @@ func _spawn_other(id: int, at: Vector3, face: float) -> void:
 		_name_tag(p, Color(str(p.profile.get("color", "#8fe388"))).lerp(Color.WHITE, 0.3))
 		if not guest():
 			p.fired.connect(director._on_player_fired)
+			_aboard(p)
 
 
 @rpc("authority", "reliable")

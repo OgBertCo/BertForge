@@ -502,6 +502,66 @@ msgstr "O Chefe de Cozinha, atolado de pedidos"
 msgid "Who sent this back?"
 msgstr "Quem devolveu este prato?"
 
+#: enemie steward
+msgid "Steward"
+msgstr "Comissário"
+
+#: enemie usher
+msgid "Usher"
+msgstr "Porteiro"
+
+#: enemie purser
+msgid "Purser"
+msgstr "Intendente"
+
+#: enemie tender
+msgid "Tender"
+msgstr "Zelador de bordo"
+
+#: enemie porter
+msgid "Porter"
+msgstr "Carregador"
+
+#: enemie duty_officer
+msgid "The Duty Officer"
+msgstr "O Oficial de Serviço"
+
+#: enemie duty_officer
+msgid "That was regulation armour. You will be invoiced for it. Staff! To the bridge!"
+msgstr "Era uma blindagem regulamentar. O senhor receberá a fatura. Equipe! À ponte!"
+
+#: enemie duty_officer
+msgid "The Duty Officer, off duty"
+msgstr "O Oficial de Serviço, fora de serviço"
+
+#: enemie duty_officer
+msgid "Eleven years. Eleven years without one incident!"
+msgstr "Onze anos. Onze anos sem um único incidente!"
+
+#: enemie wreck_gun
+msgid "Hull Gun"
+msgstr "Canhão do casco"
+
+#: enemie wreck_drone
+msgid "Guard Drone"
+msgstr "Drone de guarda"
+
+#: enemie wreck_mine
+msgid "Seeker Mine"
+msgstr "Mina rastreadora"
+
+#: enemie wreck_cutter
+msgid "Cutter"
+msgstr "Cortador"
+
+#: enemie wreck_warden
+msgid "Warden"
+msgstr "Guardião"
+
+#: enemie wreck_keeper  level derelict
+msgid "The Custodian"
+msgstr "O Zelador"
+
 #: enemie sentry
 msgid "Sentry Turret"
 msgstr "Torreta sentinela"
@@ -509,6 +569,58 @@ msgstr "Torreta sentinela"
 #: enemie mortar
 msgid "Mortar Unit"
 msgstr "Unidade de morteiro"
+
+#: something adrift in space
+msgid "Loose rock"
+msgstr "Rocha solta"
+
+#: something adrift in space
+msgid "Cargo crate"
+msgstr "Caixa de carga"
+
+#: something adrift in space
+msgid "Torn plate"
+msgstr "Placa arrancada"
+
+#: something adrift in space
+msgid "Power cell"
+msgstr "Célula de energia"
+
+#: something adrift in space
+msgid "Rack of rockets"
+msgstr "Carga de foguetes"
+
+#: something adrift in space
+msgid "Frame repair cell"
+msgstr "Célula de reparo"
+
+#: something adrift in space
+msgid "First aid box"
+msgstr "Caixa de primeiros socorros"
+
+#: something adrift in space
+msgid "Screen projector"
+msgstr "Projetor da tela"
+
+#: something adrift in space
+msgid "Fuel drum"
+msgstr "Tambor de combustível"
+
+#: something adrift in space
+msgid "Engine grille"
+msgstr "Grade do motor"
+
+#: something adrift in space
+msgid "Hull gun, torn off"
+msgstr "Canhão arrancado"
+
+#: something adrift in space
+msgid "Warden's plate"
+msgstr "Placa do guardião"
+
+#: something adrift in space
+msgid "Custodian's plate"
+msgstr "Placa do Zelador"
 
 #: prop couch
 msgid "Sit and rest an hour"
@@ -541,6 +653,10 @@ msgstr "Motocicleta"
 #: vehicle sports_car
 msgid "Sports car"
 msgstr "Carro esportivo"
+
+#: vehicle exoframe
+msgid "Exoframe"
+msgstr "Exoframe"
 
 #: vehicle diesel_truck
 msgid "Diesel truck"
@@ -1410,6 +1526,14 @@ msgstr "Carga noturna"
 msgid "The long one: a freight depot in nine areas over two storeys, with checkpoints, fights behind locked doors, a boss and a train to catch."
 msgstr "A longa: um depósito de carga com nove áreas em dois andares, pontos de controle, lutas a portas trancadas, um chefe e um trem para pegar."
 
+#: mission derelict  level derelict
+msgid "Cold Approach"
+msgstr "Aproximação fria"
+
+#: mission derelict
+msgid "Out in space, in an Exoframe: cross an asteroid field to a dead freighter whose guns are still awake, choose one of four ways in, find a way through her to the crew's decks, and go on from there on foot. Loud or quiet is up to you."
+msgstr "No espaço, em um Exoframe: atravesse um campo de asteroides até um cargueiro morto cujos canhões ainda estão acordados, escolha uma de quatro entradas, ache um caminho por dentro dele até os conveses da tripulação e siga a pé a partir dali. Com barulho ou em silêncio, você decide."
+
 #: mission graveyard_shift  level graveyard_shift
 msgid "Graveyard Shift"
 msgstr "Turno da madrugada"
@@ -1689,6 +1813,86 @@ msgstr "um quarto a mais de dano com tudo o que você segura"
 #: perk second_wind
 msgid "the hit that would have dropped you doesn't, once"
 msgstr "o golpe que teria derrubado você não derruba, uma vez"
+
+#: a hall in hull freighter  level derelict
+msgid "Hangar bay"
+msgstr "Hangar"
+
+#: a hall in hull freighter  level derelict
+msgid "Torn hull"
+msgstr "Casco rasgado"
+
+#: a hall in hull freighter  level derelict
+msgid "Cargo lock"
+msgstr "Comporta de carga"
+
+#: a hall in hull freighter
+msgid "Engine hall"
+msgstr "Salão dos motores"
+
+#: a hall in hull freighter
+msgid "Hold 1"
+msgstr "Porão 1"
+
+#: a hall in hull freighter
+msgid "Aft junction"
+msgstr "Junção de popa"
+
+#: a hall in hull freighter
+msgid "Spine 1"
+msgstr "Corredor central 1"
+
+#: a hall in hull freighter
+msgid "Spine 2"
+msgstr "Corredor central 2"
+
+#: a hall in hull freighter
+msgid "Spine 3"
+msgstr "Corredor central 3"
+
+#: a hall in hull freighter
+msgid "Reactor"
+msgstr "Reator"
+
+#: a hall in hull freighter
+msgid "Fuel store"
+msgstr "Depósito de combustível"
+
+#: a hall in hull freighter
+msgid "Coolant plant"
+msgstr "Usina de resfriamento"
+
+#: a hall in hull freighter
+msgid "Upper gallery"
+msgstr "Galeria superior"
+
+#: a hall in hull freighter
+msgid "Flight control"
+msgstr "Controle de voo"
+
+#: a hall in hull freighter
+msgid "Pump room"
+msgstr "Sala de bombas"
+
+#: a hall in hull freighter
+msgid "Machine shop"
+msgstr "Oficina"
+
+#: a hall in hull freighter
+msgid "Fore junction"
+msgstr "Junção de proa"
+
+#: a hall in hull freighter
+msgid "Neck"
+msgstr "Pescoço"
+
+#: a hall in hull freighter
+msgid "Forward dock"
+msgstr "Doca de proa"
+
+#: a hall in hull freighter
+msgid "Drop shaft"
+msgstr "Poço de queda"
 
 #: beside the rounds you have left
 msgctxt "ammo"
@@ -2313,6 +2517,482 @@ msgstr "A ala está quieta. O elevador fica lá no fim."
 msgid "Glass breaks. So do they."
 msgstr "Vidro quebra. Eles também."
 
+#: level derelict
+msgid "Engine exhaust"
+msgstr "Escape do motor"
+
+#: level derelict
+msgid "Fuel line"
+msgstr "Linha de combustível"
+
+#: level derelict
+msgid "Sealed"
+msgstr "Lacrado"
+
+#: level derelict
+msgid "Forward gate, lock 1"
+msgstr "Portão de proa, trava 1"
+
+#: level derelict
+msgid "Forward gate, lock 2"
+msgstr "Portão de proa, trava 2"
+
+#: level derelict
+msgid "Find a way into the Grey Heron"
+msgstr "Encontre uma entrada para a Grey Heron"
+
+#: level derelict
+msgid "Silence the guns round her hangar"
+msgstr "Silencie os canhões em volta do hangar dela"
+
+#: level derelict
+msgid "Bring two power cells to the reactor"
+msgstr "Leve duas células de energia ao reator"
+
+#: level derelict
+msgid "Release both locks of the forward gate"
+msgstr "Solte as duas travas do portão de proa"
+
+#: level derelict
+msgid "Get past the Custodian"
+msgstr "Passe pelo Zelador"
+
+#: level derelict
+msgid "Dock at the crew section"
+msgstr "Atraque na seção da tripulação"
+
+#: level derelict
+msgid "Find the captain's card for the berths"
+msgstr "Ache o cartão do capitão para os dormitórios"
+
+#: level derelict
+msgid "Find the crew"
+msgstr "Ache a tripulação"
+
+#: level derelict
+msgid "Get a card for the officers' side"
+msgstr "Consiga um cartão para a ala dos oficiais"
+
+#: level derelict
+msgid "Find the drop shaft"
+msgstr "Ache o poço de queda"
+
+#: level derelict
+msgid "Ride the shaft up to the bridge"
+msgstr "Suba flutuando pelo poço até a ponte"
+
+#: level derelict
+msgid "Relieve the Duty Officer"
+msgstr "Renda o Oficial de Serviço"
+
+#: level derelict
+msgid "Wake the crew"
+msgstr "Acorde a tripulação"
+
+#: level derelict
+msgid "Find the captain's log"
+msgstr "Ache o diário do capitão"
+
+#: level derelict
+msgid "There she is. The Grey Heron. Fourteen hundred metres of her, eleven years adrift, and nobody ever told her guns to go to sleep."
+msgstr "Lá está ela. A Grey Heron. Mil e quatrocentos metros, onze anos à deriva, e ninguém nunca mandou os canhões dela dormirem."
+
+#: level derelict
+msgid "They listen for engines. Burn hard and they'll hear you from half the field away. Drift with a rock in between and you might get to touch her."
+msgstr "Eles escutam motores. Acelere fundo e vão ouvir você de meio campo de distância. Vá à deriva, com uma rocha no meio, e talvez dê até para tocar nela."
+
+#: level derelict
+msgid "I can see four ways in from here. Pick the one you like the look of."
+msgstr "Daqui vejo quatro entradas. Escolha a que mais agradar."
+
+#: level derelict
+msgid "From here on her guns can hear you. The hangar's on this side: a screen across it, and most of her guns round that."
+msgstr "Daqui em diante os canhões dela podem ouvir você. O hangar fica deste lado: uma tela de energia na frente, e a maioria dos canhões em volta."
+
+#: level derelict
+msgid "There's a cargo lock on top, a hole in her far side, and five dead engines at the stern. Mostly dead."
+msgstr "Há uma comporta de carga em cima, um buraco do outro lado e cinco motores mortos na popa. Quase mortos."
+
+#: level derelict
+msgid "Something out there has seen you. Well, that's one way to knock."
+msgstr "Alguma coisa aí fora viu você. Bom, é um jeito de bater na porta."
+
+#: level derelict
+msgid "That lock has no power. There are cells adrift past the far side of it, the ones that glow green. Bring one to the socket."
+msgstr "Essa comporta está sem energia. Do outro lado dela há células à deriva, as que brilham em verde. Leve uma até o encaixe."
+
+#: level derelict
+msgid "Power's back. Now give that panel a squeeze."
+msgstr "A energia voltou. Agora dê um aperto naquele painel."
+
+#: level derelict
+msgid "And open. After you."
+msgstr "E abriu. Você primeiro."
+
+#: level derelict
+msgid "The big bell in the middle goes all the way in, and there's a grille at the end of it. Nothing a good pull won't fix. Mind the cough, though: that engine isn't quite done."
+msgstr "O bocal grande do meio vai até o fundo, e no fim há uma grade. Nada que um bom puxão não resolva. Mas cuidado com a tosse: esse motor ainda não morreu de todo."
+
+#: level derelict
+msgid "Whatever did that, it was big. Mines all over the place. Shoot them, or throw something at them, but don't let them come to you."
+msgstr "O que quer que tenha feito isso era grande. Minas por toda parte. Atire nelas ou jogue alguma coisa, mas não deixe que cheguem até você."
+
+#: level derelict
+msgid "Four projectors hold that screen up, one at each corner of the bay. Shoot them out, or pull them off her."
+msgstr "Quatro projetores sustentam essa tela, um em cada canto do hangar. Destrua-os a tiros ou arranque-os."
+
+#: level derelict
+msgid "There are people on that deck. Salvagers, and not ours."
+msgstr "Há gente nesse convés. Sucateiros, e não são dos nossos."
+
+#: level derelict
+msgid "You're in. The crew's decks are right at the front of her, behind a gate that somebody has sealed. It won't even think about it without power."
+msgstr "Você entrou. Os conveses da tripulação ficam bem na proa, atrás de um portão que alguém lacrou. Sem energia ele nem vai pensar no assunto."
+
+#: level derelict
+msgid "So: reactor first. It's at the stern end, straight along the spine, and it has lost both of its power cells. There's one in the fuel store behind it and one in the coolant plant below."
+msgstr "Então: primeiro o reator. Fica na popa, reto pelo corredor central, e perdeu as duas células de energia. Tem uma no depósito de combustível, atrás dele, e uma na usina de resfriamento, embaixo."
+
+#: level derelict
+msgid "That's the reactor. Two sockets on the collar, one on each side. Fuel store is up and to the right, coolant down below."
+msgstr "Esse é o reator. Dois encaixes no colar, um de cada lado. O depósito de combustível fica em cima, à direita, e o resfriamento embaixo."
+
+#: level derelict
+msgid "Somebody mined the coolant plant. Mined it. From the inside."
+msgstr "Alguém minou a usina de resfriamento. Minou. Pelo lado de dentro."
+
+#: level derelict
+msgid "That's one cell seated."
+msgstr "Uma célula no lugar."
+
+#: level derelict
+msgid "The other side has its cell."
+msgstr "O outro lado já tem a célula."
+
+#: level derelict
+msgid "And there's light. Look at her. Eleven years."
+msgstr "E fez-se a luz. Olha só pra ela. Onze anos."
+
+#: level derelict
+msgid "Right, you're not the only one who noticed. Everything in there that was asleep for want of power isn't any more."
+msgstr "Bom, mais alguém percebeu além de você. Tudo que dormia aí dentro por falta de energia não dorme mais."
+
+#: level derelict
+msgid "The forward gate has two locks. One is let go from flight control, above the hangar. The other from the pump room, under it."
+msgstr "O portão de proa tem duas travas. Uma se solta no controle de voo, acima do hangar. A outra na sala de bombas, embaixo dele."
+
+#: level derelict
+msgid "Flight control. The panel's on the far wall, if nobody's shot it."
+msgstr "Controle de voo. O painel fica na parede do fundo, se ninguém atirou nele."
+
+#: level derelict
+msgid "Pump room. Mind the one with the plate on its front. Rockets, or just pull the thing off it."
+msgstr "Sala de bombas. Cuidado com o que tem uma placa na frente. Foguetes, ou arranque a placa dele de uma vez."
+
+#: level derelict
+msgid "Lock one's off."
+msgstr "Primeira trava solta."
+
+#: level derelict
+msgid "Lock two's off."
+msgstr "Segunda trava solta."
+
+#: level derelict
+msgid "That's the forward gate. Through there, down her neck, and you're at the dock. Load up on the way, I don't like how quiet it is."
+msgstr "Esse é o portão de proa. Passe por ele, siga pelo pescoço e você chega à doca. Recarregue no caminho, esse silêncio não me agrada."
+
+#: level derelict
+msgid "Cargo intact. Crew accounted for. No visitors are expected."
+msgstr "Carga intacta. Tripulação conferida. Nenhuma visita é esperada."
+
+#: level derelict
+msgid "Eleven years it's been sweeping the floors in there. Get round it and pull those plates off: nothing goes through them."
+msgstr "Faz onze anos que ele varre o chão aí dentro. Dê a volta nele e arranque aquelas placas: nada passa por elas."
+
+#: level derelict
+msgid "Two to go! When it lights up like that, get away from it."
+msgstr "Faltam duas! Quando ele brilhar assim, saia de perto."
+
+#: level derelict
+msgid "That's its core. Now it's your turn."
+msgstr "Esse é o núcleo dele. Agora é a sua vez."
+
+#: level derelict
+msgid "Shift ends."
+msgstr "Fim do turno."
+
+#: level derelict
+msgid "And that's a resignation. The ring's gone green: bring it in gently, it'll take you the last bit."
+msgstr "Isso é que é pedir demissão. O anel ficou verde: chegue devagar, o último pedacinho ele puxa você."
+
+#: level derelict
+msgid "Ship"
+msgstr "Nave"
+
+#: level derelict
+msgid "Welcome aboard the Grey Heron. Please leave your vehicle outside and your shoes on the rack."
+msgstr "Bem-vindos a bordo da Grey Heron. Por favor, deixem seu veículo lá fora e os sapatos na prateleira."
+
+#: level derelict
+msgid "You've got air, you've got weight, and you've got your own two feet back. Everything you need is in the suit room."
+msgstr "Você tem ar, tem peso e tem seus dois pés de volta. Tudo de que precisa está na sala dos trajes."
+
+#: level derelict
+msgid "Eighty people signed on for this trip. Let's find out what became of them."
+msgstr "Oitenta pessoas embarcaram nesta viagem. Vamos descobrir o que foi feito delas."
+
+#: level derelict
+msgid "Guests are reminded that the crew is resting. Anybody making a noise will be shown out."
+msgstr "Lembramos aos visitantes que a tripulação está descansando. Quem fizer barulho será acompanhado até a saída."
+
+#: level derelict
+msgid "That red door says Berths, and it wants the captain's card. Captains live upstairs: through the commons, and up."
+msgstr "Aquela porta vermelha diz Dormitórios e quer o cartão do capitão. Capitães moram em cima: pelo salão, e suba."
+
+#: level derelict
+msgid "Somebody's been dusting. For eleven years."
+msgstr "Alguém andou tirando o pó. Por onze anos."
+
+#: level derelict
+msgid "That's the room quiet. The cabins are off the gallery, south side."
+msgstr "A sala está quieta. As cabines ficam na galeria, lado sul."
+
+#: level derelict
+msgid "Beds made. Every one of them. Nobody's slept in these since she went quiet."
+msgstr "Camas feitas. Todas elas. Ninguém dorme aqui desde que a nave se calou."
+
+#: level derelict
+msgid "That's the card. And that's the staff, wondering who's in the captain's cabin."
+msgstr "Esse é o cartão. E essa é a equipe, querendo saber quem está na cabine do capitão."
+
+#: level derelict
+msgid "Eighty berths. Eighty people, and every light is green. They're alive. They're asleep."
+msgstr "Oitenta beliches. Oitenta pessoas, e todas as luzes verdes. Estão vivas. Estão dormindo."
+
+#: level derelict
+msgid "The crew is to be woken when it is safe. It is not safe. There is a visitor."
+msgstr "A tripulação deve ser acordada quando for seguro. Não é seguro. Há um visitante."
+
+#: level derelict
+msgid "So that's it. It was told to keep them under until the trouble was over, and nobody ever told it that it was. That order can only be changed on the bridge."
+msgstr "Então é isso. Mandaram mantê-los dormindo até o problema passar, e ninguém avisou que passou. Essa ordem só se muda na ponte."
+
+#: level derelict
+msgid "The way up is on the officers' side, blue door, off the gallery. Security's got a card for it, down on C deck. The garden's open now: go through there, the mess and the stores."
+msgstr "A subida fica na ala dos oficiais, porta azul, na galeria. A segurança tem um cartão, lá embaixo no convés C. O jardim está aberto: vá por ali, pelo refeitório e pelos depósitos."
+
+#: level derelict
+msgid "Tomatoes. Eleven years of tomatoes, and nobody to eat them."
+msgstr "Tomates. Onze anos de tomates, e ninguém para comer."
+
+#: level derelict
+msgid "Dinner is served at the usual time. It has been served four thousand and sixteen times."
+msgstr "O jantar é servido no horário de sempre. Já foi servido quatro mil e dezesseis vezes."
+
+#: level derelict
+msgid "Stores. There's a ramp down to C deck at the far end. Mind the barrels."
+msgstr "Os depósitos. No fundo há uma rampa para o convés C. Cuidado com os barris."
+
+#: level derelict
+msgid "That's what keeps all eighty of them breathing. Try not to break anything that looks important."
+msgstr "É isso que mantém os oitenta respirando. Tente não quebrar nada que pareça importante."
+
+#: level derelict
+msgid "That's the blue card, and the lift has power again: it's right outside. Back up to B deck, through the commons, and it's the door on the gallery."
+msgstr "Esse é o cartão azul, e o elevador tem energia de novo: fica logo ali fora. Volte ao convés B, passe pelo salão, e é a porta na galeria."
+
+#: level derelict
+msgid "You are in an area reserved for officers. The Duty Officer has been told."
+msgstr "O senhor está em uma área reservada a oficiais. O Oficial de Serviço foi avisado."
+
+#: level derelict
+msgid "No weight in there. Step in and push off: it's a hundred metres, straight up. Something's moving in it."
+msgstr "Lá dentro não há gravidade. Entre e dê impulso: são cem metros, direto para cima. Tem algo se mexendo ali."
+
+#: level derelict
+msgid "Duty Officer"
+msgstr "Oficial de Serviço"
+
+#: level derelict
+msgid "Bridge. Duty Officer speaking. The watch is not due to change."
+msgstr "Ponte. Aqui fala o Oficial de Serviço. Não há troca de turno prevista."
+
+#: level derelict
+msgid "It knows you're there. There's a chart room behind you, take whatever isn't nailed down."
+msgstr "Ele sabe que você está aí. Há uma sala de cartas atrás de você: leve tudo o que não estiver pregado."
+
+#: level derelict
+msgid "This bridge has been manned for eleven years. I have not been relieved. I have not asked to be."
+msgstr "Esta ponte está guarnecida há onze anos. Não fui rendido. Não pedi para ser."
+
+#: level derelict
+msgid "Nothing gets through that armour. Shoot the plates off it, one at a time, and put a pillar between you and that lamp when it lights up."
+msgstr "Nada atravessa essa blindagem. Arranque as placas a tiros, uma de cada vez, e ponha uma coluna entre você e aquela lâmpada quando ela acender."
+
+#: level derelict
+msgid "You are damaging company property."
+msgstr "O senhor está danificando propriedade da companhia."
+
+#: level derelict
+msgid "Two to go. If its rockets bother you, shoot them down."
+msgstr "Faltam duas. Se os foguetes incomodarem, derrube-os a tiros."
+
+#: level derelict
+msgid "I stand... relieved."
+msgstr "Estou... rendido."
+
+#: level derelict
+msgid "You have the bridge. The helm's at the front: tell them it's safe."
+msgstr "A ponte é sua. O leme fica na frente: diga a eles que é seguro."
+
+#: level derelict
+msgid "Good morning. It is safe. Please take your time."
+msgstr "Bom dia. É seguro. Por favor, não tenham pressa."
+
+#: level derelict
+msgid "Captain"
+msgstr "Capitão"
+
+#: level derelict
+msgid "...Hello? This is the captain of the Grey Heron. My clock says I've been asleep for eleven years. Who am I speaking to?"
+msgstr "...Alô? Aqui é o capitão da Grey Heron. Meu relógio diz que dormi onze anos. Com quem estou falando?"
+
+#: level derelict
+msgid "That's all three. 'If it's bad out there, let them sleep. Wake us when it's safe.' And it never was quite safe enough."
+msgstr "São os três. 'Se estiver ruim lá fora, deixe-os dormir. Acorde-nos quando for seguro.' E nunca foi seguro o bastante."
+
+#: level derelict
+msgid "{key:move} flies you there, {key:jump} goes up and {key:crouch} down. {key:roll_left} and {key:roll_right} roll"
+msgstr "{key:move} para voar, {key:jump} sobe e {key:crouch} desce. {key:roll_left} e {key:roll_right} giram"
+
+#: level derelict
+msgid "Hold {key:fire} or {key:aim} with something in front of you: that arm grabs it. Let go to throw it, tap to punch"
+msgstr "Segure {key:fire} ou {key:aim} com algo à sua frente: esse braço agarra. Solte para arremessar, toque para socar"
+
+#: level derelict
+msgid "{key:frame_switch} folds the arms away and brings the guns out. {key:fire} is the laser. Hold {key:aim} on something and the rockets find it"
+msgstr "{key:frame_switch} recolhe os braços e mostra as armas. {key:fire} é o laser. Segure {key:aim} mirando em algo e os foguetes o encontram"
+
+#: level derelict
+msgid "{key:frame_cold} shuts the engines off: you drift on, and hardly anything hears you"
+msgstr "{key:frame_cold} desliga os motores: você segue à deriva e quase nada ouve você"
+
+#: level derelict
+msgid "Hold a power cell in front of the socket and let go"
+msgstr "Segure uma célula de energia na frente do encaixe e solte"
+
+#: level derelict
+msgid "Hold on to the grille with an arm and pull back until it comes off"
+msgstr "Segure a grade com um braço e puxe para trás até ela soltar"
+
+#: level derelict
+msgid "{key:map} shows you where you've been in there, and the way on"
+msgstr "{key:map} mostra por onde você já passou aí dentro e o caminho adiante"
+
+#: level derelict
+msgid "Hold a power cell in front of a socket and let go"
+msgstr "Segure uma célula de energia na frente de um encaixe e solte"
+
+#: level derelict
+msgid "Bite into a plate with both arms and pull back: two are twice as quick"
+msgstr "Agarre uma placa com os dois braços e puxe para trás: com dois é duas vezes mais rápido"
+
+#: level derelict
+msgid "{key:map} has a map of the decks"
+msgstr "{key:map} mostra um mapa dos conveses"
+
+#: level derelict
+msgid "In the shaft, {key:jump} takes you up and {key:crouch} down"
+msgstr "No poço, {key:jump} leva você para cima e {key:crouch} para baixo"
+
+#: level derelict
+msgid "Hangar deck"
+msgstr "Convés do hangar"
+
+#: level derelict
+msgid "C deck"
+msgstr "Convés C"
+
+#: level derelict
+msgid "B deck"
+msgstr "Convés B"
+
+#: level derelict
+msgid "A deck"
+msgstr "Convés A"
+
+#: level derelict
+msgid "Crew airlock"
+msgstr "Eclusa da tripulação"
+
+#: level derelict
+msgid "Suit room"
+msgstr "Sala dos trajes"
+
+#: level derelict
+msgid "The commons"
+msgstr "O salão"
+
+#: level derelict  level no_vacancy
+msgid "Gallery"
+msgstr "Galeria"
+
+#: level derelict
+msgid "Cabins"
+msgstr "Cabines"
+
+#: level derelict
+msgid "Captain's cabin"
+msgstr "Cabine do capitão"
+
+#: level derelict
+msgid "The berths"
+msgstr "Os dormitórios"
+
+#: level derelict
+msgid "Garden deck"
+msgstr "Convés do jardim"
+
+#: level derelict
+msgid "Galley"
+msgstr "Cozinha"
+
+#: level derelict
+msgid "Mess deck"
+msgstr "Refeitório"
+
+#: level derelict
+msgid "Ship's stores"
+msgstr "Depósitos da nave"
+
+#: level derelict
+msgid "Life support"
+msgstr "Suporte de vida"
+
+#: level derelict
+msgid "Security"
+msgstr "Segurança"
+
+#: level derelict
+msgid "Officers' walk"
+msgstr "Corredor dos oficiais"
+
+#: level derelict
+msgid "Foot of the drop shaft"
+msgstr "Base do poço de queda"
+
+#: level derelict
+msgid "Bridge landing"
+msgstr "Antessala da ponte"
+
+#: level derelict
+msgid "Chart room"
+msgstr "Sala de cartas"
+
+#: level derelict
+msgid "The bridge"
+msgstr "A ponte"
+
 #: level graveyard_shift
 msgid "Restore the power, in the pump room"
 msgstr "Restaure a energia, na sala das bombas"
@@ -2676,10 +3356,6 @@ msgstr "Porão"
 #: level no_vacancy
 msgid "Ground floor"
 msgstr "Térreo"
-
-#: level no_vacancy
-msgid "Gallery"
-msgstr "Galeria"
 
 #: level range
 msgid "Free practice  ({key:pause} to leave)"

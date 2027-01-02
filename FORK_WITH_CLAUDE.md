@@ -298,7 +298,7 @@ enemies (`"model": "<name>"`).
 3. Level char in `ENEMY_FOR`, or place it in the editor with the `role` option.
 4. Loot: `"loot": [{"item": "x", "chance": 0.3, "quest": "optional_quest_id"}]`.
 
-5. A boss: `"boss": true`, one or two `moves` and one to three `phases` (§7.12). Give each phase one new idea and a
+5. A boss: `"boss": true`, one or two `moves` and one to three `phases` (§7.12); for a big one, the Duty Officer's row with its `plates` is the one to copy. Give each phase one new idea and a
    line to say, and leave a way to dodge every move: look at the marks on the ground from the player's eyes.
    `"moves"` on an ordinary enemy makes an elite.
 
@@ -330,6 +330,7 @@ enemies (`"model": "<name>"`).
 4. Drawn levels: `"look": "americano"` on the theme, and props as recipes in `game/defs/sculpts.gd`
    with a `props.gd` row of the same name (§9.7). Copy the `roadside` theme to start.
 5. A vehicle: a row in `game/defs/vehicles.gd` (§4.14), copied from the nearest of the three, with a `.vox` or a sculpt by its name and one more for a wheel, front towards +z.
+   One that flies any way it likes, with arms and guns: the row `exoframe` (§4.16). Levels out in space for it, and what's built there: §10.19.
    Measure the model first: seats, wheels and hull are metres in it. Drive it on `arena_halcyon_ridge`, with somebody in every seat, in both views.
 
 ### 4.6 Levels

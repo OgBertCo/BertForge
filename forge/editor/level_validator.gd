@@ -102,6 +102,9 @@ static func check(d: LevelData) -> Array:
 			for k in d.meta.get("opts", {}):
 				if str(d.meta.opts[k].get("trigger", "")) == tid:
 					found = true
+			for z: Dictionary in (d.meta.get("space", {}) as Dictionary).get("zones", []):
+				if str(z.get("trigger", "")) == tid:
+					found = true
 			if not found:
 				out.append(_w("Radio line listens for trigger '%s' but no trigger cell has that id." % tid, Vector3i(-1, -1, -1)))
 	for h: Dictionary in Hints.of_level(d):
@@ -113,6 +116,7 @@ static func check(d: LevelData) -> Array:
 			for id: String in (c if c is Array else [c]):
 				if Registry.companion(id).is_empty():
 					out.append(_w("Nobody called '%s' in the companions table." % id, Vector3i(-1, -1, -1)))
+	_check_doors(d, out)
 	_check_areas(d, out)
 	_check_cutscenes(d, out)
 	_check_wires(d, out)
@@ -123,6 +127,17 @@ static func check(d: LevelData) -> Array:
 	_check_sky(d, out)
 	_check_music(d, out)
 	return out
+
+
+## A locker right behind a door, and nobody gets through it.
+static func _check_doors(d: LevelData, out: Array) -> void:
+	var things := GridLevel.furniture(d)
+	for c: String in ["D", "1", "2", "3"]:
+		for at in d.find_all(c):
+			for s: Vector2i in LevelData.SIDES.values():
+				var n := Vector3i(at.x + s.x, at.y + s.y, at.z)
+				if d.inside(n.x, n.y, n.z) and (things.has(d.ch(n.x, n.y, n.z)) or things.has(n)) and not LevelData.is_solid(d.ch(at.x - s.x, at.y - s.y, at.z)):
+					out.append(_w("Something stands right in front of this door. It's hard to get past.", n))
 
 
 ## Music that isn't there would only be silence (§13.2).
@@ -203,6 +218,9 @@ static func _check_wires(d: LevelData, out: Array) -> void:
 				wanted[str(w)] = true
 				if str(w) == "":
 					out.append(_e("Objective '%s' needs a \"wire\": the one it wants on." % r.get("id", "switch"), nowhere))
+	for p: Dictionary in d.meta.get("props", []):        # what an arm tears off has done its work by being gone (TearOff)
+		if p.has("rip"):
+			wanted[str(p.get("wire", ""))] = true
 	for w: String in Weather.of(d).get("when", {}):      # weather of its own (§10.14)
 		wanted[w] = true
 	var all := Wires.of(d)

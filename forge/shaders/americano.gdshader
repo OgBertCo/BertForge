@@ -39,6 +39,16 @@ instance uniform vec3 sway_cloth = vec3(0.0);
 instance uniform vec4 eyes_now = vec4(1.0, 0.0, 0.0, 0.0);    // open, smiling arc, look x, look y
 instance uniform vec4 brows_now = vec4(0.0);                  // raise, anger tilt, right brow raise, extra blush
 instance uniform vec4 mouth_now = vec4(0.0);                  // open, smile, width change, skew
+// Nothing is drawn beyond the walls of what they sit in (VoxelCharacter.keep_inside): the rows of a transform into a box from
+// -1 to 1. All zero: no box.
+instance uniform vec4 cabin_x = vec4(0.0);
+instance uniform vec4 cabin_y = vec4(0.0);
+instance uniform vec4 cabin_z = vec4(0.0);
+
+bool beyond_cabin(vec3 world) {
+	vec4 p = vec4(world, 1.0);
+	return any(greaterThan(abs(vec3(dot(cabin_x, p), dot(cabin_y, p), dot(cabin_z, p))), vec3(1.0)));
+}
 
 varying vec3 v_shade;
 varying vec3 v_lit;
@@ -202,6 +212,9 @@ void draw_face(vec2 p, inout vec3 lit, inout vec3 shade) {
 }
 
 void fragment() {
+	if (beyond_cabin((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) {
+		discard;
+	}
 	if (fade > 0.0) {
 		int x = int(FRAGCOORD.x) % 4;
 		int y = int(FRAGCOORD.y) % 4;

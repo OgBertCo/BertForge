@@ -16,7 +16,7 @@ func _init() -> void:
 
 func vehicle() -> Vehicle:
 	var p := hud.player
-	return p.ride.on if is_instance_valid(p) and p.ride and is_instance_valid(p.ride.on) else null
+	return p.ride.on if is_instance_valid(p) and p.ride and is_instance_valid(p.ride.on) and not p.ride.on is Exoframe else null
 
 
 ## Every frame: is there something to show, and where. `floor_`: how far above the lower edge there's room.

@@ -18,9 +18,22 @@ instance uniform vec4 tint : source_color = vec4(1.0);
 instance uniform float fade = 0.0;
 instance uniform vec3 sway = vec3(0.0);
 instance uniform vec3 sway_cloth = vec3(0.0);
+// Nothing is drawn beyond the walls of what they sit in (VoxelCharacter.keep_inside): the rows of a transform into a box from
+// -1 to 1. All zero: no box.
+instance uniform vec4 cabin_x = vec4(0.0);
+instance uniform vec4 cabin_y = vec4(0.0);
+instance uniform vec4 cabin_z = vec4(0.0);
+
+bool beyond_cabin(vec3 world) {
+	vec4 p = vec4(world, 1.0);
+	return any(greaterThan(abs(vec3(dot(cabin_x, p), dot(cabin_y, p), dot(cabin_z, p))), vec3(1.0)));
+}
+
+varying vec3 v_world;
 
 void vertex() {
 	VERTEX += sway * UV2.x + sway_cloth * UV2.y;
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float size = length(MODEL_MATRIX[0].xyz);
 	float depth = max(-(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z, 0.05);
 	// how big a pixel is out there (in a flat, orthographic view: the same everywhere)
@@ -42,6 +55,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (beyond_cabin(v_world)) {
+		discard;
+	}
 	if (fade > 0.0) {
 		int x = int(FRAGCOORD.x) % 4;
 		int y = int(FRAGCOORD.y) % 4;

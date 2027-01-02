@@ -1,7 +1,7 @@
 extends Node
 ## Two machines, for real (BERT-FORGE §16): this scene hosts, starts the game a second time without a window to be its guest,
 ## and has that one do things. Then both sides have to agree.
-##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,rounds,flags,loading,far,royale,ride]
+##   godot --headless --path . res://forge/tools/net_test.tscn [-- --only=mission,waves,rounds,flags,loading,far,royale,ride,space,deep]
 ## It brings its own levels, so it says the same in every game.
 
 const HALL := """
@@ -65,6 +65,16 @@ func _ready() -> void:
 	Registry.props = Registry.props.duplicate()            # the same on both sides
 	Registry.props["test_fire"] = {"name": "Fire", "collide": false, "color": "#806040", "warm": {"range": 4.0, "degrees": 45.0}, "fire": {"lit": false}}
 	Registry.add_vehicles((load("res://forge/tools/vehicle_test.gd") as GDScript).get_script_constant_map().TRIES)
+	var out_there: Dictionary = (load("res://forge/tools/space_test.gd") as GDScript).get_script_constant_map()
+	Registry.add_vehicles(out_there.FRAME)
+	Registry.props.merge(out_there.PROPS)
+	Registry.enemies = Registry.enemies.duplicate()
+	Registry.enemies.merge(out_there.FOES)
+	Registry.enemies["try_shell"] = Registry.enemy(foe).merged({"boss": true, "hp": 900.0, "speed": 0.0, "height": 2.6, "radius": 0.6,
+		"moves": [{"move": "beam", "first": 0.5, "every": 4.0, "lasts": 2.0, "damage": 1.0}, {"move": "seekers", "first": 0.2, "every": 3.0, "damage": 1.0}],
+		"plates": {"box": [0.8, 0.8, 0.2], "hp": 60.0, "at": [[0, 1.4, -0.7, 0], [0, 1.4, 0.7, 180]], "bare": {"speed": 1.0}}}, true)
+	Registry.hulls = Registry.hulls.duplicate()
+	Registry.hulls.merge(out_there.HULL)
 	name = "NetTest"
 	_stay.call_deferred()
 	await get_tree().create_timer(0.3).timeout
@@ -117,7 +127,7 @@ func _host() -> void:
 			if id != 1:
 				other = id
 		var only := str(Game.args.get("only", "")).split(",", false)
-		for part: Array in [["mission", _mission], ["waves", _waves], ["rounds", _rounds], ["flags", _flags], ["loading", _loading], ["far", _far], ["royale", _royale], ["ride", _ride]]:
+		for part: Array in [["mission", _mission], ["waves", _waves], ["rounds", _rounds], ["flags", _flags], ["loading", _loading], ["far", _far], ["royale", _royale], ["ride", _ride], ["space", _space], ["deep", _deep], ["aboard", _aboard]]:
 			if only.is_empty() or only.has(part[0]):
 				await (part[1] as Callable).call()
 		var said := log_file.get_basename() + ".txt"
@@ -645,6 +655,296 @@ func _ride() -> void:
 	check("a wreck is one for both, with nobody in it", car.wrecked and how.wreck and how["in"] == [-1, -1] and _me().ride.on == null)
 
 
+# ------------------------------------------------------------------ out in space, each in a pod of their own
+
+func _space() -> void:
+	var d := LevelData.blank(20, 20, 1, "~")
+	for y in range(7, 13):
+		for x in range(7, 13):
+			d.set_ch(x, y, 0, ",")
+	d.set_ch(9, 9, 0, "S")
+	d.set_ch(10, 9, 0, "S")
+	d.meta = {"mode": "mission", "name": "Out there", "roof_default": false, "objectives": [{"type": "way_in", "id": "in", "text": "Get in"}],
+		"props": [{"prop": "try_frame", "pos": [30, 20, 60], "yaw": 0, "crew": 1}, {"prop": "try_frame", "pos": [60, 20, 60], "yaw": 0, "crew": 2}, {"prop": "try_frame", "pos": [90, 20, 60], "yaw": 0, "crew": 3},
+			{"prop": "try_crate", "pos": [59, 20, 50]}, {"panel": "lock", "pos": [45, 20, 20], "time": 0.8, "wire": "open"}, {"rip": "try_plate", "pos": [90, 20, 20], "time": 0.5, "wire": "ripped"},
+			{"prop": "try_med", "pos": [60, 50, 60]}, {"cough": [4, 5], "pos": [200, 0, 0], "every": 5.0}],
+		"space": {"radius": 300, "middle": [30, 0, 30], "weight": [[[30, 3, 30], [20, 6, 20]]], "dust": 0.0, "aboard": true, "hulls": [{"hull": "try_hull", "pos": [30, 20, -60]}],
+			"ways": [{"id": "front", "name": "Front", "at": [30, 20, -64], "size": [26, 16, 20]}],
+			"foes": [{"kind": "try_gun", "at": [60, 20, 0]}, {"kind": "try_drone", "at": [200, 120, 0], "crew": 2}, {"kind": "try_drone", "at": [220, 120, 0], "crew": 3}]}}
+	if not await _start({"scene": "mission_scene", "level_data": d}):
+		check("both are out in space", false)
+		return
+	var s := PlayScene.here as MissionScene
+	var foes := get_tree().get_nodes_in_group("space_foe")
+	for e: Enemy in foes:
+		e.frozen = true
+	check("there's a pod for each of them, and no more", s.level.vehicles.size() == 2)
+	check("and as many guards as two should have", foes.size() == 2 and (await there("foes")).size() == 2)
+	var mine := _me().ride.on as Exoframe
+	var f := _them().ride.on as Exoframe
+	check("both begin in one", mine != null and f != null and mine != f)
+	if f == null or mine == null:
+		return
+	var key := str(f.get_meta("key"))
+	check("the guest knows which is theirs", (await there("ride", [key])).mine == 0)
+	# flying
+	var from := f.global_position
+	await there("keys", [Vector2(1, 0), []])
+	await secs(0.8)
+	await there("keys", [Vector2.ZERO, []])
+	await secs(1.6)
+	var how: Dictionary = await there("frame", [key])
+	check("the guest flies, and the host sees it (%.0f m; %.2f m apart)" % [from.distance_to(f.global_position), (how.at as Vector3).distance_to(f.global_position)], from.distance_to(f.global_position) > 5.0 and (how.at as Vector3).distance_to(f.global_position) < 0.6 + f.velocity.length() * 0.12)      # it drifts on: what one sees is a moment old
+	_take_over(_me()).held = ["jump"]
+	await secs(0.5)
+	_take_over(_me()).held = []
+	await secs(1.2)
+	how = await there("frame", [str(mine.get_meta("key"))])
+	check("and the other way round", mine.global_position.y > 23.0 and (how.at as Vector3).distance_to(mine.global_position) < 0.6 + mine.velocity.length() * 0.12)
+	# an arm
+	var c := s.level.placed["prop:3"] as Drifter
+	await there("frame_to", [key, Vector3(60, 20, 60)])
+	await there("keys", [Vector2.ZERO, ["fire"]])
+	check("what the guest grabs is in a claw for the host as well", await until(4.0, func() -> bool: return c.held != null and c.held.frame == f and c.global_position.distance_to(f.global_position) < 6.0))
+	how = await there("frame", [key])
+	check("the same thing at the guest's", how.holds == ["prop:3", ""])
+	await there("keys", [Vector2.ZERO, []])
+	check("and when it's thrown it flies, for both", await until(2.0, func() -> bool: return c.held == null and c.linear_velocity.length() > 15.0))
+	await secs(0.4)
+	var at: Vector3 = await there("where", ["prop:3"])
+	check("to about the same place (%.1f m apart)" % at.distance_to(c.global_position), at.distance_to(c.global_position) < 6.0)
+	c.linear_velocity = Vector3(0, 30, 0)
+	# guns
+	var gun: Enemy = null
+	for e: Enemy in foes:
+		if e.kind == "try_gun":
+			gun = e
+	var hp := gun.hp
+	await there("keys", [Vector2.ZERO, ["frame_switch"]])
+	await secs(0.2)
+	await there("keys", [Vector2.ZERO, ["fire"]])
+	var hurt := await until(4.0, func() -> bool: return gun.hp < hp - 20.0)
+	await there("keys", [Vector2.ZERO, []])
+	check("the host knows the guest has their guns out", f.armed)
+	check("what the guest hits is hurt where it counts", hurt)
+	hp = f.hp + f.shield
+	gun.frozen = false
+	gun.hp = gun.max_hp
+	f.heard(3.0)
+	var hit := await until(12.0, func() -> bool: return f.hp + f.shield < hp - 15.0)
+	how = await there("frame", [key])
+	check("a gun on a hull hits the guest's pod, and both know (%d, %d)" % [f.shield, how.shield], hit and absf(float(how.shield) - f.shield) < 30.0)
+	gun.frozen = true
+	gun.global_position = Vector3(300, 0, 0)
+	# something to hack, and something to tear off
+	await there("keys", [Vector2.ZERO, ["frame_switch"]])
+	await secs(0.2)
+	await there("keys", [Vector2.ZERO, []])
+	await there("frame_to", [key, Vector3(45, 20, 32)])
+	await there("keys", [Vector2.ZERO, ["fire"]])
+	check("the guest's arm hacks a panel for everybody", await until(6.0, func() -> bool: return s.level.wires.is_on("open")))
+	await there("keys", [Vector2.ZERO, []])
+	await secs(0.5)
+	await there("frame_to", [key, Vector3(90, 20, 32)])
+	await there("keys", [Vector2.ZERO, ["aim"]])
+	check("and tears a plate off", await until(6.0, func() -> bool: return s.level.wires.is_on("ripped")))
+	await secs(1.0)
+	how = await there("frame", [key])
+	check("which is then in the same claw on both sides (%s)" % [how.holds], is_instance_valid(f.arms[1].thing) and how.holds[1] == str(f.arms[1].thing.get_meta("key", "?")))
+	await there("keys", [Vector2.ZERO, []])
+	# out of it
+	await there("frame_to", [key, Vector3(60, 46, 60)])
+	await there("keys", [Vector2.ZERO, ["frame_out"]])
+	check("the guest climbs out, and floats for the host too", await until(3.0, func() -> bool: return f.driver() == null and _them().ride.on == null and _them().loose))
+	await there("keys", [Vector2.ZERO, []])
+	await there("hurt", [60.0])
+	await there("use", ["prop:6"])
+	await secs(0.4)
+	check("a first aid box they use is gone for both", not is_instance_valid(s.level.placed.get("prop:6")) and await there("gone", ["prop:6"]))
+	await there("go", [f.global_position + Vector3(2.6, 0, 0)])
+	await secs(0.3)
+	await there("use", [key])
+	check("and gets back in", await until(3.0, func() -> bool: return f.driver() == _them()))
+	check("both hear the old engine at the same time", absf(float(await there("clock")) - s.level.wires.time()) < 0.5)
+	# shot down, and in on foot
+	mine.place(Vector3(30, 20, -58), 0.0)
+	mine.velocity = Vector3.ZERO
+	await secs(0.5)
+	check("one of them being in isn't enough yet", not s.director.finished and (s.director.objectives[0] as WayIn).way.get("id", "") == "front")
+	f.explode()
+	await secs(0.6)
+	how = await there("frame", [key])
+	check("a pod that's shot to pieces is a wreck for both, and its pilot lives", f.wrecked and how.wreck and _them().is_alive() and _them().ride.on == null)
+	await there("go", [Vector3(30, 18, -62)])
+	check("when the other one floats in as well, it's done", await until(4.0, func() -> bool: return s.director.finished))
+	await secs(0.5)
+	check("for both of them", (await there("mission")).finished)
+
+
+## Inside something big, together: doors, what waits for power, a keeper with its plates, and the airlock.
+func _deep() -> void:
+	var d := LevelData.blank(20, 20, 1, "~")
+	for y in range(7, 13):
+		for x in range(7, 13):
+			d.set_ch(x, y, 0, ",")
+	d.set_ch(9, 9, 0, "S")
+	d.set_ch(10, 9, 0, "S")
+	var plates := ["over", "under", "left", "right"].map(func(w: String) -> Dictionary: return {"rip": "try_plate", "pos": [30, 20, -240], "rides": "boss", "side": w, "time": 0.4, "hp": 100, "shoots": true, "wire": "plate_" + w})
+	d.meta = {"mode": "mission", "name": "Deep in", "roof_default": false, "objectives": [{"type": "switch", "id": "dock", "text": "Dock", "wire": "docked"}],
+		"props": [{"prop": "try_frame", "pos": [30, 20, 60], "yaw": 0, "crew": 1}, {"prop": "try_frame", "pos": [60, 20, 60], "yaw": 0, "crew": 2},
+			{"hatch": [10, 10], "pos": [30, 20, -103], "near": 14}, {"dock": 12, "pos": [100, 20, 20], "on": "free", "wire": "docked"}] + plates,
+		"space": {"radius": 500, "middle": [30, 0, 30], "weight": [[[30, 3, 30], [20, 6, 20]]], "dust": 0.0, "aboard": true, "hulls": [{"hull": "try_den", "pos": [30, 20, -120]}],
+			"foes": [{"kind": "try_drone", "at": [30, 20, -155], "on": "lights", "hunts": true}, {"kind": "try_keeper", "at": [30, 20, -240], "tag": "boss", "on": "up", "racks": [[60, 20, -260]], "hunts": true}]}}
+	if not await _start({"scene": "mission_scene", "level_data": d}):
+		check("both are at the den", false)
+		return
+	var s := PlayScene.here as MissionScene
+	var mine := _me().ride.on as Exoframe
+	var f := _them().ride.on as Exoframe
+	var key := str(f.get_meta("key"))
+	var drone: SpaceFoe = null
+	var boss: SpaceKeeper = null
+	for e: SpaceFoe in get_tree().get_nodes_in_group("space_foe"):
+		if e is SpaceKeeper:
+			boss = e
+		else:
+			drone = e
+	var id := PlayScene.id_of(boss)
+	var how: Dictionary = await there("deep", [id])
+	check("the guest's keeper wears its plates, and sleeps", how.plates == 4 and how.dormant and boss.shell.size() == 4)
+	await there("frame_to", [key, Vector3(30, 20, -94)])
+	var door: SpaceDoor = null
+	for n: Variant in s.level.placed.values():
+		if n is SpaceDoor:
+			door = n
+	var opens := await until(4.0, func() -> bool: return door.is_open())
+	for i in 20:                                     # each side slides its own
+		how = await there("deep", [id])
+		if how.door:
+			break
+		await secs(0.1)
+	check("a door opens for the guest, for both", opens and how.door)
+	await secs(0.5)
+	check("where one has been is on the other's map", s.level.space.halls.known.size() >= 1 and (await there("deep", [id])).known >= 1)
+	s.level.wires.turn("lights", true)
+	await secs(0.5)
+	check("what had no power wakes for both", not drone.dormant and not (await there("deep", [PlayScene.id_of(drone)])).dormant)
+	drone.go_off()
+	await there("frame_to", [key, Vector3(30, 20, -196)])
+	mine.place(Vector3(44, 20, -196), 0.0)
+	mine.velocity = Vector3.ZERO
+	s.level.wires.turn("up", true)
+	var seen := {}
+	for i in 90:
+		await secs(0.1)
+		f.hp = 400.0
+		mine.hp = 400.0
+		how = await there("deep", [id])
+		if boss._beam.is_on() and how.beam:
+			seen["beam"] = true
+		if int(how.shots) > 0:
+			seen["volley"] = true
+		if seen.size() == 2:
+			break
+	check("its beam and its rockets are there for the guest (%s)" % [seen.keys()], seen.size() == 2)
+	boss.frozen = true
+	boss.shell[0].torn(null)
+	await secs(0.5)
+	how = await there("deep", [id])
+	check("a plate that comes off is off for both", boss._plates() == 3 and how.plates == 3)
+	for t: TearOff in boss.shell.duplicate():
+		t.torn(null)
+	await secs(0.6)
+	how = await there("deep", [id])
+	check("and when it's bare, both see that", boss.bared and how.bared)
+	boss.frozen = false
+	for i in 30:
+		if not is_instance_valid(boss) or boss.state == "dead":
+			break
+		boss.take_damage({"amount": 300.0, "point": boss.global_position, "dir": Vector3.FORWARD, "kind": "energy"})
+		await secs(0.15)
+	await secs(6.0)
+	check("it's gone for both", not is_instance_valid(boss) and (await there("deep", [id])).gone)
+	for e in get_tree().get_nodes_in_group("space_foe"):
+		e.queue_free()
+	s.level.wires.turn("free", true)
+	mine.hp = 400.0
+	mine.place(Vector3(100, 20, 27), 0.0)
+	mine.velocity = Vector3.ZERO
+	await secs(2.0)
+	check("one of them at the airlock waits for the other", not s.level.wires.is_on("docked"))
+	await there("frame_to", [key, Vector3(103, 20, 40)])
+	var there_ := await until(6.0, func() -> bool: return s.level.wires.is_on("docked") and s.director.finished)
+	check("with both there it has them, and it's done (%.0f and %.0f m off%s)" % [mine.global_position.distance_to(Vector3(100, 20, 24)), f.global_position.distance_to(Vector3(100, 20, 24)), ", a wreck" if f.wrecked else ""], there_)
+	await secs(0.5)
+	check("for the guest too", (await there("mission")).finished)
+
+
+## Through an airlock together, and then on foot: a boss with pieces to shoot off.
+func _aboard() -> void:
+	var d := LevelData.blank(30, 24, 3, "~")
+	for y in range(5, 17):
+		for x in range(5, 24):
+			d.set_ch(x, y, 2, "#" if x in [5, 23] or y in [5, 16] else ".")
+	d.set_ch(7, 10, 2, "S")
+	d.set_ch(7, 12, 2, "S")
+	d.meta = {"mode": "mission", "name": "Going aboard", "roof_default": false, "objectives": [{"type": "switch", "id": "dock", "text": "Dock", "wire": "docked"}, {"type": "boss", "id": "boss", "text": "Win", "tag": "boss", "stage": 2}],
+		"props": [{"prop": "try_frame", "pos": [30, 20, -60], "yaw": 0, "crew": 1}, {"prop": "try_frame", "pos": [60, 20, -60], "yaw": 0, "crew": 2},
+			{"dock": 12, "pos": [45, 20, -120], "wire": "docked", "inside": [25.5, 9.0, 31.5], "facing": -90.0}],
+		"space": {"radius": 500, "middle": [30, 0, 0], "dust": 0.0, "aboard": true, "weight": [[[43.5, 11, 33], [57, 8, 36]]]}}
+	if not await _start({"scene": "mission_scene", "level_data": d}):
+		check("both are outside", false)
+		return
+	var s := PlayScene.here as MissionScene
+	var mine := _me().ride.on as Exoframe
+	var f := _them().ride.on as Exoframe
+	mine.place(Vector3(44, 20, -113), 0.0)
+	mine.velocity = Vector3.ZERO
+	await there("frame_to", [str(f.get_meta("key")), Vector3(48, 20, -110)])
+	check("the airlock takes both of them in", await until(12.0, func() -> bool: return _me().ride.on == null and _them().ride.on == null and _me().global_position.y < 12.0 and _them().global_position.y < 12.0))
+	await until(6.0, func() -> bool: return s.level.wires.is_on("docked"))
+	await secs(0.8)
+	var how: Dictionary = await there("stands_on")
+	check("beside each other, on their feet, on both sides", how.floor and _me().is_on_floor() and how.ride == false and (how.at as Vector3).distance_to(_me().global_position) < 4.0
+		and (how.at as Vector3).distance_to(_them().global_position) < 0.5 and (how.at as Vector3).distance_to(_me().global_position) > 0.6)
+	check("it counts as done for both", s.director.stage == 2 and (await there("mission")).stage == 2)
+	var boss := Enemy.create("try_shell", {"tag": "boss"})
+	boss.position = Vector3(55.5, 9.1, 31.5)
+	s.level.entities.add_child(boss)
+	await until(3.0, func() -> bool: return PlayScene.id_of(boss) >= 0)
+	await secs(0.6)
+	var id := PlayScene.id_of(boss)
+	how = await there("shell", [id])
+	check("a boss's plates are on for the guest as well", how.left == 2 and boss.plates_left() == 2)
+	boss.take_damage({"amount": 1.0, "source": _me(), "point": boss.aim_point(), "dir": Vector3.RIGHT})
+	var saw := {}
+	for i in 100:
+		await secs(0.1)
+		_me().hp = _me().max_hp
+		how = await there("shell", [id])
+		if how.beam:
+			saw["beam"] = true
+		if int(how.shots) > 0:
+			saw["seekers"] = true
+		if saw.size() == 2:
+			break
+	check("they see its beam and its rockets (%s)" % [saw.keys()], saw.size() == 2)
+	boss.stun(60.0)
+	await there("hit_plate", [id, 0, 500.0])
+	check("a plate the guest shoots off is off for both", await until(3.0, func() -> bool: return boss.plates_left() == 1))
+	await secs(0.4)
+	how = await there("shell", [id])
+	check("and not the other one", how.left == 1 and boss.plates[0].gone and not boss.plates[1].gone and how.first)
+	boss.lose_plate(1)
+	await secs(0.6)
+	how = await there("shell", [id])
+	check("bare, for both", boss.stripped and how.stripped and how.left == 0)
+	boss.take_damage({"amount": 99999.0, "point": boss.aim_point(), "dir": Vector3.RIGHT})
+	check("and with that it's won", await until(4.0, func() -> bool: return s.director.finished))
+	await secs(0.5)
+	check("for the guest too", (await there("mission")).finished)
+
+
 func _parked(a: ArenaMatch) -> Array:
 	return a.level.vehicles.map(func(v: Vehicle) -> String: return str(v.get_meta("key")))
 
@@ -775,7 +1075,7 @@ func g_mission() -> Dictionary:
 	var s := PlayScene.here as MissionScene
 	var p := _me()
 	return {"players": s.people().size(), "begun": s.begun, "name": s.data.meta.get("name", ""), "hp": p.hp, "max_hp": p.max_hp, "kills": p.kills, "score": p.score, "keys": p.keys.size(),
-		"objectives": s.director.objectives.map(func(o: ObjectiveBase) -> String: return o.progress_text()), "wires": s.level.wires.all_on(), "finished": s.director.finished,
+		"objectives": s.director.objectives.map(func(o: ObjectiveBase) -> String: return o.progress_text()), "wires": s.level.wires.all_on(), "finished": s.director.finished, "stage": s.director.stage,
 		"wave": s._wave_now(), "screen": _screen()}
 
 
@@ -823,6 +1123,61 @@ func g_vehicles() -> Array:
 func g_ride(key: String) -> Dictionary:
 	var v := PlayScene.here.level.placed[key] as Vehicle
 	return {"mine": _me().ride.seat if _me().ride.on == v else -1, "in": v.riders.map(func(p: Variant) -> int: return PlayScene.id_of(p) if is_instance_valid(p) else -1), "at": v.global_position, "hp": v.hp, "wreck": v.wrecked}
+
+
+func g_frame(key: String) -> Dictionary:
+	var f := PlayScene.here.level.placed[key] as Exoframe
+	return {"at": f.global_position, "shield": f.shield, "hp": f.hp, "wreck": f.wrecked, "armed": f.armed,
+		"holds": f.arms.map(func(a: FrameArm) -> String: return str(a.thing.get_meta("key", "")) if is_instance_valid(a.thing) else "")}
+
+
+func g_deep(id: int) -> Dictionary:
+	var e := PlayScene.here.anybody(id) as SpaceFoe
+	var k := e as SpaceKeeper
+	var l := PlayScene.here.level
+	if _me().ride.on is Exoframe:                 # nobody dies of this
+		(_me().ride.on as Exoframe).hp = 400.0
+	return {"gone": e == null or not e.is_alive(), "dormant": e != null and e.dormant, "plates": k._plates() if k else 0, "bared": k != null and k.bared, "beam": k != null and k._beam.visible,
+		"shots": _in_the_air()[0], "door": l.placed.values().any(func(n: Variant) -> bool: return n is SpaceDoor and (n as SpaceDoor).is_open()), "known": l.space.halls.known.size()}
+
+
+func g_stands_on() -> Dictionary:
+	return {"at": _me().global_position, "floor": _me().is_on_floor(), "ride": _me().ride.on != null}
+
+
+func g_shell(id: int) -> Dictionary:
+	var e := PlayScene.here.anybody(id) as Enemy
+	_me().hp = _me().max_hp
+	if e == null:
+		return {"left": -1, "beam": false, "shots": 0, "stripped": false, "first": false}
+	return {"left": e.plates_left(), "beam": e._beam != null and e._beam.shows(), "shots": _in_the_air()[0], "stripped": e.stripped, "first": e.plates[0].gone}
+
+
+func g_hit_plate(id: int, n: int, amount: float) -> void:
+	var e := PlayScene.here.anybody(id) as Enemy
+	Combat.apply(e.plates[n], {"amount": amount, "source": _me(), "point": e.plates[n].global_position, "dir": Vector3.RIGHT})
+
+
+## Puts the pod they're in somewhere, its nose to the north.
+func g_frame_to(key: String, at: Vector3) -> void:
+	var f := PlayScene.here.level.placed[key] as Exoframe
+	f.velocity = Vector3.ZERO
+	f.look = Vector2.ZERO
+	f.spin = Vector3.ZERO
+	f.place(at, 0.0)
+	await secs(0.3)
+
+
+func g_where(key: String) -> Vector3:
+	return (PlayScene.here.level.placed[key] as Node3D).global_position
+
+
+func g_gone(key: String) -> bool:
+	return not is_instance_valid(PlayScene.here.level.placed.get(key))
+
+
+func g_clock() -> float:
+	return PlayScene.here.level.wires.time()
 
 
 func g_keys(move: Vector2, held: Array) -> void:

@@ -10,8 +10,10 @@ extends CharacterBody3D
 ##   bite (how fast a slide ends), rough (share of its speed off the road), wade (water it can stand in), weight (1 = a car)
 ##   hull [[middle, size], ...] what shots hit, roll [radius, length] what rolls over the ground
 ##   glass: above this height, whoever sits behind it can be hit
+##   room [middle, size]: what's inside of it. Nothing is drawn beyond that of whoever sits in there: no horns through the
+##   roof
 ##   wheels [{at, r, steers}], seats [{at (where they sit), eye, pose "sit" | "ride" | "stand", drives, shoots, open}]
-##   lean (radians into a bend), camera [distance, height], sound, horn, boom {radius, damage}, group (in the editor)
+##   lean (radians into a bend), camera [distance, height], sound, horn, boom {radius, damage, riders, spares: true = its blast leaves out who was in it}, group (in the editor)
 ##   common (how often it is among those that Wilds.park leaves on a map), road (true: only by a road)
 ## Online the driver's machine says where it is, the host who sits in it and how much is left of it (PlayScene).
 
@@ -77,9 +79,10 @@ static func of(node_id: String) -> Dictionary:
 
 
 static func make(vehicle_id: String, _opts := {}) -> Vehicle:
-	var v := Vehicle.new()
+	var r := Registry.vehicle(vehicle_id)
+	var v: Vehicle = Exoframe.new() if r.get("flies", false) == true else Vehicle.new()
 	v.id = vehicle_id
-	v.row = Registry.vehicle(vehicle_id)
+	v.row = r
 	v.name = "Vehicle_" + vehicle_id
 	return v
 
@@ -89,13 +92,15 @@ static func spot(a: Array) -> Vector3:
 	return Vector3(-float(a[0]), float(a[1]), -float(a[2]))
 
 
-## The whole thing to look at, front towards +z like every model: for the editor, and for the game itself.
-static func build_model(vehicle_id: String) -> Node3D:
+## The whole thing to look at, front towards +z like every model: for the editor, and for the game itself. `stands`: on y = 0,
+## as in the editor; what flies has its own middle there when it's for the game.
+static func build_model(vehicle_id: String, stands := true) -> Node3D:
 	var r := Registry.vehicle(vehicle_id)
 	var out := Node3D.new()
 	var name_ := str(r.get("model", vehicle_id))
 	var body := Prop.build_model({"model": name_, "size": r.get("size", 0.05), "box": [1.8, 1.2, 4.0], "color": r.get("color", "#8a8f9a")})
 	body.name = "Body"
+	body.position.y = 0.0 if stands else float(r.get("base", 0.0))
 	out.add_child(body)
 	for w: Dictionary in r.get("wheels", []):
 		var hold := Node3D.new()                 # turns with the steering
@@ -118,7 +123,9 @@ static func problems(vehicle_id: String) -> Array:
 	var out := []
 	if r.is_empty():
 		return ["There's no vehicle \"%s\"." % vehicle_id]
-	if (r.get("wheels", []) as Array).size() < 2:
+	if r.get("flies", false) == true:
+		out.append_array(Exoframe.problems_of(vehicle_id, r))
+	elif (r.get("wheels", []) as Array).size() < 2:
 		out.append("\"%s\" needs two wheels at least." % vehicle_id)
 	var seats: Array = r.get("seats", [])
 	if seats.is_empty() or (seats[0] as Dictionary).get("drives", false) != true:
@@ -143,15 +150,7 @@ func _ready() -> void:
 	floor_stop_on_slope = true
 	max_slides = 5
 	safe_margin = 0.03
-	var r: Array = row.get("roll", [0.8, 4.0])
-	var cap := CapsuleShape3D.new()
-	cap.radius = float(r[0])
-	cap.height = maxf(float(r[1]), cap.radius * 2.0 + 0.01)
-	var cs := CollisionShape3D.new()
-	cs.shape = cap
-	cs.position.y = cap.radius + 0.02
-	cs.rotation.x = PI * 0.5
-	add_child(cs)
+	add_child(_shape())
 	hull = AnimatableBody3D.new()
 	hull.sync_to_physics = false
 	hull.collision_layer = Layers.VEHICLE
@@ -165,7 +164,7 @@ func _ready() -> void:
 		hull.add_child(hs)
 	add_child(hull)
 	add_collision_exception_with(hull)
-	art = build_model(id)
+	art = build_model(id, row.get("flies", false) != true)
 	Still.make(art)
 	art.rotation.y = PI
 	add_child(art)
@@ -180,6 +179,20 @@ func _ready() -> void:
 		level = g
 	if level:
 		level.vehicles.append(self)
+		tree_exiting.connect(func() -> void: level.vehicles.erase(self))
+
+
+## What rolls over the ground.
+func _shape() -> CollisionShape3D:
+	var r: Array = row.get("roll", [0.8, 4.0])
+	var cap := CapsuleShape3D.new()
+	cap.radius = float(r[0])
+	cap.height = maxf(float(r[1]), cap.radius * 2.0 + 0.01)
+	var cs := CollisionShape3D.new()
+	cs.shape = cap
+	cs.position.y = cap.radius + 0.02
+	cs.rotation.x = PI * 0.5
+	return cs
 
 
 func max_hp() -> float:
@@ -201,6 +214,18 @@ func forward() -> Vector3:
 ## Where a place in the table is just now, with the body lying into a bend (in this node's space).
 func leant(a: Variant) -> Vector3:
 	return art.transform * Vector3(float(a[0]), float(a[1]), float(a[2])) if art else spot(a)
+
+
+## The box round whoever sits inside, in the world (VoxelCharacter.keep_inside). `reaches`: they hold something out of the
+## window. An empty transform if the table doesn't say.
+func room(i := 0, reaches := false) -> Transform3D:
+	var r: Array = row.get("room", [])
+	if r.is_empty() or seat(i).get("open", false) == true:
+		return Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
+	var half := Vector3(float(r[1][0]), float(r[1][1]), float(r[1][2])) * 0.5
+	if reaches:
+		half += Vector3(1.0, 0.0, 0.6)
+	return global_transform * Transform3D(Basis.IDENTITY if art == null else art.transform.basis.orthonormalized(), leant(r[0])) * Transform3D(Basis.from_scale(half), Vector3.ZERO)
 
 
 # ------------------------------------------------------------------ who sits in it
@@ -240,6 +265,11 @@ func interact_at(who: Node3D) -> Vector3:
 	var l := to_local(who.global_position)
 	var half := size() * 0.5
 	return to_global(Vector3(clampf(l.x, -half.x, half.x), 0.0, clampf(l.z, -half.z, half.z)))
+
+
+## The same at the height of their hand, for the one who looks for something to use.
+func hand_at(who: Node3D) -> Vector3:
+	return interact_at(who) + Vector3.UP * 0.9
 
 
 func size() -> Vector3:
@@ -886,7 +916,7 @@ func explode() -> void:
 	var b: Dictionary = row.get("boom", {})
 	for p in had:
 		Combat.apply(p, {"amount": float(b.get("riders", 75.0)), "point": global_position, "dir": Vector3.UP, "kind": "blast", "launch": Vector3.UP * 9.0}.merged({"source": src} if src and Combat.hostile(src, p) else {}))
-	Combat.blast(self, global_position + Vector3.UP * 0.7, float(b.get("radius", 6.0)), float(b.get("damage", 85.0)), src)
+	Combat.blast(self, global_position + Vector3.UP * 0.7, float(b.get("radius", 6.0)), float(b.get("damage", 85.0)), src, "blast", 0.35, had if b.get("spares", false) == true else [])
 
 
 ## How that looks, on every machine: they're thrown out of it, and there it stands.

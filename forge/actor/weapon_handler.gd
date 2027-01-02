@@ -438,7 +438,7 @@ func update(wdelta: float, real: float) -> void:
 		cycle(1)
 	if inp.just_pressed("weapon_prev"):
 		cycle(-1)
-	if inp.just_released("pair") and not _pair_used_number(inp):
+	if inp.just_released("pair") and not player.loose and not _pair_used_number(inp):
 		pair_cycle()
 	if inp.just_pressed("reload"):
 		start_reload()
@@ -597,7 +597,7 @@ func spread_now(d: Dictionary) -> float:
 	var hs := player.hspeed()
 	if not player.sliding:
 		s += clampf(hs / 10.0, 0.0, 1.0) * float(d.get("move_spread", 1.2)) * (1.0 - ads_t * 0.6)
-	if not player.is_on_floor() and not player.momentum:
+	if not player.is_on_floor() and not player.momentum and not player.loose:
 		s += 1.0
 	if left != "" and bool(d.get("long", false)):
 		s += 2.5                                          # long guns held one-handed

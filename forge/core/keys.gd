@@ -15,7 +15,7 @@ extends RefCounted
 ##
 ## Text can name the key the player really has: "Press {key:interact}" (Keys.fill); {key:move} is all four.
 
-const GROUPS := [["move", "Moving"], ["fight", "Fighting"], ["ability", "Abilities"], ["other", "Everything else"], ["look", "Looking with a stick or keys"]]
+const GROUPS := [["move", "Moving"], ["fight", "Fighting"], ["ability", "Abilities"], ["flight", "In an Exoframe, or weightless"], ["other", "Everything else"], ["look", "Looking with a stick or keys"]]
 const KEY_SLOTS := 2
 const PAD_SLOT := 2                        # the third box in a row on the Keys page
 const ANY_PAD := -1                        # any controller will do, not only the first one plugged in
@@ -41,6 +41,12 @@ const ACTIONS := {
 	"ability_3": {"name": "Ability 3", "group": "ability", "keys": [KEY_3, "joy:12"]},
 	"ability_4": {"name": "Ability 4", "group": "ability", "keys": [KEY_4, "joy:13"]},
 	"ability_5": {"name": "Ability 5", "group": "ability", "keys": [KEY_5]},
+	"roll_left": {"name": "Roll to the left", "group": "flight", "keys": [KEY_Q, "joy:9"], "in": ["flight"], "needs": "flyers"},
+	"roll_right": {"name": "Roll to the right", "group": "flight", "keys": [KEY_E, "joy:10"], "in": ["flight"], "needs": "flyers"},
+	"frame_switch": {"name": "Arms or guns", "group": "flight", "keys": [KEY_F, "joy:2"], "in": ["flight"], "needs": "flyers"},
+	"frame_cold": {"name": "Engines off, drift quietly", "group": "flight", "keys": [KEY_Z, "joy:11"], "in": ["flight"], "needs": "flyers"},
+	"frame_level": {"name": "Turn the right way up", "group": "flight", "keys": [KEY_R, "joy:8"], "in": ["flight"], "needs": "flyers"},
+	"frame_out": {"name": "Climb out", "group": "flight", "keys": [KEY_X, "joy:3"], "in": ["flight"], "needs": "flyers"},
 	"interact": {"name": "Use, talk, open", "group": "other", "keys": [KEY_E, "joy:3"]},
 	"throw": {"name": "Throw a pebble, to be heard", "group": "other", "keys": [KEY_H], "in": ["mission"]},
 	"drop": {"name": "Put down what's in your hand", "group": "other", "keys": [KEY_G], "in": ["arena"]},
@@ -58,6 +64,9 @@ const ACTIONS := {
 	"look_up": {"name": "Look up", "group": "look", "keys": ["jaxis:3-"]},
 	"look_down": {"name": "Look down", "group": "look", "keys": ["jaxis:3+"]},
 }
+## What a pilot uses as well, by the same keys: the ones "in": ["flight"] can't be on any of these.
+const FLYING := ["move_forward", "move_back", "move_left", "move_right", "jump", "crouch", "sprint", "fire", "aim", "toggle_view",
+	"bearings", "map", "pause", "look_left", "look_right", "look_up", "look_down"]
 const MOVES := ["move_forward", "move_left", "move_back", "move_right"]
 const STICKS := ["move_forward", "move_back", "move_left", "move_right", "look_left", "look_right", "look_up", "look_down"]
 
@@ -263,6 +272,8 @@ static func clashes(id: String, code: String) -> Array:
 static func _meet(a: String, b: String) -> bool:
 	var pa: Array = actions()[a].get("in", [])
 	var pb: Array = actions()[b].get("in", [])
+	if pa.has("flight") != pb.has("flight"):             # most of what's done on foot isn't done up there
+		return FLYING.has(a if pb.has("flight") else b)
 	return pa.is_empty() or pb.is_empty() or pa.any(func(p: String) -> bool: return pb.has(p))
 
 

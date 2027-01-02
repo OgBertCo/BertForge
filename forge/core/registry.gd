@@ -30,6 +30,7 @@ var biomes := {}               # what new maps are made of, besides Wilds.BIOMES
 var default_theme := ""
 var props := {}
 var vehicles := {}                 # what can be driven (Vehicle), placed like props
+var hulls := {}                # what's built out in space (HullKit)
 var decor_groups: Array = []
 var enemy_for := {}          # level char -> enemy id
 var pickup_for := {}         # level char -> weapon / item id
@@ -83,6 +84,16 @@ var free_hooks: Dictionary:
 				out[id] = true
 		for id: String in upgrades:
 			if str((upgrades[id].get("set", {}) as Dictionary).get("grapple", "")) == "all":
+				out[id] = true
+		return out
+
+
+## The vehicles that fly (Exoframe): their keys are only there if the game has one.
+var flyers: Dictionary:
+	get:
+		var out := {}
+		for id: String in vehicles:
+			if vehicles[id].get("flies", false) == true:
 				out[id] = true
 		return out
 
@@ -145,6 +156,7 @@ func load_all() -> void:
 	prop_for = lc.get("PROP_FOR", {})
 	vehicles = {}
 	add_vehicles(_consts(defs, "vehicles").get("VEHICLES", {}))
+	hulls = _consts(defs, "hulls").get("HULLS", {})
 	var it := _consts(defs, "items")
 	items = it.get("ITEMS", {})
 	shops = it.get("SHOPS", {})

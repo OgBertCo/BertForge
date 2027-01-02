@@ -9,6 +9,7 @@ const TYPES := {
 	"defend": Defend, "hack": Defend, "hold": HoldZone, "unlock": Unlock, "destroy": Destroy,
 	"collect": Collect, "reach": Reach, "survive": Survive, "talk": Talk, "interact": Interact,
 	"event": EventObjective, "switch": ThrowSwitch, "unseen": Unseen, "waves": "res://forge/missions/wave_game.gd",
+	"way_in": "res://forge/missions/way_in.gd",
 }
 
 
@@ -373,7 +374,27 @@ class ThrowSwitch:
 			if not level().wires.is_on(str(w)):
 				for c: Vector3i in all.get(str(w), {}).get("from", []):
 					out.append({"pos": LevelData.cell_center(c.x, c.y, c.z), "node": level().placed.get(LevelData.key(c.z, c.x, c.y))})
+				for n: Variant in level().placed.values():
+					if is_instance_valid(n) and (n is CellSocket or n is HackPanel or n is TearOff or n is DockRing) and n.wire == str(w):
+						for s: Dictionary in _out_there(n):
+							if not out.any(func(o: Dictionary) -> bool: return o.get("node") == s.node):
+								out.append(s)
 		return out
+
+	## Out in space it's a thing of the sidecar. One that wants a cell: where there are some, too, as long as nobody has one.
+	func _out_there(n: Node3D) -> Array:
+		if not n is CellSocket:
+			return at_nodes([n])
+		var loose := n.get_tree().get_nodes_in_group("drifter").filter(func(d: Drifter) -> bool: return str(d.drift.get("plug", "")) == (n as CellSocket).plug and not d.used)
+		if loose.any(func(d: Drifter) -> bool: return d.held != null):
+			return at_nodes([n])
+		if Space.here and Space.here.halls and Space.here.halls.has(n.global_position):
+			loose = loose.filter(func(d: Drifter) -> bool: return Space.here.halls.has(d.global_position))
+		loose.sort_custom(func(a: Drifter, b: Drifter) -> bool: return a.global_position.distance_to(n.global_position) < b.global_position.distance_to(n.global_position))
+		var out := at_nodes(loose.slice(0, 2))
+		for s: Dictionary in out:
+			s["text"] = str((s.node as Drifter).def.get("name", ""))
+		return out if not out.is_empty() else at_nodes([n])
 
 
 class Reach:

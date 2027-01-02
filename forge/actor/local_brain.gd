@@ -52,8 +52,8 @@ func think(input: ActorInput, real: float) -> void:
 			_spent.erase(b)
 	for b in ActorInput.BUTTONS:
 		if InputMap.has_action(b):
-			input.set_held(b, _once(b) if ONCE.has(b) and s[ONCE[b]] == "toggle" else _down(b))
-	if Keys.using_pad and body is ForgePlayer:
+			input.set_held(b, _once(b) if ONCE.has(b) and s[ONCE[b]] == "toggle" and not body.get("loose") == true else _down(b))
+	if Keys.using_pad and body is ForgePlayer and not (body as ForgePlayer).loose:
 		input.look = _help.steer(body, input.look, Vector2(pad.x, pad.y * inv), input, real)
 	input.commit()
 

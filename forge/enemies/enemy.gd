@@ -131,6 +131,13 @@ var _glance := randf() * TAU
 var _moves: Array = []              # of EnemyMove
 var _move: EnemyMove                # the one it's busy with
 var _shift_t := 0.0                 # changing phase: standing there, and nothing gets through
+var in_claw: FrameArm                # an arm of an Exoframe has hold of it (§4.16)
+var _flung := 0.0                    # seconds it's still on its way from one
+var _flung_by: Node
+var plates: Array[BossPlate] = []  # what covers it ("plates" in its row), on or off
+var stripped := false              # it had some, and the last of them is off
+var _beam: BeamLight
+var beam_pitch := 0.0              # how far up its beam points
 var _guard := ""                   # the tag of the people who have to go before it can be hurt again
 var _guard_t := 0.0
 var _bubble: MeshInstance3D
@@ -141,9 +148,10 @@ static var _hunted_at := -1
 
 
 static func create(id: String, o := {}) -> Enemy:
-	var e := Enemy.new()
+	var row := Registry.enemy(id)
+	var e: Enemy = SpaceFoe.of(row) if row.has("space") else Enemy.new()
 	e.kind = id
-	e.def = Registry.enemy(id)
+	e.def = row
 	e.opts = o
 	e.name = "Enemy_" + id
 	return e
@@ -171,14 +179,11 @@ func _ready() -> void:
 	tag = opts.get("tag", def.get("tag", ""))
 	weapon = Registry.weapon(def.get("weapon", ""))
 	_learn(def.get("moves", []))
-	var cs := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = float(def.get("radius", 0.38))
-	cap.height = float(def.get("height", 1.8))
-	cs.shape = cap
-	cs.position.y = cap.height * 0.5
-	add_child(cs)
+	add_child(_body_shape())
+	if grip_kind() != "":
+		add_to_group("grippable")
 	_build_model()
+	_put_on_plates()
 	post = global_position
 	post_yaw = rotation.y
 	_yaw = rotation.y
@@ -209,6 +214,16 @@ func _ready() -> void:
 	add_child(_laser)
 	if PlayScene.hosting() and PlayScene.here.foes:
 		PlayScene.here.foes.enter(self)
+
+
+func _body_shape() -> CollisionShape3D:
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = float(def.get("radius", 0.38))
+	cap.height = float(def.get("height", 1.8))
+	cs.shape = cap
+	cs.position.y = cap.height * 0.5
+	return cs
 
 
 func _build_model() -> void:
@@ -281,8 +296,16 @@ func _physics_process(delta: float) -> void:
 		return
 	if _over_t > 0.0 or _over > 0.0:
 		_step(delta)
+	if _beam and not self is SpaceFoe:
+		_beam.visible = _beam.shows()
+		if _beam.visible:
+			_beam.lay(beam_from(), beam_end(), delta)
+		_beam.count(delta)
 	if puppet:
 		_puppet(delta)
+		return
+	if in_claw != null or _flung > 0.0 or Space.here != null and Space.adrift(global_position) and not bool(def.get("turret", false)):
+		_carried(delta)
 		return
 	_wet(delta)
 	if frozen:
@@ -1100,7 +1123,7 @@ func _fire_once() -> void:
 		if not hit_it:
 			aim += Vector3(randf_range(-1, 1), randf_range(-0.6, 0.9), randf_range(-1, 1)).normalized() * randf_range(0.6, 1.6)
 		var dir: Vector3 = (aim - muzzle).normalized()
-		var hit := Combat.ray(get_world_3d().direct_space_state, muzzle, muzzle + dir * float(weapon.get("range", 60.0)), [self])
+		var hit := Combat.ray(get_world_3d().direct_space_state, muzzle, muzzle + dir * float(weapon.get("range", 60.0)), _not_me())
 		ends.append(hit.position if not hit.is_empty() else muzzle + dir * 60.0)
 		if hit.is_empty():
 			continue
@@ -1356,7 +1379,17 @@ func net_flags() -> int:
 
 
 ## How far up or down it aims.
+func net_yaw() -> float:
+	return rotation.y
+
+
+func net_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
 func aim_pitch() -> float:
+	if _beam and _beam.shows():
+		return beam_pitch
 	if not is_instance_valid(target):
 		return 0.0
 	var to := (target.aim_point() if target.has_method("aim_point") else target.global_position + Vector3.UP) as Vector3 - eye()
@@ -1387,7 +1420,7 @@ func set_net_state(at: Vector3, yaw: float, speed: float, flags: int, health: fl
 ## A copy walks to where the host says it is.
 func _puppet(delta: float) -> void:
 	_flinch = maxf(_flinch - delta, 0.0)
-	if _net.is_empty():
+	if _net.is_empty() or in_claw != null:
 		return
 	var was := global_position
 	global_position = was.lerp(_net[0], minf(delta * 12.0, 1.0))
@@ -1399,7 +1432,7 @@ func _puppet(delta: float) -> void:
 	if _laser.visible:
 		var a := eye()
 		var dir := Vector3.FORWARD.rotated(Vector3.RIGHT, _net[4]).rotated(Vector3.UP, _yaw)
-		var hit := Combat.ray(get_world_3d().direct_space_state, a, a + dir * 60.0, [self])
+		var hit := Combat.ray(get_world_3d().direct_space_state, a, a + dir * 60.0, _not_me())
 		_lay_laser(a, hit.position if not hit.is_empty() else a + dir * 60.0)
 	if body_model:
 		body_model.stance = NET_STANCES[f >> 2 & 3]
@@ -1421,6 +1454,9 @@ func show_hit(info: Dictionary) -> Dictionary:
 		Sfx.play_at("hit_metal", p, -6.0)
 		return {"dealt": 0.0}
 	var amt := float(info.get("amount", 0.0))
+	if plates_left() > 0:
+		_rings(p, dir)
+		return {"headshot": false, "dealt": amt * (1.0 if info.has("plate") else _shelled()), "killed": false}
 	var head := _is_head(info, p)
 	_react(p, dir, amt * (2.0 if head else 1.0), head, info)
 	return {"headshot": head, "dealt": amt, "killed": false}
@@ -1448,6 +1484,15 @@ func take_damage(info: Dictionary) -> Dictionary:
 		Fx.sparks(self, info.get("point", aim_point()), -(info.get("dir", Vector3.FORWARD) as Vector3))
 		Sfx.play_at("hit_metal", info.get("point", aim_point()), -6.0)
 		return {"dealt": 0.0}
+	if plates_left() > 0:
+		if info.has("plate"):
+			return _hit_plate(info)
+		info = info.duplicate()
+		info.amount = float(info.get("amount", 0.0)) * _shelled()
+		info["headshot_ok"] = false
+		for k in ["stun", "launch", "shove", "bleed"]:
+			info.erase(k)
+		_rings(info.get("point", aim_point()), info.get("dir", Vector3.FORWARD))
 	var amt := float(info.get("amount", 0.0))
 	var kind_d: String = info.get("kind", "bullet")
 	var dir: Vector3 = info.get("dir", Vector3.FORWARD)
@@ -1483,7 +1528,7 @@ func take_damage(info: Dictionary) -> Dictionary:
 	# 6. machine plating
 	if material == "machine":
 		if kind_d == "bullet" or kind_d == "pellet" or kind_d == "melee":
-			amt *= 0.25
+			amt *= float(def.get("plating", 0.25))
 			if randf() < 0.35:
 				Fx.sparks(self, p, -dir)
 		elif kind_d == "blast":
@@ -1507,6 +1552,229 @@ func take_damage(info: Dictionary) -> Dictionary:
 	if info.has("shove") and not killed and not armored and not bool(def.get("dazable", false)):
 		velocity += info.shove as Vector3          # out of the way, and no more than that
 	return {"headshot": head, "killed": killed, "dealt": amt, "surprised": sneaky}
+
+
+# ------------------------------------------------------------------ plates, and a beam (§7.12)
+
+func _put_on_plates() -> void:
+	var r: Dictionary = def.get("plates", {})
+	for at: Array in r.get("at", []):
+		var p := BossPlate.make(self, plates.size(), r, at, _tough)
+		plates.append(p)
+		add_child(p)
+
+
+## What its own shots go past.
+func _not_me() -> Array:
+	var out: Array = [self]
+	out.append_array(plates)
+	return out
+
+
+func plates_left() -> int:
+	var n := 0
+	for p in plates:
+		n += int(not p.gone)
+	return n
+
+
+func plates_off() -> Array:
+	return plates.filter(func(p: BossPlate) -> bool: return p.gone).map(func(p: BossPlate) -> int: return p.which)
+
+
+## How much still gets through to it while one is on.
+func _shelled() -> float:
+	return float((def.get("plates", {}) as Dictionary).get("shelled", 0.1))
+
+
+func _rings(at: Vector3, dir: Vector3) -> void:
+	Fx.sparks(self, at, -dir)
+	if randf() < 0.3:
+		Sfx.play_at("ricochet", at, -4.0, 50.0)
+
+
+func _hit_plate(info: Dictionary) -> Dictionary:
+	var p := plates[int(info.plate)]
+	if p.gone:
+		return {"dealt": 0.0}
+	var amt := float(info.get("amount", 0.0)) * (1.5 if info.get("kind", "") == "blast" else 1.0)
+	_rings(info.get("point", p.global_position), info.get("dir", Vector3.FORWARD))
+	var src: Variant = info.get("source")
+	if is_instance_valid(src) and src is Node3D and Combat.hostile(self, src) and src.has_method("is_alive") and state != "chase":
+		target = src
+		last_seen = (src as Node3D).global_position
+		_become_alert()
+	if p.wear(amt):
+		lose_plate(p.which)
+	return {"dealt": amt, "killed": p.gone, "headshot": false}
+
+
+## One comes off, and with the last of them it changes, as in a phase: "bare" in the row's "plates".
+func lose_plate(n: int, quietly := false) -> void:
+	if n >= plates.size() or plates[n].gone:
+		return
+	plates[n].drop(quietly)
+	var left := plates_left()
+	stripped = left == 0
+	var r: Dictionary = (def.get("plates", {}) as Dictionary).get("bare", {}) if stripped else {}
+	for k: String in r:
+		if not k in ["wave", "say"]:
+			def[k] = r[k]
+	if r.has("moves"):
+		_learn(def.moves)
+	if quietly:
+		return
+	if stripped and r.has("say"):
+		DialogueRunner.radio(str((Registry.enemies.get(kind, def) as Dictionary).get("name", kind)), str(r.say))
+	if puppet:
+		return
+	if PlayScene.hosting():
+		PlayScene.here.show_all("plate", [PlayScene.id_of(self), n])
+	if _move:
+		_move.cancel()
+		_move = null
+	_stun = maxf(_stun, float((def.get("plates", {}) as Dictionary).get("stun", 0.9)))
+	Story.emit_event("boss_plate", {"kind": kind, "tag": tag, "left": left})
+	if MissionDirector.current:
+		MissionDirector.current.radio_event("plate:%s:%d" % [kind, left])
+	if r.has("wave"):
+		call_wave(r.wave)
+	if boss and _boss_bar_shown:
+		_bar()
+
+
+## Everybody sees it: first thin, then not.
+func _tell_beam(warns: float, lasts: float) -> void:
+	show_beam(warns, lasts)
+	if PlayScene.hosting():
+		PlayScene.here.show_all("beam", [PlayScene.id_of(self), warns, lasts])
+
+
+func show_beam(warns: float, lasts: float) -> void:
+	if _beam == null:
+		var r := {}
+		for m: EnemyMove in _moves:
+			if str(m.row.get("move", "")) == "beam":
+				r = m.row
+		_beam = BeamLight.make(Color(r.get("color", "#ff4a2a")))
+		_beam.wide = float(r.get("wide", 0.35))
+		add_child(_beam)
+	_beam.tell(warns, lasts)
+
+
+func beam_dir() -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.RIGHT, _net[4] if puppet and not _net.is_empty() else beam_pitch).rotated(Vector3.UP, rotation.y)
+
+
+func beam_from() -> Vector3:
+	return global_position + Vector3.UP * float(def.get("height", 1.8)) * 0.62 + beam_dir() * (float(def.get("radius", 0.4)) + 0.45)
+
+
+## Where it meets a wall.
+func beam_end() -> Vector3:
+	var a := beam_from()
+	var b := a + beam_dir() * 120.0
+	var hit := Combat.ray(get_world_3d().direct_space_state, a, b, [self], Layers.WORLD)
+	return hit.position if not hit.is_empty() else b
+
+
+# ------------------------------------------------------------------ in a claw (§4.16)
+
+## Anybody who isn't too big for it.
+func grip_kind() -> String:
+	return "haul" if state != "dead" and in_claw == null and not boss and not armored and not bool(def.get("turret", false)) else ""
+
+
+func grip_size() -> float:
+	return 0.5
+
+
+func can_be_squeezed() -> bool:
+	return true
+
+
+func gripped(arm: FrameArm) -> void:
+	in_claw = arm
+	_flung = 0.0
+	_flung_by = arm.frame.driver()
+	_laser.visible = false
+	if _move:
+		_move.cancel()
+		_move = null
+	FrameArm.pass_by(self, arm.frame, true)
+
+
+func grip_to(at: Vector3, way: Basis, v: Vector3) -> void:
+	global_position = at + (global_position - aim_point())
+	if body_model:
+		rotation.y = atan2(-way.z.x, -way.z.z) + PI
+		body_model.stance = "swim"                        # kicking
+	velocity = v
+
+
+func freed(arm: FrameArm, v: Vector3, thrown: bool) -> void:
+	in_claw = null
+	if arm.is_inside_tree():
+		get_tree().create_timer(0.5).timeout.connect(_past.bind(arm.frame))
+	if body_model:
+		body_model.stance = ""
+	if puppet:
+		return
+	velocity = v
+	_flung = 5.0 if thrown else 1.0
+	_stun = maxf(_stun, 0.8)
+
+
+func _past(f: Exoframe) -> void:
+	if in_claw == null and is_instance_valid(f):
+		FrameArm.pass_by(self, f, false)
+
+
+## In the hand, or on the way out of it. What it meets then hurts.
+func _carried(delta: float) -> void:
+	_timers(delta)
+	_animate(delta)
+	if body_model and state != "dead":
+		body_model.stance = "swim"
+	if in_claw != null:
+		if not is_instance_valid(in_claw) or in_claw.thing != self and in_claw.frame.runs_here():
+			in_claw = null
+			_flung = 1.0
+		return
+	var adrift := Space.adrift(global_position)
+	_flung = maxf(_flung - delta, 0.0)
+	_drift_t = _drift_t + delta if adrift else 0.0
+	velocity.y -= GRAVITY * Space.pull(global_position) * delta
+	var was := velocity
+	var hit := move_and_collide(velocity * delta)
+	if hit:
+		var hard := -was.dot(hit.get_normal())
+		velocity = was.bounce(hit.get_normal()) * 0.25
+		if hard > 6.0:
+			_flung = 0.0
+			var who := Combat.damageable_of(hit.get_collider())
+			var by: Node = _flung_by if is_instance_valid(_flung_by) else null
+			if who is Enemy and who != self:
+				Combat.apply(who, {"amount": hard * 5.0, "point": hit.get_position(), "dir": was.normalized(), "source": by, "kind": "thrown", "launch": was * 0.5, "headshot_ok": false})
+			_smashed(hard)
+			return
+	elif _flung <= 0.0 and adrift and _drift_t > 6.0 and not self is SpaceFoe:
+		_apply_raw(99999.0, _flung_by if is_instance_valid(_flung_by) else null, Vector3.ZERO)          # nobody comes back from there
+		return
+	if _flung <= 0.0 and not adrift and body_model:
+		body_model.stance = ""
+
+
+var _drift_t := 0.0
+
+
+## Against something, at so many m/s.
+func _smashed(hard: float) -> void:
+	var by: Node = _flung_by if is_instance_valid(_flung_by) else null
+	Sfx.play_at("kick", global_position, 4.0, 60.0)
+	var r := Combat.apply(self, {"amount": hard * 7.0, "point": aim_point(), "dir": velocity.normalized(), "source": by, "kind": "thrown", "headshot_ok": false})
+	if by and by.has_method("report_hit") and not r.is_empty():
+		by.report_hit(self, r)
 
 
 # ------------------------------------------------------------------ from behind (§7.13)
@@ -1633,6 +1901,10 @@ func _die(killer: Node, launch: Vector3) -> void:
 	if _move:
 		_move.cancel()
 		_move = null
+	if _beam:
+		_beam.visible = false
+	for p in plates:
+		p.drop(_lost)
 	collision_layer = 0
 	collision_mask = 0
 	Sfx.play_at("robot_die" if material != "organic" else "death", eye(), 0.0)
@@ -1648,7 +1920,7 @@ func _die(killer: Node, launch: Vector3) -> void:
 		else:
 			Blood.fallen(rag, blood_color(), randf_range(1.4, 2.0) * float(def.get("scale", 1.0)))
 	elif material == "machine":
-		Fx.explosion(self, global_position + Vector3.UP, 2.5)
+		_gone_up()
 	if not _lost and randf() < float(def.get("drop_chance", 0.35)) and not weapon.is_empty() and Registry.weapons.has(weapon.key):
 		var pk := Pickup.new()
 		pk.kind = "weapon"
@@ -1658,7 +1930,7 @@ func _die(killer: Node, launch: Vector3) -> void:
 	for l: Dictionary in def.get("loot", []):
 		if (not _lost or l.has("quest")) and randf() < float(l.get("chance", 0.25)) and (not l.has("quest") or Story.is_active(l.quest)):
 			var li := Pickup.new()
-			li.kind = "item"
+			li.kind = str(l.get("kind", "item"))                  # or ammunition, health, armour: everybody finds their own
 			li.id = l.get("item", "")
 			li.amount = float(l.get("count", 1))
 			get_tree().current_scene.add_child(li)
@@ -1676,6 +1948,10 @@ func _die(killer: Node, launch: Vector3) -> void:
 	died.emit(self, killer)
 	remove_from_group("combatant")
 	queue_free()
+
+
+func _gone_up() -> void:
+	Fx.explosion(self, global_position + Vector3.UP, 2.5)
 
 
 func _can_see_point(p: Vector3) -> bool:
@@ -1779,7 +2055,7 @@ func _next_phase() -> Dictionary:
 
 
 func _bar() -> void:
-	HUD.boss(self, str(def.get("name", kind)), maxf(hp, 0.0) / max_hp, Color(0.55, 0.6, 0.7) if untouchable() else UiKit.DANGER,
+	HUD.boss(self, str(def.get("name", kind)), maxf(hp, 0.0) / max_hp, Color(0.55, 0.6, 0.7) if untouchable() or plates_left() > 0 else UiKit.DANGER,
 		(def.get("phases", []) as Array).map(func(p: Dictionary) -> float: return float(p.at)))
 
 

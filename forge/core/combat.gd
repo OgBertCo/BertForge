@@ -104,7 +104,7 @@ static func line_clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vect
 
 
 ## Radial damage with falloff, a line-of-sight check from the centre and a launch impulse.
-static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, source: Node = null, kind := "blast", self_mult := 0.35) -> void:
+static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, source: Node = null, kind := "blast", self_mult := 0.35, spare: Array = []) -> void:
 	if world == null or not world.is_inside_tree():
 		return
 	var space := world.get_world_3d().direct_space_state
@@ -116,6 +116,8 @@ static func blast(world: Node3D, pos: Vector3, radius: float, damage: float, sou
 	q.collision_mask = Layers.PLAYER | Layers.ACTOR | Layers.WORLD | Layers.CORPSE | Layers.BARRIER | Layers.VEHICLE
 	q.collide_with_areas = false
 	var seen := {}
+	for n: Node in spare:
+		seen[n] = true
 	var counts := PlayScene.counts(source)       # a guest sees many blasts, but only its own player's do anything
 	for r in space.intersect_shape(q, 64):
 		if is_instance_valid(r.collider) and r.collider.has_meta("corpse"):

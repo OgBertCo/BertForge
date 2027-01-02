@@ -50,6 +50,9 @@ const ROWS := {
 	"guide": {"page": "game", "name": "Directions", "kind": "choice", "default": "hints",
 		"options": [["off", "None"], ["hints", "Hints ({key:bearings})"], ["markers", "Markers"]],
 		"hint": "Hints: {key:bearings} tells you which way and roughly how far, never the route. Markers always show the exact place."},
+	"guide_stuck": {"page": "game", "name": "Show me the way when I'm stuck", "kind": "choice", "default": 5,
+		"options": [[0, "Never"], [3, "After 3 minutes"], [5, "After 5 minutes"], [10, "After 10 minutes"]],
+		"hint": "No closer to any objective for that long, and a yellow ring shows roughly where to go next. Fights don't count."},
 	"minimap": {"page": "game", "name": "Minimap", "kind": "choice", "default": "seen",
 		"options": [["off", "Off"], ["seen", "What I've seen"], ["whole", "The whole floor"]],
 		"hint": "The small map in the corner. {key:map} opens the big one."},
@@ -90,6 +93,12 @@ const ROWS := {
 		"hint": "How far the view turns when you move the mouse."},
 	"aim_sens": {"page": "controls", "name": "Speed while aiming", "kind": "slider", "default": 1.0, "min": 0.2, "max": 1.5, "step": 0.05, "show": "x",
 		"hint": "Mouse and stick, while you aim down the sights."},
+	"flight_sens": {"page": "controls", "name": "Speed while flying", "kind": "slider", "default": 1.0, "min": 0.2, "max": 2.0, "step": 0.05, "show": "x", "needs": "flyers",
+		"hint": "How fast an Exoframe turns with the mouse or the stick, compared with looking on foot."},
+	"flight_brake": {"page": "controls", "name": "Brake by itself in space", "kind": "toggle", "default": false, "needs": "flyers",
+		"hint": "Off: let go and you drift on, until you push the other way. On: the jets stop you as soon as you let go."},
+	"frame_level": {"page": "controls", "name": "Turn upright by itself in space", "kind": "toggle", "default": true, "needs": "flyers",
+		"hint": "An Exoframe, or you in your suit, comes back the right way up, slowly, unless you've rolled right over."},
 	"invert_y": {"page": "controls", "name": "Invert up and down", "kind": "toggle", "default": false, "hint": "Mouse and stick."},
 	"aim_mode": {"page": "controls", "name": "Aim", "kind": "choice", "default": "hold", "options": [["hold", "Hold"], ["toggle", "Press once"]],
 		"hint": "Press once to aim and once more to stop, or hold it. Blocking with a blade is always held."},
@@ -246,6 +255,7 @@ static func offered(id: String) -> bool:
 		"drinks": return Registry.abilities.values().any(func(a: Dictionary) -> bool: return a.has("drink"))
 		"languages": return Lang.languages().size() > 1
 		"reflex": return Registry.movement.get("reflex", true) != false
+		"flyers": return not Registry.flyers.is_empty()
 	return true
 
 

@@ -6,7 +6,8 @@ extends RefCounted
 
 const BUTTONS := ["jump", "crouch", "sprint", "fire", "aim", "reload", "interact", "command", "pair", "melee",
 	"toggle_view", "swap_shoulder", "weapon_next", "weapon_prev",
-	"ability_1", "ability_2", "ability_3", "ability_4", "ability_5", "grapple", "throw", "drop"]
+	"ability_1", "ability_2", "ability_3", "ability_4", "ability_5", "grapple", "throw", "drop",
+	"roll_left", "roll_right", "frame_switch", "frame_out", "frame_cold", "frame_level"]
 
 var move := Vector2.ZERO          # x right, y back (Input.get_vector convention)
 var look := Vector2.ZERO          # radians to turn this tick: x yaw (right +), y pitch (down +)

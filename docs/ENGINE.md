@@ -73,12 +73,12 @@ res://
     lang/           the engine's own texts in other languages, one .po file each
     tools/          check_scripts, contact_sheet, model_viewer, sound_board, hazard_test, gameplay_test, systems_test, procgen_test,
                     cutscene_test, americano_test, longlevel_test, fights_test, progress_test, terrain_test, platform_test, rope_test,
-                    stealth_test, weather_test, waves_test, match_test, royale_test, land_test, vehicle_test, net_test, saves_test, sound_test, settings_test, menu_test, assist_test, lang_test, palette_test, build_check, repo_check, lang (translations), see_as, level_report, turnaround, gun_sheet, gen_icons, gen_blood, new_map
+                    stealth_test, weather_test, waves_test, match_test, royale_test, land_test, vehicle_test, space_test, net_test, saves_test, sound_test, settings_test, menu_test, assist_test, lang_test, palette_test, build_check, repo_check, lang (translations), see_as, level_report, turnaround, gun_sheet, gen_icons, gen_blood, new_map
     fx/             the blood sheets
     americano/      the Chibi no Americano style: sculpting kit, bodies, props, level look (§9.7)
   game/             one game built on the engine
     game_manifest.gd   where the engine finds this game's tables, models and scenes
-    defs/           weapons, characters, abilities, ability_icons, enemies, themes, props, vehicles, level_chars, items,
+    defs/           weapons, characters, abilities, ability_icons, enemies, themes, props, vehicles, hulls, level_chars, items,
                     npcs, companions, dialogue, quests, cutscenes, upgrades, hints, bodies, sculpts, settings, waves, sounds
     abilities/      AbilityBase scripts
     assets/vox/     characters/ (+ rigs), weapons/, props/
@@ -87,7 +87,7 @@ res://
     levels/         *.txt + *.json
     scenes/         main_menu, mission, hub, arena, level_editor, model_viewer, cutscene
     lang/           the game's texts in other languages, one .po file each: these are the languages it offers (§13.12)
-    tools/          gen_assets.gd (models), gen_items.gd and gen_vehicles.gd (likewise), gen_levels.gd (sample levels), gen_places.gd (places for big maps, and the land between)
+    tools/          gen_assets.gd (models), gen_items.gd, gen_vehicles.gd and gen_frames.gd (likewise), gen_levels.gd (sample levels), gen_places.gd (places for big maps, and the land between)
 ```
 
 `project.godot` essentials: autoloads `Registry`, `Game`, `Sfx`, `Story`, `Life`, `Net` (in that
@@ -289,7 +289,9 @@ wide raise `bite`. The camera behind it goes along with the vehicle, not with wh
 | `hull`, `glass`, `roll` | boxes `[[middle, size], ...]` that shots hit; the height from which they go through to whoever sits there; `[radius, length]` of what touches the ground |
 | `lean`, `camera` | radians into a bend (a motorcycle: 0.75), `[distance, height]` |
 | `sound`, `horn`, `noise` | sounds, and how far off enemies hear it (metres) |
-| `boom` | `{"radius": 6, "damage": 85, "riders": 75}` |
+| `boom` | `{"radius": 6, "damage": 85, "riders": 75}`; with `"spares": true` its blast leaves out whoever was in it, and `riders` is all it costs them |
+| `room` | `[middle, size]` of the cabin. Nothing of whoever sits in there is drawn outside of it: horns, ears and tall hair don't come through the roof. Seats that are `open` are left alone |
+| `flies` | true: an Exoframe, with keys of its own (§4.16) |
 | `closed`, `road`, `group` | `road`: it's only left beside a road. `group`: where it is in the editor |
 
 **In a level** it wants open ground and gates two cells wide. `DriveMap` (`level.drive_map()`) knows where wheels can go: `can(x, y)`, `gets_away(x, y)`, `way(from, to)` along the roads where that's quicker, `parking(rng, count)`.
@@ -312,6 +314,59 @@ Every player and bot has `tipsy`: how drunk they are, 0 to 1. `tipsy.drink(0.2)`
 - *The setting* **Drunken view** turns the swimming, doubling and leaning down; at 0 only the colours change. It's there once an ability has `drink`.
 
 A roll (`dodge_roll`, or `player.start_roll(way, seconds, speed, safe)` from an ability) now goes head over heels in third person.
+
+### 4.16 Exoframes (`forge/level/exoframe.gd`, `frame_arm.gd`, `frame_guns.gd`)
+A pod for one pilot that flies any way it likes: along and round all three axes, whatever is up or down. It's a row of the `vehicles` table with `"flies": true`, placed like any vehicle, and its pilot sits behind
+glass, visible and completely inside (`room`, §4.14). It has two arms and two kinds of guns, and one key goes from the one to the other.
+
+**Playing.** Move flies, jump goes up and crouch down, sprint is the afterburner, the mouse turns it and Q and E roll. **It drifts on** when you let go of everything,
+with the nose wherever you turn it, until you push the other way: S is the brake. A ring on the screen shows where you're really going while that isn't where you look. *Brake by itself in space* in Settings stops it as soon as you let go. The keys are rows of their own under *In an Exoframe, or weightless* in Settings:
+
+| | Arms out (how it starts) | Guns out |
+|---|---|---|
+| fire | left arm | laser: lives on a charge that comes back by itself |
+| aim | right arm | rockets: hold it on somebody and they lock on, up to four; let go and they leave. A tap sends one straight ahead |
+| F, or the wheel | bring the guns out | fold them away, bring the arms out |
+
+Z shuts the engines off (it drifts on and hardly anybody hears it; a push only corrects a little then, and Z again or sprint starts them), R turns it the right way up, X climbs out. By itself it comes back to level slowly, unless it has been rolled right over; *Turn upright by itself in space* switches that off.
+
+**What an arm does** is up to what's in front of it. A tap punches. Held down, the claw goes out on its cable, and:
+
+- *something loose* comes to the hand and stays in front of the pod, where it stops shots. Let go of the button and it's thrown: a crate, a rock, a fuel drum, somebody.
+- *somebody* is squeezed for as long as they're held. Thrown at a wall, that's most likely the end of them. Bosses, armoured ones and machines that stand still are too much for it.
+- *something built on* is bitten, and the cable winds the pod up to it. What can come off comes off after a moment, sooner if the pilot pulls away: a hull gun, a grille, a projector.
+- *a panel* is worked on until it's open.
+- *a wall* holds: a way to swing round a corner.
+
+A claw that comes back empty goes out again for as long as its button is down and there's something to have.
+
+**A row**, on top of `name`, `hp`, `model`, `size`, `seats`, `camera`, `boom`, `room` and the like (§4.14):
+
+| Key | |
+|---|---|
+| `hull`, `base`, `radius` | boxes `[[middle, size], ...]` that shots hit, from the middle of the pod; how deep below that it stands; how much room it needs all round |
+| `top`, `fast`, `eager`, `turn`, `weight` | m/s, and with the afterburner; how soon it has that speed; rad/s at most; 1 is a car's |
+| `shield`, `mend` | what goes before `hp`, and how much of it comes back in a second once nothing has hit it for a while |
+| `loud` | `{"idle": 0.35, "thrust": 1.0, "boost": 1.7, "cold": 0.12}`: how far off it's noticed, 1 being as far as somebody can see (§10.19) |
+| `jets`, `glow` | `[[x, y, z, how wide], ...]` and their colour |
+| `glass`, `glass_color`, `cage` | the model of the canopy, and one of the ribs that hold it. Whoever sits inside sees neither in first person: nothing is in their way |
+| `lamp` | `{"at", "color", "energy", "far", "wide"}`: shines ahead while its engines run, and goes out with them |
+| `arms` | `model` (`<model>_upper`, `_fore`, `_palm`, `_finger`), `at` the left shoulder, `long` [upper, lower], `reach` of the cable, `punch`, `squeeze` a second, `throw` m/s, `hold`: how far in front of it |
+| `laser` | `at` the left barrel, `every`, `cost` of a charge of 100, `refill` a second, `damage`, and the keys of a `Projectile` |
+| `rockets` | `at`, `count`, `locks`, `lock_time`, `sight`, `cone` in degrees, `every`, `damage`, `blast`, `radius`, `homing` |
+
+**Something of your own for a claw** answers `grip_kind()` with `"haul"`, `"tear"` or `"work"` and has a few functions more, listed at the top of `frame_arm.gd`. Rockets find whoever lives and isn't on your side, and what's in the
+group `lockable`.
+
+**When it's shot down** the pilot is thrown out alive, with a scratch, and goes on in a suit (§4.17). In code it's a vehicle like any other (`frame.interact(player)`, `frame.driver()`, `player.ride.on`); on top of that `frame.armed`, `frame.cold`, `frame.shield`, `frame.holds(thing)`, `frame.switch(true)`.
+
+### 4.17 Floating (`forge/actor/afloat.gd`, `space_suit.gd`)
+Where a level says that nothing falls (§10.19), everybody on foot floats instead: in a suit with small jets and a glass helmet, whoever they are. It begins and ends by itself, at the edge of wherever things have weight again.
+
+Move, jump and crouch push them along, Q and E roll, sprint is faster. They can be any way up, drift on when they let go, as a pod does (§4.16), and push off walls. Weapons, abilities and the interact key are as ever: panels are worked by hand, a shot or a blast gets most of the rest done, and
+beside an Exoframe the same key gets them in. Somebody who floats is noticed from nearer than somebody with engines.
+
+A character's or the manifest's `MOVEMENT` has `float` (7.5 m/s; `false`: no jets, they only drift) and `float_fast` (12). A level where the ways are long makes everybody quicker, `"suit"` in its sidecar (§10.19). In code `player.afloat.on`. Whatever should know which way up they are asks `player.global_basis.y`, not `Vector3.UP`.
 
 ---
 
@@ -471,7 +526,7 @@ all of it as well.
 cooldown, burst, accuracy, range, material (organic | synthetic | machine)`. Flags: `melee`,
 `marksman` (+ `telegraph`), `turret` (+ `traverse`), `boss`, `armored`, `dazable`, `patrol`,
 `shield_hp`, `armor`, `drop_chance`, `climbs: false` (won't use ladders or ziplines), `swims: true` (at home in deep
-water), `moves` and `phases` (§7.12), `loot [{item, chance, quest}]`, `rank` (`minion`, the default, or
+water), `moves` and `phases` (§7.12), `loot [{item, chance, quest, count}]` (with `"kind": "ammo"` the `item` is a kind of ammunition, and `"health"` and `"armor"` need none: whoever fights a lot of them should get some of their bullets back), `rank` (`minion`, the default, or
 `miniboss`; `boss: true` is its own), `reaction` (seconds, instead of the rank's), `blood` (colour).
 
 ### 7.2 Roles
@@ -497,13 +552,13 @@ Sidecar `objectives` run in **stages** (same stage = together; next stage when t
 are done). Types: `exterminate` (all, a `tag`, or a `count`), `boss`, `escort`, `defend` / `hack`
 (terminal + `time`, `waves`, `wave_every`, `presence`), `hold` (zone + `time`), `unlock`
 (`color`), `destroy` (`tag`), `collect`, `reach` (exit or `trigger`), `survive` (`time`), `talk`
-(`npc`), `interact` (`spot`), `switch` (`wire`, or several `wires`, §10.11), `event` (any Story event, `match`, `count`),
+(`npc`), `interact` (`spot`), `switch` (`wire`, or several `wires`, §10.11), `event` (any Story event, `match`, `count`), `way_in` (inside by any of a level's ways, §10.19),
 `unseen` (nobody finds you out, or with `"what": "alarm"` the alarm never rings; `most` times; settled when the mission ends, §7.13). `optional`, `watch`
 (run from the start, count at its stage), `waves` (wave after wave without an end, §7.14), `script` (your own ObjectiveBase), and where it is, if the
 game can't tell by itself: `at`, `area`, `guide` (§13.8). Also `waves`,
 `response_eta`, and `radio`: lines, dialogues, waves, flags or a piece of the `map` (§13.8) fired on `start`,
 `objective:<id>`, `stage:<n>`, `trigger:<id>`, `area:<id>` (walked in), `cleared:<id>` (everyone there
-is down), `switch:<wire>` (turned on), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` (§7.12), `down:<companion>`, `alarm` and `quiet` (§7.13), `wave:<n>` and `cleared_wave:<n>` (§7.14), `hack_start`, `complete`, `fail`. Waves arrive at the `W`
+is down), `switch:<wire>` (turned on), `time:<s>`, `enemies_left:<n>`, `phase:<enemy>:<n>` and `plate:<enemy>:<left>` (§7.12), `down:<companion>`, `alarm` and `quiet` (§7.13), `wave:<n>` and `cleared_wave:<n>` (§7.14), `hack_start`, `complete`, `fail`. Waves arrive at the `W`
 markers of the area the player is in, if it has any, and wait while a cutscene plays. `"wire": "gate"` on a radio row turns
 that wire on, `"!gate"` off; on an objective it does so once that is done.
 
@@ -598,6 +653,9 @@ ground shows where it will hit, and stunning it in time calls it off (`"steady":
 | `barrage` | shells on and around you: `count, gap, fuse, spread` |
 | `volley` | rings or fans of shots: `count, arc, times, gap` |
 | `summon` | a wave: `count, kinds` |
+| `beam` | a beam that turns after you, slower than you can run round it, and ends at walls: `damage` (a second), `lasts, turn` (rad/s), `wide, color` |
+| `pulse` | a shell of light that throws everybody near it away: `radius, damage, throws` (m/s) |
+| `seekers` | rockets that come after you and can be shot down: `count, gap, projectile` (what's different from `EnemyMove.SEEKER`) |
 
 Every one has `every` (seconds between), `first` (seconds into the fight), `range [near, far]`, `windup` and
 `recover`; the standard numbers are in `EnemyMove.NUMBERS`. One of your own is `{"script": path}`, a script that
@@ -615,6 +673,25 @@ untouchable, 1.2), `say` (over the radio), `shove` (how hard it pushes you away)
 or `{count, kinds}`), `guard` (it can't be hurt while that wave lives) and `event`. One hit never skips a phase.
 The boss bar has a mark at each. Others hear of it by the story event `boss_phase {kind, tag, phase}`, the radio's
 `phase:<kind>:<n>` and `Enemy.phase_changed`; the phase it starts in is 1.
+
+**A boss to build on.** `plates` cover any enemy on its feet with pieces that have health of their own (`BossPlate`). While one is on,
+hardly anything gets through to the one behind them, and its bar stays grey; shot through, they fall off, one by one, each with a moment in
+which it's stunned. With the last of them it changes, as in a phase. Together with `beam`, `pulse` and `seekers` that is the whole of the
+Custodian's fight out in space (`SpaceKeeper`, §10.19), on the ground: something to shoot off, something to hide from, something to get
+away from, something to shoot down. The Duty Officer (`game/defs/enemies.gd`) is made of nothing else; copy its row and change it:
+```gdscript
+"moves": [{"move": "seekers", "first": 3.0}, {"move": "beam", "first": 7.0}, {"move": "pulse", "first": 2.0}],
+"plates": {"prop": "officer_plate", "hp": 220.0, "shelled": 0.06, "stun": 1.2,
+	"at": [[0, 1.72, -0.66, 0], [-0.8, 1.95, -0.2, 40, 0.8], [0.8, 1.95, -0.2, -40, 0.8]],
+	"bare": {"say": "You will be invoiced for that.", "speed": 4.8, "moves": [{"move": "beam", "first": 5.0, "turn": 0.55}, {"move": "pulse"}], "wave": {"count": 2, "kinds": ["usher"]}}},
+```
+- `at`: where each of them sits, `[x, y, z, turned by, times as big]` in metres from the enemy's feet; it faces -z, and a positive angle turns to the left.
+- `prop` is what one looks like, with its front towards +z like every prop; without one it's a plain `box [w, h, d]` in `color`.
+- `shelled`: the share that gets through while one is on (0.1). `hp` is for each of them, and follows the difficulty.
+- `bare`: any key of the row, from then on, and `say` and `wave` as in a phase. It counts after the last plate; `phases` go by its own health, so they come later.
+- Others hear of it by the story event `boss_plate {kind, tag, left}` and the radio's `plate:<kind>:<left>`.
+
+Give such a fight pillars to hide behind, 15 m and more to run, and something to pick up at the edges.
 
 ### 7.13 Sneaking (`forge/level/stealth.gd`)
 **In every level** an enemy who doesn't know you're there needs a moment to notice you if you crouch, longer from far away and out
@@ -882,6 +959,8 @@ crouch, sit, talk, slash, cast, flinch, death) and ragdolls for free. First-pers
 from the same model automatically. Two rigs ship: `realistic.rig.json` (36×66×20) and
 `chibi.rig.json` (34×64×22). Add your own by copying one.
 
+Robots painted with `FigurePainter` (`game/defs/gen_characters.gd`) can wear something: `bow`, `waistcoat`, `sash`, `epaulettes`, `cap` and `peaked` (an officer's), each a colour, and `badge`.
+
 ### 9.6 Level surfaces
 `pixel_surface.gdshader` paints walls / floors / ceilings at 16 texels per metre with procedural
 patterns: 0 concrete, 1 tiles, 2 planks, 3 brick, 4 lab panels, 5 tread plate, 6 grate, 7 carpet,
@@ -1037,7 +1116,7 @@ collide, destructible, lit} | {light, pos, energy, range} | {grapple, pos, range
 {sell, id, price, pos, yaw} | {flag, pos}]`, stealth (§7.13), downs (§7.14), coop (§16.4), modes (§16.3), royale (§16.5), weather (§10.14), survival (§7.15).
 
 `ground` (true or a theme id) carries the floor out to the horizon around an outdoor level, and
-`fence` (true) keeps people, but not bullets, inside the map without a visible wall. `walls` gives the houses of a
+`fence` (true) keeps people, but not bullets, inside the map without a visible wall. In `walls`, `"storey": 2` in a row keeps it to one storey. `walls` gives the houses of a
 part of the level another theme: `[{"rect": [x0, y0, x1, y1], "theme": "timber"}, ...]`, the last one that fits a cell. `land` is in §10.16. `env` changes single
 values of the theme's light and sky (§10.5) for this level: `night_freight` uses it to make it night.
 `areas` are in §10.8, `checkpoints` in §7.8, `companions` in §7.11, `water` in §10.9, `elevators`, `basements` and
@@ -1052,7 +1131,7 @@ a compass dial in the Brush panel and the Inspector.
 
 ### 10.5 Themes (`game/defs/themes.gd`)
 Per surface (`wall, floor, ceiling, roof, low_wall`): `pattern, a, b, accent, glow, grime, rough,
-metal, band_h, stripes`; optional `ground` (a surface for floors under open sky), `pool` (one for the ground under water),
+metal, band_h, stripes`, `scale`: how many times larger its pattern is drawn, for something seen from far off, and `plates`: over all that, plates so many metres high, no two of them quite the same, which is what one sees of it from a kilometre away; optional `ground` (a surface for floors under open sky), `pool` (one for the ground under water),
 `ladder` (a colour), `water` (colours, §10.9), `elevator` (`frame, color, inside, lamp`, colours), `door`
 (`color, strip, glow`), `pit` (a surface for its walls, plus `deep`, the colour it fades into, and `glow`), `platform`
 (`color, planks`), `weather` (§10.14) and `look` (§9.7); `env` (sky, ambient, sun, fog, and `fog_sky`: how much of the sky the fog takes, 1 all of it); `light` (hanging-light colour). Each
@@ -1411,6 +1490,86 @@ common each is, how many to a hundred cells, and the themes its houses can have.
 every player has a torch. `level.blackout(false)` brings it all back, `level.is_dark()` says how it is. Waves use it for a round (§7.14); a mission can from its scripts. Online each
 machine does it for itself, so call it on all of them.
 
+### 10.19 Out in space (`forge/level/space.gd`)
+A level whose sidecar has `"space": {...}` is out in the open: stars instead of a sky, rocks and wrecks instead of ground, and nothing falls. The sample's is *Cold Approach* (`game/levels/derelict.json`). The grid is only there for decks that somebody can
+walk on, and the cells round it are `~`. Everything else is in metres, like the props:
+
+| Key | |
+|---|---|
+| `middle`, `radius` | how far out there's anything. Beyond it everybody is pushed back, gently |
+| `weight` | where things fall all the same: `true` for everywhere, or boxes `[[middle, size], ...]`: a deck with enemies on foot. `[middle, size, {"ambient": "#efe9de", "energy": 0.95}]` lights it like a room, and not like the dark outside |
+| `weightless` | boxes in there where nothing falls after all: a shaft to float up |
+| `aboard` | true: everybody begins in an Exoframe of their own, out of the level's props. `"crew": 2` on one (or on a foe) means it's only there for two players or more |
+| `hulls` | `[{"hull": "freighter", "pos", "yaw"}]`, what's built out there |
+| `rocks` | `{"seed", "count", "sizes": [metres], "from", "to"}` or `"box": [middle, size]`, and `"clear": [[x, y, z, radius], ...]` where none should be; or a list of such fields |
+| `loose` | `{"count", "near": [[x, y, z, radius], ...]}`: rocks small enough for an arm |
+| `sky` | `{"stars", "glow": [colour, colour], "sun", "planet": {"at", "size", "color", "rings"}}` |
+| `foes` | `[{"kind", "at", "up", "yaw", "patrol": [[x, y, z], ...], "tag", "wire", "crew"}]`; `up` is the way out of the hull for what's mounted on one |
+| `ways` | `[{"id", "name", "at", "size", "mark"}]`, the ways in: volumes, with the place to show from outside |
+| `zones` | `[{"trigger", "at", "size", "once", "checkpoint"}]`, for radio lines and checkpoints |
+| `suit` | `[1.3, 2.2]`: so many times as fast as usual somebody floats here in nothing but their suit, steady and in a hurry. For long ways |
+| `dust` | how much drifts past the window, 1 is usual |
+
+Rocks keep clear of hulls, guards, props and `clear`, and a hull's own bits and pieces do of whatever the level puts on it.
+
+**Hulls** are rows of a game's `hulls` table (`game/defs/hulls.gd`): boxes, rooms with holes in them, tapered ends, tubes, ribs, stacks of containers, torn floors, rows of windows, a name painted on, lamps, and bits and pieces strewn over the outside, all solid and painted
+with the surfaces of a theme. Every kind of part is listed at the top of `forge/level/hull_kit.gd`.
+
+**How big?** Bigger than one thinks: a pod does 40 m/s, so 200 metres are gone in five seconds, and a ship that has rooms to fly through and decks to walk on has to look as if they fit. The sample's freighter is 1,400 metres long, out of about 7,000 boxes; it builds in an eighth of a
+second and is drawn in about 300 pieces, since a hull is cut up by itself, and what's small isn't drawn from far off. Size only shows beside something one knows the size of: windows (1.6 m), containers (14 m), floors every seven metres. Give the surfaces `scale` and `plates` (§10.5) and
+the sky some fog (`density` 0.00035). Leave room in it for what comes next: a hangar, a spine, an engine hall that are empty today cost nothing.
+
+**Halls: the inside of it.** `"halls": [...]` in a hull's row are boxes that are carved out of everything else in it: rooms and tunnels to fly through, with cut-off edges, ribs, strips of light and lamps (`{"hall": [middle, size], "id", "name", "like"}`; what several have in
+common is a row of the hull's `"kinds"`). Where two run into each other there's a gap, and that's all there is to it: the map (§13.8), the machines that look for somebody, and the bearings all go by those gaps, and nothing else has to be drawn or baked. `"inside": [...]` are parts like any others for what stands in them: pillars,
+frames, signs. Lamps and glows with `"on": "a wire"` are dark until then, and come on one after the other. The sample's has nearly fifty halls in `game/defs/hulls.gd`. What makes them pleasant to find one's way in: a colour for each part of the ship, its name on the wall, loops instead of dead ends, and nothing narrower than three times
+the pod (10 m). `space_test` checks that every hall can be reached.
+
+**And then on foot.** A mission can go on inside without a loading screen: the decks are ordinary storeys of the same grid, high up in the level, with air (`~`) round them, `weight` over them and a `dock` whose `inside` is on them. Everything of an ordinary level works there: areas, doors,
+cards, lifts, waves, checkpoints, music zones, and enemies on foot, who sleep until somebody is near. What to know:
+- The world's zero is the grid's corner, so put the hull where its decks should be, not the other way round. A storey is 4.5 m, and the storeys between two decks can be empty: `LevelData.used()` skips them, they cost next to nothing.
+- Leave room for them in the hull: a hall with `"decks": true`, a little bigger than they are. That one is only carved out: no lamps, nothing on the map to turn about, and no machine looks for a way through it.
+- A shaft is a hole `_` through the decks and a `weightless` box in it. People float up by themselves, weapons in hand.
+- On decks the small map, the big one and the bearings are those of a level on the ground (§13.8).
+- The level report (§11.3) measures this part, from the airlock on.
+- Whoever fights that many on foot needs ammunition: let some of them leave it behind (`loot`, §7.1).
+
+The sample's are in `derelict`, objectives 5 to 11: three decks and, a hundred metres further up, the bridge. That's about 1,600 m on foot.
+
+**Guards** are enemies whose row has `"space"`. They need no path and no floor. Their keys are at the top of `forge/enemies/space_foe.gd`, `space_cutter.gd` and `space_keeper.gd`:
+
+| `"acts"` | |
+|---|---|
+| `"gun"` | mounted on something; an arm tears it off |
+| `"drone"` | flies about and shoots. With a `"plate"` its front is covered: get round it, use rockets, or pull the plate off |
+| `"mine"` | waits, and then comes after you |
+| `"cutter"` | has a saw and no gun: it warns, darts at you, holds on and saws until it's hit |
+| `"keeper"` | a boss that looks after a hall. Four plates cover it, props of the sidecar with `"rides": its tag`; with the last of them off it can be hurt. It has rockets that can be shot down, a beam to hide from, and a pulse that throws off whoever is close |
+
+In the sidecar a guard can have `"on": "a wire"` (it hangs there without power until that's on) and `"hunts": true` (then it comes for you, wherever you are, from hall to hall and through the doors). Only so many start on the same player at once, fewer on Easy. What one of them has seen the others hear of
+as far as sound would get, round the corners: a fight in one hold doesn't wake the one behind the next deck.
+
+**Loud or quiet.** A guard sees as far as its `sight`, times how loud you are: an Exoframe under thrust is noticed from all of that, one that idles from a third, one with its engines off from an eighth, one that shoots or burns from further. Whatever is in between
+hides you. Being noticed takes a moment, which the HUD shows (§13.14), and whoever has noticed you tells the others nearby.
+
+**Things in the sidecar's `props`**, besides ordinary ones:
+
+| | |
+|---|---|
+| a prop whose row has `"drift"` | loose: it floats, can be taken and thrown, and hurts whom it hits. `{"mass", "hurts", "spin", "plug", "boom", "give"}`; `give` (`rockets`, `charge`, `shield`, `heal`) is for whoever takes it |
+| `{"socket": "cell", "wire"}` | where something with that `plug` belongs: brought, or thrown |
+| `{"panel": "lock", "time": 4, "on", "wire", "says"}` | a claw works it, or somebody by hand |
+| `{"rip": "<prop>", "time", "wire"}` | can be torn off. With `"hp"` blasts do it too, with `"shoots": true` any shot, and rockets lock on to it |
+| `{"hatch": [wide, high], "on"}` | a door to fly through. With `"near": 24` it opens for whoever comes that close, and shuts behind them; with `on` as well it's locked until then, and `"says": "No power"` stands on it. With `"field": true` a screen of light that gets thinner with every wire of `on`, and is gone with the last |
+| `{"cough": [wide, long], "every", "lasts", "damage", "on", "burner"}` | an engine that isn't quite dead. It gives a warning. `"burner": {"count": 12, "r": 6.6}` is the ring of jets the fire comes out of |
+| `{"dock": 12, "on", "wire", "inside": [x, y, z], "facing"}` | an airlock: it draws in whoever comes that close, and turns its wire on once everybody is there. With `inside` it then goes dark for a moment and everybody stands there, on their own feet, side by side; their pods stay outside |
+
+All of them have `pos`, `yaw` and `pitch`, and their front is +z. Wires are those of §10.11.
+
+**The objective `way_in`** is done once somebody is inside one of the `ways`; with others, once everybody is, or 25 seconds after the first. Which one it was is kept: `Campaign.kept("<mission>:way_in")`, and the Story flag `way_in_<id>`. So the next mission can begin there.
+
+**In code:** `Space.adrift(pos)` says whether nothing falls there, `Space.pull(pos)` how much of the usual weight there is (for a thing of your own that falls), `Space.here` is the level's, or null. Checkpoints keep where everything drifts. `Space.here.halls.route(from, to)` is the way from hall to hall, `name_at(pos)` what the one there is called. In the editor these things
+aren't shown: they're edited in the sidecar.
+
 ---
 
 ## 11. Level editor (`forge/editor/`)
@@ -1503,7 +1662,7 @@ Boards, windows and lightning gates are under *Waves: to hold*, in the middle of
 Flags and buying points are under Gameplay as well, *Capture the Flag* and *Waves: to buy*. There's one flag for each team, so putting a second one down moves it;
 buying points go against the nearest wall. Q and a click for whose flag it is, or what is sold, for how much and what stands on it. A *Way to open* is a switch: N, then the door.
 Places for loot (§16.5) are under Gameplay, *Logic*, one for each kind. Which modes an arena is made for is in the level's Settings, and F5 plays the first of them.
-The validator says when a team has no flag or nowhere to start, a battle royale has too little loot, a buying point sells something the game doesn't have, or waves have nowhere to come from.
+The validator says when something stands right in front of a door, when a team has no flag or nowhere to start, a battle royale has too little loot, a buying point sells something the game doesn't have, or waves have nowhere to come from.
 
 The inspector has the rest: the stops with their height, whether something works while the wire is on or off, *Give it a clock*, the
 wire's name (changed everywhere at once: objectives, radio, prompts, scenes) and its colour.
@@ -1634,7 +1793,8 @@ Every setting is a row: `page, name, kind, default, hint` and what its kind need
 `Keys.ACTIONS` lists every action with its standard keys. The player has two boxes for keys or mouse
 buttons (the wheel counts) and one for a controller, per action. Giving a key to one action takes it
 from another, and the page says so; `in` lists the places an action is used, and two that never meet
-(`["hub"]`, `["arena"]`) may share. Esc always opens the menu.
+(`["hub"]`, `["arena"]`) may share. What's `["flight"]` (an Exoframe, §4.16) may share with anything that's only done on foot; `Keys.FLYING` lists
+what a pilot uses as well. Esc always opens the menu.
 
 - *Codes:* `"key:W"` (tables may say `KEY_W`), `"mouse:1"`, `"mouse:4"` (wheel up), `"joy:0"`, `"jaxis:5+"`.
   Keys go by their place on the keyboard, so WASD is ZQSD on a French one, and the page shows what's printed there.
@@ -1692,7 +1852,7 @@ What somebody has done once, they aren't told again (the slot's `hints.dat`, §1
 - `do`: an action of §13.5, or `move, look, sprint, aim, swim, climb, zipline, hook, slide, mantle, hurdle, roll, wall_kick, reflex, dive,
   takedown, carry, kill, trigger:<id>, objective:<id>, switch:<wire>, event:<story event>`; a list wants all of them. Without it, the line goes by itself.
 - `late` seconds pass first, so nobody is told what they were about to do anyway; `time` limits how long it stays,
-  `count` how often it has to be done, `again` shows it every time.
+  `count` how often it has to be done, `again` shows it every time. `riding` is a vehicle's id: the line waits until they sit in one.
 
 One is on screen at a time, never during a cutscene or a menu. `systems_test` and the validator check the rows.
 
@@ -1710,6 +1870,9 @@ What they've **laid eyes on** is on the map for good, as an exact point: a hint 
 from there you look. Whoever has seen nothing new, done nothing and fought nobody for 75 seconds counts as `lost`, and a
 tutorial prompt (§13.7) reminds them of the key.
 
+**Whoever is really stuck** is shown the way after all. Five minutes without getting any closer to an objective, and a yellow ring stands roughly where the next one is, on the screen (at its edge with an arrow, if it's behind you) and on the maps, with the distance to the nearest ten metres,
+until they get somewhere. Every bit of progress begins it afresh, and time in a fight doesn't count. *Show me the way when I'm stuck* makes it three minutes, ten or never; a level that gives no directions doesn't do it either. In code `Wayfinder.current.stuck`, in seconds.
+
 **The map** (in the corner, and M for the big one, a storey at a time) shows the rooms the player has seen. Walls, shut
 doors and elevators hide what's behind them, glass doesn't. Enemies are on it while in sight and 3 seconds after: triangles, full when they're after you, with a
 dark middle while they search, hollow when they haven't noticed anything. Friends are round, and a locked door wears its keycard's sign (§13.13).
@@ -1717,6 +1880,7 @@ The big map has symbols for stairs, ladders, switches, platforms and elevators, 
 Settings: what I've seen / the whole floor / off, enemies on it or not, north up or turning along. A checkpoint
 remembers all of it. Arenas show the whole floor, and only the enemies you've seen; M works there too. A mode can have circles and ways drawn on both maps: `HUD.rings`,
 a list of `{at, r, color, shade}` and `{from, to, color}` in metres.
+Inside something big out in space (§10.19) M is a map to turn about (`forge/ui/hall_map.gd`): a cage of lines for every hall somebody has been in, dashes for those next to them, doors, locked doors, goals, everybody who plays. The bearings name the hall then.
 
 *Where an objective is*, it mostly knows by itself (`ObjectiveBase.spots()`): the targets, the terminal, the card and then its door, the
 nearest three of those left. An `event` of the game's own can't know. In the sidecar, on any objective:
@@ -1854,6 +2018,11 @@ painted something keeps an ear on `Game.colors_changed`.
   `grey` is the hardest exam: can you still play?
 - *Your own things:* if a colour means something, give it a shape, a word or a place as well.
 
+### 13.14 What a pilot sees (`forge/ui/frame_view.gd`)
+Out in space the HUD has something of its own; the small map is off there, and the big one is for the inside of things (§13.8). On top, how loud you are and how close somebody is to noticing you, as an eye and in words. In an Exoframe also its speed, shield, hull, charge and rockets, whether the
+arms or the guns are out, which way it drifts, what an arm could take and what that would do, and a ring round whom the rockets are finding. Whoever hunts you is marked round the crosshair, so that nobody is shot at from nowhere. The ways in are named at their
+places with the distance (*Directions* switches that off), and near an empty socket the nearest thing that fits is marked, or the socket when you carry one.
+
 ---
 
 ## 14. Tests and tools
@@ -1879,7 +2048,8 @@ godot --path . res://forge/tools/match_test.tscn                   # match modes
 godot --path . res://forge/tools/royale_test.tscn                  # battle royale: the rules, the ring, the jump, loot, the item bar, tiers, guns that are one of a kind, being out, pairs, a whole one played by bots, bots nobody can see, fifty at once; the sample's four maps
 godot --path . res://forge/tools/land_test.tscn                    # hills and what stands on them, roads, grounds, who walks up where; maps made to order, in both art styles
 godot --path . res://forge/tools/vehicle_test.tscn                 # getting in and out, driving, hills and water, who gets run over, damage; bots at the wheel; where vehicles stand
-godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags, a battle royale, two in one car, slow loading. Starts the second one by itself
+godot --path . res://forge/tools/space_test.tscn                   # flying an Exoframe, its arms and guns, floating in a suit, who notices whom out there, what the arms can work on, checkpoints; halls, their doors, lamps and map; cutters, plates, a keeper, an airlock; decks to walk on high up in it; the freighter from outside to the crew's airlock, and on foot from there to the bridge
+godot --path . res://forge/tools/net_test.tscn                     # two copies of the game over the network: a mission, waves, flags, a battle royale, two in one car, two out in space and aboard, slow loading. Starts the second one by itself
 godot --path . res://forge/tools/saves_test.tscn                   # files that survive a crash, save slots and their menu, the story saving itself
 godot --path . res://forge/tools/sound_test.tscn                   # sounds and music made in code, takes, steps by what's underfoot, lists that take turns
 godot --path . res://forge/tools/settings_test.tscn                # settings, the file they're kept in, key binding with real key and controller events, the screen
@@ -2029,7 +2199,7 @@ teams can be played. A good one has two ways home at least, one short and open, 
 ### 16.4 Missions together (`forge/missions/coop.gd`)
 Any mission can be played by up to four, except those a level keeps for one player with `"coop": false`, and sneaking ones (`"stealth": true`): guards only know one player to notice. The host's
 checkpoints are everybody's: whoever is out is back at the next one, and after a defeat all of them start from the last. Objectives, doors, keycards and what the radio says are shared; health, ammunition
-and guns lie there for each player. Experience and points are each player's own. A mission won together counts as done in everybody's own save; the jobs
+and guns lie there for each player. Experience and points are each player's own. In a level out in space (§10.19) everybody gets an Exoframe, and `"crew": 2` on a thing or a guard keeps it for two players and more. A mission won together counts as done in everybody's own save; the jobs
 of the story are for one player. In waves, whoever is out comes back when the wave is over.
 
 `COOP` in the manifest changes the numbers (`Coop.RULES`): `on` (false: no missions together), `most` (4 players), `wait` (seconds for the others to load, 20), `foes` (tougher by this share for every other player, 0.25),

@@ -21,6 +21,12 @@ const REALISTIC := {
 		"shoes": "#e0e0e0", "lashes": true},
 	"trooper": {"robot": true, "armor": "#c8ccd4", "joint": "#2a2d34", "visor": "#ff3040", "accent": "#ff3040"},
 	"brute": {"robot": true, "bulky": true, "armor": "#5a5e6a", "joint": "#1e2026", "visor": "#ffae3d", "accent": "#ffae3d"},
+	# the service staff of the Grey Heron, and whoever gives them their orders
+	"steward": {"robot": true, "armor": "#e9e2d2", "joint": "#2b3340", "visor": "#ff4a3a", "accent": "#2fb3a6", "waistcoat": "#1f6f68", "bow": "#1b2a30", "cap": "#1f6f68"},
+	"usher": {"robot": true, "armor": "#d8d2c4", "joint": "#33212a", "visor": "#ff4a3a", "accent": "#ff8a3a", "waistcoat": "#a3302c", "bow": "#f2ead8", "cap": "#a3302c"},
+	"porter": {"robot": true, "bulky": true, "armor": "#c9902f", "joint": "#2a2622", "visor": "#ff4a3a", "accent": "#fff0c0", "waistcoat": "#5a3422", "cap": "#5a3422"},
+	"purser": {"robot": true, "armor": "#dfe3ea", "joint": "#232a3a", "visor": "#ff4a3a", "accent": "#6fb4ff", "waistcoat": "#26365e", "bow": "#ffc23c", "peaked": "#26365e"},
+	"duty_officer": {"robot": true, "bulky": true, "armor": "#f0ece2", "joint": "#1b2030", "visor": "#ff2f2f", "accent": "#ffc23c", "sash": "#a3302c", "epaulettes": "#ffc23c", "peaked": "#1f2a4a"},
 }
 
 const CHIBI := {
@@ -37,6 +43,7 @@ const CHIBI := {
 		"top": "hoodie", "cloth": "#8a5ad8", "panel": "#6a3ab0", "pants": "#2a2a38", "boots": "#e8e8ec",
 		"cuff": "#b080ff", "headphones": "#20202a"},
 	"skitter": {"robot": true, "armor": "#7a808c", "joint": "#22252c", "visor": "#ff3040"},
+	"tender": {"robot": true, "armor": "#6a9a4e", "joint": "#2e2a22", "visor": "#ffb43a"},
 }
 
 

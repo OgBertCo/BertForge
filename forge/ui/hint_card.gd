@@ -37,6 +37,8 @@ func say(text: String) -> void:
 
 
 func show_up(on: bool) -> void:
+	offset_top = 130.0 if Space.here == null or HUD.current and HUD.current._on_a_floor() else -185.0          # out there the pod is where it would be
+	offset_bottom = offset_top
 	visible = on or modulate.a > 0.02 and _tick != null and _tick.is_running()
 	if _on and on:
 		modulate.a = minf(modulate.a + 0.06, 1.0)

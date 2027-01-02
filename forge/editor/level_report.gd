@@ -17,6 +17,7 @@ var d: LevelData
 var _next := {}                 # cell -> cells you can step to
 var _gates := {}                # [cell, cell] -> the options of the zipline or grapple point between them that needs power
 var _keys := {}                 # colours in hand, and "wire:<name>" for those that are on
+var _free := {}                 # cells in which nothing has any weight (§10.19): up and down are ways like any other
 var _found := {}                # what the level offers: cell -> {kind, ...}
 
 
@@ -34,6 +35,9 @@ func _run() -> Dictionary:
 	if d.mode() != "mission" or starts.is_empty():
 		notes.append("Not a mission: there's nothing to walk." if d.mode() != "mission" else "No player start (S), so there's no route to measure.")
 		return out
+	var begin: Vector3i = starts[0]
+	if d.meta.has("space"):
+		begin = _out_there(begin)
 	_link()
 	var ways := Ways.all(d)
 	_gates = Ways.gates(d)
@@ -48,7 +52,7 @@ func _run() -> Dictionary:
 	_look_round(out)
 	var stops := _stops(out)
 	# --- the walk
-	var route: Array = [starts[0]]
+	var route: Array = [begin]
 	var marks := {}                 # index in the route -> what's done there
 	for s: Dictionary in stops:
 		if s.has("wait"):
@@ -82,7 +86,7 @@ func _run() -> Dictionary:
 		_add_mark(marks, route.size() - 1, s)
 	out.route = route
 	if stops.all(func(s: Dictionary) -> bool: return s.has("wait")):
-		notes.append("No objective sends you anywhere, so there's no route to measure.")
+		notes.append("Out in space: nothing here is walked to, so there's no route to measure." if d.meta.has("space") else "No objective sends you anywhere, so there's no route to measure.")
 		out.route = []
 		return out
 	_time_it(out, route, marks)
@@ -93,9 +97,31 @@ func _run() -> Dictionary:
 
 # ------------------------------------------------------------------ what's in the level
 
+## A level that is flown first: the walk begins where an airlock lets them in, with everything done that is done out there.
+func _out_there(start: Vector3i) -> Vector3i:
+	for b: Array in (d.meta.space as Dictionary).get("weightless", []):
+		var half := Space.vec(b[1]) * 0.5
+		var lo := LevelData.world_to_cell(Space.vec(b[0]) - half)
+		var hi := LevelData.world_to_cell(Space.vec(b[0]) + half)
+		for f in range(maxi(lo.z, 0), mini(hi.z, d.floors() - 1) + 1):
+			for y in range(lo.y, hi.y + 1):
+				for x in range(lo.x, hi.x + 1):
+					if d.inside(x, y, f) and not d.blocks(x, y, f):
+						_free[Vector3i(x, y, f)] = true
+	for p: Dictionary in d.meta.get("props", []):
+		if p.has("pos") and p.has("wire"):
+			_keys["wire:" + str(p.wire)] = true
+	for p: Dictionary in d.meta.get("props", []):
+		if p.has("dock") and p.has("inside"):
+			return LevelData.world_to_cell(Space.vec(p.inside) + Vector3.UP * 0.5)
+	return start
+
+
 func _open(c: Vector3i) -> bool:
 	if not d.inside(c.x, c.y, c.z):
 		return false
+	if _free.has(c):
+		return true
 	var ch := d.ch(c.x, c.y, c.z)
 	return ch == "&" or not (d.blocks(c.x, c.y, c.z) or LevelData.is_void(ch) or ch == "=")
 
@@ -122,6 +148,10 @@ func _link() -> void:
 								to.append(Vector3i(n.x, n.y, g))
 							if not LevelData.is_void(d.ch(n.x, n.y, g)):
 								break
+				if _free.has(c):
+					for g in [f - 1, f + 1]:
+						if _free.has(Vector3i(x, y, g)):
+							to.append(Vector3i(x, y, g))
 				if LevelData.is_ramp(ch):
 					var dir: Vector2i = LevelData.RAMP_DIR[ch]
 					var top := Vector3i(x + dir.x, y + dir.y, f + 1)
@@ -265,10 +295,12 @@ func _stops(out: Dictionary) -> Array:
 			"switch":
 				var all: Array = r.wires if r.get("wires") is Array else [r.get("wire", "")]
 				for i in all.size():
-					stop.cells = _sources(str(all[i]))
+					stop.cells = [] if _flown(str(all[i])) else _sources(str(all[i]))
 					stop["count"] = 1
 					stop["wires"] = [str(all[i])]
 					if i + 1 < all.size():
+						if (stop.cells as Array).is_empty():
+							stop["wait"] = true
 						stops.append(stop)
 						stop = {"what": stop.what, "cells": [], "sec": 0.0, "id": stop.id, "checkpoint": false}
 		if (stop.cells as Array).is_empty():
@@ -508,8 +540,16 @@ func _floor_use(out: Dictionary, route: Array) -> void:
 	out.off_route = float(off) / maxf(total, 1.0)
 
 
+## Something out in space turns it on (§10.19): nobody walks there.
+func _flown(w: String) -> bool:
+	return d.meta.has("space") and (d.meta.get("props", []) as Array).any(func(o: Dictionary) -> bool: return o.has("pos") and str(o.get("wire", "")) == w)
+
+
 func _comment(out: Dictionary) -> void:
 	var notes: Array = out.notes
+	if d.meta.has("space"):
+		notes.append("Out in space: this only measures what's walked on its decks, not what's flown.")
+		return
 	var walk := float(Registry.movement.get("walk", 8.0))
 	if out.metres < 100.0:
 		notes.append("Short: the whole route is %d m, %d seconds at a run. Add rooms along the way, or send the player back through with a key." % [out.metres, out.metres / walk])

@@ -104,7 +104,7 @@ func tick(who: ForgePlayer, real: float, people: Array) -> void:
 	if _t > 0.0 or who == null or not who.is_alive():
 		return
 	_t = LOOK_EVERY
-	if level.riding(who) == null:
+	if level.riding(who) == null and Space.on_deck(who.global_position):          # floating past outside isn't having been in there
 		look_from(LevelData.world_to_cell(who.global_position))
 	for p: Node3D in people:
 		if is_instance_valid(p) and sees(who, p, _middle(p), 0.45, FAR):

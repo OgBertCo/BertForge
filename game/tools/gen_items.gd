@@ -287,7 +287,7 @@ static func props(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	for n in ["crate", "crate_stack", "explosive_barrel", "terminal", "reactor_core", "training_dummy",
 			"desk", "chair", "couch", "table", "shelf", "locker", "server_rack", "monitor_bank",
-			"specimen_tank", "pipes", "cone", "barrier", "forklift", "bed", "fridge", "vending_machine",
+			"specimen_tank", "berth", "pipes", "cone", "barrier", "forklift", "bed", "fridge", "vending_machine",
 			"counter", "job_board", "save_terminal", "floor_lamp", "neon_sign", "light_post", "planter",
 			"tree", "rock", "turret", "campfire", "burn_barrel", "heater", "pine", "fir", "water_tap", "thermos", "ration", "bottle", "bush", "cactus", "sagebrush", "red_rock"]:
 		var w: VoxWriter = (load("res://game/tools/gen_items.gd") as GDScript).call("p_" + n)
@@ -501,6 +501,57 @@ static func p_specimen_tank() -> VoxWriter:
 	w.cyl_y(10, 10, 8, 6, 37, g)
 	w.cyl_y(10, 10, 9.5, 38, 43, m)
 	w.ellipsoid(Vector3(10, 22, 10), Vector3(3, 6, 3), w.col("#2a5a4a", 0.2, 0.5))
+	return w
+
+
+## Four berths on top of each other, and somebody asleep in each.
+static func p_officer_plate() -> VoxWriter:
+	var w := VoxWriter.new(26, 28, 8)
+	var navy := w.col("#2b3a63", 0, 0.45, 0.5)
+	var brass := w.col("#e0b04a", 0.1, 0.35, 0.8)
+	var steel := w.col("#9aa5b8", 0, 0.4, 0.7)
+	var glow := w.col("#ff5a3a", 2.0, 0.3)
+	for x in 26:                                   # bent round whoever wears it
+		var back := int(absf(x - 12.5) * absf(x - 12.5) / 40.0)
+		var cut := int(maxf(absf(x - 12.5) - 7.0, 0.0) * 0.9)
+		w.box(x, cut, 3 - back + 1, x, 27 - cut / 2, 5 - back + 1, navy)
+		w.box(x, cut, 5 - back + 1, x, cut + 1, 6 - back + 1, brass)
+		w.box(x, 26 - cut / 2, 5 - back + 1, x, 27 - cut / 2, 6 - back + 1, brass)
+	for x in [0, 25]:
+		w.box(x, 9, 0, x, 23, 3, brass)
+	w.box(11, 7, 6, 14, 20, 7, steel)
+	w.box(12, 8, 7, 13, 19, 7, glow)
+	for p: Vector2i in [Vector2i(5, 8), Vector2i(20, 8), Vector2i(5, 22), Vector2i(20, 22)]:
+		w.box(p.x, p.y, 6, p.x + 1, p.y + 1, 6, steel)
+	return w
+
+
+static func p_berth() -> VoxWriter:
+	var w := VoxWriter.new(44, 86, 28)
+	var shell := w.col("#cfd3d6", 0, 0.5, 0.2)
+	var dark := w.col("#232a36", 0, 0.7)
+	var glow := w.col("#7fe6ff", 1.3, 0.3)
+	var ok := w.col("#6dff8a", 1.6, 0.3)
+	var pad := w.col("#e8ecef", 0.1, 0.9)
+	w.box(0, 0, 0, 43, 85, 25, shell)
+	w.box(0, 0, 26, 43, 1, 27, w.shade(shell, 0.6))
+	var people := [["#c98f6a", "#2a1a12", "#3d6c8c"], ["#f0c8a8", "#a8542a", "#8c4a3d"], ["#6a452f", "#15110f", "#4b7350"], ["#e2b48c", "#cfcfd2", "#6a5a8c"]]
+	for i in 4:
+		var y := 3 + i * 21
+		w.erase_box(3, y, 7, 40, y + 16, 27)
+		w.box(3, y, 6, 40, y + 16, 6, dark)
+		w.box(3, y + 16, 7, 40, y + 16, 8, glow)
+		w.box(3, y, 7, 40, y + 1, 24, pad)
+		w.box(5, y + 2, 10, 12, y + 4, 20, w.shade(pad, 0.9))
+		var who: Array = people[i]
+		var skin := w.col(who[0], 0.1, 0.8)
+		w.ellipsoid(Vector3(10, y + 7, 15), Vector3(4, 4, 3.6), skin)
+		w.ellipsoid(Vector3(7.4, y + 8, 15), Vector3(2.8, 4, 4.2), w.col(who[1], 0, 0.9))
+		w.ellipsoid(Vector3(25, y + 4, 15), Vector3(13, 4.4, 6), w.col(who[2], 0.05, 0.95))
+		w.box(15, y + 7, 11, 17, y + 7, 19, w.shade(pad, 1.05))
+		w.box(0, y + 17, 26, 43, y + 19, 26, w.shade(shell, 0.85))
+		w.box(36, y + 18, 27, 38, y + 18, 27, ok)
+		w.box(4, y + 18, 27, 14, y + 18, 27, dark)
 	return w
 
 

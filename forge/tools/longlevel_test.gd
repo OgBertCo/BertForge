@@ -398,6 +398,14 @@ func _faces() -> void:
 	whole.tools["of its own|floor"] = extra
 	whole.quad(extra, Vector3(6, 0, 6), Vector3(6, 0, 9), Vector3(9, 0, 9), Vector3(9, 0, 6), Vector3.UP)
 	check("one too many would be found", whole.doubled().size() == 1 and whole.doubled()[0][0] == Vector3i(2, 2, 0))
+	var wet := LevelData.blank(6, 6, 3, "~")
+	for x in 6:
+		for y in 6:
+			wet.set_ch(x, y, 0, "~")
+			wet.set_ch(x, y, 1, "#" if y == 1 else "'" if y == 2 else ".")
+	var basin := LevelMesher.new(wet)
+	basin.build()
+	check("shallow water beside a wall upstairs has one side there, not two", basin.doubled().is_empty())
 	# stairs on top of a wall have both of their sides, all the way down: a triangle and what comes after it, seen from both ways
 	var stairs := LevelData.blank(6, 6, 3, "#")
 	for x in 6:

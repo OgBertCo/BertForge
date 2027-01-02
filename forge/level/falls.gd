@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 		_t = EVERY
 	for g: String in ["player", "companion", "npc", "enemy"]:
 		for n: Node3D in get_tree().get_nodes_in_group(g):
-			if n.global_position.y < LOST:
+			if n.global_position.y < LOST and not Space.adrift(n.global_position):
 				_fell(n, g)
 			elif look and g != "enemy" and n is CharacterBody3D and (n as CharacterBody3D).is_on_floor() and firm(n):
 				_safe[n.get_instance_id()] = [n.global_position, n.rotation.y]

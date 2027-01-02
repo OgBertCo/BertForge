@@ -146,6 +146,39 @@ const RECIPES := {
 	"coin": [{"w": "square", "f0": 988, "f1": 988, "d": 0.06, "g": 0.25, "decay": 30}, {"w": "square", "f0": 1319, "f1": 1319, "d": 0.2, "g": 0.25, "decay": 14, "delay": 0.06}],
 	"talk": [{"w": "square", "f0": 380, "f1": 420, "d": 0.03, "g": 0.12, "decay": 60}],
 	"fire_out": [{"w": "noise", "d": 0.9, "g": 0.5, "hp": 1500, "decay": 5}, {"w": "noise", "d": 0.4, "g": 0.4, "lp": 600, "decay": 9}],
+	# --- out in space: a pod with arms, and what's out there with it
+	"canopy": [{"w": "noise", "d": 0.5, "g": 0.35, "lp": 3800, "hp": 900, "decay": 7, "a": 0.05}, {"w": "noise", "ring": 310, "q": 9, "d": 0.2, "g": 0.8, "decay": 20, "delay": 0.34}, {"w": "sine", "f0": 120, "f1": 62, "d": 0.16, "g": 0.6, "decay": 22, "delay": 0.34}],
+	"frame_start": [{"w": "saw", "f0": 48, "f1": 150, "d": 1.3, "g": 0.3, "decay": 1.2, "lp": 900, "a": 0.2}, {"w": "sine", "f0": 190, "f1": 560, "d": 1.2, "g": 0.16, "decay": 1.6, "a": 0.3}, {"w": "noise", "d": 1.2, "g": 0.28, "lp": 1600, "hp": 200, "decay": 2.0, "a": 0.35}, {"w": "sine", "f0": 880, "d": 0.12, "g": 0.16, "decay": 20, "delay": 0.95}, {"w": "sine", "f0": 1320, "d": 0.2, "g": 0.16, "decay": 14, "delay": 1.05}],
+	"frame_cold": [{"w": "sine", "f0": 420, "f1": 70, "d": 0.9, "g": 0.3, "decay": 3.0}, {"w": "noise", "d": 0.7, "g": 0.25, "lp": 1200, "lp1": 200, "decay": 4, "a": 0.02}],
+	"frame_switch": [{"w": "noise", "ring": 640, "q": 10, "d": 0.1, "g": 0.8, "decay": 32}, {"w": "saw", "f0": 130, "f1": 250, "d": 0.28, "g": 0.18, "decay": 5, "lp": 1500, "delay": 0.04}, {"w": "noise", "ring": 420, "q": 8, "d": 0.12, "g": 1.0, "decay": 28, "delay": 0.28}, {"w": "sine", "f0": 110, "f1": 60, "d": 0.12, "g": 0.6, "decay": 26, "delay": 0.28}],
+	"shield_hit": [{"w": "sine", "f0": 1250, "f1": 420, "d": 0.24, "g": 0.35, "decay": 13}, {"w": "tri", "f0": 620, "f1": 260, "d": 0.22, "g": 0.25, "decay": 12, "drive": 1.4}, {"w": "noise", "d": 0.14, "g": 0.35, "hp": 2400, "grain": 900, "decay": 20}],
+	"shield_gone": [{"w": "sine", "f0": 900, "f1": 90, "d": 0.7, "g": 0.4, "decay": 4.5}, {"w": "noise", "d": 0.5, "g": 0.5, "hp": 1400, "grain": 500, "decay": 7}, {"w": "square", "f0": 440, "d": 0.1, "g": 0.14, "decay": 18, "delay": 0.3, "lp": 2400}, {"w": "square", "f0": 330, "d": 0.2, "g": 0.14, "decay": 12, "delay": 0.42, "lp": 2400}],
+	"frame_punch": [{"w": "noise", "d": 0.24, "g": 0.5, "lp": 2400, "hp": 250, "decay": 10, "a": 0.05}, {"w": "saw", "f0": 90, "f1": 210, "d": 0.16, "g": 0.25, "decay": 10, "lp": 1200}, {"w": "noise", "d": 0.12, "g": 0.3, "hp": 2600, "decay": 20, "delay": 0.1}],
+	"frame_hit": [{"w": "noise", "d": 0.5, "g": 1.1, "lp": 1500, "lp1": 260, "decay": 10, "drive": 2.2}, {"w": "sine", "f0": 92, "f1": 32, "d": 0.42, "g": 1.1, "decay": 9, "drive": 1.5}, {"w": "noise", "ring": 430, "q": 14, "d": 0.5, "g": 0.6, "decay": 9}, {"w": "noise", "ring": 1180, "q": 18, "d": 0.3, "g": 0.3, "decay": 14}],
+	"claw_out": [{"w": "noise", "d": 0.08, "g": 0.6, "hp": 700, "decay": 42}, {"w": "saw", "f0": 180, "f1": 420, "d": 0.42, "g": 0.18, "decay": 4, "lp": 2400}, {"w": "noise", "d": 0.42, "g": 0.3, "lp": 4200, "hp": 1100, "grain": 260, "decay": 4}],
+	"claw_bite": [{"w": "noise", "ring": 780, "q": 12, "d": 0.16, "g": 1.0, "decay": 24}, {"w": "noise", "ring": 1900, "q": 16, "d": 0.12, "g": 0.5, "decay": 30, "delay": 0.03}, {"w": "sine", "f0": 140, "f1": 58, "d": 0.16, "g": 0.8, "decay": 22}],
+	"claw_back": [{"w": "noise", "ring": 560, "q": 9, "d": 0.1, "g": 0.8, "decay": 32}, {"w": "sine", "f0": 130, "f1": 80, "d": 0.08, "g": 0.4, "decay": 34}],
+	"squeeze": [{"w": "saw", "f0": 74, "f1": 58, "d": 0.2, "g": 0.3, "decay": 8, "lp": 900}, {"w": "noise", "d": 0.16, "g": 0.6, "lp": 1100, "grain": 90, "decay": 15}, {"w": "noise", "ring": 340, "q": 7, "d": 0.12, "g": 0.4, "decay": 24}],
+	"tear": [{"w": "noise", "ring": 880, "q": 20, "d": 0.22, "g": 0.55, "decay": 10, "a": 0.02}, {"w": "saw", "f0": 210, "f1": 130, "d": 0.18, "g": 0.25, "decay": 9, "lp": 2200, "drive": 2.0}, {"w": "noise", "d": 0.16, "g": 0.4, "hp": 1800, "grain": 300, "decay": 13}],
+	"tear_off": [{"w": "noise", "ring": 520, "q": 16, "d": 0.8, "g": 0.7, "decay": 5}, {"w": "noise", "ring": 1320, "q": 22, "d": 0.6, "g": 0.35, "decay": 7, "delay": 0.05}, {"w": "noise", "d": 0.5, "g": 1.0, "lp": 2400, "lp1": 400, "decay": 9, "drive": 2.4}, {"w": "sine", "f0": 105, "f1": 34, "d": 0.5, "g": 1.0, "decay": 7}],
+	"lock_on": [{"w": "square", "f0": 1180, "d": 0.05, "g": 0.2, "decay": 30, "lp": 4200}, {"w": "sine", "f0": 1770, "d": 0.1, "g": 0.25, "decay": 22, "delay": 0.05}],
+	"empty": [{"w": "square", "f0": 260, "d": 0.06, "g": 0.22, "decay": 30, "lp": 2000}, {"w": "square", "f0": 196, "d": 0.1, "g": 0.22, "decay": 22, "lp": 2000, "delay": 0.09}],
+	"frame_laser": [{"w": "sine", "f0": 2400, "f1": 460, "d": 0.11, "g": 0.36, "decay": 24}, {"w": "saw", "f0": 980, "f1": 210, "d": 0.11, "g": 0.2, "decay": 24, "lp": 4200}, {"w": "noise", "d": 0.05, "g": 0.35, "hp": 1900, "decay": 60}, {"w": "sine", "f0": 170, "f1": 80, "d": 0.08, "g": 0.35, "decay": 34}],
+	"frame_rocket": [{"w": "noise", "d": 0.06, "g": 0.7, "hp": 600, "decay": 48}, {"w": "sine", "f0": 130, "f1": 46, "d": 0.3, "g": 0.9, "decay": 11}, {"w": "noise", "d": 1.1, "g": 0.85, "lp": 3200, "lp1": 500, "decay": 3.4, "a": 0.02, "drive": 1.8}, {"w": "saw", "f0": 210, "f1": 90, "d": 0.8, "g": 0.14, "decay": 4, "lp": 1100}],
+	"drone_shot": [{"w": "sine", "f0": 1500, "f1": 330, "d": 0.13, "g": 0.36, "decay": 20}, {"w": "square", "f0": 520, "f1": 180, "d": 0.1, "g": 0.16, "decay": 24, "lp": 2600}, {"w": "noise", "d": 0.05, "g": 0.25, "hp": 2200, "decay": 55}],
+	"hull_gun": [{"w": "noise", "d": 0.06, "g": 0.9, "hp": 900, "decay": 55}, {"w": "noise", "d": 0.6, "g": 1.1, "lp": 2600, "lp1": 300, "decay": 8, "drive": 2.4}, {"w": "sine", "f0": 110, "f1": 34, "d": 0.45, "g": 1.1, "decay": 8, "drive": 1.6}, {"w": "noise", "ring": 380, "q": 10, "d": 0.3, "g": 0.35, "decay": 14, "delay": 0.05}],
+	"plug_in": [{"w": "noise", "ring": 360, "q": 8, "d": 0.2, "g": 1.0, "decay": 18}, {"w": "sine", "f0": 96, "f1": 50, "d": 0.22, "g": 0.8, "decay": 16}, {"w": "sine", "f0": 220, "f1": 660, "d": 0.7, "g": 0.26, "decay": 3.5, "a": 0.05, "delay": 0.2}, {"w": "noise", "d": 0.5, "g": 0.18, "hp": 2600, "grain": 400, "decay": 6, "delay": 0.2}],
+	"hack": [{"w": "square", "f0": 1046, "d": 0.03, "g": 0.16, "decay": 50, "lp": 4000}, {"w": "square", "f0": 1568, "d": 0.03, "g": 0.16, "decay": 50, "lp": 4000, "delay": 0.045}, {"w": "noise", "d": 0.05, "g": 0.2, "hp": 2600, "grain": 800, "decay": 40}],
+	"hatch": [{"w": "noise", "ring": 210, "q": 9, "d": 0.5, "g": 0.9, "decay": 8}, {"w": "noise", "d": 2.4, "g": 0.5, "lp": 520, "decay": 1.3, "a": 0.25}, {"w": "saw", "f0": 52, "f1": 60, "d": 2.2, "g": 0.3, "decay": 1.1, "a": 0.2, "lp": 420}, {"w": "noise", "d": 1.0, "g": 0.35, "hp": 1800, "decay": 4, "a": 0.03, "delay": 0.08}, {"w": "noise", "ring": 170, "q": 8, "d": 0.6, "g": 1.0, "decay": 9, "delay": 2.3}],
+	"engine_wind": [{"w": "sine", "f0": 46, "f1": 210, "d": 1.8, "g": 0.5, "decay": 0.4, "a": 0.7}, {"w": "noise", "d": 1.8, "g": 0.5, "lp": 420, "lp1": 2200, "decay": 0.3, "a": 1.0}],
+	"engine_cough": [{"w": "noise", "d": 2.0, "g": 1.2, "lp": 1900, "lp1": 260, "decay": 1.9, "a": 0.02, "drive": 2.4}, {"w": "sine", "f0": 64, "f1": 28, "d": 1.5, "g": 1.1, "decay": 2.2, "drive": 1.6}, {"w": "noise", "d": 1.5, "g": 0.35, "hp": 1600, "grain": 120, "decay": 2.6}],
+	"saw": [{"w": "saw", "f0": 130, "f1": 410, "d": 0.6, "g": 0.3, "decay": 1.2, "a": 0.06, "lp": 3600, "drive": 1.6}, {"w": "noise", "ring": 1900, "q": 9, "d": 0.6, "g": 0.4, "decay": 1.4, "a": 0.15, "grain": 210}],
+	"saw_bite": [{"w": "saw", "f0": 330, "f1": 290, "d": 0.2, "g": 0.35, "decay": 5, "lp": 4200, "drive": 2.2}, {"w": "noise", "ring": 2500, "q": 12, "d": 0.22, "g": 0.7, "decay": 7, "grain": 320}, {"w": "noise", "d": 0.16, "g": 0.4, "hp": 2400, "decay": 12}],
+	"beam_wind": [{"w": "saw", "f0": 70, "f1": 620, "d": 1.4, "g": 0.3, "decay": 0.3, "a": 0.7, "lp": 2600}, {"w": "sine", "f0": 220, "f1": 1240, "d": 1.4, "g": 0.25, "decay": 0.2, "a": 0.9}],
+	"beam": [{"w": "noise", "d": 0.14, "g": 0.9, "hp": 500, "decay": 26}, {"w": "saw", "f0": 96, "f1": 88, "d": 2.8, "g": 0.5, "decay": 0.35, "lp": 1900, "drive": 2.2}, {"w": "noise", "d": 2.8, "g": 0.5, "lp": 3400, "hp": 700, "grain": 420, "decay": 0.4, "a": 0.03}, {"w": "sine", "f0": 48, "d": 2.8, "g": 0.7, "decay": 0.5}],
+	"pulse_wind": [{"w": "sine", "f0": 90, "f1": 520, "d": 1.0, "g": 0.45, "decay": 0.2, "a": 0.6}, {"w": "noise", "d": 1.0, "g": 0.35, "lp": 700, "lp1": 4200, "decay": 0.2, "a": 0.8}],
+	"pulse": [{"w": "noise", "d": 0.1, "g": 1.0, "hp": 300, "decay": 34}, {"w": "sine", "f0": 150, "f1": 28, "d": 0.9, "g": 1.2, "decay": 4.5, "drive": 1.8}, {"w": "noise", "d": 0.9, "g": 0.7, "lp": 3600, "lp1": 260, "decay": 4.5}],
+	"seeker": [{"w": "square", "f0": 1480, "d": 0.05, "g": 0.25, "decay": 28, "lp": 4600}, {"w": "sine", "f0": 740, "d": 0.08, "g": 0.25, "decay": 24}],
 	"fire_lit": [{"w": "noise", "d": 0.7, "g": 0.6, "lp": 900, "decay": 4, "a": 0.08}, {"w": "noise", "d": 0.25, "g": 0.4, "hp": 1800, "decay": 14, "delay": 0.05}],
 	"thunder": [{"w": "noise", "d": 0.5, "g": 0.9, "hp": 400, "decay": 9}, {"w": "noise", "d": 3.4, "g": 1.4, "lp": 340, "decay": 1.3, "a": 0.03}, {"w": "sine", "f0": 58, "f1": 30, "d": 2.2, "g": 0.8, "decay": 1.8, "a": 0.05}, {"w": "noise", "d": 1.6, "g": 0.9, "lp": 520, "decay": 3.0, "a": 0.12, "delay": 0.45}],
 	"thunder_far": [{"w": "noise", "d": 4.2, "g": 1.5, "lp": 190, "decay": 0.9, "a": 0.5}, {"w": "noise", "d": 2.4, "g": 1.1, "lp": 260, "decay": 1.6, "a": 0.35, "delay": 1.1}],
@@ -161,7 +194,7 @@ const TAKES := {"pistol": 4, "smg": 5, "rifle": 5, "shotgun": 4, "plasma": 4, "a
 	"footstep": 4, "step_stone": 5, "step_tile": 5, "step_wood": 5, "step_metal": 5, "step_grate": 5, "step_soft": 4, "step_grass": 5, "step_dirt": 5, "step_gravel": 5,
 	"step_sand": 4, "step_snow": 5, "step_mud": 4, "wade": 3, "land": 3, "jump": 2, "rung": 3, "punch": 4, "kick": 3, "swing": 3, "blade_hit": 3, "hit_flesh": 4, "hit_metal": 3,
 	"ricochet": 4, "impact": 4, "explosion": 3, "hurt": 3, "death": 3, "robot_die": 2, "glass": 2, "plank": 3, "plank_off": 2, "flurry": 4, "pickup_ammo": 2, "pickup_gun": 2,
-	"shell_in": 3, "reload_in": 2, "reload_out": 2, "bolt": 2, "coin": 2, "splash": 2, "stroke": 3, "talk": 3, "arc": 3}
+	"shell_in": 3, "reload_in": 2, "reload_out": 2, "bolt": 2, "coin": 2, "splash": 2, "stroke": 3, "talk": 3, "arc": 3, "frame_laser": 4, "frame_punch": 2, "frame_hit": 3, "claw_bite": 2, "squeeze": 3, "tear": 4, "shield_hit": 3, "drone_shot": 3, "hull_gun": 3, "frame_rocket": 2, "saw_bite": 3}
 
 ## What a game's recording of an older, more general sound still stands for, if it has none of these.
 const INSTEAD := {"step_stone": "footstep", "step_tile": "footstep", "step_wood": "footstep", "step_metal": "footstep", "step_grate": "footstep", "step_soft": "footstep",
@@ -674,11 +707,14 @@ func _bed_stream(key: String) -> AudioStream:
 		var s := _round_and_round(load(path))
 		_bed_cache[key] = s
 		return s
-	if (key in ["rain", "rain_roof", "wind"] or ENGINES.has(key)) and not _synth_pending.has("bed:" + key):
+	if (key in BEDS or ENGINES.has(key)) and not _synth_pending.has("bed:" + key):
 		_synth_pending["bed:" + key] = WorkerThreadPool.add_task(func() -> void:
 			var made := synth_engine(ENGINES[key]) if ENGINES.has(key) else synth_bed(key)
 			_bed_done.call_deferred(key, made))
 	return null
+
+
+const BEDS: Array[String] = ["rain", "rain_roof", "wind", "engine_frame", "suit_jets"]
 
 
 ## Something that goes on and on, for whoever has a player of its own for it: an engine. null while it's being made.
@@ -742,7 +778,7 @@ func _bed_done(key: String, s: AudioStreamWAV) -> void:
 		_synth_pending.erase("bed:" + key)
 
 
-## Seven seconds of rain or wind whose end runs into its beginning.
+## Seven seconds of rain, wind or a jet whose end runs into its beginning.
 func synth_bed(key: String) -> AudioStreamWAV:
 	var n := RATE * 7
 	var over := RATE / 2                     # the last half second is mixed into the first
@@ -777,6 +813,17 @@ func synth_bed(key: String) -> AudioStreamWAV:
 				if rng.randf() < 0.0025:
 					tick = rng.randf_range(0.1, 0.35)
 					tick_f = rng.randf_range(0.015, 0.04)
+			"engine_frame":                                  # a hum with a breath of fire over it; whole numbers of waves, so it loops
+				low += (x - low) * 0.16
+				low2 += (low - low2) * 0.2
+				var w := u * TAU * 7.0
+				s = low2 * 1.5 + (low - low2) * 0.35
+				s += sin(w * 58.0) * 0.34 + sin(w * 116.0 + sin(w * 3.0) * 0.6) * 0.16 + sin(w * 174.0) * 0.06 + sin(w * 59.0) * 0.16
+			"suit_jets":
+				high = 0.7 * (high + x - was)
+				was = x
+				low += (high - low) * 0.35
+				s = low * 0.75
 			_:
 				var swell := 0.55 + 0.3 * sin(u * TAU * 2.0) + 0.15 * sin(u * TAU * 5.0 + 1.0)
 				low += (x - low) * (0.03 + 0.07 * swell)

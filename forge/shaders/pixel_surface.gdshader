@@ -17,6 +17,8 @@ uniform float band_h = 0.0;       // a band low on walls in color_b (metres)
 uniform float stripes = 0.0;      // hazard stripes on the band
 uniform float storey = 4.5;
 uniform float texel = 16.0;
+uniform float scale = 1.0;        // so many times as big: the plates of something huge (HullKit)
+uniform float plates = 0.0;       // and, over that, plates so many metres high, each a little different: what one sees of it from far off
 uniform float sink = 0.0;         // pits: this many metres down it has faded into `deep`
 uniform vec4 deep : source_color = vec4(0.02, 0.02, 0.03, 1.0);
 uniform float deep_glow = 0.0;
@@ -78,6 +80,7 @@ void fragment() {
 	} else {
 		uv = vec2(wpos.x, wpos.y - lift);
 	}
+	uv /= scale;
 	// nudge so texel edges never sit exactly on a face edge (no shimmer)
 	vec2 t = floor(uv * texel + 0.001);
 	float n = h21(t);
@@ -176,8 +179,30 @@ void fragment() {
 		else if (pattern == 1) col = mix(col, mix(a * 0.96, b, 0.23), blur);
 		else if (pattern == 2) col = mix(col, mix(a, b, 0.3) * 0.86, blur);
 		else if (pattern == 3) col = mix(col, mix(a * 0.9, b, 0.34), blur);
+		else if (pattern == 4) col = mix(col, mix(a, b * 0.7, 0.1), blur);
+		else if (pattern == 5) col = mix(col, mix(a, b, 0.1), blur);
+		else if (pattern == 11) col = mix(col, mix(a, b, 0.4) * 0.97, blur);
+		else if (pattern == 8) col = mix(col, mix(a, accent.rgb, 0.5), smoothstep(3.0, 7.0, max(wide.x, wide.y)));
 		n = mix(n, 0.5, blur);
 		n4 = mix(n4, 0.5, blur * 0.5);
+	}
+
+	if (plates > 0.0) {
+		vec2 q = uv * scale / plates;
+		float px = max(fwidth(uv.x), fwidth(uv.y)) * scale;
+		vec2 size = vec2(2.6, 1.0);
+		float pair = floor(q.y * 0.5);                                // two rows in one here and there, and no two rows alike: not bricks
+		if (h21(vec2(pair, 5.0)) > 0.55) size.y = 2.0;
+		float row = floor(q.y / size.y) + size.y * 37.0;
+		size.x = 1.6 + 4.2 * h21(vec2(row, 9.0));
+		vec2 at = vec2(q.x + h21(vec2(row, 7.0)) * size.x, q.y) / size;
+		float id = h21(vec2(floor(at.x), row) + 3.0);
+		vec2 in_it = fract(at);
+		if (id > 0.62) in_it.x = fract(in_it.x * 2.0) * 0.5;            // some of them are two
+		vec2 edge = min(in_it, (id > 0.62 ? vec2(0.5, 1.0) : vec2(1.0)) - in_it) * size * plates;
+		float seam = min(edge.x, edge.y);
+		col *= 0.86 + 0.28 * id;
+		col *= 1.0 - 0.28 * (1.0 - smoothstep(0.12, 0.12 + max(px, 0.04), seam)) * clamp(0.6 / max(px, 0.6), 0.0, 1.0);
 	}
 
 	// a band low on walls, optional hazard stripes on it

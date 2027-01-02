@@ -455,6 +455,11 @@ func _sample() -> void:
 		riders.append(p)
 	await frames(60 * 4)
 	var x := level.vehicles.map(func(v: Vehicle) -> float: return v.global_position.x)
+	var truck := level.vehicles[2]
+	var box := truck.room(0)
+	var inside: VoxelCharacter = truck.riders[0].body_model
+	check("nobody's head sticks out of the truck's roof", box.basis.determinant() > 0.1 and inside._kept_in and truck.to_local(box * Vector3.UP).y < 2.35)
+	check("and nothing is cut off somebody in the open", truck.room(2).basis.determinant() == 0.0 and level.vehicles[0].room(0).basis.determinant() == 0.0)
 	check("the truck is the slowest of them (%s)" % str(x.map(func(f: float) -> int: return int(f))), x[2] < x[0] - 8.0 and x[2] < x[1] - 8.0 and x[2] > 40.0)
 	check("and takes the most", level.vehicles[2].hp > level.vehicles[1].hp and level.vehicles[1].hp > level.vehicles[0].hp and level.vehicles[2].riders.size() == 4)
 	for v in level.vehicles:

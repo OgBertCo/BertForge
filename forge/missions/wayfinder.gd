@@ -11,6 +11,8 @@ extends Node
 ## An objective says where it is by itself (ObjectiveBase.spots). In the sidecar it can say otherwise:
 ##   "at": [x, y, storey]     here             "area": id    somewhere in this area
 ##   "guide": "exact"         they know the place already     "none"   they'll have to look for it
+## Whoever gets nowhere for as long as the setting "guide_stuck" says (five minutes) is shown roughly where to go, until they've got on
+## with something: a yellow ring over the picture and on the map. Fights don't count, and neither does "guide": "none".
 ## A level with "guide": false gives no help at all, and "map" is "seen", "whole" or "off" for its map.
 
 const SHOW := 6.0                  # seconds the bearings stay in view
@@ -36,6 +38,9 @@ var rest := 0.0
 var _t := 0.0
 var _still := 0.0
 var _was := ""
+var stuck := 0.0                   # seconds since they last got on with an objective
+var help_to := ""                  # key of the goal they're being shown because of that
+var _stood := ""
 
 
 func _exit_tree() -> void:
@@ -57,12 +62,19 @@ func mode() -> String:
 
 
 func save_state() -> Dictionary:
-	return {"found": found.duplicate(), "seen": seen.save_state()}
+	var d := {"found": found.duplicate(), "seen": seen.save_state()}
+	if Space.here and Space.here.halls:
+		d["halls"] = Space.here.halls.names_known()
+	d["stuck"] = stuck
+	return d
 
 
 func load_state(d: Dictionary) -> void:
 	found = (d.get("found", {}) as Dictionary).duplicate()
 	seen.load_state(d.get("seen", {}))
+	stuck = float(d.get("stuck", 0.0))
+	if Space.here and Space.here.halls:
+		Space.here.halls.know(d.get("halls", []))
 
 
 func _physics_process(delta: float) -> void:
@@ -80,7 +92,17 @@ func _physics_process(delta: float) -> void:
 	if _t <= 0.0:
 		_t = LOOK_EVERY
 		look()
+		_been()
 		_feel_lost(LOOK_EVERY)
+
+
+## The halls everybody has been in are on everybody's map.
+func _been() -> void:
+	if Space.here == null or Space.here.halls == null:
+		return
+	for p: ForgePlayer in get_tree().get_nodes_in_group("player"):
+		if p.is_alive() and Space.here.halls.visit(p.global_position):
+			seen.news += 1
 
 
 func _foes_near() -> Array:
@@ -97,7 +119,7 @@ func look() -> void:
 		if not o.active or o.done:
 			continue
 		for s: Dictionary in _places(o):
-			var g := {"key": _key(o, s), "objective": o, "pos": s.pos, "node": s.get("node"), "radius": float(s.get("radius", RADIUS)), "foe": s.get("node") is Enemy}
+			var g := {"key": _key(o, s), "objective": o, "pos": s.pos, "node": s.get("node"), "radius": float(s.get("radius", RADIUS)), "foe": s.get("node") is Enemy, "text": str(s.get("text", ""))}
 			var node: Node = g.node
 			if m == "markers" or str(o.def.get("guide", "")) == "exact" or s.get("exact", false):
 				g["exact"] = true
@@ -127,7 +149,7 @@ func _places(o: ObjectiveBase) -> Array:
 	var at := player.global_position
 	var out := o.spots().filter(func(s: Dictionary) -> bool: return not s.has("node") or is_instance_valid(s.node))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return at.distance_to(a.pos) < at.distance_to(b.pos))
-	return out.slice(0, MANY)
+	return out.slice(0, MANY if Space.on_deck(at) else 8)
 
 
 ## The same after going back to a checkpoint, so not by the node itself.
@@ -187,11 +209,36 @@ func shown() -> Array:
 		var opt: bool = (g.objective as ObjectiveBase).optional
 		if g.exact:
 			var n: Variant = g.node
-			out.append({"pos": (n as Node3D).global_position if is_instance_valid(n) else g.pos, "exact": true, "foe": g.foe, "radius": 0.0, "strength": 1.0, "optional": opt})
+			out.append({"pos": (n as Node3D).global_position if is_instance_valid(n) else g.pos, "exact": true, "foe": g.foe, "radius": 0.0, "strength": 1.0, "optional": opt, "text": g.get("text", "")})
 		elif rings.has(g.key):
 			var r: Dictionary = rings[g.key]
 			out.append({"pos": r.pos, "exact": false, "foe": g.foe, "radius": r.radius, "strength": clampf(r.t / 3.0, 0.0, 1.0), "optional": opt})
+	var h := helping()
+	if not h.is_empty():
+		out.append(h)
 	return out
+
+
+## The place they're shown because they've been stuck for so long, like one of shown(), with its "name" as far as it has one. {}: none.
+func helping() -> Dictionary:
+	if help_to == "":
+		return {}
+	for g: Dictionary in goals:
+		if g.key != help_to:
+			continue
+		var at := _vague(g)
+		var wide := float(g.radius)
+		var called := ""
+		if Space.here and Space.here.halls:
+			var i := Space.here.halls.at(g.pos, 2.0)
+			if i >= 0:
+				called = str(Space.here.halls.all[i].name)
+				if Space.here.halls.at(player.global_position) != i:          # that hall, and the rest they'll see
+					at = (Space.here.halls.all[i].box as AABB).get_center()
+		if called == "" and Space.on_deck(g.pos):
+			called = str(LevelAreas.of(level.data, LevelData.world_to_cell(g.pos)).get("name", ""))
+		return {"pos": at, "exact": false, "foe": false, "radius": wide, "strength": 1.0, "optional": false, "help": true, "name": called}
+	return {}
 
 
 ## The one to talk about: the nearest that has to be done.
@@ -221,23 +268,63 @@ func words() -> Array:
 	var flat := Vector2(to.x, to.z).length()
 	if flat > 4.0:
 		parts.append(Lang.t(WINDS[posmod(roundi(atan2(to.x, -to.z) / (TAU / 8.0)), 8)]))
-	var up := LevelData.world_to_cell(g.pos).z - LevelData.world_to_cell(here).z
+	var deck := Space.on_deck(here) and Space.on_deck(g.pos)
+	var up := LevelData.world_to_cell(g.pos).z - LevelData.world_to_cell(here).z if deck else 0
+	if not deck:                      # no floors out there
+		flat = to.length()
+		if absf(to.y) > 12.0:
+			parts.append(Lang.t("above you") if to.y > 0.0 else Lang.t("below you"))
 	if up != 0:
 		if absi(up) == 1:
 			parts.append(Lang.t("one floor up") if up > 0 else Lang.t("one floor down"))
 		else:
 			parts.append(Lang.n("%d floor up", "%d floors up", up) if up > 0 else Lang.n("%d floor down", "%d floors down", -up))
+	if not deck and Space.here.halls:
+		var hall := Space.here.halls.name_at(g.pos)
+		if hall != "" and hall != Space.here.halls.name_at(here):
+			parts.push_front(Lang.t(hall))
 	parts.append("%d m" % roundi(flat) if g.exact else Lang.t("very close") if flat < 15.0 else Lang.t("not far") if flat < 40.0 else Lang.t("some way off") if flat < 90.0 else Lang.t("a long way off"))
-	return [(g.objective as ObjectiveBase).text, ", ".join(PackedStringArray(parts))]
+	return [(g.objective as ObjectiveBase).text + (": " + Lang.t(str(g.text)) if str(g.get("text", "")) != "" else ""), ", ".join(PackedStringArray(parts))]
 
 
 # ------------------------------------------------------------------ getting nowhere
+
+## Minutes without getting on until they're shown the way; 0: never.
+static func patience() -> float:
+	return float(Game.settings.get("guide_stuck", 5))
+
+
+func _feel_stuck(real: float, busy: bool) -> void:
+	var now := ""
+	for o: ObjectiveBase in director.objectives:
+		if o.active and not o.optional or o.done:
+			now += "%s:%s:%s|" % [o.id, o.done, o.progress_text()]
+	if now != _stood:
+		if _stood != "":
+			stuck = 0.0
+		_stood = now
+		help_to = ""
+	elif not busy and not director.finished:
+		stuck += real
+	if mode() == "off" or patience() <= 0.0 or stuck < patience() * 60.0:
+		help_to = ""
+		return
+	if goals.any(func(g: Dictionary) -> bool: return g.key == help_to):
+		return
+	var first := lead()
+	var fresh := help_to == ""
+	help_to = str(first.get("key", "")) if not first.is_empty() and not (first.objective as ObjectiveBase).optional else ""
+	if help_to != "" and fresh:
+		Sfx.play("bearings", -4.0, 0.0)
+		HUD.toast(Lang.t("The yellow ring is roughly where to go next"), MapDraw.GOAL, 5.0)
+
 
 func _feel_lost(real: float) -> void:
 	var now := "%d|" % seen.news
 	for o: ObjectiveBase in director.objectives:
 		now += "%s%s" % [o.done, o.progress_text() if o.active else ""]
 	var busy := get_tree().get_nodes_in_group("enemy").any(func(e: Enemy) -> bool: return e.state == "chase")
+	_feel_stuck(real, busy)
 	if now != _was or busy or goals.is_empty():
 		_still = 0.0
 	else:

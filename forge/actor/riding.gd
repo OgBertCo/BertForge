@@ -76,6 +76,12 @@ func take(v: Vehicle, i: int) -> void:
 	p.carry.drop()
 	p.velocity = Vector3.ZERO
 	p.aiming = false
+	p.loose = v is Exoframe
+	SpaceSuit.wear(p.body_model, false)
+	if p.loose:
+		p.afloat.on = false
+		p.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+		p.head.rotation.x = 0.0
 	if p.is_local and not p.puppet and not moves:
 		p.yaw = v.heading
 		p.pitch = -0.1
@@ -85,6 +91,8 @@ func take(v: Vehicle, i: int) -> void:
 
 
 func _help() -> String:
+	if on is Exoframe:
+		return Lang.t("{key:frame_switch} arms or guns  ·  {key:jump} up  ·  {key:crouch} down  ·  {key:roll_left} {key:roll_right} roll  ·  {key:frame_cold} drift  ·  {key:frame_out} climb out")
 	return Lang.t("{key:interact} get out  ·  {key:jump} handbrake  ·  {key:melee} horn  ·  {key:toggle_view} view") if drives() else Lang.t("{key:interact} get out  ·  {key:jump} take the wheel, if nobody has it")
 
 
@@ -104,11 +112,23 @@ func leave(thrown := false) -> void:
 		p.body_model.position = Vector3.ZERO
 		p.body_model.rotation = Vector3(0, PI, 0)
 		p.body_model.stance = ""
+		p.body_model.keep_inside()
 		for h: Node3D in p.body_model._held.values():
 			h.visible = true
 	if p.puppet:
 		return
 	p.global_position = v.beside(p, was)
+	if v is Exoframe:
+		p.velocity = v.velocity
+		if p.afloat.wanted():
+			p.afloat._begin()
+			if thrown:
+				p.velocity += (p.global_position - v.global_position).normalized() * 7.0
+		else:
+			p.loose = false
+			p.afloat.upright()
+		_stepped_out()
+		return
 	p._stood = Vector3.INF
 	p._left_y = p.global_position.y
 	p.velocity = v.velocity * 0.8
@@ -118,10 +138,14 @@ func leave(thrown := false) -> void:
 	elif v.velocity.length() > HARD and not p.dead:
 		p.momentum = true
 		p.take_damage({"amount": (v.velocity.length() - HARD) * 2.0, "kind": "fall", "point": p.global_position, "dir": Vector3.DOWN})
+	_stepped_out()
+
+
+func _stepped_out() -> void:
 	if p.is_local:
 		_look_as_before()
-	if PlayScene.guest() and PlayScene.here.ref_of(v) != null:
-		PlayScene.here.ask(&"_gets_out", [PlayScene.here.ref_of(v)])
+	if PlayScene.guest() and PlayScene.here.ref_of(_left) != null:
+		PlayScene.here.ask(&"_gets_out", [PlayScene.here.ref_of(_left)])
 
 
 func _look_from_outside() -> void:
@@ -166,6 +190,9 @@ func tick(_delta: float, real: float) -> bool:
 	if p.is_local and p.camera_mode != _chosen:              # they've asked for the other view: that's how they like it
 		_chosen = p.camera_mode
 		inside = _chosen == "fp"
+	if on is Exoframe:
+		_fly(real)
+		return on != null
 	if drives():
 		_steer(real)
 	elif p.input.just_pressed("jump") and on.driver() == null:
@@ -192,6 +219,9 @@ func tick(_delta: float, real: float) -> bool:
 ## The camera goes along with the vehicle, not with the one in the seat: it doesn't lean into the bends, and bumps come out soft.
 func _steady(real: float) -> void:
 	if p.tp_cam == null:
+		return
+	if on is Exoframe:
+		p.tp_cam.rides = on.global_position
 		return
 	var at := on.global_position + Vector3.UP * (float(on.seat(seat).at[1]) - SEAT)
 	_high = at.y if _high == INF else clampf(lerpf(_high + on.velocity.y * real, at.y, 1.0 - exp(-SOFT * real)), at.y - 0.5, at.y + 0.5)
@@ -226,9 +256,58 @@ func _steer(real: float) -> void:
 var _wet := 0.0
 
 
+## An Exoframe goes along with the whole of its pilot's hands: the keys push it, the mouse turns it, and its two buttons are its
+## two arms, or its guns.
+func _fly(real: float) -> void:
+	var f := on as Exoframe
+	var i := p.input
+	var s := float(Game.settings.get("flight_sens", 1.0)) if p.is_local else 1.0
+	f.steer(Vector2(i.look.x, -i.look.y) * s)
+	var m := i.move.limit_length(1.0)
+	f.push = Vector3(m.x, float(i.is_held("jump")) - float(i.is_held("crouch")), m.y)
+	f.roll_in = float(i.is_held("roll_right")) - float(i.is_held("roll_left"))
+	if i.just_pressed("frame_cold") or f.cold and i.just_pressed("sprint"):          # a sprint that's still held, or latched from before, doesn't start them again
+		f.cold = not f.cold
+		if p.is_local:
+			Sfx.play("frame_cold" if f.cold else "frame_start", -8.0)
+	f.boost = p.sprint_on() and f.push != Vector3.ZERO and not f.cold
+	if i.just_pressed("frame_level"):
+		f.levels = true
+	if f.roll_in != 0.0:
+		f.levels = false
+	var wheel := f.roll_in == 0.0 and (i.just_pressed("weapon_next") or i.just_pressed("weapon_prev"))          # with a controller those are what it rolls with
+	if i.just_pressed("frame_switch") or wheel:
+		f.switch(not f.armed)
+	f._wake()
+	var left := i.is_held("fire")
+	var right := i.is_held("aim")
+	for k in f.arms.size():
+		f.arms[k].tick(real, not f.armed and (left if k == 0 else right))
+	f.guns.tick(real, f.armed and left, f.armed and right)
+	carry()
+	_steady(real)
+	_angles()
+
+
+## What the way they're turned would be on the ground, for everything that asks.
+func _angles() -> void:
+	var fwd := -on.global_basis.z
+	p.pitch = asin(clampf(fwd.y, -1.0, 1.0))
+	if absf(fwd.y) < 0.99:
+		p.yaw = atan2(-fwd.x, -fwd.z)
+
+
 ## Where they are because of where it is.
 func carry() -> void:
 	var s := on.seat(seat)
+	if on is Exoframe:
+		var b := on.global_basis.orthonormalized()
+		p.global_basis = b
+		p.global_position = on.global_transform * (Vehicle.spot(s.at) + Vector3.DOWN * SEAT)
+		p.velocity = on.velocity
+		p.head.rotation.x = 0.0
+		p.head.position = b.inverse() * (on.global_transform * Vehicle.spot(s.eye) - p.global_position)
+		return
 	var at := on.global_transform * (on.leant(s.at) + Vector3.DOWN * SEAT)
 	p.global_position = at
 	p.velocity = on.velocity
@@ -239,7 +318,7 @@ func carry() -> void:
 ## Seen from the seat of something that lies into its bends, the picture tilts with it: else what's in front of them slides
 ## away to one side. Less of it for whoever has turned down the bobbing of the camera.
 func tilt() -> float:
-	if p.camera_mode != "fp" or absf(float(on.row.get("lean", 0.0))) < 0.2:
+	if p.camera_mode != "fp" or on is Exoframe or absf(float(on.row.get("lean", 0.0))) < 0.2:
 		return 0.0
 	return on._lean * lerpf(0.3, 0.7, clampf(float(Game.settings.bob), 0.0, 1.0)) * cos(p.yaw - on.heading)
 
@@ -271,6 +350,7 @@ func pose(model: VoxelCharacter) -> void:
 	var kept := model.scale
 	model.global_transform = there.translated_local(Vector3.DOWN * hip)
 	model.scale = kept
+	model.keep_inside(on.room(seat, ready))
 	var turn := 0.0
 	if shoots() and (p.aiming or p.weapons and p.weapons.recently_fired()):
 		turn = clampf(wrapf(p.yaw - on.heading, -PI, PI), -1.4, 1.4)

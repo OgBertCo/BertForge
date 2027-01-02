@@ -3,9 +3,32 @@ extends RefCounted
 ## "group" files them into folders in the editor palette (GROUPS sets the folder order).
 ## Keys: name, group, model, size, collide, solid, cover, body, hp, metal, color, light, interact.
 
-const GROUPS := ["Vehicles", "Diner", "Motel", "Roadside", "Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
+const GROUPS := ["Vehicles", "Space", "Diner", "Motel", "Roadside", "Furniture", "Lab & Tech", "Industrial", "Life-sim", "Lights", "Nature", "Other"]
 
 const PROPS := {
+	# What drifts about in space ("drift": docs/ENGINE.md §10.19), and what an Exoframe does something with
+	"space_rock": {"name": "Loose rock", "group": "Space", "color": "#8a8078", "drift": {"hurts": 1.0}},
+	"space_crate": {"name": "Cargo crate", "group": "Space", "hp": 260.0, "metal": true, "color": "#3f6a8a", "drift": {"mass": 340.0, "spin": 0.15}},
+	"hull_plate": {"name": "Torn plate", "group": "Space", "hp": 400.0, "metal": true, "color": "#7a6a58", "size": 0.08, "drift": {"mass": 260.0, "spin": 0.4}},
+	"power_cell": {"name": "Power cell", "group": "Space", "metal": true, "color": "#7dff6a", "faces": true, "drift": {"mass": 240.0, "spin": 0.3, "plug": "cell"},
+		"light": {"color": "#7dff6a", "energy": 1.6, "range": 9.0, "y": 0.0}},
+	"rocket_rack": {"name": "Rack of rockets", "group": "Space", "metal": true, "color": "#4f5a3c", "drift": {"mass": 120.0, "spin": 0.35, "give": {"rockets": 8}}},
+	"charge_cell": {"name": "Frame repair cell", "group": "Space", "metal": true, "color": "#5fe6ff", "drift": {"mass": 90.0, "spin": 0.5, "give": {"charge": true, "shield": 160.0}},
+		"light": {"color": "#5fe6ff", "energy": 1.2, "range": 7.0, "y": 0.0}},
+	"med_box": {"name": "First aid box", "group": "Space", "color": "#f0ece2", "drift": {"mass": 70.0, "spin": 0.4, "give": {"heal": 60}},
+		"light": {"color": "#ff7a6a", "energy": 0.8, "range": 5.0, "y": 0.0}},
+	"field_emitter": {"name": "Screen projector", "group": "Space", "metal": true, "color": "#ff6a2e", "size": 0.1, "drift": {"mass": 320.0, "spin": 0.3}},
+	"fuel_drum": {"name": "Fuel drum", "group": "Space", "model": "explosive_barrel", "size": 0.08, "hp": 30.0, "metal": true, "color": "#c03020",
+		"drift": {"mass": 160.0, "spin": 0.4, "boom": {"radius": 9.0, "damage": 190.0}}},
+	"engine_grille": {"name": "Engine grille", "group": "Space", "metal": true, "color": "#7f8794", "size": 0.16, "drift": {"mass": 900.0, "spin": 0.1}},
+	"hull_gun": {"name": "Hull gun, torn off", "group": "Space", "hp": 200.0, "metal": true, "color": "#7c8594", "drift": {"mass": 420.0, "spin": 0.3}},
+	"warden_plate": {"name": "Warden's plate", "group": "Space", "hp": 500.0, "metal": true, "color": "#77859a", "size": 0.08, "drift": {"mass": 420.0, "spin": 0.3}},
+	"officer_plate": {"name": "Duty Officer's plate", "group": "Space", "metal": true, "color": "#2b3a63", "size": 0.05},
+	"keeper_plate": {"name": "Custodian's plate", "group": "Space", "metal": true, "color": "#8a93a4", "size": 0.16, "drift": {"mass": 1400.0, "spin": 0.15}},
+	"drone_rack": {"name": "Drone rack (decor)", "group": "Space", "metal": true, "color": "#4f5866"},
+	"airlock": {"name": "Airlock (decor)", "group": "Space", "metal": true, "color": "#d8d4c8", "size": 0.16},
+	"cell_socket": {"name": "Cell socket (decor)", "group": "Space", "metal": true, "color": "#6b7380"},
+	"hack_panel": {"name": "Hull panel (decor)", "group": "Space", "metal": true, "color": "#6b7380"},
 	# Furniture
 	"desk": {"name": "Desk", "group": "Furniture", "hp": 60.0, "color": "#8a7a68", "cover": true},
 	"chair": {"name": "Office chair", "group": "Furniture", "hp": 20.0, "color": "#3a3f4c"},
@@ -24,6 +47,7 @@ const PROPS := {
 		"light": {"color": "#ff8a30", "energy": 1.4, "range": 6.0, "y": 2.5}},
 	"specimen_tank": {"name": "Specimen tank", "group": "Lab & Tech", "hp": 60.0, "color": "#60c0a0",
 		"light": {"color": "#60ffc0", "energy": 0.8, "range": 4.0, "y": 1.2}},
+	"berth": {"name": "Four berths, slept in", "group": "Lab & Tech", "hp": 0.0, "color": "#cfd3d6", "metal": true, "solid": true, "cover": true},
 	"training_dummy": {"name": "Training dummy", "group": "Lab & Tech", "hp": 0.0, "color": "#c0a070"},
 	# Industrial
 	"crate": {"name": "Crate", "group": "Industrial", "hp": 70.0, "color": "#a0804a", "cover": true},

@@ -35,6 +35,7 @@ Find out which one this folder is before you commit, push, tag, or open an issue
   `FORK_WITH_CLAUDE.md` §4.6). Bigger ones need `areas` (§10.8). Rooms to build with: `game/rooms/`, `LevelPiece` (§11.4).
 - A new map for a battle royale: ask the user which art style (voxels or Chibi no Americano), how hilly and what country, then
   `forge/tools/new_map.tscn -- --name= --players= --style= --relief=` (§10.17). Hills, roads and biomes: `"land"` (§10.16).
+- Out in space (asteroids, hulls, guards, ways in): `"space"` in the sidecar (§10.19), hulls in `game/defs/hulls.gd`, the pod that flies there §4.16.
 - Settings and actions are rows (`forge/core/settings_table.gd`, `keys.gd`; a game's own in
   `game/defs/settings.gd`, §13.4). Never write a key into a text: `{key:interact}` shows the one the player has.
 - A new menu extends `ModalPanel`, or calls `MenuNav.add(root)`, so it works with a controller (§13.6).
@@ -74,6 +75,7 @@ godot --path . res://forge/tools/match_test.tscn
 godot --path . res://forge/tools/royale_test.tscn
 godot --path . res://forge/tools/land_test.tscn
 godot --path . res://forge/tools/vehicle_test.tscn
+godot --path . res://forge/tools/space_test.tscn
 godot --path . res://forge/tools/net_test.tscn
 godot --path . res://forge/tools/saves_test.tscn
 godot --path . res://forge/tools/sound_test.tscn

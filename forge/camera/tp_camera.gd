@@ -56,9 +56,11 @@ func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	var real := Game.real_delta(delta)
-	global_position = (target.global_position if rides == Vector3.INF else rides) + Vector3.UP * pivot_y
-	_yaw_node.rotation.y = float(target.get("yaw"))
-	_pitch_node.rotation.x = float(target.get("pitch"))
+	var loose: bool = target.get("loose") == true                # any way up (Exoframe, Afloat): then it's turned as their body is
+	var stands := target.global_basis.orthonormalized() if loose else Basis.IDENTITY
+	global_position = (target.global_position if rides == Vector3.INF else rides) + stands.y * pivot_y
+	_yaw_node.basis = stands if loose else Basis(Vector3.UP, float(target.get("yaw")))
+	_pitch_node.rotation.x = 0.0 if loose else float(target.get("pitch"))
 	if not _active:
 		return
 	var b := _pitch_node.global_basis
@@ -82,7 +84,7 @@ func _physics_process(delta: float) -> void:
 	camera.global_transform = t
 	var ads_fov: float = target.weapons.ads_fov() if target.get("weapons") else 58.0
 	camera.fov = lerpf(float(Game.settings.fov), ads_fov + 10.0, ads)
-	var close := minf(camera.global_position.distance_to(pivot), camera.global_position.distance_to(target.global_position + Vector3.UP * 0.9))
+	var close := minf(camera.global_position.distance_to(pivot), camera.global_position.distance_to(target.global_position + stands.y * 0.9))
 	var bm: Variant = target.get("body_model")
 	if bm and is_instance_valid(bm):
 		(bm as VoxelCharacter).set_fade(clampf((1.35 - close) / 0.7, 0.0, 0.75) if camera.current else 0.0)

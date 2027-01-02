@@ -182,6 +182,11 @@ func head_box() -> AABB:
 	return AABB(b.position - (info.pivots.head as Vector3), b.size)
 
 
+func torso_box() -> AABB:
+	var b: AABB = info.get("boxes", {}).get("torso", AABB(Vector3(-0.2, 0.8, -0.14), Vector3(0.4, 0.5, 0.28)))
+	return AABB(b.position - (info.pivots.torso as Vector3), b.size)
+
+
 func mouth() -> Vector3:
 	return (info.mouth as Vector3) - (info.pivots.head as Vector3)
 

@@ -13,12 +13,14 @@ extends Node
 ##           DOING, "kill", "trigger:<id>", "objective:<id>", "switch:<wire>" or "event:<story event>". Nothing: it goes by itself
 ##   count   how many times (1)             late   seconds to wait first; done by then, it never shows
 ##   time    seconds it stays up at most    again  true: shown every time, not only until the player has got it
+##   riding  a vehicle's id: it waits until they sit in one of those, and goes away when they get out
 ##   id      its name in the file of what this player knows; made up from the level and its place if left out
 
 const SETTING := "hints"
 ## Doing these for so long, or so far, counts as having done them: metres, radians, seconds. The rest is once.
 const DOING := {"move": 4.0, "look": 1.2, "sprint": 0.6, "aim": 0.4, "swim": 0.6, "climb": 0.5,
-	"slide": 1.0, "mantle": 1.0, "hurdle": 1.0, "roll": 1.0, "wall_kick": 1.0, "reflex": 1.0, "dive": 1.0, "zipline": 1.0, "hook": 1.0, "takedown": 1.0, "carry": 1.0}
+	"slide": 1.0, "mantle": 1.0, "hurdle": 1.0, "roll": 1.0, "wall_kick": 1.0, "reflex": 1.0, "dive": 1.0, "zipline": 1.0, "hook": 1.0, "takedown": 1.0, "carry": 1.0,
+	"claw": 1.0, "claw_throw": 1.0, "claw_tear": 1.0, "lock": 1.0}
 const WHEN := ["hurt", "empty", "dry", "hunted", "ladder", "zipline", "hook", "water", "under_water", "companion", "companion_down", "lost", "noticed", "behind", "body", "alarm", "cold", "hot", "hungry", "thirsty"]
 const GAP := 0.5                 # between one prompt and the next
 const STAYS := {true: 14.0, false: 6.0}       # with something to do, and without
@@ -143,8 +145,10 @@ static func problem(r: Dictionary) -> String:
 	if str(r.get("text", "")) == "":
 		return "it has no text"
 	for k: String in r:
-		if not k in ["id", "text", "on", "when", "do", "count", "late", "time", "again", "in"]:
+		if not k in ["id", "text", "on", "when", "do", "count", "late", "time", "again", "in", "riding"]:
 			return "'%s' means nothing here" % k
+	if r.has("riding") and Registry.vehicle(str(r.riding)).is_empty():
+		return "there's no vehicle '%s'" % r.riding
 	var when := str(r.get("when", ""))
 	if when != "" and not WHEN.has(when) and not when.begins_with("flag:"):
 		return "there's no situation called '%s'" % when
@@ -209,6 +213,11 @@ func _physics_process(delta: float) -> void:
 				h.did[d] = float(h.did.get(d, 0.0)) + float(done[d])
 			if _has_done(h):
 				_finish(h, h == now)
+	if not now.is_empty() and not _fits(now.row):
+		now.late = 1.0                   # later, when they're back in
+		now = {}
+		_gap = GAP
+		card.goodbye(false)
 	if not now.is_empty():
 		_t -= real
 		if _t <= 0.0:
@@ -232,16 +241,23 @@ func _has_done(h: Dictionary) -> bool:
 
 func _next() -> void:
 	for h: Dictionary in rows:
-		if h.state == "due" and h.late <= 0.0:
+		if h.state == "due" and h.late <= 0.0 and _fits(h.row):
 			_show(h)
 			return
 	if _look_t > 0.0:
 		return
 	_look_t = 0.25
 	for h: Dictionary in rows:
-		if h.state == "" and h.row.has("when") and _is(str(h.row.when)):
+		if h.state == "" and h.row.has("when") and _is(str(h.row.when)) and _fits(h.row):
 			_show(h)
 			return
+
+
+func _fits(r: Dictionary) -> bool:
+	if not r.has("riding"):
+		return true
+	var p := player as ForgePlayer
+	return p != null and p.ride.on != null and p.ride.on.id == str(r.riding)
 
 
 func _show(h: Dictionary) -> void:

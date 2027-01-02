@@ -8,6 +8,36 @@ a game has to change something to keep working. **For your game** says what's wo
 "New table" means one the engine can read from `game/defs/`; `engine_update -- --add` puts an empty one in
 place and names it in the manifest.
 
+## 1.23.0
+
+- **Exoframes** (`docs/ENGINE.md` §4.16). A pod for one pilot that flies, turns and rolls any way it likes, with the pilot to be seen behind the glass. Two arms to begin with: a tap punches, and held down a claw goes out on its cable. What's loose is fetched, held in front as a shield and thrown; people are squeezed or thrown at a wall; guns and grilles are torn off; panels are worked; and a wall will do to swing by. One key folds the arms away for a laser and for rockets that find up to four at once.
+- **Floating** (§4.17). Where nothing falls, everybody can climb out and go on in a suit with small jets, any way up, with their own weapons and abilities, and get back in again. Shot down, the pilot is thrown out alive.
+- **Levels out in space** (§10.19): `"space"` in a level's sidecar. Asteroids, planets and stars, ships and stations more than a kilometre long, built from a list of parts (new table), guards who hear how loud your engines are, mines, things that drift, cells and sockets, panels, doors to fly through, screens of light with projectors to knock out, grilles to tear off, and dead engines that still cough. Decks where things fall as usual can be anywhere in it.
+- **Several ways in** (§7.4, §10.19): the objective `way_in` is done by any of them, and `Campaign.kept()` tells the next mission which one it was.
+- **Inside them** (§10.19): `"halls"` are carved out of a hull, rooms and tunnels to fly through with ribs, strips and lamps that come on with the power. Machines find their way through them to you, doors open for whoever comes, and a fight in one hold isn't heard in the next.
+- **New machines:** cutters that hold on and saw, wardens behind a plate that an arm pulls off, and a keeper, a boss with a shell of four plates, a beam, rockets and a pulse.
+- **A map that can be turned about** (§13.8), for the inside of something like that: M. Every hall you've been in, what's next to it, doors, goals and friends. The bearings name the hall.
+- **Cold Approach,** a new mission in three parts: an asteroid field and a dead freighter 1,400 metres long whose guns are still awake, with four ways into it; and then her inside, nearly fifty halls of it, to bring her reactor back, open the way to the crew's decks, and get past what looks after them. Loud or quiet, alone or with friends. **And then on foot:** through the airlock and three decks of crew quarters, with a staff that has kept everything tidy for eleven years, eighty people to find, cards to fetch, a shaft to float up a hundred metres, and somebody on the bridge who hasn't been relieved. One mission from the first rock to the helm, and no loading screen in it.
+- **Decks to walk on inside something in space** (§10.19): an airlock with `"inside"` takes everybody out of their pods and sets them on their feet, rooms have a light of their own, and a shaft can be without weight. From there it's an ordinary level, as high up as you like: storeys with nothing on them cost next to nothing now.
+- **A boss to build on** (§7.12). The keeper's fight, for anybody on their own two feet and as keys of an enemy's row: `plates` that have to be shot off one by one, and three new moves, `beam` (hide behind something), `pulse` (get away from it) and `seekers` (shoot them down). The Duty Officer on the bridge is made of them, with a row to copy.
+- **Shown the way after all** (§13.8): whoever hasn't got any closer to an objective for five minutes gets a yellow ring roughly where the next one is, on the screen and on the map. Three minutes, ten or never in Settings.
+- **Six robots in uniform,** and what they wear for robots of your own (§9.5).
+- **The HUD for it** (§13.14): who is about to notice you and how loud you are, what an arm could take, whom the rockets have found.
+- **Nothing pokes through the roof any more** (§4.14): horns, ears and tall hair stay inside the cabin of a truck. A vehicle's row says how big its cabin is, `room`.
+- **Keys** for all that are a group of their own in Settings, and share keys with what's only done on foot (§13.5). Three settings more: *Speed while flying*, *Brake by itself in space* (off: a pod drifts on until you push the other way) and *Turn upright by itself in space*. They're only there if a game has something that flies.
+- **Finished objectives leave the list** in the corner once the mission is two stages further.
+- **Enemies, companions and bots walk round furniture** instead of through the cell it stands in, where there's a free one beside it.
+- **The level checker says when something stands right in front of a door.** In the sample's drawn diner it found the jukebox, which now leaves the kitchen door free.
+- **Enemies can leave ammunition, health and armour behind** (§7.1): `"loot": [{"kind": "ammo", "item": "bullets", "count": 14, "chance": 0.5}]` in their row.
+- **Smaller things:** `"storey"` in a row of `walls`; the radio's `plate:<enemy>:<left>`; `scale` and `plates` for a surface of a theme (§10.5), for something huge; `spares` in a vehicle's `boom`; `riding` for a tutorial prompt that only makes sense in one vehicle (§13.7); `Combat.blast()` can leave somebody out.
+- **The level report walks the decks of a level out in space,** from the airlock that lets them in, and up and down a shaft without weight.
+- **Fixed: shallow water right beside a wall on an upper storey** had two sides in the same place, which could flicker.
+- **Fixed: objectives that are `optional` held a mission up** when they were alone in the last stage: it didn't end before they were done.
+- **Fixed: a wrecked vehicle that was gone altogether still stood in the level's list.**
+
+**For your game:** nothing has to change. For a level out in space, `engine_update -- --add` puts an empty `hulls` table in place; copy the sample's `exoframe` row in `game/defs/vehicles.gd` with its models, and its enemies in the group *Space*. For a vehicle with a closed
+cabin of your own, add `room` to its row. If a mission of yours counts on an optional objective in its last stage having to be done, take the `optional` off.
+
 ## 1.22.0
 
 - **Endless waves that differ** (`docs/ENGINE.md` §7.14). Every third wave is another kind of trouble: a rush, a firing line, a blackout, or a few elites. They take turns, and a game adds its own as rows.

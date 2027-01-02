@@ -1,7 +1,7 @@
 extends Node3D
 ## Scripted checks for bigger fights (BERT-FORGE §7.12, §7.11): special moves, bosses that change as they
 ## lose health, and companions who fight beside you.
-##   godot --path . res://forge/tools/fights_test.tscn [-- --only=moves|phases|companions]
+##   godot --path . res://forge/tools/fights_test.tscn [-- --only=moves|phases|shell|companions]
 ## It brings its own boss and its own companion, so it says the same in every game.
 
 const ART := """
@@ -38,6 +38,8 @@ func _ready() -> void:
 		await _moves()
 	if only == "" or only == "phases":
 		await _phases()
+	if only == "" or only == "shell":
+		await _shell()
 	if only == "" or only == "companions":
 		await _companions()
 	for r in results:
@@ -223,6 +225,118 @@ func _phases() -> void:
 	await frames(3)
 	check("bleeding can't skip a phase either", one.is_alive() and one.phase == 2)
 	one.queue_free()
+
+
+# ================================================================== plates, a beam, a pulse, and what comes after you
+
+const SHELL := {"hp": 50.0, "shelled": 0.1, "stun": 0.3, "box": [0.9, 0.7, 0.12], "at": [[0, 1.4, -0.7, 0], [0, 0.6, -0.7, 0]],
+	"bare": {"speed": 7.0, "moves": [{"move": "slam"}], "say": "Oh."}}
+
+
+func _shell() -> void:
+	Registry.enemies["test_shell"] = BOSS.merged({"plates": SHELL, "phases": []}, true)
+	await _stage({"radio": [{"on": "plate:test_shell:1", "event": "t_one"}, {"on": "plate:test_shell:0", "event": "t_bare"}]})
+	var hud := HUD.new()
+	add_child(hud)
+	var b := _foe("test_shell", Vector2i(12, 4))
+	await frames(4)
+	b.stun(30.0)
+	b.set_facing(PI * 0.5)
+	var hit := {"amount": 40.0, "source": player, "point": b.aim_point(), "dir": Vector3.RIGHT, "headshot_ok": true}
+	var full := b.hp
+	b.take_damage(hit)
+	check("with its plates on, hardly anything gets through (%.1f of 40)" % (full - b.hp), is_equal_approx(full - b.hp, 4.0))
+	await frames(2)
+	var eye := player.global_position + Vector3.UP * 1.4
+	var seen := Combat.ray(get_world_3d().direct_space_state, eye, b.global_position + Vector3.UP * 1.4, [player])
+	check("a shot at its chest meets a plate", not seen.is_empty() and seen.collider is BossPlate)
+	check("its own shots don't", not Combat.ray(get_world_3d().direct_space_state, b.eye(), eye, b._not_me()).get("collider") is BossPlate)
+	full = b.hp
+	Combat.apply(b.plates[0], hit)
+	check("what hits a plate wears the plate, and nothing else", b.hp == full and is_equal_approx(b.plates[0].hp, 50.0 * b._tough - 40.0))
+	var loose := get_tree().get_nodes_in_group("damageable").size()
+	Combat.apply(b.plates[0], hit.merged({"amount": 200.0}, true))
+	await frames(2)
+	check("worn through, it comes off", b.plates_left() == 1 and b.plates[0].gone and not b.plates[0].visible and loose > 0 and _saw("boss_plate") and _saw("t_one"))
+	check("the bar stays grey while one is on", b.plates_left() == 1 and not b.stripped)
+	Combat.apply(b.plates[1], hit.merged({"amount": 200.0}, true))
+	await frames(2)
+	check("with the last of them it changes, as in a phase", b.stripped and float(b.def.speed) == 7.0 and b._moves.size() == 1 and _saw("t_bare"))
+	full = b.hp
+	b.take_damage(hit.merged({"headshot_ok": false}, true))
+	check("and then it can be hurt", full - b.hp > 30.0)
+	b.queue_free()
+	Registry.enemies["test_rich"] = BOSS.merged({"boss": false, "phases": [], "loot": [{"kind": "ammo", "item": "bullets", "count": 9, "chance": 1.0}, {"kind": "health", "count": 5, "chance": 0.0}]}, true)
+	var rich := _foe("test_rich", Vector2i(12, 4))
+	await frames(2)
+	rich.take_damage(hit.merged({"amount": 9999.0}, true))
+	await frames(3)
+	var left := get_tree().get_nodes_in_group("pickup").filter(func(p: Pickup) -> bool: return p.kind in ["ammo", "health"] and p.amount in [9.0, 5.0])
+	check("somebody beaten can leave ammunition behind", left.size() == 1 and left[0].kind == "ammo" and left[0].id == "bullets")
+	hud.queue_free()
+
+	Registry.enemies["test_boss"] = BOSS
+	await _stage()
+	# the beam: at whoever stands still, not at whoever is behind something, and no faster than it says
+	var e := await _with({"move": "beam", "windup": 0.5, "lasts": 1.2, "damage": 50.0}, Vector2i(12, 4))
+	check("a beam warns first", e._beam != null and e._beam.shows() and not e._beam.is_on())
+	var had := player.hp
+	await frames(10)
+	check("and doesn't hurt yet", player.hp == had)
+	await until(3.0, func() -> bool: return e._move == null)
+	check("then it burns whoever stands in it (%.0f)" % (had - player.hp), had - player.hp > 15.0 and not e._beam.shows())
+	e.queue_free()
+	var wall := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.4, 4.0, 3.0)
+	cs.shape = box
+	wall.add_child(cs)
+	level.add_child(wall)
+	wall.global_position = player.global_position + Vector3(2.0, 1.5, 0.0)
+	e = _foe("test_boss", Vector2i(12, 4), [{"move": "beam", "windup": 0.3, "lasts": 0.8, "first": 0.0, "every": 60.0}])
+	e.target = player
+	e._move = e._moves[0]
+	e._move.start()
+	had = player.hp
+	await until(3.0, func() -> bool: return e._move == null)
+	check("nobody behind a wall", player.hp == had)
+	e.queue_free()
+	wall.queue_free()
+	await frames(3)
+
+	e = await _with({"move": "pulse", "windup": 0.4, "radius": 6.0, "range": [0.0, 9.0]}, Vector2i(10, 4))
+	had = player.hp
+	await until(3.0, func() -> bool: return player.velocity.length() > 6.0)
+	check("a pulse throws off whoever is close", player.velocity.x < -5.0 and player.velocity.y > 1.0)
+	await until(3.0, func() -> bool: return e._move == null)
+	check("and hurts them", player.hp < had)
+	e.queue_free()
+	player.global_position = LevelData.cell_center(9, 4, 0) + Vector3.UP * 0.05
+	player.velocity = Vector3.ZERO
+	await frames(20)
+
+	e = await _with({"move": "seekers", "windup": 0.2, "count": 4, "gap": 0.1}, Vector2i(14, 4))
+	await until(2.0, func() -> bool: return _seekers().size() >= 4)
+	var out := _seekers()
+	check("rockets come after you (%d)" % out.size(), out.size() == 4 and out.all(func(p: Projectile) -> bool: return p.homing_target == player and p.shootable))
+	had = player.hp
+	if not out.is_empty():
+		var p: Projectile = out[0]
+		Combat.apply(p, {"amount": 5.0, "source": player, "point": p.global_position, "dir": Vector3.RIGHT, "kind": "bullet"})
+		await frames(2)
+		check("and can be shot down", not is_instance_valid(p) or p._spent or p.is_queued_for_deletion())
+	check("along with the ones flying beside it", _seekers().size() <= 2)
+	e.queue_free()
+	await frames(3)
+	e = await _with({"move": "seekers", "windup": 0.2, "count": 3, "gap": 0.3}, Vector2i(14, 4))
+	had = player.hp
+	check("left alone, they arrive", await until(8.0, func() -> bool: return player.hp < had))
+	e.queue_free()
+
+
+func _seekers() -> Array:
+	return get_tree().get_nodes_in_group("projectile").filter(func(p: Projectile) -> bool: return p.homing > 0.0 and not p.is_queued_for_deletion())
 
 
 func _bar(h: HUD) -> Control:

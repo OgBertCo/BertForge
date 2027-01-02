@@ -47,6 +47,7 @@ var _friends: Friends
 var _breath: ProgressBar
 var _hub_info: Label
 var _minimap: Minimap
+var _kind := "off"                 # what it shows (Minimap.kind)
 var _bearings: BearingsView
 var map: SeenMap                # what the player has seen of the level, null: no map here
 var way: Wayfinder              # missions: where to go
@@ -98,6 +99,9 @@ func _ready() -> void:
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_overlay)
+	var out_there := FrameView.new()
+	out_there.hud = self
+	root.add_child(out_there)
 	_cross = Crosshair.new()
 	_cross.hud = self
 	_cross.set_anchors_preset(Control.PRESET_CENTER)
@@ -379,13 +383,19 @@ func _show_map() -> void:
 	if _minimap == null:
 		return
 	var kind := Minimap.kind(map.data) if map else "off"
-	_minimap.visible = mode != "hub" and player != null and kind != "off"
+	_kind = kind
+	_minimap.visible = mode != "hub" and player != null and kind != "off" and _on_a_floor()
 	if map:
 		map.whole = kind == "whole" or mode == "arena"
 		if kind != "off" and is_instance_valid(map.level) and map.level.wide():        # painting a big one takes a while: now, not on the way
-			for f in map.data.floors():
+			for f in map.data.used():
 				map.picture(f)
 	_toasts.position.y = 240.0 if _minimap.visible else 20.0
+
+
+## Out in space there's nothing for a small map to show, and then there is.
+func _on_a_floor() -> bool:
+	return Space.here == null or is_instance_valid(player) and player.ride.on == null and Space.on_deck(player.global_position)
 
 
 func _on_damaged(amount: float, from: Vector3) -> void:
@@ -591,7 +601,8 @@ func _process(delta: float) -> void:
 	var drives := p.ride.drives()
 	_ammo_box.visible = not drives and (not p.ride.on or p.ride.shoots())
 	_wheels.follow(real, (96.0 if _belt.visible else 20.0) + (0.0 if drives else 124.0))
-	_cross.modulate.a = 0.0 if drives else 1.0
+	_slots.visible = not p.ride.on is Exoframe
+	_cross.modulate.a = 0.0 if drives and not p.ride.on is Exoframe else 1.0
 	_cards.who = p
 	_cards.look()
 	var chill := p.survival.warmth if _needs.visible and p.survival.has("warmth") else 0.0
@@ -650,6 +661,8 @@ func _process(delta: float) -> void:
 	_overlay.queue_redraw()
 	_friends.queue_redraw()
 	_minimap.queue_redraw()
+	if Space.here and map and _minimap.visible != (_kind != "off" and _on_a_floor()):
+		_show_map()
 
 
 # ------------------------------------------------------------------ widgets
@@ -677,7 +690,9 @@ class Crosshair:
 		if p.weapons and not melee:
 			var sp := p.weapons.spread_now(p.weapons.wr())
 			gap = 4.0 + sp * 3.2
-		if melee:
+		if p.ride.on is Exoframe:
+			pass                                         # that has one of its own (FrameView)
+		elif melee:
 			draw_circle(Vector2.ZERO, 3.0, col)
 		else:
 			for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:

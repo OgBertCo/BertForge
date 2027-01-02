@@ -211,7 +211,7 @@ func tell_owner(id: int, method: StringName, args: Array) -> void:
 
 
 const PERSONAL := [&"_hit", &"_touch", &"_fire", &"_help"]
-const ROUND := [&"_state", &"_rope", &"_fx_shot", &"_thrown", &"_built", &"_report_death", &"_wheels", &"_horn"]
+const ROUND := [&"_state", &"_rope", &"_fx_shot", &"_thrown", &"_built", &"_report_death", &"_wheels", &"_horn", &"_frame", &"_frame_shot", &"_arm", &"_drifter_gone"]
 
 
 @rpc("any_peer", "reliable")
@@ -267,6 +267,8 @@ func _net_tick(real: float) -> void:
 	if _world_t <= 0.0:
 		_world_t = WORLD_EVERY
 		_send_world()
+		if _world_turn % 2 == 0:
+			_send_drifters()
 
 
 ## A guest has loaded the level: it hears of everything that isn't as the level file says.
@@ -281,6 +283,11 @@ func _welcome(to: int) -> void:
 		_wire.rpc_id(to, w, true)
 	if level.weather.on:
 		_weather.rpc_id(to, level.weather.net_state())
+	if level.space:
+		for k: String in level.placed:
+			var d: Variant = level.placed[k]
+			if is_instance_valid(d) and d is Drifter and (d as Drifter).has_meta("made"):
+				_loosened.rpc_id(to, k, d.get_meta("made")[0], d.get_meta("made")[1], (d as Drifter).global_transform)
 	if not _told.is_empty():
 		_world.rpc_id(to, _told, true)
 
@@ -316,11 +323,126 @@ func _send_vehicles() -> void:
 	for v in level.vehicles:
 		if not is_instance_valid(v) or not v.runs_here() or not v.is_physics_processing() or v.away and (_states + v.get_index()) % 8 != 0:
 			continue
+		if v is Exoframe:
+			_send_frame(v as Exoframe)
+			continue
 		var args := [ref_of(v), v.global_transform, v.velocity, v._turn]
 		if Net.is_host():
 			tell(&"_wheels", args)
 		else:
 			ask(&"_pass_quick", [&"_wheels", args])
+
+
+# ------------------------------------------------------------------ Exoframes, and what drifts (§4.16, §10.19)
+
+func _send_frame(f: Exoframe) -> void:
+	var args := [ref_of(f), f.global_transform, f.velocity, f.told()]
+	if Net.is_host():
+		tell(&"_frame", args)
+	else:
+		ask(&"_pass_quick", [&"_frame", args])
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _frame(t: Variant, at: Transform3D, vel: Vector3, what: Array) -> void:
+	var f := deref(t) as Exoframe
+	if f and not f.runs_here():
+		f.net_move(at, vel, 0.0)
+		f.hear(what)
+
+
+## Somebody has shot with one: on the other machines it's only to look at.
+@rpc("any_peer", "reliable")
+func _frame_shot(t: Variant, what: String, from: Vector3, dir: Vector3, at: int) -> void:
+	var f := deref(t) as Exoframe
+	if f:
+		f.guns.shot(what, from, dir, null, anybody(at) as Node3D if at != -1 else null)
+		f.heard(1.3 if what == "laser" else 1.7)
+
+
+func send_arm(f: Exoframe, i: int, what: String, thing: Node, v: Vector3) -> void:
+	var t: Variant = ref_of(thing) if thing else null
+	tell_all(&"_arm", [ref_of(f), i, what, t, v])
+
+
+## An arm of somebody's has taken hold of something, or let go of it, or torn it off.
+@rpc("any_peer", "reliable")
+func _arm(t: Variant, i: int, what: String, thing: Variant, v: Vector3) -> void:
+	var f := deref(t) as Exoframe
+	var n := deref(thing) as Node3D if thing != null else null
+	if f == null or i < 0 or i >= f.arms.size() or n == null:
+		return
+	if what == "tear":
+		if Net.is_host() and n.has_method("torn") and n.grip_kind() == "tear":
+			var left: Node3D = n.torn(f.arms[i])
+			if left:
+				_arm_gets.rpc_id(_from(), t, i, ref_of(left))
+		return
+	f.arms[i].heard(what, n, v)
+
+
+## What a guest has torn off is in its claw.
+@rpc("authority", "reliable")
+func _arm_gets(t: Variant, i: int, thing: Variant) -> void:
+	var f := deref(t) as Exoframe
+	var n := deref(thing) as Node3D
+	if f and n and f.runs_here():
+		f.arms[i].get_hold(n)
+
+
+@rpc("authority", "reliable")
+func _loosened(key: String, prop: String, more: Dictionary, at: Transform3D) -> void:
+	if level.space and not level.placed.has(key):
+		level.space.add_loose(key, prop, more, at)
+
+
+@rpc("any_peer", "reliable")
+func _drifter_gone(key: String, boom := false) -> void:
+	var d := level.placed.get(key) as Drifter if is_instance_valid(level.placed.get(key)) else null
+	if d and not d.used:
+		d.net_gone(boom)
+
+
+@rpc("any_peer", "reliable")
+func _shoves(key: String, impulse: Vector3) -> void:
+	var d := deref(key) as Drifter
+	if Net.is_host() and d:
+		d.shove(impulse.limit_length(6000.0), d.global_position)
+
+
+@rpc("any_peer", "reliable")
+func _panel_done(key: String) -> void:
+	var p := deref(key) as HackPanel
+	if Net.is_host() and p and p.powered:
+		p.finish()
+
+
+const DRIFT_MANY := 24
+
+## What moves by itself out there, as the host has it.
+func _send_drifters() -> void:
+	if level.space == null or guests.is_empty():
+		return
+	var out := {}
+	for d: Drifter in get_tree().get_nodes_in_group("drifter"):
+		if not d.news():
+			continue
+		var q := d.global_basis.get_rotation_quaternion()
+		out[str(d.get_meta("key", ""))] = [d.global_position, Vector4(q.x, q.y, q.z, q.w), d.linear_velocity]
+		if out.size() >= DRIFT_MANY:
+			tell(&"_drifters", [out])
+			out = {}
+	if not out.is_empty():
+		tell(&"_drifters", [out])
+
+
+@rpc("authority", "unreliable")
+func _drifters(list: Dictionary) -> void:
+	for k: String in list:
+		var d := deref(k) as Drifter
+		if d:
+			var w: Vector4 = list[k][1]
+			d.net_move(list[k][0], Quaternion(w.x, w.y, w.z, w.w), list[k][2])
 
 
 @rpc("any_peer", "unreliable_ordered")
@@ -425,7 +547,7 @@ func send_hit(target: Node, info: Dictionary) -> Dictionary:
 	if t == null:
 		return {}
 	var small := {}
-	for k: String in ["amount", "kind", "point", "dir", "launch", "shove", "stun", "light", "bleed", "mark", "weapon", "headshot_ok", "crit", "status", "slow"]:
+	for k: String in ["amount", "kind", "point", "dir", "launch", "shove", "stun", "light", "bleed", "mark", "weapon", "headshot_ok", "crit", "status", "slow", "plate"]:
 		if info.has(k):
 			small[k] = info[k]
 	ask(&"_hit_thing", [t, small, id_of(info.get("source"))])
@@ -758,7 +880,7 @@ func _send_platforms() -> void:
 		var p: Variant = level.placed[k]
 		if is_instance_valid(p) and p is MovingPlatform and p.kind in ["moving", "blinking"]:
 			out[k] = p.net_state()
-	if out.size() > 1 or not (level.data.meta.get("clocks", {}) as Dictionary).is_empty():
+	if out.size() > 1 or level.space or not (level.data.meta.get("clocks", {}) as Dictionary).is_empty():
 		tell(&"_platforms", [out])
 
 
@@ -965,10 +1087,28 @@ func _show(what: String, a: Array) -> void:
 				var p := Projectile.spawn(self, a[0] + dir * float(a[3]), dir, a[2], null, 0.0)
 				p.harmless = true
 				p.theirs = true
+				if a.size() > 4:                                   # one that comes after somebody
+					p.homing_target = SpaceFoe.body_of(anybody(int(a[4])))
 		"phase":
 			var e := anybody(int(a[0])) as Enemy
 			if e:
 				e.show_phase(int(a[1]))
+		"noise":
+			Sfx.play_at(str(a[0]), a[1], float(a[2]), float(a[3]))
+		"pulse":
+			SpaceKeeper.pulse_here(self, a, anybody(int(a[4])) as Node3D)
+		"beam":
+			var e := anybody(int(a[0])) as Enemy
+			if e:
+				e.show_beam(float(a[1]), float(a[2]))
+		"plate":
+			var e := anybody(int(a[0])) as Enemy
+			if e:
+				e.lose_plate(int(a[1]))
+		"bare":
+			var e := anybody(int(a[0])) as SpaceFoe
+			if e:
+				e.show_bare()
 		"claw":
 			var e := anybody(int(a[0])) as Enemy
 			if e:

@@ -16,6 +16,7 @@ uniform float accent_glow = 0.0;
 uniform float band_h = 0.0;
 uniform float stripes = 0.0;
 uniform float storey = 4.5;
+uniform float scale = 1.0;               // so many times as big: the plates of something huge (HullKit)
 uniform float gain = 0.68;
 uniform float edge = 0.08;
 uniform float soft = 0.03;
@@ -94,6 +95,7 @@ void fragment() {
 #endif
 	if ((kinds.x > 0.18 + 0.64 * rag) != (kinds.y > 0.5)) discard;
 #endif
+	uv /= scale;
 	float px = max(length(fwidth(uv)) * 0.7, 0.0005);
 	vec3 a = color_a.rgb;
 	vec3 b = color_b.rgb;

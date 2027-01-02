@@ -14,6 +14,7 @@ const DEFS := {
 	"themes": "res://game/defs/themes.gd",
 	"props": "res://game/defs/props.gd",
 	"vehicles": "res://game/defs/vehicles.gd",
+	"hulls": "res://game/defs/hulls.gd",
 	"level_chars": "res://game/defs/level_chars.gd",
 	"items": "res://game/defs/items.gd",
 	"npcs": "res://game/defs/npcs.gd",

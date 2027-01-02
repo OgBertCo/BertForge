@@ -21,7 +21,7 @@ var tipsy := 0.0                  # how drunk they look, 0 to 1 (Tipsy)
 var drinks := false               # something raised to the mouth
 var punches := false              # both fists going as fast as they can (FistStorm)
 var sitting := false
-var stance := ""               # the whole body busy with something: raise (about to strike) | climb | swim | hang | down | sit | ride
+var stance := ""               # the whole body busy with something: raise (about to strike) | climb | swim | hang | float | down | sit | ride
 var climb_step := 0.0          # metres up the ladder, which moves the hands and feet (climb)
 var steer := 0.0               # how far over they hold the wheel or the handlebars, -1..1 (sit, ride)
 var twist := 0.0               # the upper body turned round while the legs stay, in radians (in a vehicle)
@@ -54,9 +54,11 @@ var _every := 0.0
 var _flash := 0.0
 var _flinch := 0.0
 var _fade := 0.0
+var _kept_in := false              # keep_inside() has a box
 var _voxel := 0.03
 var _rig := {}
 var _held := {}                # socket -> Node3D
+var _worn: Array[Node3D] = []
 var _offset := Vector3.ZERO
 var _flail_t := 0.0
 var _flail := {}
@@ -190,6 +192,23 @@ func detach_all() -> void:
 	_held.clear()
 
 
+## Something they wear on a part of their body, until they take it all off.
+func put_on(part: String, node: Node3D, at: Vector3) -> void:
+	if not parts.has(part):
+		node.free()
+		return
+	node.position = at
+	(parts[part] as Node3D).add_child(node)
+	_worn.append(node)
+
+
+func take_off() -> void:
+	for n in _worn:
+		if is_instance_valid(n):
+			n.queue_free()
+	_worn.clear()
+
+
 func socket_position(socket: String) -> Vector3:
 	if _held.has(socket):
 		return _held[socket].global_position
@@ -228,6 +247,21 @@ func set_fade(a: float) -> void:
 			(g as GeometryInstance3D).set_instance_shader_parameter("fade", a)
 
 
+## Nothing of the body is drawn outside this box: its middle, and the way from there to three of its sides. An empty
+## transform (the default) lets everything be seen again.
+func keep_inside(box := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)) -> void:
+	var on := box.basis.determinant() != 0.0
+	if not on and not _kept_in:
+		return
+	_kept_in = on
+	var i := box.affine_inverse() if on else box
+	for m in meshes:
+		if is_instance_valid(m):
+			m.set_instance_shader_parameter("cabin_x", Vector4(i.basis.x.x, i.basis.y.x, i.basis.z.x, i.origin.x))
+			m.set_instance_shader_parameter("cabin_y", Vector4(i.basis.x.y, i.basis.y.y, i.basis.z.y, i.origin.y))
+			m.set_instance_shader_parameter("cabin_z", Vector4(i.basis.x.z, i.basis.y.z, i.basis.z.z, i.origin.z))
+
+
 ## Recolours the whole body through the voxel shader's tint (frozen look, team colours).
 func set_tint(c: Color) -> void:
 	for m in meshes:
@@ -240,6 +274,13 @@ func head_box() -> AABB:
 	if part_mesh.has("head") and is_instance_valid(part_mesh.head) and (part_mesh.head as MeshInstance3D).mesh:
 		return (part_mesh.head as MeshInstance3D).mesh.get_aabb()
 	return AABB(Vector3(-0.13, 0, -0.13), Vector3(0.26, 0.3, 0.26))
+
+
+## Their chest, the same way.
+func torso_box() -> AABB:
+	if part_mesh.has("torso") and is_instance_valid(part_mesh.torso) and (part_mesh.torso as MeshInstance3D).mesh:
+		return (part_mesh.torso as MeshInstance3D).mesh.get_aabb()
+	return AABB(Vector3(-0.2, 0, -0.12), Vector3(0.4, 0.5, 0.24))
 
 
 ## Where the mouth is, in the space of the head.
@@ -268,6 +309,9 @@ func show_body(on: bool) -> void:
 	for h in _held.values():
 		for g in (h as Node).find_children("*", "GeometryInstance3D", true, false):
 			(g as GeometryInstance3D).cast_shadow = mode
+	for n in _worn:
+		if is_instance_valid(n):
+			n.visible = on
 
 
 ## A facial expression by name, for bodies that have a face to move ("" = neutral).
@@ -341,6 +385,8 @@ func animate(delta: float) -> void:
 		return
 	if stance == "swim":
 		_pose_swim(delta)
+	elif stance == "float":
+		_pose_float(delta)
 	elif stance == "hang":
 		_pose_hang()
 	elif stance == "down":
@@ -467,6 +513,27 @@ func _pose_swim(delta: float) -> void:
 	_pose("leg_l", Vector3(lerpf(-0.35, 0.7, go) - k * 0.35, 0, -0.1))
 	_pose("shin_r", Vector3(0.5 - k * 0.35, 0, 0))
 	_pose("shin_l", Vector3(0.5 + k * 0.35, 0, 0))
+
+
+## Nothing under their feet, and nothing that pulls them down: loose at the joints, and the legs trail.
+func _pose_float(delta: float) -> void:
+	var go := clampf(move_speed / 7.0, 0.0, 1.0)
+	_phase += delta * 1.1
+	var k := sin(_phase)
+	var c := cos(_phase * 0.8)
+	_root_offset(Vector3.ZERO)
+	_pose("torso", Vector3(lerpf(0.05, 0.3, go) + k * 0.03, 0, c * 0.04))
+	if parts.has("torso"):
+		parts.torso.position = _rest.torso + _offset
+	_pose("head", Vector3(lerpf(0.0, -0.3, go), 0, 0))
+	_pose("arm_r", Vector3(-0.35 - k * 0.1, 0, -0.5 - c * 0.08))
+	_pose("arm_l", Vector3(-0.35 + c * 0.1, 0, 0.5 + k * 0.08))
+	_pose("forearm_r", Vector3(-0.7, 0, 0))
+	_pose("forearm_l", Vector3(-0.7, 0, 0))
+	_pose("leg_r", Vector3(lerpf(-0.5, 0.35, go) + k * 0.1, 0, 0.08))
+	_pose("leg_l", Vector3(lerpf(-0.15, 0.55, go) - k * 0.1, 0, -0.08))
+	_pose("shin_r", Vector3(lerpf(0.9, 0.6, go), 0, 0))
+	_pose("shin_l", Vector3(lerpf(0.5, 0.9, go), 0, 0))
 
 
 ## From a handle or a rope: up on the left arm, legs trailing. The other hand is for a gun.

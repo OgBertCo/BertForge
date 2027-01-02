@@ -209,7 +209,7 @@ static func burst(world: Node, pos: Vector3, normal: Vector3, color: Color, amou
 	p.spread = 55.0
 	p.initial_velocity_min = speed * 0.4
 	p.initial_velocity_max = speed
-	p.gravity = Vector3(0, -gravity, 0)
+	p.gravity = Vector3(0, -gravity * Space.pull(pos), 0)
 	p.damping_min = 1.0
 	p.damping_max = 3.0
 	p.material_override = _burst_mat(color, energy)
@@ -551,7 +551,7 @@ static func splat(world: Node, pos: Vector3, normal: Vector3, color: Color, size
 	dec.cull_mask = Layers.R_WORLD
 	root.add_child(dec)
 	dec.global_position = pos
-	var up := normal.normalized()
+	var up := normal.normalized() if normal.length_squared() > 0.01 else Vector3.UP
 	if absf(up.dot(Vector3.FORWARD)) > 0.98:
 		dec.look_at(pos + Vector3.UP, up)
 		dec.rotate_object_local(Vector3.RIGHT, PI / 2.0)

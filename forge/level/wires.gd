@@ -185,10 +185,7 @@ static func clock_of(d: LevelData, w: String) -> Array:
 
 
 func _physics_process(delta: float) -> void:
-	if _clocks.is_empty():
-		set_physics_process(false)
-		return
-	_t += delta
+	_t += delta                                # an old engine goes by it too (EngineCough)
 	for w: String in _clocks:
 		var c: Array = _clocks[w]
 		var yes := fposmod(_t + float(c[2]), float(c[0]) + float(c[1])) < float(c[0])
@@ -233,6 +230,11 @@ static func of(d: LevelData) -> Dictionary:
 			at.call(w).to.append(LevelPiece.cell_of(d, p))
 		if str(p.get("needs", "")) != "":                 # a buying point that waits for power
 			at.call(str(p.needs)).to.append(LevelPiece.cell_of(d, p))
+	for f: Dictionary in (d.meta.get("space", {}) as Dictionary).get("foes", []):     # out in space: what one of them turns on when it dies, and what wakes it
+		if str(f.get("wire", "")) != "":
+			at.call(str(f.wire)).from.append(LevelData.world_to_cell(Space.vec(f.get("at", [0, 0, 0]))))
+		for w in heard(f):
+			at.call(w).to.append(LevelData.world_to_cell(Space.vec(f.get("at", [0, 0, 0]))))
 	for w: String in _spoken_of(d):
 		at.call(w)
 	return out

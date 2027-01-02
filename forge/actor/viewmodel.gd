@@ -590,9 +590,13 @@ func _melee_offsets(h: String, pos: Vector3, rot: Vector3) -> void:
 
 
 func _sync_env() -> void:
-	if _env != null or player.level == null or player.level.env == null:
+	if player.level == null or player.level.env == null:
 		return
 	var src := player.level.env.environment
+	if _env != null:
+		_env.ambient_light_color = src.ambient_light_color                # which changes from one room to the next aboard a ship (Space)
+		_env.ambient_light_energy = src.ambient_light_energy * 1.2
+		return
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_CLEAR_COLOR
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

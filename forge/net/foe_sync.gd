@@ -63,7 +63,7 @@ func _tell_of(id: int) -> void:
 
 static func _card(e: Enemy) -> Dictionary:
 	return {"id": PlayScene.id_of(e), "kind": e.kind, "opts": e.opts, "at": e.global_position, "yaw": e.rotation.y, "phase": e.phase,
-		"max": e.max_hp, "hp": e.hp, "area": e.area, "wave": e.wave}
+		"max": e.max_hp, "hp": e.hp, "area": e.area, "wave": e.wave, "off": e.plates_off()}
 
 
 ## Everybody there is, for a guest who has just come.
@@ -108,9 +108,10 @@ func _physics_process(delta: float) -> void:
 			if not everyone and _last.has(id) and _same(_last[id], n, flags):
 				continue
 			var p := n.global_position
-			_last[id] = [p, n.rotation.y, flags, n.hp]
+			var yaw: float = (n as Enemy).net_yaw() if n is Enemy else n.rotation.y
 			var v: Vector3 = n.velocity
-			out.append_array([id, p.x, p.y, p.z, n.rotation.y, Vector2(v.x, v.z).length(), flags, n.hp, n.aim_pitch()])
+			_last[id] = [p, yaw, flags, n.hp]
+			out.append_array([id, p.x, p.y, p.z, yaw, (n as Enemy).net_speed() if n is Enemy else Vector2(v.x, v.z).length(), flags, n.hp, n.aim_pitch()])
 			if out.size() >= FIELDS * PER_MESSAGE:
 				scene.tell(&"foe_states", [out])
 				out = PackedFloat32Array()
@@ -119,7 +120,7 @@ func _physics_process(delta: float) -> void:
 
 
 static func _same(was: Array, n: Node3D, flags: int) -> bool:
-	return (was[0] as Vector3).distance_squared_to(n.global_position) < 0.0004 and absf(float(was[1]) - n.rotation.y) < 0.01 and was[2] == flags and is_equal_approx(was[3], n.hp)
+	return (was[0] as Vector3).distance_squared_to(n.global_position) < 0.0004 and absf(float(was[1]) - ((n as Enemy).net_yaw() if n is Enemy else n.rotation.y)) < 0.01 and not (n is SpaceFoe and (n as SpaceFoe).aware > 0.0) and was[2] == flags and is_equal_approx(was[3], n.hp)
 
 
 # ------------------------------------------------------------------ a guest
@@ -141,6 +142,8 @@ func come(cards: Array) -> void:
 		e.hp = float(c.hp)
 		for i in range(1, int(c.phase)):
 			e.show_phase(i + 1, true)
+		for i: int in c.get("off", []):
+			e.lose_plate(i, true)
 		if e.wave:
 			Fx.burst(e, e.global_position + Vector3.UP, Vector3.UP, Color(0.7, 0.4, 1.0), 14, 3.0, 0.06, 3.0, 0.0, 0.5)
 			Sfx.play_at("spawn", e.global_position)

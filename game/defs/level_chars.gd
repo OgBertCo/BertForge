@@ -6,6 +6,7 @@ const ENEMY_FOR := {
 	"e": "trooper", "g": "gunner", "m": "marksman", "u": "brute",
 	"k": "skitter", "w": "warden", "t": "sentry", "i": "mortar",
 	"4": "repo_man", "5": "repo_shot", "6": "bruiser", "]": "pumpkeeper",
+	"ß": "steward", "ü": "usher", "þ": "porter", "π": "purser", "æ": "tender", "ð": "duty_officer",
 }
 
 const PICKUP_FOR := {

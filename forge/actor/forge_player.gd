@@ -203,6 +203,8 @@ var zip := ZipGlide.new(self)
 var grapple := Grapple.new(self)
 var dive := SkyDive.new(self)
 var ride := Riding.new(self)
+var afloat := Afloat.new(self)     # where nothing falls (§4.17)
+var loose := false                 # turned any way up, in an Exoframe or afloat: where they look is their whole body's basis, and `yaw` and `pitch` only say what that would be on the ground
 var carry := BodyCarry.new(self)
 var survival := Survival.new(self)
 var tipsy := Tipsy.new(self)       # how drunk they are, and what that does (§4.15)
@@ -459,7 +461,7 @@ func _physics_process(delta: float) -> void:
 	wading.tick(real)
 	survival.tick(real)
 	var sky := level.weather if wading.level and level.weather and level.weather.on else null
-	if ride.tick(delta, real) or dive.tick(delta, real) or grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
+	if ride.tick(delta, real) or afloat.tick(delta, real) or dive.tick(delta, real) or grapple.tick(delta, real) or climb.tick(delta, real) or swim.tick(delta, real) or zip.tick(delta, real):
 		_held_up(delta, real)
 		if swim.active:
 			_idle = light
@@ -549,6 +551,8 @@ func _held_up(delta: float, real: float) -> void:
 	kit.tick(real)
 	if not hands_busy() and ride.on == null:
 		_ability_input()
+		if afloat.on:
+			_toss(real)
 	_air_t = 0.0
 	coyote_t = 0.0
 	_update_camera(real)
@@ -569,6 +573,8 @@ func hands_busy() -> bool:
 
 
 func _apply_look() -> void:
+	if loose:                                 # Riding and Afloat do that
+		return
 	yaw -= input.look.x
 	pitch = clampf(pitch - input.look.y, -1.5, 1.5)
 	if stun_t > 0.0:
@@ -1275,9 +1281,10 @@ func _rush() -> float:
 func _update_body_model(real: float) -> void:
 	if body_model == null:
 		return
-	body_model.move_speed = hspeed()
+	body_model.move_speed = hspeed() if not loose else velocity.length()
 	if not puppet:                             # a network copy is told what it does (set_net_state)
-		body_model.stance = "swim" if swim.active else ("hang" if hangs() or dive.how in [SkyDive.ABOARD, SkyDive.GLIDING] else "")
+		body_model.stance = "float" if afloat.on else "swim" if swim.active else ("hang" if hangs() or dive.how in [SkyDive.ABOARD, SkyDive.GLIDING] else "")
+	SpaceSuit.wear(body_model, body_model.stance == "float")
 	body_model.airborne = not is_on_floor() and _air_t > 0.1
 	body_model.crouching = (crouch_amt > 0.5 and not sliding) or sliding
 	var gun := weapons != null and not weapons.is_melee()
@@ -1287,7 +1294,7 @@ func _update_body_model(real: float) -> void:
 	body_model.combat = weapons != null and weapons.is_melee()
 	# the body faces the aim while aiming / firing, otherwise the way it moves (§12.3)
 	var want := 0.0
-	var hv := Vector3(velocity.x, 0, velocity.z)
+	var hv := Vector3(velocity.x, 0, velocity.z) if not loose else Vector3.ZERO
 	if not (aiming or firing or camera_mode == "fp") and hv.length() > 1.0:
 		var local := global_basis.inverse() * hv
 		want = atan2(-local.x, -local.z)
@@ -1304,7 +1311,7 @@ func _update_body_model(real: float) -> void:
 		ride.pose(body_model)
 	if body_model.parts.has("head"):
 		var hp_node: Node3D = body_model.parts.head
-		hp_node.rotation.x = lerpf(hp_node.rotation.x, -pitch * 0.5, 0.3)
+		hp_node.rotation.x = lerpf(hp_node.rotation.x, 0.0 if loose else -pitch * 0.5, 0.3)
 
 
 ## Head over heels the way they roll, round the middle of the ball they make.
@@ -1378,7 +1385,7 @@ func _update_interact() -> void:
 	if ride.on:                               # out of it again, once the key has been let go
 		focus = null
 		focus_prompt = ""
-		if input.just_pressed("interact"):
+		if input.just_pressed("frame_out" if ride.on is Exoframe else "interact"):
 			interact_pressed.emit()
 			ride.leave()
 		return
@@ -1386,7 +1393,7 @@ func _update_interact() -> void:
 		var n3 := n as Node3D
 		if n3 == null or not n3.is_visible_in_tree():
 			continue
-		var p: Vector3 = (n3.interact_at(self) if n3 is Vehicle else n3.global_position) + Vector3.UP * 0.9
+		var p: Vector3 = n3.hand_at(self) if n3.has_method("hand_at") else n3.global_position + Vector3.UP * 0.9
 		var d := from.distance_to(p)
 		if d > 2.6:
 			continue
@@ -1464,8 +1471,8 @@ func is_combatant() -> bool:
 
 func aim_point() -> Vector3:
 	if ride.on:
-		return global_position + Vector3.UP * 0.85
-	return global_position + Vector3.UP * (1.2 if crouch_amt < 0.5 else 0.8)
+		return global_position + global_basis.y * 0.85
+	return global_position + global_basis.y * (1.2 if crouch_amt < 0.5 else 0.8)
 
 
 func damage_mult_vs(target: Node) -> float:
@@ -1823,7 +1830,7 @@ func _dead_update(delta: float, real: float) -> void:
 		return
 	velocity.x = move_toward(velocity.x, 0, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, 0, 20.0 * delta)
-	velocity.y -= gravity * delta
+	velocity.y -= gravity * Space.pull(global_position) * delta
 	move_and_slide()
 	head.position.y = lerpf(head.position.y, 0.3, minf(real * 3.0, 1.0))
 	if cam:
@@ -1834,6 +1841,8 @@ func _dead_update(delta: float, real: float) -> void:
 func respawn(pos: Vector3, face := 0.0) -> void:
 	tipsy.sober()
 	ride.leave()
+	if afloat.on:
+		afloat.stop()
 	dead = false
 	down = false
 	hp = max_hp
@@ -1975,9 +1984,10 @@ func set_net_state(t: Transform3D, p: float, vel: Vector3, flags: int) -> void:
 	sliding = bool(flags & 2)
 	aiming = bool(flags & 4)
 	if body_model:
-		body_model.stance = "climb" if flags & 8 else ("swim" if flags & 16 else ("hang" if flags & 32 or (flags >> 9 & 3) in [SkyDive.ABOARD, SkyDive.GLIDING] else ""))
+		body_model.stance = "float" if flags & 65536 else "climb" if flags & 8 else ("swim" if flags & 16 else ("hang" if flags & 32 or (flags >> 9 & 3) in [SkyDive.ABOARD, SkyDive.GLIDING] else ""))
 		body_model.climb_step = global_position.y
 	swim.active = bool(flags & 16)
+	loose = bool(flags & 65536)
 	if bool(flags & 64) != FireSystem.is_burning(self):
 		if flags & 64:
 			FireSystem.light_copy(self)
@@ -2021,8 +2031,9 @@ func _puppet_update(delta: float) -> void:
 	roll_t = maxf(roll_t - delta, 0.0)
 	tipsy.tick(delta)
 	if ride.on and is_instance_valid(ride.on):
-		yaw = _net_target.basis.get_euler().y
-		rotation = Vector3(0, yaw, 0)
+		if not ride.on is Exoframe:
+			yaw = _net_target.basis.get_euler().y
+			rotation = Vector3(0, yaw, 0)
 		ride.carry()
 	else:
 		ride.on = null
@@ -2030,7 +2041,7 @@ func _puppet_update(delta: float) -> void:
 
 
 func net_flags() -> int:
-	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9) | (int(away) << 11) | (roundi(tipsy.level * 3.0) << 12) | (int(weapons != null and weapons.at_mouth()) << 14) | (int(rolling) << 15)
+	return int(crouch_amt > 0.5) | (int(sliding) << 1) | (int(aiming) << 2) | (int(climb.on != null) << 3) | (int(swim.active) << 4) | (int(hangs()) << 5) | (int(FireSystem.is_burning(self)) << 6) | ((0 if not dead else (1 if down else 2)) << 7) | (dive.how << 9) | (int(away) << 11) | (roundi(tipsy.level * 3.0) << 12) | (int(weapons != null and weapons.at_mouth()) << 14) | (int(rolling) << 15) | (int(afloat.on) << 16)
 
 
 ## Movement tuning from data: the game manifest's MOVEMENT table, overridden by the character
@@ -2040,7 +2051,7 @@ func net_flags() -> int:
 ## or "none"; grapple_reach (m). Anything missing keeps the engine default.
 func _apply_tuning() -> void:
 	var t: Dictionary = Registry.movement.duplicate()
-	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "climb", "swim", "breath", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex", "ledge", "grapple", "grapple_reach"]:
+	for k in ["walk", "sprint", "ads_speed", "jump", "gravity", "climb", "swim", "breath", "slide", "wall_kick", "mantle", "kick", "hurdle", "reflex", "ledge", "grapple", "grapple_reach", "float", "float_fast"]:
 		if profile.has(k):
 			t[k] = profile[k]
 	walk = float(t.get("walk", WALK))
@@ -2052,6 +2063,9 @@ func _apply_tuning() -> void:
 	swim.speed = float(t.get("swim", 4.4))
 	swim.breath_max = float(t.get("breath", 18.0))
 	swim.breath = swim.breath_max
+	afloat.jets = not t.get("float") is bool or t.float == true
+	afloat.top = float(t.get("float", Afloat.TOP)) if afloat.jets and not t.get("float") is bool else Afloat.TOP
+	afloat.fast = float(t.get("float_fast", Afloat.FAST))
 	can_slide = bool(t.get("slide", true))
 	can_wall_kick = bool(t.get("wall_kick", true))
 	can_mantle = bool(t.get("mantle", true))

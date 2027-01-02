@@ -484,6 +484,41 @@ static func _robot_realistic(w: VoxWriter, s: Dictionary) -> void:
 	sym(w, 11, 53, 7, 11, 58, 11, ad)                     # ear modules
 	sym_put(w, 11, 56, 9, acc)
 	weave(w, a, ad, al, 0.06, 11)
+	_robot_dressed(w, s, tz1)
+
+
+## What somebody gave a robot to wear: "bow" (a tie), "waistcoat", "sash", "epaulettes", "cap" (a page's) or "peaked" (an officer's), colours all
+## of them, and "badge" for what shines on the cap.
+static func _robot_dressed(w: VoxWriter, s: Dictionary, fz: int) -> void:
+	if s.has("waistcoat"):
+		var c := w.col(s.waistcoat, 0, 0.9)
+		sym(w, 12, 34, fz + 1, 15, 44, fz + 1, c)
+		sym(w, 13, 28, 13, 16, 33, 13, c)
+		sym_put(w, 15, 42, fz + 1, w.shade(c, 0.7))
+	if s.has("bow"):
+		var c := w.col(s.bow, 0.15, 0.8)
+		sym(w, 13, 45, fz + 1, 15, 47, fz + 2, c)
+		sym(w, 16, 46, fz + 1, 17, 46, fz + 2, w.shade(c, 0.75))
+	if s.has("sash"):
+		var c := w.col(s.sash, 0.1, 0.8)
+		for i in 14:
+			w.box(11 + i, 34 + i, fz + 1, 13 + i if i < 12 else 24, 34 + i, fz + 1, c)
+	if s.has("epaulettes"):
+		var c := w.col(s.epaulettes, 0.3, 0.4, 0.6)
+		sym(w, 4, 48, 7, 9, 48, 12, c)
+		sym(w, 4, 46, 6, 4, 47, 13, c)
+	if s.has("cap"):
+		var c := w.col(s.cap, 0, 0.9)
+		w.box(13, 62, 5, 22, 65, 14, c)
+		w.box(13, 63, 5, 22, 63, 14, w.col(s.get("badge", "#ffc23c"), 0.3, 0.4, 0.5))
+	if s.has("peaked"):
+		var c := w.col(s.peaked, 0, 0.85)
+		var b := w.col(s.get("badge", "#ffc23c"), 0.4, 0.4, 0.6)
+		w.box(12, 60, 4, 23, 61, 15, w.shade(c, 0.7))
+		w.box(11, 62, 3, 24, 65, 16, c)
+		w.box(12, 60, 16, 23, 60, 18, w.shade(c, 0.5))
+		w.box(12, 61, 16, 23, 61, 16, b)
+		w.box(17, 62, 17, 18, 64, 17, b)
 
 
 # ================================================================== CHIBI STYLE

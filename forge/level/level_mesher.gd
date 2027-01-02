@@ -69,12 +69,14 @@ func _init(d: LevelData) -> void:
 	for r: Dictionary in d.meta.get("walls", []):
 		if _walls.is_empty():
 			_walls = [""]
-			_wall_at.resize(d.width * d.height)
+			_wall_at.resize(d.width * d.height * d.floors())
 		if not _walls.has(str(r.theme)):
 			_walls.append(str(r.theme))
 		for y in range(maxi(int(r.rect[1]), 0), mini(int(r.rect[3]) + 1, d.height)):
 			for x in range(maxi(int(r.rect[0]), 0), mini(int(r.rect[2]) + 1, d.width)):
-				_wall_at[y * d.width + x] = _walls.find(str(r.theme))
+				for f in d.floors():
+					if not r.has("storey") or int(r.storey) == f:
+						_wall_at[(f * d.height + y) * d.width + x] = _walls.find(str(r.theme))
 	if LevelData.land and LevelData.land.data == d:
 		land = LevelData.land
 
@@ -107,6 +109,8 @@ static func material(theme_id: String, surface: String) -> Material:
 	m.set_shader_parameter("accent_glow", float(s.get("glow", 0.0)))
 	m.set_shader_parameter("band_h", float(s.get("band_h", 0.0)))
 	m.set_shader_parameter("stripes", float(s.get("stripes", 0.0)))
+	m.set_shader_parameter("scale", float(s.get("scale", 1.0)))
+	m.set_shader_parameter("plates", float(s.get("plates", 0.0)))
 	_mat_cache[k] = m
 	return m
 
@@ -323,7 +327,10 @@ func build() -> void:
 		hi = hi.min(b)
 	var big := only.is_empty() and maxi(data.width, data.height) > PIECE * 2
 	water.remember(true)
+	var air := data.used()
 	for f in range(lo.z, hi.z + 1):
+		if not air.has(f):
+			continue
 		if not big:
 			_cells(f, lo, hi)
 			continue
@@ -377,7 +384,7 @@ func _cells(f: int, lo: Vector3i, hi: Vector3i) -> void:
 				box(Vector3(x * C, y0 - SLAB, y * C), Vector3(done * C, y0, (y + 1) * C), wall, ground, ceiling if f > 0 else wall, faces)
 				continue
 			if not _walls.is_empty():
-				var own: String = _walls[_wall_at[y * data.width + x]]
+				var own: String = _walls[_wall_at[(f * data.height + y) * data.width + x]]
 				own = own if own != "" else plain
 				if own != th:
 					th = own
@@ -418,7 +425,7 @@ func _cells(f: int, lo: Vector3i, hi: Vector3i) -> void:
 				if f == max_storey or data.ch(x, y, f + 1) != "#" and not _floor_on(x, y, f + 1) and not LevelData.is_water(data.ch(x, y, f + 1)): faces |= 4
 				var stands := _on_wall(x, y, f)
 				if not stands and not (f > 0 and LevelData.is_window(data.ch(x, y, f - 1))): faces |= 8
-				box(Vector3(mn.x, y0 if stands else y0 - SLAB, mn.z), mx, wall, roof, wall, faces)
+				box(Vector3(mn.x, y0 if stands else y0 - SLAB, mn.z), mx, wall, roof, ceiling if f > 0 else wall, faces)
 			elif LevelData.is_door(c):
 				_door_frame(x, y, f, wall)
 			elif LevelData.is_window(c):
@@ -540,6 +547,9 @@ func _pool(x: int, y: int, f: int, st: Faces, wall: Faces, ceiling: Faces) -> vo
 		var n := Vector3i(x + s.x, y + s.y, f)
 		if water.cells.has(n):
 			continue
+		var top := y0                                  # a wall on an upper storey goes down past the floor by itself
+		if data.ch(n.x, n.y, f) == "#" and data.inside(n.x, n.y, f) and not _on_wall(n.x, n.y, f):
+			top -= SLAB
 		for i in WaterMap.N:
 			var a: Vector3
 			var b: Vector3
@@ -549,10 +559,14 @@ func _pool(x: int, y: int, f: int, st: Faces, wall: Faces, ceiling: Faces) -> vo
 			else:
 				a = p[Vector2i(i, WaterMap.N if s.y > 0 else 0)]
 				b = p[Vector2i(i + 1, WaterMap.N if s.y > 0 else 0)]
-			if minf(a.y, b.y) > y0 - 0.01:
+			if minf(a.y, b.y) > top - 0.01:
 				continue
-			var ta := Vector3(a.x, y0, a.z)
-			var tb := Vector3(b.x, y0, b.z)
+			if a.y > top:
+				a = a.lerp(b, (a.y - top) / (a.y - b.y))
+			elif b.y > top:
+				b = b.lerp(a, (b.y - top) / (b.y - a.y))
+			var ta := Vector3(a.x, top, a.z)
+			var tb := Vector3(b.x, top, b.z)
 			var normal := Vector3(-s.x, 0, -s.y)
 			if (b - a).cross(tb - a).dot(normal) > 0.0:
 				quad(st, a, b, tb, ta, normal)

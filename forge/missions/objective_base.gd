@@ -58,6 +58,11 @@ func progress_text() -> String:
 	return text
 
 
+## A line for the results, once the mission is won.
+func result() -> String:
+	return ""
+
+
 func complete() -> void:
 	if done or failed:
 		return

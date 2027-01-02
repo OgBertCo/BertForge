@@ -111,6 +111,27 @@ static func note_escape(key: String, n: int) -> void:
 	_save()
 
 
+## Something one mission has to tell the next: which way in they took (WayIn). `key`: "<mission>:<what>".
+static func remember(key: String, value: Variant) -> void:
+	var d := _load()
+	if not d.has("kept"):
+		d["kept"] = {}
+	d.kept[key] = value
+	_save()
+
+
+static func kept(key: String, default: Variant = "") -> Variant:
+	return (_load().get("kept", {}) as Dictionary).get(key, default)
+
+
+## What a mission is called there: its id in the table, or the name of its level's file.
+static func key_of(p: Dictionary, lv: GridLevel = null) -> String:
+	var m := str(p.get("mission", ""))
+	if m == "":
+		m = str(p.get("level", Game.args.get("level", ""))).get_file().get_basename()
+	return m if m != "" or lv == null else str(lv.data.meta.get("id", lv.data.meta.get("name", "")))
+
+
 ## A mission was won: called by the mission scene.
 static func finished(p: Dictionary, stats: Dictionary, player: Dictionary) -> void:
 	var m := str(p.get("mission", ""))

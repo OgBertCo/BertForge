@@ -256,7 +256,7 @@ static func problems(d: LevelData) -> Array:
 	var map: DriveMap = null
 	for p: Dictionary in d.meta.get("props", []):
 		var id := str(p.get("prop", ""))
-		if not Registry.vehicles.has(id):
+		if not Registry.vehicles.has(id) or Registry.vehicle(id).get("flies", false) == true:       # a pod goes anywhere
 			continue
 		if map == null:
 			map = DriveMap.new(d, Land.of(d))

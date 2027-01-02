@@ -2,7 +2,7 @@ class_name EnemyMove
 extends RefCounted
 ## A special move of an enemy (BERT-FORGE §7.12): something bigger than its gun that you can see coming.
 ## Rows sit in "moves" of an enemy's row or of a boss's phase:
-##   {"move": "slam" | "charge" | "leap" | "barrage" | "volley" | "summon", ...numbers, see NUMBERS}
+##   {"move": "slam" | "charge" | "leap" | "barrage" | "volley" | "summon" | "beam" | "pulse" | "seekers", ...numbers, see NUMBERS}
 ##   every     seconds before it does this again          first     seconds into the fight before the first
 ##   range     [nearest, furthest] target for it          windup    the warning, in seconds
 ## A move of your own: a script that extends this, named by "script", with wind_up(), act() and strike().
@@ -15,6 +15,10 @@ const NUMBERS := {
 	"barrage": {"every": 10.0, "range": [4.0, 40.0], "windup": 0.6, "recover": 0.4, "damage": 24.0, "radius": 2.4, "count": 6, "gap": 0.25, "fuse": 1.0, "spread": 4.0},
 	"volley": {"every": 8.0, "range": [0.0, 30.0], "windup": 0.6, "recover": 0.4, "damage": 10.0, "count": 18, "arc": 360.0, "times": 2, "gap": 0.5},
 	"summon": {"every": 25.0, "range": [0.0, 60.0], "windup": 1.0, "recover": 0.4, "count": 3},
+	# the three a big one lives on, out in space (SpaceKeeper) and on its feet: something to hide from, something to get away from, something to shoot down
+	"beam": {"every": 12.0, "range": [4.0, 60.0], "windup": 1.4, "recover": 0.7, "damage": 55.0, "lasts": 2.6, "turn": 0.45, "wide": 0.32},          # damage a second; turn in rad/s
+	"pulse": {"every": 9.0, "range": [0.0, 7.0], "windup": 1.1, "recover": 0.5, "damage": 22.0, "radius": 8.0, "throws": 17.0},
+	"seekers": {"every": 8.0, "range": [6.0, 60.0], "windup": 0.5, "recover": 0.4, "damage": 8.0, "count": 6, "gap": 0.17},
 }
 
 var enemy: Enemy
@@ -23,11 +27,15 @@ var cool := 0.0
 var stage := ""                 # "" | windup | act | recover
 var t := 0.0
 var _n := 0
+var _gap := 0.0
 var _dir := Vector3.FORWARD
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _hit := []
 var _mark: GroundMark
+
+## What a seeker is like; a row's "projectile" changes it.
+const SEEKER := {"speed": 13.0, "size": 0.15, "long": 0.8, "color": "#ff7a3a", "life": 6.0, "homing": 2.3, "radius": 2.6, "blast": 16.0, "shootable": true, "kind": "blast"}
 
 
 static func create(e: Enemy, r: Dictionary) -> EnemyMove:
@@ -64,7 +72,11 @@ func tick(delta: float) -> bool:
 	match stage:
 		"windup":
 			enemy._stand(delta)
-			if row.get("move", "") != "charge" and is_instance_valid(enemy.target):
+			if row.get("move", "") == "beam":
+				if is_instance_valid(enemy.target) and enemy._facing_target() < 0.94:
+					enemy._face(enemy.target.global_position, delta, 5.0)
+				_follow(delta, 1.7 if t > 0.45 else 0.0)                 # it has made up its mind where: a little behind you
+			elif row.get("move", "") != "charge" and is_instance_valid(enemy.target):
 				enemy._face(enemy.target.global_position, delta, 5.0)
 			if t <= 0.0:
 				stage = "act"
@@ -94,6 +106,8 @@ func finish() -> void:
 func cancel() -> void:
 	if is_instance_valid(_mark):
 		_mark.queue_free()
+	if row.get("move", "") == "beam" and stage in ["windup", "act"]:
+		enemy._tell_beam(0.0, 0.0)
 	finish()
 
 
@@ -113,6 +127,14 @@ func wind_up() -> void:
 			enemy.set_facing(atan2(-_dir.x, -_dir.z))
 			_mark = GroundMark.lane(enemy, here, _dir, num("length"), num("width"), t)
 			_show("lane", [here, _dir, num("length"), num("width"), t])
+		"beam":
+			_say("beam_wind", 4.0)
+			enemy.beam_pitch = _pitch_to()
+			enemy._tell_beam(t, 0.0)
+		"pulse":
+			var a := [here + Vector3.UP * float(enemy.def.get("height", 1.8)) * 0.5, num("radius"), t, num("throws"), PlayScene.id_of(enemy)]
+			SpaceKeeper.pulse_here(enemy.get_tree().current_scene, a, enemy)
+			_show("pulse", a)
 
 
 ## The moment it goes off.
@@ -136,6 +158,13 @@ func strike() -> void:
 			Sfx.play_at("jump", enemy.global_position, 2.0)
 		"summon":
 			_summon()
+		"beam":
+			t = num("lasts")
+			_say("beam", 5.0)
+			enemy._tell_beam(0.0, t)
+		"pulse":
+			for b: Node3D in _near(enemy.global_position, num("radius")):
+				Combat.apply(b, {"amount": num("damage"), "point": b.global_position + Vector3.UP, "dir": enemy.global_position.direction_to(b.global_position), "source": enemy, "kind": "energy", "headshot_ok": false})
 
 
 ## Every frame until it returns false.
@@ -173,6 +202,21 @@ func act(delta: float) -> bool:
 				_n += 1
 				_fan()
 			return _n < int(row.times)
+		"beam":
+			enemy._stand(delta)
+			_follow(delta, 1.0)
+			_gap -= delta
+			if _gap <= 0.0:
+				_gap = 0.1
+				_sear()
+			return t > 0.0
+		"seekers":
+			enemy._stand(delta)
+			if t <= 0.0:
+				t = num("gap", 0.17)
+				_n += 1
+				_let_go()
+			return _n < int(row.count)
 	return false
 
 
@@ -265,6 +309,54 @@ func _fan() -> void:
 		Projectile.spawn(enemy, from + dir * off, dir, pr, enemy, num("damage", 10.0))
 	_show("flies", [from, dirs, pr, off])
 	Sfx.play_at("plasma", from, 0.0, Sfx.EARSHOT)
+
+
+func _say(what: String, loudness: float) -> void:
+	Sfx.play_at(what, enemy.global_position, loudness, 90.0)
+	_show("noise", [what, enemy.global_position, loudness, 90.0])
+
+
+func _pitch_to() -> float:
+	if not is_instance_valid(enemy.target):
+		return 0.0
+	var to := enemy.target.global_position + Vector3.UP * 0.9 - (enemy.global_position + Vector3.UP * float(enemy.def.get("height", 1.8)) * 0.62)
+	return clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.7, 0.7)
+
+
+## Turns after them no faster than "turn" says: go round it quicker than that, or behind something.
+func _follow(delta: float, k: float) -> void:
+	if not is_instance_valid(enemy.target) or k <= 0.0:
+		return
+	var to := enemy.target.global_position - enemy.global_position
+	enemy.set_facing(Enemy.move_toward_angle(enemy.facing(), atan2(-to.x, -to.z), num("turn") * k * delta))
+	enemy.beam_pitch = move_toward(enemy.beam_pitch, _pitch_to(), num("turn") * k * delta)
+
+
+func _sear() -> void:
+	var a := enemy.beam_from()
+	var b := enemy.beam_end()
+	for p: Node3D in enemy._targets():
+		var at: Vector3 = p.global_position + Vector3.UP * 0.9
+		var on := Geometry3D.get_closest_point_to_segment(at, a, b)
+		if Vector2(on.x - at.x, on.z - at.z).length() < num("wide") + 0.4 and absf(on.y - at.y) < num("wide") + 0.95:
+			Combat.apply(p, {"amount": num("damage") * 0.1, "point": on, "dir": enemy.beam_dir(), "source": enemy, "kind": "energy", "headshot_ok": false})
+
+
+## A rocket that comes after them. Not very fast, and it can be shot down.
+func _let_go() -> void:
+	if not is_instance_valid(enemy.target):
+		return
+	var shot: Dictionary = SEEKER.merged(row.get("projectile", {}), true)
+	var side := 1.0 if _n % 2 else -1.0
+	var b := enemy.global_basis
+	var from := enemy.global_position + Vector3.UP * float(enemy.def.get("height", 1.8)) * 0.92 + b.x * side * (float(enemy.def.get("radius", 0.4)) + 0.15)
+	var roof := Combat.ray(enemy.get_world_3d().direct_space_state, from, from + Vector3.UP * 7.0, [enemy], Layers.WORLD)
+	var up := clampf(((roof.position as Vector3).y - from.y - 0.6) / 5.0, 0.0, 0.65) if not roof.is_empty() else 0.65          # not into the ceiling
+	var dir := (Vector3.UP * up * randf_range(0.6, 1.0) - b.z * 0.8 + b.x * side * randf_range(0.3, 0.7)).normalized()
+	var pr := Projectile.spawn(enemy, from, dir, shot, enemy, num("damage"))
+	pr.homing_target = enemy.target
+	_say("frame_rocket", -2.0)
+	_show("flies", [from, PackedVector3Array([dir]), shot, 0.0, PlayScene.id_of(enemy.target)])
 
 
 func _summon() -> void:

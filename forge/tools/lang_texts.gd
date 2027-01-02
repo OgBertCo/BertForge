@@ -7,11 +7,11 @@ extends RefCounted
 
 const EOT := "\u0004"
 ## What's text in a table, wherever it stands. A list under one of them is a list of texts.
-const KEYS := ["name", "pair_name", "role", "desc", "text", "label", "say", "line", "prompt", "freed_line", "hint", "storey_names", "title", "subtitle", "speaker", "lines", "places"]
+const KEYS := ["name", "pair_name", "role", "desc", "text", "label", "say", "line", "prompt", "freed_line", "hint", "storey_names", "title", "subtitle", "speaker", "lines", "places", "says"]
 ## What somebody says now and then: text where there's a list of them, something else where there isn't.
 const LISTS := ["join", "fight", "down", "up", "wait", "come", "go", "leave", "wonder", "lost", "shout", "body", "alarm"]
 ## Parts of tables nobody but the game itself reads.
-const NOT_IN := ["marks", "wires", "themes", "grounds", "sculpts", "bodies", "ability_icons", "enemy_groups", "decor_groups", "cutscene_poses", "vox_dirs", "paths", "settings_table", "manifest", "env"]
+const NOT_IN := ["marks", "wires", "themes", "grounds", "sculpts", "bodies", "ability_icons", "enemy_groups", "decor_groups", "cutscene_poses", "vox_dirs", "paths", "settings_table", "manifest", "env", "hulls"]
 ## Calls whose first text is shown as it is (or its first two).
 const SHOWN := ["UiKit.label", "UiKit.button", "title", "HUD.toast", "HUD.banner", "HUD.subtitle_line", "say", "banner", "fail", "_fail", "notice.emit", "add_item", "add_tab", "_row", "_say", "hint",
 	"TabRow.new", "_status", "bark", "end_screen", "_results"]
@@ -167,6 +167,8 @@ func _game_tables() -> void:
 		elif table == "props":
 			for id: String in v:
 				_walk(game, (v[id] as Dictionary).get("interact", {}), "prop " + id)
+				if (v[id] as Dictionary).has("drift"):                # an Exoframe's arms call it by its name
+					_add(game, "", str(v[id].get("name", "")), "something adrift in space")
 		elif v is Dictionary:
 			for id: Variant in v:
 				if v[id] is Dictionary:
@@ -175,6 +177,9 @@ func _game_tables() -> void:
 			for i in (v as Array).size():
 				if v[i] is Dictionary:
 					_walk(game, v[i], "%s %d" % [table, i + 1])
+	for id: String in Registry.hulls:
+		for h: Dictionary in Registry.hulls[id].get("halls", []):
+			_add(game, "", str(h.get("name", "")), "a hall in hull " + id)
 	for w: String in Registry.weapons:
 		_add(game, "ammo", str(Registry.weapons[w].get("ammo", "")), "beside the rounds you have left")
 	for j: String in Registry.jobs:

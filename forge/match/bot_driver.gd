@@ -60,7 +60,7 @@ func _best(p: ForgePlayer, to: Vector3) -> Vehicle:
 	var bd := REACH
 	var now := Time.get_ticks_msec()
 	for v in p.level.vehicles:
-		if not is_instance_valid(v) or v.wrecked or v.driver() or v.hp < v.max_hp() * WORRY * 1.5 or v.velocity.length() > 1.5 or now < int(_skip.get(v, 0)) or v.free_seat(p) != 0:
+		if not is_instance_valid(v) or v is Exoframe or v.wrecked or v.driver() or v.hp < v.max_hp() * WORRY * 1.5 or v.velocity.length() > 1.5 or now < int(_skip.get(v, 0)) or v.free_seat(p) != 0:
 			continue
 		var d := flat(v.global_position, p.global_position) * (0.7 if v == want else 1.0)
 		if d > bd or d / ON_FOOT + flat(v.global_position, to) / PACE + 4.0 > metres / ON_FOOT or v.water() > 0.3:

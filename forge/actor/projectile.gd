@@ -5,7 +5,7 @@ extends Node3D
 ## in world time and slows down in Reflex Time like everything else.
 ## Def keys (weapon "projectile" row): speed, gravity, radius (blast), blast (damage), bounces,
 ## fuse, homing (turn rate rad/s), drag, color, size, life, pierce, stun, slow, sound_hit, shootable, pull (metres: where it
-## lands it drags everybody that near to it for a moment, and bursts then).
+## lands it drags everybody that near to it for a moment, and bursts then), long (metres, how long it looks), light (false: none).
 
 signal exploded(pos: Vector3)
 
@@ -99,7 +99,7 @@ func _ready() -> void:
 	add_to_group("projectile")
 	_mesh = MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(size, size, size * (3.0 if velocity.length() > 25.0 else 1.4))
+	bm.size = Vector3(size, size, float(_row.get("long", size * (3.0 if velocity.length() > 25.0 else 1.4))))
 	_mesh.mesh = bm
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -110,11 +110,12 @@ func _ready() -> void:
 	_mesh.material_override = Fx.keep(m)
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
-	_light = OmniLight3D.new()
-	_light.light_color = color
-	_light.light_energy = 1.2
-	_light.omni_range = 3.0 + size * 10.0
-	add_child(_light)
+	if _row.get("light", true) == true:
+		_light = OmniLight3D.new()
+		_light.light_color = color
+		_light.light_energy = 1.2
+		_light.omni_range = 3.0 + size * 10.0
+		add_child(_light)
 	if shootable:
 		_hitbox = StaticBody3D.new()
 		_hitbox.collision_layer = Layers.BARRIER
@@ -153,10 +154,10 @@ func _physics_process(delta: float) -> void:
 			queue_free()
 		return
 	if homing > 0.0 and is_instance_valid(homing_target):
-		var want := (homing_target.global_position + Vector3.UP - global_position).normalized()
+		var want := ((FrameArm.middle(homing_target) if homing_target.has_method("aim_point") or homing_target.has_method("grip_middle") else homing_target.global_position + Vector3.UP) - global_position).normalized()
 		var spd := velocity.length()
 		velocity = velocity.normalized().slerp(want, minf(homing * delta, 1.0)) * spd
-	velocity.y -= gravity * delta
+	velocity.y -= gravity * Space.pull(global_position) * delta
 	if drag > 0.0:
 		velocity *= maxf(1.0 - drag * delta, 0.0)
 	var from := global_position
@@ -165,6 +166,8 @@ func _physics_process(delta: float) -> void:
 		source = null                     # the shooter died or left while this was in flight
 	var excl: Array = [source] if _armed < 0.15 and source is CollisionObject3D else []
 	excl.append_array(Combat.friends(source))
+	if source is Enemy and _armed < 1.0:
+		excl.append_array((source as Enemy).plates)
 	if source is ForgePlayer and _armed < 1.0:
 		excl.append_array((source as ForgePlayer).ride.skip())
 	if _hitbox:

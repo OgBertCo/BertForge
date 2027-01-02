@@ -30,7 +30,9 @@ static func take(m: MissionScene, label := "", area := "") -> Dictionary:
 	for e: Enemy in m.get_tree().get_nodes_in_group("enemy"):
 		if not e.is_alive():
 			continue
-		if e.placed.x >= 0:
+		if e.opts.has("guard"):
+			alive.append("space:%d" % int(e.opts.guard))
+		elif e.placed.x >= 0:
 			alive.append(LevelData.key(e.placed.z, e.placed.x, e.placed.y))
 		else:
 			others.append({"kind": e.kind, "opts": e.opts, "pos": e.global_position, "area": e.area})
@@ -51,7 +53,7 @@ static func fits(snap: Dictionary, d: LevelData) -> bool:
 
 static func player_state(p: ForgePlayer) -> Dictionary:
 	var at := p.global_position
-	if not p.is_on_floor() and p.level:            # mid-jump: the nearest ground
+	if not p.is_on_floor() and p.level and not Space.adrift(at):            # mid-jump: the nearest ground
 		at = p.level.nearest_floor(at)
 	return {"who": p.char_id, "pos": at, "yaw": p.facing(), "hp": p.hp, "armor": p.armor, "keys": p.keys.duplicate(),
 		"gauge": p.gauge, "meter": p.meter, "kills": p.kills, "weapons": p.weapons.save_state(), "needs": p.survival.save_state()}

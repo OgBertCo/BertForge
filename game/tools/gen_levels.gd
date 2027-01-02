@@ -635,7 +635,7 @@ static func _americano() -> LevelData:
 	prop(d, "coffee_urn", 38.4, 18.3, 180.0, 1.065)
 	prop(d, "pie_case", 49.6, 18.3, 180.0, 1.065)
 	prop(d, "pie_case", 50.2, 18.4, 180.0, 1.065)
-	prop(d, "jukebox", 59.3, 20.0, 90.0)
+	prop(d, "jukebox", 59.3, 22.6, 90.0)
 	# the front
 	prop(d, "diner_sign", 46.5, 29.6, 180.0, 4.5)
 	for x: float in [34.5, 37.5, 40.5, 52.5, 55.5, 58.5]:

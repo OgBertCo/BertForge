@@ -240,13 +240,22 @@ func floors() -> int:
 	return storeys.size()
 
 
+## The storeys with anything at all on them: a level in something high has a good many that are nothing but air.
+func used() -> Array[int]:
+	var out: Array[int] = []
+	for f in storeys.size():
+		if (storeys[f] as Array).any(func(r: String) -> bool: return r.count("~") != r.length()):
+			out.append(f)
+	return out
+
+
 func inside(x: int, y: int, f: int) -> bool:
 	return f >= 0 and f < storeys.size() and x >= 0 and y >= 0 and x < width and y < height
 
 
 func ch(x: int, y: int, f: int) -> String:
 	if not inside(x, y, f):
-		return "#" if f == 0 else "~"
+		return "#" if f == 0 and not meta.has("space") else "~"         # out in space the map just ends
 	var r: String = storeys[f][y]
 	return r[x]
 

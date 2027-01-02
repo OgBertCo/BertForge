@@ -50,6 +50,7 @@ var shine := 1.0               # how much of the sky's light there is (Blackout)
 var _blackout: Blackout
 var drops := false             # is there anywhere to fall out of it? Then those who think for themselves look where they step
 var land: Land                 # hills and roads (§10.16); null on level ground
+var space: Space               # stars, rocks and nothing that falls (§10.19); null on the ground
 var _broken := {}
 ## Optional hook: enemies path through and ride elevators. Off unless the level sidecar sets
 ## "ai_elevators": true or the project setting bert_forge/ai_elevators is true.
@@ -104,8 +105,14 @@ func build() -> void:
 	if not preview:
 		pickups = PickupMap.new()
 		add_child(pickups)
+	space = null
+	if Space.wanted(data):
+		space = Space.new()
+		space.setup(self)
 	_scan_and_spawn()
 	_spawn_props()
+	if space:
+		add_child(space)
 	if wide():
 		for n in entities.get_children():
 			if n is Prop:
@@ -162,6 +169,8 @@ func wide() -> bool:
 ## How far a camera has to see here, in metres: over a big level nearly all of it.
 static func sight(tree: SceneTree) -> float:
 	var lv := tree.get_first_node_in_group("level") as GridLevel if tree else null
+	if lv and lv.space:
+		return clampf(lv.space.radius * 2.4, 600.0, 8000.0)
 	return clampf(maxf(lv.data.width, lv.data.height) * C, 400.0, 1000.0) if lv and lv.data else 400.0
 
 
@@ -193,7 +202,7 @@ func _build_environment() -> void:
 	sm.ground_horizon_color = Color(e.get("sky_horizon", "#6a7a98"))
 	sm.ground_bottom_color = Color(e.get("ground", "#20242c"))
 	sm.sun_angle_max = 20.0
-	sky.sky_material = sm
+	sky.sky_material = Space.sky(data) if Space.wanted(data) else sm
 	en.background_mode = Environment.BG_SKY
 	en.sky = sky
 	en.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -229,7 +238,7 @@ func _build_environment() -> void:
 	sun.light_color = Color(e.get("sun", "#fff4e0"))
 	sun.light_energy = float(e.get("sun_energy", 1.0))
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 80.0
+	sun.directional_shadow_max_distance = 80.0 if not Space.wanted(data) else 420.0
 	add_child(sun)
 
 
@@ -262,7 +271,8 @@ static func theme_at(d: LevelData, cell: Vector3i) -> String:
 	var out := d.theme_for(cell.z)
 	for r: Dictionary in d.meta.get("walls", []):
 		if cell.x >= int(r.rect[0]) and cell.y >= int(r.rect[1]) and cell.x <= int(r.rect[2]) and cell.y <= int(r.rect[3]):
-			out = str(r.theme)
+			if not r.has("storey") or int(r.storey) == cell.z:
+				out = str(r.theme)
 	return out
 
 
@@ -328,7 +338,7 @@ func _scan_and_spawn() -> void:
 	placed.clear()
 	ziplines.clear()
 	grapples.clear()
-	for f in data.floors():
+	for f in data.used():
 		for y in data.height:
 			for x in data.width:
 				var c := data.ch(x, y, f)
@@ -522,7 +532,7 @@ func _wire_up(node: Node, o: Dictionary) -> void:
 
 
 static func hanging_light(d: LevelData, cell: Vector3i, o: Dictionary) -> Node3D:
-	var th: Dictionary = Registry.theme(d.theme_for(cell.z))
+	var th: Dictionary = Registry.theme(theme_at(d, cell))
 	var lt: Dictionary = th.get("light", {})
 	var root := Node3D.new()
 	root.set_meta("hanging", true)
@@ -601,10 +611,29 @@ func _spawn_props() -> void:
 			node = b
 		elif p.has("arc"):
 			node = ArcGate.make(p)
+		elif p.has("socket") or p.has("panel") or p.has("rip") or p.has("cough"):
+			if p.has("socket"):
+				node = CellSocket.make(p)
+			elif p.has("panel"):
+				node = HackPanel.make(p)
+			elif p.has("rip"):
+				node = TearOff.make(p)
+			else:
+				node = EngineCough.make(p)
+			node.set("level", self)
+		elif p.has("dock"):
+			node = DockRing.make(p)
+			(node as DockRing).level = self
+		elif p.has("hatch"):
+			node = SpaceDoor.make(p)
 		else:
 			var prop_id := str(p.get("prop", ""))
 			if Registry.vehicles.has(prop_id):
 				node = Vehicle.make(prop_id)
+				if p.has("crew"):
+					node.set_meta("crew", int(p.crew))
+			elif Registry.props.get(prop_id, {}).has("drift") and not preview:
+				node = Drifter.make(prop_id, p)
 			else:
 				node = Prop.create(prop_id, p)
 		if node == null:
@@ -623,7 +652,7 @@ func _auto_lights() -> void:
 	if not bool(data.meta.get("auto_lights", false)):
 		return
 	var step := int(data.meta.get("auto_light_step", 3))
-	for f in data.floors():
+	for f in data.used():
 		var th: Dictionary = Registry.theme(data.theme_for(f))
 		var lt: Dictionary = th.get("light", {})
 		for y in range(1, data.height, step):
@@ -729,13 +758,16 @@ func graph_for(how: int) -> AStar3D:
 
 const STEPS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]
 const SILL := 5.0                # a boarded-up window counts for as many cells: rather a few steps round than through another one
+const CLUTTER := 3.0             # and so does one with furniture in it: there's a way past, but a free one is better
 
 func _make_graph(how: int) -> AStar3D:
 	var graph := AStar3D.new()
 	var w := data.width
 	var go := PackedByteArray()                    # by point id: can they stand there (1, on a ramp 2, in a door 3)? Big levels ask a million times
 	go.resize(w * data.height * data.floors())
-	for f in data.floors():
+	var with_something := data.used()
+	var things := furniture(data)
+	for f in with_something:
 		for y in data.height:
 			var row: String = data.storeys[f][y]
 			for x in w:
@@ -744,9 +776,9 @@ func _make_graph(how: int) -> AStar3D:
 					continue
 				if walkable(x, y, f, how):
 					go[pid(x, y, f)] = 2 if LevelData.is_ramp(c) else 3 if LevelData.is_door(c) else 1
-					graph.add_point(pid(x, y, f), _point_pos(x, y, f), SILL if how & BREAK and _sills.has(Vector3i(x, y, f)) else 1.0)
+					graph.add_point(pid(x, y, f), _point_pos(x, y, f), SILL if how & BREAK and _sills.has(Vector3i(x, y, f)) else CLUTTER if things.has(c) or things.has(Vector3i(x, y, f)) else 1.0)
 	var corners := _taken_corners()
-	for f in data.floors():
+	for f in with_something:
 		for y in data.height:
 			for x in w:
 				var a := pid(x, y, f)
@@ -802,6 +834,23 @@ func _make_graph(how: int) -> AStar3D:
 				for c in g.near_stands():
 					_link(graph, c, LevelData.world_to_cell(g.land + Vector3.UP * 0.05))
 	return graph
+
+
+## Characters and cells that have something in them to bump into, though there's room beside it.
+static func furniture(d: LevelData) -> Dictionary:
+	var out := {}
+	for c: String in Registry.prop_for:
+		if Registry.prop(str(Registry.prop_for[c])).get("collide", true) != false:
+			out[c] = true
+	for p: Dictionary in d.meta.get("props", []):
+		var row := Registry.prop(str(p.get("prop", "")))
+		if p.get("pos") is Array and not row.is_empty() and row.get("collide", true) != false:
+			var at := Space.vec(p.pos) + Vector3.UP * 0.1
+			var cell := LevelData.world_to_cell(at)
+			var mid := LevelData.cell_center(cell.x, cell.y, cell.z)
+			if maxf(absf(at.x - mid.x), absf(at.z - mid.z)) < (1.35 if row.get("solid", false) == true else 0.9) and absf(at.y - mid.y) < 1.0:
+				out[cell] = true
+	return out
 
 
 ## Where four cells meet and a tree or the like stands: nobody goes from one to the other across there.
@@ -1234,7 +1283,7 @@ func bounds() -> AABB:
 ## One Elevator per column of "E" cells, standing at the lowest stop.
 func _spawn_elevators() -> void:
 	elevators.clear()
-	for f in data.floors():
+	for f in data.used():
 		for y in data.height:
 			for x in data.width:
 				if data.ch(x, y, f) != "E" or data.ch(x, y, f - 1) == "E":

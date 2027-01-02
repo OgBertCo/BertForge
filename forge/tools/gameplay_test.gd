@@ -1062,7 +1062,7 @@ func _first_shots(es: Array, p: Node3D) -> Array:
 
 
 func _enemies() -> void:
-	var kinds: Array = Registry.enemies.keys().filter(func(k: String) -> bool: return not bool(Registry.enemies[k].get("boss", false)))
+	var kinds: Array = Registry.enemies.keys().filter(func(k: String) -> bool: return not bool(Registry.enemies[k].get("boss", false)) and not Registry.enemies[k].has("space"))          # those fly off to other lanes: space_test
 	var d := LevelData.blank(16, kinds.size() * 3 + 2, 1)
 	d.meta = {"name": "lanes", "mode": "mission", "objectives": [{"type": "event", "event": "never"}]}
 	for i in kinds.size():
